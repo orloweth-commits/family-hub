@@ -8424,7 +8424,7 @@ const Gb = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
             <span class="label">In the trolley</span>
             <button class="clear tap" @click=${() => this._clearDone()}>Clear ticked (${o.filter((f) => this._shown(f) === "completed").length})</button></div>
             ${o.map((f) => this._row(f))}` : u}
-          ${!s.length && !o.length && !i.length ? d`<div class="empty" style="padding:24px 0"><span style="color:var(--ink2)">${U("cart", 40)}</span><span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">Nothing on the list yet</span><span style="font-size:var(--fs-2)">Type an item or tap a usual to add it.</span></div>` : u}
+          ${!s.length && !o.length && !i.length ? d`<div class="empty" data-empty style="padding:clamp(24px, 10vh, 120px) 0"><span style="color:var(--ink2)">${U("cart", 64)}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Nothing on the list yet</span><span style="font-size:var(--fs-3)">Type an item, or tap one of the usuals.</span></div>` : u}
         </div></div>`}
         <span class="muted note">Also live in the Home Assistant app – tick things off in the shop.</span>
       </section>
@@ -11511,7 +11511,7 @@ const dx = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
     this._askFor = e, this._askWhy = i, this._askPin = t;
   }
   _name(t, e) {
-    const i = t.attributes.friendly_name ?? t.entity_id, s = i.replace(new RegExp(`^${e.replace(/[^\w ]/g, ".")}\\s*`, "i"), "");
+    const i = (t.attributes.friendly_name ?? t.entity_id).replace(/\s*\((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{5,}\)\s*$/, ""), s = i.replace(new RegExp(`^${e.replace(/[^\w ]/g, ".")}\\s*`, "i"), "");
     return s.length > 2 && !/^room\b/i.test(s) ? s[0].toUpperCase() + s.slice(1) : i;
   }
   _ic(t) {
@@ -19846,6 +19846,13 @@ const dy = (a, t) => {
   .acap .aampm { font-size: var(--fs-4); font-weight: 600; opacity: .8; }
   .acap .adate { font-size: var(--fs-4); font-weight: 500; margin-top: 0; opacity: .8; }
   .acap .ainfo { font-size: var(--fs-3); font-weight: 500; margin-top: 0; opacity: .72; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (backlog 147, seen on the Planar 28 Nov) on a landscape wall screen the caption is read from across the kitchen: a step or two larger.
+     The mat leaves about 170 px under the window at 1080, and this needs about 100 */
+  @media (min-height: 900px) and (min-width: 1500px) {
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .atime .big { font-size: var(--fs-d3); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .aampm, :host(:not([data-phone]):not([data-shape='tall'])) .acap .adate { font-size: var(--fs-5); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .ainfo { font-size: var(--fs-5); opacity: .8; }
+  }
   /* night: the room is dark, so the mat is too; the picture is a low, warm print and the caption dim amber */
   .artm[data-mat][data-night] { background: var(--mat-night, #050505); color: rgba(255,178,107,.6); --mat-lip: #0d0c0b; }
   .artm[data-mat][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
@@ -19895,7 +19902,7 @@ const dy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], ky = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Bd = "0.38.32", B0 = "family-hub-theme", G0 = "family-hub-sounds", sl = {
+], ky = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Bd = "0.38.33", B0 = "family-hub-theme", G0 = "family-hub-sounds", sl = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -21692,17 +21699,21 @@ const dy = (a, t) => {
   }
   _dinnerView() {
     const t = Math.max(1, Math.ceil(((this._dinner?.at ?? 0) - Date.now()) / 1e3));
-    return d`<div class="scrim"><section class="glass sheet" data-w="s" style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Calling dinner">
+    return d`<div class="scrim" data-dinnerwait @click=${() => this._dinnerCancel()}><section class="glass sheet" data-w="s" style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Calling dinner">
       <span style="color:var(--accent);line-height:0">${U("megaphone", 56)}</span><h2 class="t-head">Calling everyone in ${t}…</h2>
       <span class="muted">${No(this._now, "19:30", "07:00") ? "Quiet hours: kitchen and lounge only" : "Lounge, kitchen and bedrooms"}</span>
-      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${() => this._dinnerCancel()}>Cancel</button></section></div>`;
+      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${(e) => {
+      e.stopPropagation(), this._dinnerCancel();
+    }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
   _offView() {
     const t = Math.max(1, Math.ceil(((this._off?.at ?? 0) - Date.now()) / 1e3));
-    return d`<div class="scrim"><section class="glass sheet" data-w="s" data-offwait style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Turning the lights off">
+    return d`<div class="scrim" @click=${() => this._offCancel()}><section class="glass sheet" data-w="s" data-offwait style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Turning the lights off">
       <span style="color:var(--accent);line-height:0">${U("bulbOff", 56)}</span><h2 class="t-head">Lights off in ${t}…</h2>
       <span class="muted">Every light in the house${(this._config.keep_on ?? []).length ? ", except the ones kept on" : ""}</span>
-      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${() => this._offCancel()}>Cancel</button></section></div>`;
+      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${(e) => {
+      e.stopPropagation(), this._offCancel();
+    }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
   _alarmView() {
     return d`<button class="alarm" @click=${() => {

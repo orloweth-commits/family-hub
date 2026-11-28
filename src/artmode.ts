@@ -260,6 +260,13 @@ export const artCss = `
   .acap .aampm { font-size: var(--fs-4); font-weight: 600; opacity: .8; }
   .acap .adate { font-size: var(--fs-4); font-weight: 500; margin-top: 0; opacity: .8; }
   .acap .ainfo { font-size: var(--fs-3); font-weight: 500; margin-top: 0; opacity: .72; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (backlog 147, seen on the Planar 28 Nov) on a landscape wall screen the caption is read from across the kitchen: a step or two larger.
+     The mat leaves about 170 px under the window at 1080, and this needs about 100 */
+  @media (min-height: 900px) and (min-width: 1500px) {
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .atime .big { font-size: var(--fs-d3); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .aampm, :host(:not([data-phone]):not([data-shape='tall'])) .acap .adate { font-size: var(--fs-5); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .acap .ainfo { font-size: var(--fs-5); opacity: .8; }
+  }
   /* night: the room is dark, so the mat is too; the picture is a low, warm print and the caption dim amber */
   .artm[data-mat][data-night] { background: var(--mat-night, #050505); color: rgba(255,178,107,.6); --mat-lip: #0d0c0b; }
   .artm[data-mat][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
