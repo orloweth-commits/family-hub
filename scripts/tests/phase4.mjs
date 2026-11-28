@@ -74,6 +74,16 @@ for (const [w, h, min] of [[1920, 1080, 30], [1180, 820, 14]]) { const page = aw
     return { gap: Math.round((b.left - a.right) / z), between: Math.round((q.left - p.right) / z), inside: d.left >= 0 && d.right <= innerWidth }; });
   ok(`${w} x ${h}: the gap before the house actions is wider than between places, and the dock is inside the screen`, g.gap >= min && g.gap > g.between + 8 && g.inside, g); await page.context().close(); }
 
+// 4b. (28 Nov, seen on the real Home page) a device named with its model code in brackets shows without it; a plain word in brackets stays
+{ const page = await open('look=glass&page=home', '16:20');
+  const named = async (fname) => page.evaluate(async (n) => { const c = document.querySelector('family-hub-card'), id = 'media_player.lounge_tv', st = c.hass.states[id];
+    c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...st, attributes: { ...st.attributes, friendly_name: n } } } }; await new Promise((r) => setTimeout(r, 300));
+    const home = c.shadowRoot.querySelector('fh-home'); return [...home.shadowRoot.querySelectorAll('.dev')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()).find((t) => /TV/.test(t)) ?? ''; }, fname);
+  const a = await named('Brand TV (AB12CD34EFGH)'), b = await named('Lounge TV (Upstairs)');
+  ok('Home: "Brand TV (AB12CD34EFGH)" shows as "Brand TV"', /^Brand TV\b/.test(a) && !/AB12/.test(a), a);
+  ok('Home: a word in brackets is kept ("TV (Upstairs)")', /\(Upstairs\)/.test(b), b);
+  await page.context().close(); }
+
 // 5. the planner at rest
 { const page = await open('look=glass&page=planner&timer=0'); const card = C(page);
   const cols = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; r.getAnimations().forEach((x) => { try { x.finish(); } catch { /* endless */ } }); return { rest: r.querySelector('.week').hasAttribute('data-rest'), today: Math.round(r.querySelector('.week .col.today').getBoundingClientRect().width), other: Math.round(r.querySelector('.week .col:not(.today)').getBoundingClientRect().width), fade: getComputedStyle(r.querySelector('.week .col:not(.today)')).opacity, todayFade: getComputedStyle(r.querySelector('.week .col.today')).opacity }; });

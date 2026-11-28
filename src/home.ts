@@ -268,7 +268,9 @@ export class FhHome extends LitElement {
   }
 
   private _name(e: HassEntity, room: string): string {
-    const n: string = e.attributes.friendly_name ?? e.entity_id;
+    // a trailing model code in brackets, as some integrations name a device ("Brand TV (AB12CD34EFGH)"),
+    // means nothing across a kitchen: it goes (capitals and figures only, six or more with a figure, so "(Upstairs)" or "(2)" stay)
+    const n: string = (e.attributes.friendly_name ?? e.entity_id).replace(/\s*\((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{5,}\)\s*$/, '');
     const stripped = n.replace(new RegExp(`^${room.replace(/[^\w ]/g, '.')}\\s*`, 'i'), '');
     return stripped.length > 2 && !/^room\b/i.test(stripped) ? stripped[0].toUpperCase() + stripped.slice(1) : n;
   }

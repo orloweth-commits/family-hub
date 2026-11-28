@@ -22,7 +22,7 @@ import './settings';
 import { configError } from './validate';
 import { mediaUrl, setMediaHass } from './media';
 import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
-import { artListOf } from './artlib';
+import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
 import { pinFresh, resumeNow } from './settings-store';
 import { setWeekendExtra } from './util';
@@ -70,7 +70,7 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 /** the dinner line's mark in the Reminders card: a plate seen from above, with a fork and a knife */
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings';
-const VERSION = '0.38.32';
+const VERSION = '0.38.33';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -519,14 +519,32 @@ export class FamilyHubCard extends LitElement {
     const at = new Date(asAt()), when = sameDay(at, new Date()) ? fmtTime(at) : `${fmtDow(at)} ${fmtTime(at)}`;
     return html`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(DOWN_MORE, 9000)}>${icon('alert', 20)}<span>${downLine(when)}</span></button></div>`;
   }
-  private _touched = (): void => {
+  private _touched = (ev?: Event): void => {
     this._fingerDown = true;
     this._lastTouch = Date.now(); if (this._idle) this._idle = false;
     this._use.tap(this._sheet ? `s-${this._sheet}` : this._page);
     if (this._page === 'music') this._musicAt = Date.now();
     // the touch that wakes the panel from its artwork does only that: whatever lies under the finger is not pressed
-    if (this._art.on) { this._wakeDown = true; this._art.wake(); }
+    if (this._art.on) { this._wakeDown = true; this._art.wake(); return; }
+    this._touchFx(ev);
   };
+  /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
+   *  softer where it lands on nothing, so the touch still shows it was felt. Not where a finger draws or types, nor with a mouse. A dock place hops. */
+  private _touchFx(ev?: Event): void {
+    const pe = ev as PointerEvent | undefined;
+    if (!pe || typeof pe.clientX !== 'number' || pe.pointerType === 'mouse' || !pe.isPrimary) return;
+    const path = pe.composedPath() as Element[];
+    const hit = (sel: string): Element | undefined => path.find((n) => n instanceof Element && n.matches(sel));
+    if (hit('canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum, .artm, [data-nofx]')) return;
+    const press = hit('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a, .tap');
+    const lk = this._lk, kid = this._kidOn, variant = lk === 'obsidian' ? 'obsidian' : lk === 'fridge' || lk === 'orbit' || lk === 'sports' ? lk : `glass:${themeById(kid?.theme ?? this._theme).id}`;
+    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press });
+    // a place in the dock hops as it is chosen
+    const dock = hit('nav.dock .item');
+    const pic = dock?.querySelector('svg');
+    if (pic && parseFloat(getComputedStyle(dock as Element).getPropertyValue('--m-d') || '1') !== 0 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      try { pic.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-7px) scale(1.12)', offset: 0.35 }, { transform: 'translateY(1px) scale(.97)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }], { duration: 420, easing: 'ease-out', composite: 'add' }); } catch { /* an engine without additive animations: it stays still */ }
+  }
   /** The screensaver (artmode.ts). Presence counts as a touch. */
   private _art = new ArtMode(this, () => this._config, () => { this._lastTouch = Date.now(); if (this._idle) this._idle = false; });
   private _nightKey = '';
@@ -557,14 +575,46 @@ export class FamilyHubCard extends LitElement {
     const bn = this._bins(now);
     if (bn && bn.bins.length && (sameDay(bn.night, now) || sameDay(bn.night, addDays(now, 1)))) out.push(`${sameDay(bn.night, now) ? 'Bins out tonight' : 'Bins out tomorrow night'}: ${bn.bins.join(' and ')}`);
     const w = this.hass?.states[c.weather ?? ''];
-    if (w) { const temp = Number(w.attributes.temperature), max = this._wx.max; out.push([COND[w.state] ?? '', Number.isFinite(temp) ? `${Math.round(temp)}°` : '', max !== undefined && now.getHours() < 15 ? `top of ${Math.round(max)}°` : ''].filter(Boolean).join(' · ')); }
+    // after dark "Sunny" is wrong: "Clear", as the header says (batch 5); seen on the screensaver at 10:40 pm in the preview, 28 Nov
+    if (w) { const temp = Number(w.attributes.temperature), max = this._wx.max, dark = !this._sunUp(); out.push([dark && w.state === 'sunny' ? 'Clear' : COND[w.state] ?? '', Number.isFinite(temp) ? `${Math.round(temp)}°` : '', max !== undefined && now.getHours() < 15 && !dark ? `top of ${Math.round(max)}°` : ''].filter(Boolean).join(' · ')); }
     return out.filter(Boolean).slice(0, 2);
   }
 
   /** the header's padlock: minutes left in a parent's unlock (0.38.32), redrawn when the minute changes */
   private _lockMins = 0; private _unlockOff?: () => void;
+  /** (28 Nov) a page's cards arrive one after another, a few tens of milliseconds apart, as the page rises: the eye reads them in order.
+   *  Web Animations with `fill: backwards`, so nothing keeps a transform once it has arrived and a press is answered meanwhile; none in calm mode. */
+  private _cascade(): void {
+    try {
+      if (this._calmMotion()) return;
+      const b = this.renderRoot.querySelector<HTMLElement>('.fh > .body'); if (!b) return;
+      const roots: ParentNode[] = [...b.children].map((c) => (c as HTMLElement).shadowRoot ?? c);
+      const vw = innerWidth * innerHeight, seen: Element[] = [];
+      for (const r of roots) for (const n of (r as ParentNode).querySelectorAll?.('.glass, .card, section') ?? []) {
+        const box = n.getBoundingClientRect(); if (box.width * box.height < vw * 0.015 || box.height < 40 || seen.some((p) => p.contains(n))) continue;
+        seen.push(n); if (seen.length >= 6) break;
+      }
+      const els = (seen.length ? seen : [...b.children]).sort((a, c) => { const p = a.getBoundingClientRect(), q = c.getBoundingClientRect(); return Math.round(p.left / 40) - Math.round(q.left / 40) || p.top - q.top; });
+      els.forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    } catch { /* an older engine: the page simply appears */ }
+  }
+  private _calmMotion(): boolean {
+    const f = this.renderRoot.querySelector<HTMLElement>('.fh');
+    return !f || parseFloat(getComputedStyle(f).getPropertyValue('--m-d') || '1') === 0 || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+  /** (28 Nov) a little life while someone is about: every 20 seconds one place in the dock gives a small wiggle, as a toy on a shelf would.
+   *  Not while idle, under the screensaver or a sheet, on a school morning's board, or in calm mode; never the place you are on. */
+  private _wiggleAt = 0;
+  private _wiggle(now: number): void {
+    if (now - this._wiggleAt < 20_000) return; this._wiggleAt = now;
+    if (this._idle || this._art.on || this._sheet || document.visibilityState !== 'visible' || Date.now() - this._lastTouch > 90_000 || this._calmMotion()) return;
+    const items = [...this.renderRoot.querySelectorAll<HTMLElement>('nav.dock .item:not([aria-current="page"]) svg')]; if (!items.length) return;
+    const pic = items[Math.floor(Math.random() * items.length)];
+    try { pic.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-2px)', offset: 0.2 }, { transform: 'rotate(7deg)', offset: 0.45 }, { transform: 'rotate(-4deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' }); } catch { /* still */ }
+  }
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
+    this._wiggle(now.getTime());
     { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { this._lockMins = m; this.requestUpdate(); } }
     if (this._config) this._dkEval();
     if (this._config) {
@@ -649,6 +699,7 @@ export class FamilyHubCard extends LitElement {
     { const d = this.renderRoot.querySelector<HTMLElement>('nav.dock'); d?.toggleAttribute('data-more', d.scrollWidth - d.scrollLeft - d.clientWidth > 6); }
     // one entrance for a change of page or planner view (waking from the night screen is not a change of page)
     if (ch.has('_page') || ch.has('_kid') || ch.has('_view')) { const b = this.renderRoot.querySelector<HTMLElement>('.fh > .body'); if (b) { b.removeAttribute('data-in'); void b.offsetWidth; b.setAttribute('data-in', ''); } }
+    if ((ch.has('_page') && ch.get('_page') !== undefined) || (ch.has('_kid') && ch.get('_kid') !== undefined)) requestAnimationFrame(() => this._cascade());
     // what lies behind an open sheet or the PIN pad is out of reach of the keyboard and of a screen reader
     { const behind = !!this._sheet || !!this._pinAsk || this._art.on; this.renderRoot.querySelectorAll<HTMLElement>('.fh > header, .fh > .body, .fh > nav.dock').forEach((x) => { x.inert = behind; }); }
     // the PIN pad has gone and a sheet is open: focus goes into the sheet, not back to the header behind it
@@ -1461,7 +1512,7 @@ export class FamilyHubCard extends LitElement {
   private _artView(closing: boolean, calm: boolean, theme: string, tod: string): TemplateResult {
     const now = this._now, clk = fmtClock(now), night = this._isNight();
     const arcs = this._arcs(this._eventsOn(now, this._soon)).map((x) => (night ? { ...x, colour: 'rgba(255,178,107,.7)' } : x));
-    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod,
+    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
@@ -1678,7 +1729,7 @@ export class FamilyHubCard extends LitElement {
         const key = ymd(d), hidden = this._clip[key] ?? 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
         return html`<div class="col ${isToday ? 'today' : ''}">
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${fmtDow(d)}</span><span class="num">${d.getDate()}</span>${lookArt(this._lk, 'day', { now: d, arcs: this._arcs(pub) })}${priv.length ? html`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${art('lock', 17)}</span>` : nothing}${binNight ? html`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${bn!.bins.join(' and ')} bin${bn!.bins.length > 1 ? 's go' : ' goes'} out`} title="Bin night">${icon('bin', 16)}${this._binDots(bn!.bins)}</span>` : nothing}</div>
-          <div class="evs" data-day=${key}>${pub.map((e) => this._evCard(e, d))}</div>
+          <div class="evs" data-day=${key}>${pub.map((e) => this._evCard(e, d))}${!pub.length && !none && startOfDay(d) >= startOfDay(today) ? html`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : nothing /* (28 Nov) an empty day to come says so, rather than reading as not loaded */}</div>
           ${hidden ? html`<button class="more tap" aria-label="${hidden} more on ${fmtLongDate(d)}. Open the day" @click=${() => { this._anchor = d; this._view = 'day'; }}><span class="mpill">+${hidden} more${icon('right', 16)}</span></button>` : nothing}
         </div>`;
       })}
@@ -1836,18 +1887,20 @@ export class FamilyHubCard extends LitElement {
 
   private _dinnerView(): TemplateResult {
     const n = Math.max(1, Math.ceil(((this._dinner?.at ?? 0) - Date.now()) / 1000));
-    return html`<div class="scrim"><section class="glass sheet" data-w="s" style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Calling dinner">
+    // A tap anywhere on the countdown cancels it, not only on the button: a
+    // call set off by mistake should be easy to stop with a hurried finger.
+    return html`<div class="scrim" data-dinnerwait @click=${() => this._dinnerCancel()}><section class="glass sheet" data-w="s" style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Calling dinner">
       <span style="color:var(--accent);line-height:0">${icon('megaphone', 56)}</span><h2 class="t-head">Calling everyone in ${n}…</h2>
       <span class="muted">${isQuiet(this._now, '19:30', '07:00') ? 'Quiet hours: kitchen and lounge only' : 'Lounge, kitchen and bedrooms'}</span>
-      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${() => this._dinnerCancel()}>Cancel</button></section></div>`;
+      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${(e: Event) => { e.stopPropagation(); this._dinnerCancel(); }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
 
   private _offView(): TemplateResult {
     const n = Math.max(1, Math.ceil(((this._off?.at ?? 0) - Date.now()) / 1000));
-    return html`<div class="scrim"><section class="glass sheet" data-w="s" data-offwait style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Turning the lights off">
+    return html`<div class="scrim" @click=${() => this._offCancel()}><section class="glass sheet" data-w="s" data-offwait style="width:min(520px,100%);align-items:center;text-align:center" role="alertdialog" aria-modal="true" aria-label="Turning the lights off">
       <span style="color:var(--accent);line-height:0">${icon('bulbOff', 56)}</span><h2 class="t-head">Lights off in ${n}…</h2>
       <span class="muted">Every light in the house${(this._config.keep_on ?? []).length ? ', except the ones kept on' : ''}</span>
-      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${() => this._offCancel()}>Cancel</button></section></div>`;
+      <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${(e: Event) => { e.stopPropagation(); this._offCancel(); }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
 
   private _alarmView(): TemplateResult {

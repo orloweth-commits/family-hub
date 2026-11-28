@@ -33,10 +33,12 @@
  *   spark('paint', el)                           a brush paints a rainbow stripe when a doodle is saved to the fridge
  *   spark('moon', rowEl)                         a sleepy moon and three stars when the bedtime list is finished
  *   spark('medal', rewardEl)                     a medal swings in on its ribbon when a reward is claimed
+ *   spark('touch', {x, y}, { variant })          every touch: a bloom from the finger, in the look's own hand (variant 'glass:<theme>', 'fridge',
+ *                                                'orbit', 'obsidian', 'sports'); { soft: true } on a place that does nothing, so the touch still shows it landed
  * ------------------------------------------------------------------ */
 
 export type SparkLook = 'glass' | 'fridge' | 'orbit' | 'sports';
-export type SparkKind = 'tick' | 'points' | 'done' | 'add' | 'marble' | 'ring' | 'sweep' | 'party' | 'stomp' | 'puff' | 'truck' | 'tada' | 'bounce' | 'zip' | 'splash' | 'salute' | 'rocket' | 'book' | 'quokka' | 'paint' | 'moon' | 'medal';
+export type SparkKind = 'tick' | 'points' | 'done' | 'add' | 'marble' | 'ring' | 'sweep' | 'party' | 'stomp' | 'puff' | 'truck' | 'tada' | 'bounce' | 'zip' | 'splash' | 'salute' | 'rocket' | 'book' | 'quokka' | 'paint' | 'moon' | 'medal' | 'touch';
 export type SparkAt = Element | { x: number; y: number };
 export interface SparkOpts {
   /** override the look read from the host's `data-look` */ look?: SparkLook;
@@ -51,7 +53,7 @@ export interface SparkOpts {
 
 /** the most pieces alive at once, over every overlay */
 export const SPARK_CAP = 40;
-export const SPARK_KINDS: SparkKind[] = ['tick', 'points', 'done', 'add', 'marble', 'ring', 'sweep', 'party', 'stomp', 'puff', 'truck', 'tada', 'bounce', 'zip', 'splash', 'salute', 'rocket', 'book', 'quokka', 'paint', 'moon', 'medal'];
+export const SPARK_KINDS: SparkKind[] = ['tick', 'points', 'done', 'add', 'marble', 'ring', 'sweep', 'party', 'stomp', 'puff', 'truck', 'tada', 'bounce', 'zip', 'splash', 'salute', 'rocket', 'book', 'quokka', 'paint', 'moon', 'medal', 'touch'];
 
 const OUT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.2,1.4,.4,1)', IN = 'cubic-bezier(.4,0,1,1)', GOLD = '#f6b90f';
 const CSS = `
@@ -454,6 +456,57 @@ const FX: Record<SparkKind, (e: E) => void> = {
     if (e.calm) { A(e, m, blink(), 1000); return; }
     A(e, m, K([['translateY(16px) rotate(-50deg) scale(.6)', 0, 0, OUT], ['translateY(-2px) rotate(6deg) scale(1)', 1, 0.3, 'ease-in-out'], ['translateY(0) rotate(-4deg) scale(1)', 1, 0.48, 'ease-in-out'], ['translateY(0) rotate(0deg) scale(1)', 1, 0.6], ['translateY(0) rotate(0deg) scale(1)', 1, 0.86], ['translateY(-3px) rotate(8deg) scale(.9)', 0]]), 1150);
     [[-15, -22, 9], [25, -30, 11], [31, -11, 7]].forEach(([dx, dy, sz], i) => A(e, art(e, x + (d > 0 ? dx : 12 - dx), dy, 11, 11, FOIL + TWINK, `scale:${sz / 11};transform-origin:50% 50%`), K([['rotate(-60deg) scale(0)', 0, 0, SPRING], ['rotate(0deg) scale(1.2)', 1, 0.3], ['rotate(10deg) scale(.8)', 1, 0.5, 'ease-in-out'], ['rotate(0deg) scale(1)', 1, 0.7], ['rotate(20deg) scale(0)', 0]]), 600, 330 + i * 130));
+  },
+
+  touch(e) {
+    /* 28 Nov, Oliver on the Planar: "things happening when the screen is touched". Every touch answers where the finger is (radial, from the
+       contact point: Material's ripple; Microsoft's per-contact feedback, which also shows a touch that landed on nothing). Short (about half a
+       second), transform and opacity only, at most six pieces, so a run of taps never builds up. The look and the Glass theme choose its hand. */
+    const v = e.o.variant ?? 'glass', soft = !!e.o.soft, k = soft ? 0.6 : 1, x = 0, y = 0;
+    if (e.calm) { A(e, circle(e, x, y, 40 * k, 'border:2px solid color-mix(in srgb,var(--pr) 55%,transparent)'), blink(0.7), 320); return; }
+    const ring = (d: number, css: string, to: number, ms: number, delay = 0, peak = 0.9): void => A(e, circle(e, x, y, d * k, css), K([['scale(.35)', peak, 0, OUT], [`scale(${to})`, 0]]), ms, delay);
+    if (v === 'obsidian') {
+      /* a hairline of amber that opens slowly, the way a glass is touched in an expensive room */
+      ring(36, 'border:1px solid var(--ac);box-shadow:0 0 12px color-mix(in srgb,var(--ac) 35%,transparent)', 2.1, 560, 0, 0.85);
+      return;
+    }
+    if (v === 'fridge') {
+      /* a crayon circle drawn round the finger, and three little marks of "here!" */
+      A(e, art(e, -24 * k, -24 * k, 48 * k, 48 * k, `<path class="spk-l" style="stroke-width:2.400" d="M${24 * k} ${4 * k}c${11 * k} 0 ${20 * k} ${8 * k} ${20 * k} ${19 * k}s${-9 * k} ${21 * k} ${-20 * k} ${21 * k}S${4 * k} ${35 * k} ${4 * k} ${24 * k}s${8 * k} ${-21 * k} ${22 * k} ${-19 * k}"/>`, 'transform-origin:50% 50%'),
+        K([['rotate(-40deg) scale(.5)', 0, 0, SPRING], ['rotate(-8deg) scale(1)', 1, 0.35], ['rotate(0deg) scale(1.15)', 0]]), 480);
+      if (!soft) [-60, -20, 20].forEach((a, i) => { const r = (a * Math.PI) / 180, s = el(e, `left:${Math.cos(r - Math.PI / 2) * 26}px;top:${Math.sin(r - Math.PI / 2) * 26 - 1.5}px;width:9px;height:3px;border-radius:2px;background:var(--ink);transform-origin:0 50%`);
+        A(e, s, K([[`rotate(${a - 90}deg) scaleX(0)`, 1], [`rotate(${a - 90}deg) scaleX(1)`, 1, 0.4], [`rotate(${a - 90}deg) translateX(4px) scaleX(.6)`, 0]]), 380, 40 + i * 30, 'ease-out'); });
+      return;
+    }
+    if (v === 'orbit') {
+      /* a ring of light, and three moons that swing a third of the way round it before they fade */
+      ring(46, 'border:1.5px solid var(--ac);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 50%,transparent)', 1.8, 520);
+      if (!soft) for (let i = 0; i < 3; i++) { const p = el(e, `left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 6px var(--ac)`); const a0 = i * 120;
+        A(e, p, K([[`rotate(${a0}deg) translateX(10px)`, 0], [`rotate(${a0 + 60}deg) translateX(22px)`, 1, 0.4], [`rotate(${a0 + 120}deg) translateX(30px)`, 0]]), 560, 0, 'ease-out'); }
+      return;
+    }
+    if (v === 'sports') {
+      /* chalk: a ball's mark on the court and five short strokes of impact */
+      ring(28, 'border:2.5px solid var(--ink);opacity:.8', 1.5, 360);
+      if (!soft) for (let i = 0; i < 5; i++) { const a = i * 72 - 90 + R(-12, 12), s = el(e, `left:0;top:-1.25px;width:10px;height:2.5px;border-radius:2px;background:var(--ink);transform-origin:0 50%`);
+        A(e, s, K([[`rotate(${a}deg) translateX(10px) scaleX(.2)`, 0], [`rotate(${a}deg) translateX(18px) scaleX(1)`, 0.85, 0.35], [`rotate(${a}deg) translateX(26px) scaleX(.3)`, 0]]), 360, 0, 'ease-out'); }
+      return;
+    }
+    /* Glass: a soft bloom of light and one ring, in the theme's own colour; each theme adds its own small thing */
+    const th = v.split(':')[1] ?? 'sea';
+    const tint = th === 'sunset' ? 'var(--ac)' : th === 'bush' ? 'var(--ok)' : th === 'space' ? '#cfd8ff' : 'var(--pr)';
+    A(e, circle(e, x, y, 56 * k, `background:radial-gradient(circle,color-mix(in srgb,${tint} 70%,transparent) 0,color-mix(in srgb,${tint} 22%,transparent) 45%,transparent 70%)`), K([['scale(.3)', 0.9, 0, OUT], ['scale(1.5)', 0]]), 420);
+    ring(40, `border:2px solid color-mix(in srgb,${tint} 80%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.75)`, 1.9, 480);
+    if (soft) return;
+    if (th === 'sea') ring(40, 'border:1.5px solid color-mix(in srgb,var(--pr) 55%,transparent);box-shadow:0 0 0 1px rgba(255,255,255,.6)', 2.6, 620, 110, 0.6); /* a second ripple, as on water */
+    else if (th === 'reef') for (let i = 0; i < 3; i++) { const b = circle(e, x + R(-14, 14), y, R(6, 10), 'border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 50%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 20%,rgba(255,255,255,.25) 50%,transparent 70%)'), w = R(-6, 6);
+      A(e, b, K([['translate(0,0) scale(.3)', 0, 0, OUT], [`translate(${w}px,-18px) scale(1)`, 1, 0.35, 'ease-in-out'], [`translate(${-w}px,-40px) scale(.9)`, 0.9, 0.75, 'ease-in-out'], [`translate(${w}px,-52px) scale(.8)`, 0]]), 700, i * 60); }
+    else if (th === 'bush') for (let i = 0; i < 2; i++) { const d = i ? 1 : -1, l = el(e, `left:-5px;top:-3px;width:10px;height:6px;border-radius:0 100% 0 100%;background:color-mix(in srgb,var(--ok) 80%,#7a5)`);
+      A(e, l, K([['translate(0,0) rotate(0deg) scale(.4)', 0, 0, OUT], [`translate(${d * 16}px,-8px) rotate(${d * 60}deg) scale(1)`, 1, 0.35], [`translate(${d * 26}px,14px) rotate(${d * 160}deg) scale(.9)`, 0]]), 720, i * 50, 'ease-out'); }
+    else if (th === 'space') for (let i = 0; i < 4; i++) { const a = R(0, Math.PI * 2), r0 = R(18, 34);
+      A(e, art(e, Math.cos(a) * r0 - 5.5, Math.sin(a) * r0 - 5.5, 11, 11, '<path d="M5.500 0l1.200 4.300L11 5.500 6.700 6.700 5.500 11 4.300 6.700 0 5.500 4.300 4.300z" fill="#fff"/>', 'transform-origin:50% 50%'),
+        K([['rotate(0deg) scale(0)', 0], ['rotate(45deg) scale(1)', 1, 0.4, SPRING], ['rotate(90deg) scale(.2)', 0]]), 560, i * 50); }
+    else if (th === 'sunset') ring(30, 'background:radial-gradient(circle,color-mix(in srgb,var(--ac) 45%,transparent),transparent 70%)', 2.4, 640, 60, 0.7); /* a warm glow that spreads */
   },
 
   medal(e) {

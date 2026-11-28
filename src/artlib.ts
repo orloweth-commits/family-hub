@@ -33,6 +33,8 @@ export interface ArtConfig {
   cap?: number; cost?: number;
   /** new looks each child may have painted in a day (default 3; 0 = none) */
   looks_per_day?: number;
+  /** how a picture is shown: filling the screen with the time over it (default, Oliver 28 Nov: "a full screen 16:9 picture with the information overlayed"), or whole on a mat with a caption under it. An upright screen always uses the mat (a group picture cut to portrait loses people) */
+  frame?: 'full' | 'mat';
   /** the nightly artwork: in the look of the panel (default) or in the house style */
   style?: 'look' | 'house';
 }
