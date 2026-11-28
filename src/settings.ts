@@ -1080,7 +1080,8 @@ export class FhSettings extends LitElement {
         <p class="sintro">After a while with nobody using it, the panel fades into the artwork with a clock. A touch brings it straight back, and that touch presses nothing else.</p>
         ${this._row('Show the artwork after', 'With no touch, and nobody near.', this._seg('Show the artwork after', idle, [[0, 'Never'], [1, '1 min'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']], (v) => set((x) => { x.idle_minutes = v; })))}
         ${idle ? this._row('Each picture stays', '', this._seg('Each picture stays', every, [[1, '1 min'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']], (v) => set((x) => { x.interval_minutes = v; }))) : nothing}
-        <span class="shint">${youngest ? `From ${t12(youngest)} (the earliest bedtime) until morning, a dim clock shows instead of the artwork.` : ''} It never comes up over a timer, an alarm, a call, an open sheet or the keyboard.</span>
+        ${idle ? this._row('The pictures', 'An upright screen always frames them.', this._seg('How the pictures show', a.frame ?? 'full', [['full', 'Fill the screen'], ['mat', 'Framed on a mat']], (v) => set((x) => { if (v === 'full') delete x.frame; else x.frame = v; }))) : nothing}
+        <span class="shint">${youngest ? `From ${t12(youngest)} (the earliest bedtime) until morning, the pictures are dimmed and warm, with a dim clock.` : ''} It never comes up over a timer, an alarm, a call, an open sheet or the keyboard.</span>
       </div>
       <div class="scard"><h3>${icon('home', 20)}Wake when someone walks up</h3>
         ${this._row('The panel knows someone is there from', '', this._seg('Presence source', src, [['none', 'Touch only'], ['sensor', 'A sensor'], ['camera', 'This screen’s camera']], (v) => { this._camStop(); set((x) => { if (v === 'none') { delete x.presence; } else x.presence = v; }); }))}

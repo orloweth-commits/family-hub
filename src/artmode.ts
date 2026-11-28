@@ -4,7 +4,7 @@ import type { FamilyHubConfig, Hass } from './types';
 import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, orderArt, type ArtItem } from './artlib';
 import { mediaUrl } from './media';
 import { CameraWatch, type CamFault } from './presence';
-import { hm, minsNow, bedtimeFor } from './util';
+import { hm, minsNow, bedtimeFor, getShape } from './util';
 
 /* ------------------------------------------------------------------ *
  * Art mode: the panel's screensaver. After a while with nobody using it
@@ -171,6 +171,8 @@ export interface ArtView {
   art: unknown;
   lines: string[]; night: boolean; closing: boolean; calm: boolean;
   look: string; theme: string; tod: string;
+  /** 'full' (the default): the picture fills the screen and the time sits over it; 'mat': the picture whole on a mat */
+  frame?: 'full' | 'mat';
   onWake: (e: Event) => void;
 }
 /** The artwork, its clock and a line or two of news. Drawn by the card, inside its frame, so every look can dress it. */
@@ -182,6 +184,19 @@ export const artView = (m: ArtMode, v: ArtView): TemplateResult => {
   // With pictures the screen is a framed picture, not a television (Oliver, 14 Nov: "like a Samsung Frame: dulled down to read as art"):
   // the picture whole, at its own 3:2, in a mat; matte and muted under a faint paper grain; the time a small caption on the mat with one line under it.
   // The caption moves a few pixels over the quarter hour, so no pixel shows the same thing all day.
+  // (28 Nov, Oliver, on the Planar) by default the picture fills the screen, a 16:9 picture with the time and the next thing over it, legible on a soft shade.
+  // The painter's pictures are 3:2: filling 16:9 cuts about an eighth, mostly from the bottom, where nobody's head is (object-position 50% 30%).
+  // An upright screen keeps the mat: a group picture cut to portrait loses the people at its sides.
+  const full = v.frame !== 'mat' && getShape() !== 'phone' && getShape() !== 'tall';
+  if (pics && full) return html`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${v.night} ?data-closing=${v.closing} data-full
+      @pointerdown=${v.onWake} @keydown=${v.onWake}>
+    ${m.prev ? keyed(m.prev.n, pic(m.prev, true)) : nothing}${keyed(m.cur!.n, pic(m.cur!, false))}
+    <span class="ashade" aria-hidden="true"></span>
+    <div class="acap afull" style="transform:translateX(${((fx - 0.5) * 24).toFixed(1)}px)">
+      <span class="aline1"><span class="atime"><span class="display big">${v.hm}</span><span class="aampm">${v.ampm}</span></span></span>
+      <span class="adate">${v.date}</span>
+      ${v.lines.slice(0, 2).map((l) => html`<span class="ainfo">${l}</span>`)}</div>
+  </div>`;
   if (pics) return html`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${v.night} ?data-closing=${v.closing} data-mat
       @pointerdown=${v.onWake} @keydown=${v.onWake}>
     <div class="amatcol">
@@ -260,13 +275,27 @@ export const artCss = `
   .acap .aampm { font-size: var(--fs-4); font-weight: 600; opacity: .8; }
   .acap .adate { font-size: var(--fs-4); font-weight: 500; margin-top: 0; opacity: .8; }
   .acap .ainfo { font-size: var(--fs-3); font-weight: 500; margin-top: 0; opacity: .72; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* (backlog 147, seen on the Planar 28 Nov) on a landscape wall screen the caption is read from across the kitchen: a step or two larger.
+  /* (backlog 147, seen on the Planar 28 Nov) on a landscape wall screen the mat's caption is read from across the kitchen: a step or two larger.
      The mat leaves about 170 px under the window at 1080, and this needs about 100 */
   @media (min-height: 900px) and (min-width: 1500px) {
-    :host(:not([data-phone]):not([data-shape='tall'])) .acap .atime .big { font-size: var(--fs-d3); }
-    :host(:not([data-phone]):not([data-shape='tall'])) .acap .aampm, :host(:not([data-phone]):not([data-shape='tall'])) .acap .adate { font-size: var(--fs-5); }
-    :host(:not([data-phone]):not([data-shape='tall'])) .acap .ainfo { font-size: var(--fs-5); opacity: .8; }
+    :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .acap .atime .big { font-size: var(--fs-d3); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .acap .aampm, :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .acap .adate { font-size: var(--fs-5); }
+    :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .acap .ainfo { font-size: var(--fs-5); opacity: .8; }
   }
+  /* ---- the picture filling the screen (28 Nov, the default): the time and what is next over a soft shade at the foot, legible from across the kitchen ---- */
+  .artm[data-full] .aimg { filter: saturate(.92) contrast(.96); }
+  .artm[data-full] .ashade { background: linear-gradient(to top, rgba(4,6,10,.72) 0%, rgba(4,6,10,.46) 18%, rgba(4,6,10,.12) 36%, transparent 48%), linear-gradient(to right, rgba(4,6,10,.28), transparent 46%); }
+  .acap.afull { position: absolute; left: 64px; bottom: 52px; right: 64px; z-index: 2; display: flex; flex-direction: column; gap: 4px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.35); pointer-events: none; transition: transform calc(15s * var(--m-d, 1)) linear; }
+  .acap.afull .atime { gap: 10px; }
+  .acap.afull .atime .big { font-size: var(--fs-d5); font-weight: 500; line-height: .95; letter-spacing: -.02em; }
+  .acap.afull .aampm { font-size: var(--fs-6); font-weight: 600; opacity: .9; }
+  .acap.afull .adate { font-size: var(--fs-6); font-weight: 600; margin-top: 2px; opacity: .95; }
+  .acap.afull .ainfo { font-size: var(--fs-5); font-weight: 600; margin-top: 6px; opacity: .95; max-width: 32em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acap.afull .ainfo + .ainfo { margin-top: 0; opacity: .8; }
+  /* at night the picture is a low, warm print and the words dim amber, the shade deeper */
+  .artm[data-full][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
+  .artm[data-full][data-night] .ashade { background: linear-gradient(to top, rgba(0,0,0,.8), rgba(0,0,0,.4) 30%, transparent 52%); }
+  .artm[data-full][data-night] .acap.afull { color: rgba(255,178,107,.82); text-shadow: none; }
   /* night: the room is dark, so the mat is too; the picture is a low, warm print and the caption dim amber */
   .artm[data-mat][data-night] { background: var(--mat-night, #050505); color: rgba(255,178,107,.6); --mat-lip: #0d0c0b; }
   .artm[data-mat][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }

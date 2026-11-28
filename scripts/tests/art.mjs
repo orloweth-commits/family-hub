@@ -27,7 +27,7 @@ await ahead(page, '00:45'); ok('the artwork is up after three minutes', await ar
 await page.waitForTimeout(600);
 ok('it shows a picture from the record', await page.locator('family-hub-card .artm img.aimg').count() >= 1);
 ok('it shows the time', /\d{1,2}:\d{2}/.test(await page.locator('family-hub-card .artm .atime').innerText()), await page.locator('family-hub-card .artm .atime').innerText());
-{ const lines = await page.locator('family-hub-card .artm .ainfo').allInnerTexts(); ok('one line of news under the time, never more', lines.length === 1, lines); }
+{ const lines = await page.locator('family-hub-card .artm .ainfo').allInnerTexts(); ok('a line or two of news under the time (the next thing, then the weather), never more (28 Nov: the picture fills the screen, with room for two)', lines.length >= 1 && lines.length <= 2, lines); }
 ok('the page behind is out of reach', await card(page, (c) => c.shadowRoot.querySelector('.fh > .body').inert));
 { const a = await page.locator('family-hub-card .artm').evaluate((e) => getComputedStyle(e).animationDuration); ok('it fades in slowly (2.5 s)', a.startsWith('2.5s'), a); }
 
@@ -220,16 +220,24 @@ await page.locator('fh-settings [data-act="cam-test"]').click(); await page.wait
 ok('and stops the camera when asked', await page.locator('fh-settings .scam').count() === 0);
 await page.close();
 
-// 12. sizes: the clock is inside the screen on the wall panel, an iPad and a phone
-for (const [name, w, h] of [['wall panel', 1920, 1080], ['iPad', 1180, 820], ['iPad upright', 820, 1180], ['phone', 390, 844]]) {
-  page = await open('art=1&artn=3', { w, h }); await page.waitForTimeout(700);
+// 12. sizes: the clock is inside the screen on the wall panel, an iPad and a phone.
+//     (28 Nov, Oliver: the picture fills a landscape screen, 16:9, with the time over it; an upright screen keeps the mat; `art.frame: mat` keeps it everywhere)
+for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 1180, 820, true], ['iPad upright', 820, 1180, false], ['phone', 390, 844, false], ['wall panel, framed', 1920, 1080, false, 'mat']]) {
+  page = await open(`art=1&artn=3${name.endsWith('framed') ? '&frame=mat' : ''}`, { w, h }); await page.waitForTimeout(700);
   const r = await page.locator('family-hub-card .artm .acap').boundingBox();
   ok(`${name}: the clock is whole and on the screen`, !!r && r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 1 && r.y + r.height <= h + 1, r && [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]);
   const fs2 = await page.locator('family-hub-card .artm .atime .big').evaluate((e) => e.getBoundingClientRect().height);
-  ok(`${name}: the time is a caption, not a headline, and still readable`, fs2 >= (w < 600 ? 26 : 34) && fs2 <= 90, Math.round(fs2));
-  const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
-  ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
-  ok(`${name}: one line under the time, never more`, await page.locator('family-hub-card .artm .ainfo').count() <= 1);
+  ok(`${name}: the time is readable across the room and not a headline`, fs2 >= (w < 600 ? 26 : 34) && fs2 <= (full ? 130 : 90), Math.round(fs2));
+  if (full) {
+    const im = await page.locator('family-hub-card .artm img.aimg').last().boundingBox();
+    ok(`${name}: the picture fills the screen`, !!im && im.x <= 1 && im.y <= 1 && im.width >= w - 2 && im.height >= h - 2 && await page.locator('family-hub-card .artm[data-full] .aframe').count() === 0, im && [Math.round(im.x), Math.round(im.y), Math.round(im.width), Math.round(im.height)]);
+    ok(`${name}: the words sit low on a shade, in the lower half`, !!r && r.y > h * 0.5 && await page.locator('family-hub-card .artm[data-full] .ashade').count() === 1);
+    ok(`${name}: two lines under the date at most`, await page.locator('family-hub-card .artm .ainfo').count() <= 2);
+  } else {
+    const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
+    ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
+    ok(`${name}: one line under the time, never more`, await page.locator('family-hub-card .artm .ainfo').count() <= 1);
+  }
   await page.close();
 }
 

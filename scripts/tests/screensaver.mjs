@@ -95,10 +95,10 @@ const shut = (page) => page.context().close();
   ok('no zoom or pan: the only movement is the fade', a.names === 'afade', a.names);
   ok('cropping keeps the top of the picture, where the heads are', a.fit === 'cover' && /^50% 30%/.test(a.pos), a.pos); await shut(page); }
 
-// 5b. (backlog 147, seen on the Planar 28 Nov) the caption is read from across the kitchen: larger on a landscape wall screen, as it was on a tablet,
+// 5b. (backlog 147, seen on the Planar 28 Nov) the mat's caption is read from across the kitchen: larger on a landscape wall screen than on a tablet,
 //     and all of it on the screen by day and by night
 for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const time of ['16:20', '22:40']) {
-  const page = await open('page=planner&idle=1&artn=3', { time, w, h }); await ahead(page, '01:10'); await page.waitForTimeout(600);
+  const page = await open('page=planner&idle=1&artn=3&frame=mat', { time, w, h }); await ahead(page, '01:10'); await page.waitForTimeout(600);
   const r = await page.locator('family-hub-card .artm .acap').last().evaluate((e) => { const px = (s) => parseFloat(getComputedStyle(e.querySelector(s)).fontSize);
     const b = Math.max(...[...e.querySelectorAll('.atime, .adate, .ainfo')].map((x) => x.getBoundingClientRect().bottom)); return { big: px('.atime .big'), date: px('.adate'), info: px('.ainfo'), bottom: Math.round(b), vh: innerHeight }; });
   ok(`${w}×${h} at ${time}: the caption ${wall ? 'is a step larger (clock 64, date and line 26)' : 'keeps its size (44, 20, 17)'}`, wall ? r.big === 64 && r.date === 26 && r.info === 26 : r.big === 44 && r.date === 20 && r.info === 17, r);

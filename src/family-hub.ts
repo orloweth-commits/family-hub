@@ -22,7 +22,7 @@ import './settings';
 import { configError } from './validate';
 import { mediaUrl, setMediaHass } from './media';
 import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
-import { artListOf } from './artlib';
+import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
 import { pinFresh, resumeNow } from './settings-store';
 import { setWeekendExtra } from './util';
@@ -557,7 +557,8 @@ export class FamilyHubCard extends LitElement {
     const bn = this._bins(now);
     if (bn && bn.bins.length && (sameDay(bn.night, now) || sameDay(bn.night, addDays(now, 1)))) out.push(`${sameDay(bn.night, now) ? 'Bins out tonight' : 'Bins out tomorrow night'}: ${bn.bins.join(' and ')}`);
     const w = this.hass?.states[c.weather ?? ''];
-    if (w) { const temp = Number(w.attributes.temperature), max = this._wx.max; out.push([COND[w.state] ?? '', Number.isFinite(temp) ? `${Math.round(temp)}°` : '', max !== undefined && now.getHours() < 15 ? `top of ${Math.round(max)}°` : ''].filter(Boolean).join(' · ')); }
+    // after dark "Sunny" is wrong: "Clear", as the header says (batch 5); seen on the screensaver at 10:40 pm in the preview, 28 Nov
+    if (w) { const temp = Number(w.attributes.temperature), max = this._wx.max, dark = !this._sunUp(); out.push([dark && w.state === 'sunny' ? 'Clear' : COND[w.state] ?? '', Number.isFinite(temp) ? `${Math.round(temp)}°` : '', max !== undefined && now.getHours() < 15 && !dark ? `top of ${Math.round(max)}°` : ''].filter(Boolean).join(' · ')); }
     return out.filter(Boolean).slice(0, 2);
   }
 
@@ -1461,7 +1462,7 @@ export class FamilyHubCard extends LitElement {
   private _artView(closing: boolean, calm: boolean, theme: string, tod: string): TemplateResult {
     const now = this._now, clk = fmtClock(now), night = this._isNight();
     const arcs = this._arcs(this._eventsOn(now, this._soon)).map((x) => (night ? { ...x, colour: 'rgba(255,178,107,.7)' } : x));
-    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod,
+    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
