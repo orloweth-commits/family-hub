@@ -20469,7 +20469,7 @@ const dy = (a, t) => {
       (s.length ? s : [...t.children]).sort((r, n) => {
         const l = r.getBoundingClientRect(), p = n.getBoundingClientRect();
         return Math.round(l.left / 40) - Math.round(p.left / 40) || l.top - p.top;
-      }).forEach((r, n) => r.animate([{ opacity: 0, transform: "translateY(14px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 30 + n * 35, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+      }).forEach((r, n) => r.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 30 + n * 35, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     } catch {
     }
   }

@@ -146,13 +146,15 @@ for (const [kid, name, time] of [[0, 'Riley', '19:20'], [1, 'Charlie', '19:20'],
   await page.evaluate(() => { window.__calls = []; }); await off.click(); await page.waitForTimeout(500);
   const box = C(page).locator('[data-offwait]');
   ok('one tap turns nothing off: a countdown with Cancel', await box.count() === 1 && /Lights off in 3/.test(await box.innerText()) && !(await calls(page, '^light\\.turn_off')).length, (await box.innerText().catch(() => '')).replace(/\s+/g, ' '));
-  await box.getByRole('button', { name: 'Cancel' }).click(); await page.clock.fastForward(4000); await page.waitForTimeout(400);
-  ok('Cancel leaves every light on, and says so', !(await calls(page, '^light\\.turn_off')).length && await box.count() === 0 && /lights stay on/.test(await toast(page)), await toast(page));
+  await box.getByRole('button', { name: 'Cancel' }).click(); await C(page).locator('.toast span', { hasText: 'stay on' }).first().waitFor({ timeout: 3000 }).catch(() => {}); const said = await toast(page);
+  await page.clock.fastForward(4000); await page.waitForTimeout(400);
+  ok('Cancel leaves every light on, and says so', !(await calls(page, '^light\\.turn_off')).length && await box.count() === 0 && /lights stay on/.test(said), said);
   await off.click(); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.clock.fastForward(4000); await page.waitForTimeout(300);
   ok('Escape cancels too', !(await calls(page, '^light\\.turn_off')).length && await box.count() === 0);
   // (28 Nov) a tap anywhere on the countdown cancels it, not only on its button: a second tap where All off was stops it
-  await off.click(); await page.waitForTimeout(200); await off.click({ force: true }).catch(() => {}); await page.clock.fastForward(4000); await page.waitForTimeout(400);
-  ok('a tap anywhere on the countdown cancels it too (here a second tap on All off)', !(await calls(page, '^light\\.turn_off')).length && await box.count() === 0 && /lights stay on/.test(await toast(page)), await toast(page));
+  await off.click(); await page.waitForTimeout(200); await off.click({ force: true }).catch(() => {}); await C(page).locator('.toast span', { hasText: 'stay on' }).first().waitFor({ timeout: 3000 }).catch(() => {}); const said2 = await toast(page);
+  await page.clock.fastForward(4000); await page.waitForTimeout(400);
+  ok('a tap anywhere on the countdown cancels it too (here a second tap on All off)', !(await calls(page, '^light\\.turn_off')).length && await box.count() === 0 && /lights stay on/.test(said2), said2);
   await off.click(); await page.waitForTimeout(200); await page.clock.fastForward(1500); await page.waitForTimeout(200);
   const mid = (await calls(page, '^light\\.turn_off')).length; await page.clock.fastForward(2000); await page.waitForTimeout(600);
   ok('left alone, the lights go off once, after the three seconds', mid === 0 && (await calls(page, '^light\\.turn_off')).length === 1 && await box.count() === 0, { mid, after: (await calls(page, '^light\\.turn_off')).length });
@@ -167,8 +169,10 @@ for (const [kid, name, time] of [[0, 'Riley', '19:20'], [1, 'Charlie', '19:20'],
   const dbtn = C(din).locator('nav [data-nav="dinner"]'), dbox = C(din).locator('[data-dinnerwait]');
   await dbtn.click(); await din.waitForTimeout(300);
   ok('dinner: one tap calls nobody yet: a countdown that says a tap anywhere stops it', await dbox.count() === 1 && /Or tap anywhere/.test(await dbox.innerText()) && !(await calls(din, '^script\\.turn_on')).length, (await dbox.innerText().catch(() => '')).replace(/\s+/g, ' '));
-  await din.mouse.click(300, 300); await din.clock.fastForward(4000); await din.waitForTimeout(400);
-  ok('dinner: a tap beside the box cancels it', await dbox.count() === 0 && !(await calls(din, '^script\\.turn_on')).length && /Cancelled/.test(await toast(din)), await toast(din));
+  // (the words are read straight after the tap: beside another suite the toast had gone by the end of the four seconds)
+  await din.mouse.click(300, 300); await C(din).locator('.toast span', { hasText: 'Cancelled' }).first().waitFor({ timeout: 3000 }).catch(() => {}); const dsaid = await toast(din);
+  await din.clock.fastForward(4000); await din.waitForTimeout(400);
+  ok('dinner: a tap beside the box cancels it', await dbox.count() === 0 && !(await calls(din, '^script\\.turn_on')).length && /Cancelled/.test(dsaid), dsaid);
   await dbtn.click(); await din.waitForTimeout(300); await dbox.locator('h2').click(); await din.clock.fastForward(4000); await din.waitForTimeout(400);
   ok('dinner: a tap on the box itself cancels it', await dbox.count() === 0 && !(await calls(din, '^script\\.turn_on')).length);
   await dbtn.click(); await din.waitForTimeout(300); await dbox.getByRole('button', { name: 'Cancel' }).click(); await din.clock.fastForward(4000); await din.waitForTimeout(400);

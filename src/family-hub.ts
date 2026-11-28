@@ -595,7 +595,7 @@ export class FamilyHubCard extends LitElement {
         seen.push(n); if (seen.length >= 6) break;
       }
       const els = (seen.length ? seen : [...b.children]).sort((a, c) => { const p = a.getBoundingClientRect(), q = c.getBoundingClientRect(); return Math.round(p.left / 40) - Math.round(q.left / 40) || p.top - q.top; });
-      els.forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(14px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      els.forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 35, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
     } catch { /* an older engine: the page simply appears */ }
   }
   private _calmMotion(): boolean {
