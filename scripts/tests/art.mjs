@@ -225,8 +225,8 @@ await page.close();
 
 // 12. sizes: the clock is inside the screen on the wall panel, an iPad and a phone.
 //     (28 Nov, Oliver: the picture fills a landscape screen, 16:9, with the time over it; an upright screen keeps the mat; `art.frame: mat` keeps it everywhere)
-for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 1180, 820, true], ['iPad upright', 820, 1180, false], ['phone', 390, 844, false], ['wall panel, framed', 1920, 1080, false, 'mat']]) {
-  page = await open(`art=1&artn=3${name.endsWith('framed') ? '&frame=mat' : ''}`, { w, h }); await page.waitForTimeout(700);
+for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 1180, 820, true], ['iPad upright', 820, 1180, false], ['phone', 390, 844, false], ['wall panel, framed', 1920, 1080, false, 'mat'], ['wall panel, framed, in Fridge', 1920, 1080, false, 'mat'], ['wall panel, framed, in Obsidian', 1920, 1080, false, 'mat']]) {
+  page = await open(`art=1&artn=3${name.includes('framed') ? '&frame=mat' : ''}${name.endsWith('Fridge') ? '&look=fridge' : name.endsWith('Obsidian') ? '&look=obsidian' : ''}`, { w, h }); await page.waitForTimeout(700);
   const r = await page.locator('family-hub-card .artm .acap').boundingBox();
   ok(`${name}: the clock is whole and on the screen`, !!r && r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 1 && r.y + r.height <= h + 1, r && [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]);
   const fs2 = await page.locator('family-hub-card .artm .atime .big').evaluate((e) => e.getBoundingClientRect().height);
@@ -242,6 +242,12 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
     const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
     ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
     ok(`${name}: one line under the time, never more`, await page.locator('family-hub-card .artm .ainfo').count() <= 1);
+  }
+  // (29 Nov, Oliver) the mat is dark in every look, to melt into the Planar's black bezel: its corners near black, the frame's lip dark
+  if (await page.locator('family-hub-card .artm[data-mat]').count()) {
+    const m = await page.locator('family-hub-card .artm[data-mat]').evaluate((e) => ({ bg: getComputedStyle(e).backgroundImage, lip: getComputedStyle(e.querySelector('.aframe')).boxShadow }));
+    const lips = [...m.lip.matchAll(/rgba?\(([^)]+)\)/g)].map((x) => x[1].split(',').map(Number)).filter((c) => c.length === 3 || c[3] === 1);
+    ok(`${name}: the mat is dark, falling to black at its edges, and the frame's lip is dark (no pale mat in any look)`, /radial-gradient/.test(m.bg) && /rgb\(2, 2, 3\)/.test(m.bg) && lips.every((c) => c[0] + c[1] + c[2] < 120), m);
   }
   await page.close();
 }
