@@ -111,6 +111,15 @@ await page.close();
 page = await open('idle=1&artn=2&presence=camera'); await page.waitForTimeout(2500);
 ok('a screen not marked as the wall never opens its camera (a phone or tablet on the same dashboard)', await card(page, (c) => !c._art._cam));
 await page.close();
+// (29 Nov, Oliver) More › Night gives the person who chose it 15 s to walk off before the camera can wake the panel
+page = await open('idle=1&artn=2&presence=camera&wall=1&timer=0'); await page.waitForTimeout(2500);
+await card(page, async (c) => { c._sheet = 'more'; await c.updateComplete; c.shadowRoot.querySelector('[data-act="night"]').click(); });
+const steps = async (n) => { for (let i = 0; i < n; i++) { await page.clock.runFor(1000); await page.waitForTimeout(250); } };
+await steps(8);
+ok('Night from More: the camera does not wake it for 15 s, though it sees movement', await artUp(page) === 1 && await card(page, (c) => c._art._cam?.running && c._art.camQuietUntil > Date.now()));
+await steps(10);
+ok('Night from More: after the 15 s the camera wakes it as usual', await artUp(page) === 0);
+await page.close();
 
 // 8. the backlight entity: lower with the artwork, full on waking; nothing at all without the entity
 page = await open('idle=1&artn=2&backlight=1'); await ahead(page, '01:10');
@@ -247,6 +256,10 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   if (await page.locator('family-hub-card .artm[data-mat]').count()) {
     const m = await page.locator('family-hub-card .artm[data-mat]').evaluate((e) => ({ bg: getComputedStyle(e).backgroundImage, lip: getComputedStyle(e.querySelector('.aframe')).boxShadow }));
     const lips = [...m.lip.matchAll(/rgba?\(([^)]+)\)/g)].map((x) => x[1].split(',').map(Number)).filter((c) => c.length === 3 || c[3] === 1);
+    { const inner = await page.locator('family-hub-card .artm[data-mat]').evaluate((e) => { const b = parseFloat(getComputedStyle(e.querySelector('.amould')).borderTopWidth), f = e.querySelector('.aframe').getBoundingClientRect(); return f.left >= b + 4 && f.top >= b + 4 && f.right <= innerWidth - b - 4; });
+      ok(`${name}: the picture sits inside the moulding, never under it`, inner); }
+    { const fw = await page.locator('family-hub-card .artm[data-mat] .amould').evaluate((e) => { const cs = getComputedStyle(e); return [cs.borderTopWidth, cs.borderTopColor, cs.borderBottomColor].join(' '); }).catch(() => '');
+      ok(`${name}: a slim black moulding at the screen's edges, lit from above (its top lighter than its foot)`, /^(1[2-9]|2\d|3[0-4])(\.\d+)?px rgb\(20, 20, 22\) rgb\(8, 8, 10\)$/.test(fw), fw); }
     ok(`${name}: the mat is dark, falling to black at its edges, and the frame's lip is dark (no pale mat in any look)`, /radial-gradient/.test(m.bg) && /rgb\(2, 2, 3\)/.test(m.bg) && lips.every((c) => c[0] + c[1] + c[2] < 120), m);
   }
   await page.close();
