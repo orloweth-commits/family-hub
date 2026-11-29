@@ -20,13 +20,14 @@ import { houseVoice, voiceCap, voiceInUse, voiceUsed } from './voice';
 import { fmtTime, sameDay } from './dates';
 import { accentOf, ownVoice } from './util';
 import type { FamilyHubConfig, Hass, HassEntity } from './types';
+import { camState, readMedia, seenDevice, type MediaRead } from './presence';
 
 export type Mark = 'ok' | 'warn' | 'bad' | 'wait';
 export interface HealthRow { id: string; name: string; mark: Mark; words: string }
 export interface HealthGroup { id: string; title: string; rows: HealthRow[] }
 export interface LogLine { day: string; screen: string; words: string }
 /** What had to be asked for. `undefined`: not answered yet; 'error': could not be read. */
-export interface HealthReads { at: number; internet?: boolean; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error' }
+export interface HealthReads { at: number; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error' }
 /** What this screen knows of its calendars (the card's own record of when each was last read). */
 export interface CalSeen { seen: Record<string, number>; since: number }
 
@@ -86,6 +87,7 @@ export async function readHealth(hass: Hass | undefined, cfg: FamilyHubConfig, n
         .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, 8);
     } catch { out.log = 'error'; }
   })());
+  jobs.push(within(readMedia(), 4000).then((m) => { out.media = m; }, () => { /* the rows say Checking… */ }));
   jobs.push((async () => {
     if (!houseUp()) { out.build = 'error'; return; }
     try { out.build = await within(watchdog.checkBuild(), 12_000); } catch { out.build = 'error'; }
@@ -133,7 +135,8 @@ export interface HealthInput {
   hass: Hass | undefined; cfg: FamilyHubConfig; reads: HealthReads | null; cals: CalSeen; version: string; now?: number;
   /** what this screen knows of itself; the tests pass their own */
   self?: { up?: boolean; heard?: number; screen?: string; wall?: boolean; loadedAt?: number; memory?: number; from?: ReturnType<typeof loadedFrom>;
-    last?: { at: number; why: Why; note?: string } | null; wish?: string; wait?: string };
+    last?: { at: number; why: Why; note?: string } | null; wish?: string; wait?: string;
+    cam?: ReturnType<typeof camState>; seenCam?: ReturnType<typeof seenDevice>; seenMic?: ReturnType<typeof seenDevice> };
 }
 
 export function healthGroups(i: HealthInput): HealthGroup[] {
@@ -143,6 +146,7 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     loadedAt: typeof performance !== 'undefined' && performance.timeOrigin ? performance.timeOrigin : now,
     memory: Number((typeof performance !== 'undefined' ? (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory?.usedJSHeapSize : 0) ?? 0),
     from: loadedFrom(), last: lastReload(), wish: watchdog.state.wish, wait: watchdog.state.wait,
+    cam: camState(), seenCam: seenDevice('camera'), seenMic: seenDevice('microphone'),
     ...i.self,
   };
   const groups: HealthGroup[] = [];
@@ -241,6 +245,7 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   screen.push(wait === 'held back' && wish ? { id: 'watch', name: 'Its watchdog', mark: 'bad', words: `Held back a reload (${WHY_SAY[wish]}): it has reloaded too often today. A person should look.` }
     : wish ? { id: 'watch', name: 'Its watchdog', mark: 'wait', words: `Will reload (${WHY_SAY[wish]})${wait ? `, waiting ${WAIT_SAY[wait] ?? wait}` : ''}.` }
       : { id: 'watch', name: 'Its watchdog', mark: 'ok', words: 'Watching: nothing to do.' });
+  screen.push(...mediaRows(cfg, reads?.media, me.cam, me.seenCam, me.seenMic, now));
   groups.push({ id: 'screen', title: 'This screen', rows: screen });
 
   // the health log: what every screen has written this week
@@ -276,3 +281,30 @@ export const healthSummary = (groups: HealthGroup[]): { mark: Mark; words: strin
 /** The rows as plain text (for Claude reading a real screen: `window.__fhHealth()`), one per line. */
 export const healthText = (groups: HealthGroup[]): string =>
   groups.map((g) => `${g.title}\n${g.rows.map((r) => `  [${r.mark}] ${r.name}: ${r.words}`).join('\n')}`).join('\n');
+
+/** This screen's camera (for camera wake) and microphone (for Ask's Tap to talk): what is there, whether the site may use it, and
+ *  whether the camera is watching now. Something nothing uses is a tick whatever its state. */
+export function mediaRows(cfg: FamilyHubConfig, m: MediaRead | undefined, cam: ReturnType<typeof camState>, seenCam: ReturnType<typeof seenDevice>, seenMic: ReturnType<typeof seenDevice>, now: number): HealthRow[] {
+  if (!m) return [{ id: 'camera', name: 'Its camera', mark: 'wait', words: 'Checking…' }, { id: 'mic', name: 'Its microphone', mark: 'wait', words: 'Checking…' }];
+  const src = cfg.art?.presence ?? 'none', wake = src === 'camera';
+  const notUsed = `${src === 'sensor' ? 'a sensor or a touch wakes' : 'a touch wakes'} the screensaver`;
+  const camName = seenCam?.label ? ` (${seenCam.label})` : '';
+  const camera: HealthRow = { id: 'camera', name: 'Its camera', mark: 'ok', words: '' };
+  if (!wake) camera.words = m.camera.found ? `There${camName}, not used: ${notUsed}.` : `Not used: ${notUsed}.`;
+  else if (cam.watching && now - cam.lookedAt < 10_000) camera.words = `Watching for people${camName}: a movement in front wakes the screensaver.`;
+  else if (!m.secure || cam.fault === 'insecure') Object.assign(camera, { mark: 'bad', words: 'Can’t be used: the browser lends the camera only to a secure address (https). Until then only a touch wakes the screensaver.' });
+  else if (!m.camera.found || cam.fault === 'nocamera') Object.assign(camera, { mark: 'bad', words: 'None found. Camera wake is on, so until one is plugged in only a touch wakes the screensaver.' });
+  else if (m.camera.allowed === 'denied' || cam.fault === 'denied') Object.assign(camera, { mark: 'bad', words: 'Blocked for this site in the browser. Camera wake needs it: allow the camera in the browser’s site settings.' });
+  else if (cam.fault === 'busy') Object.assign(camera, { mark: 'bad', words: 'Another app is using it, so it can’t watch. Close that app, or reload the page.' });
+  else if (m.camera.allowed === 'prompt') Object.assign(camera, { mark: 'warn', words: 'Not allowed yet: the browser asks once, the first time it starts watching. Answer Allow on the screen.' });
+  else Object.assign(camera, { mark: 'wait', words: 'Starting to watch…' });
+  const ask = !!cfg.chat?.agent;
+  const mic: HealthRow = { id: 'mic', name: 'Its microphone', mark: 'ok', words: '' };
+  if (!ask) mic.words = 'Not used: Ask isn’t set up.';
+  else if (!m.secure) Object.assign(mic, { mark: 'warn', words: 'Ask can only be typed here: the browser lends the microphone only to a secure address (https).' });
+  else if (!m.microphone.found) Object.assign(mic, { mark: 'warn', words: 'None found: Ask can only be typed on this screen.' });
+  else if (m.microphone.allowed === 'denied') Object.assign(mic, { mark: 'warn', words: 'Blocked for this site in the browser, so Ask’s Tap to talk can’t hear. Allow the microphone in the browser’s site settings.' });
+  else if (m.microphone.allowed === 'prompt') Object.assign(mic, { mark: 'warn', words: 'Not allowed yet: the browser asks the first time someone taps Tap to talk. Tap it once and answer Allow, so a child isn’t asked.' });
+  else mic.words = seenMic?.label ? `Ask hears through ${seenMic.label} (last used ${agoWords(Math.round((now - seenMic.at) / 60_000)).replace(/^just now$/, 'a moment ago')}).` : 'Ready for Ask’s Tap to talk; not used on this screen yet.';
+  return [camera, mic];
+}

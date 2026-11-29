@@ -21,12 +21,30 @@ const WIRED = 'trust=1&digest=two&approve=1&voice=1&health=1';
 /** `voices`: the voices this screen's browser has (0.38.28's row names the one it falls back to); by default one Australian voice,
  *  as the house's Windows Chrome has (headless Chrome may have none). `null` leaves the browser's own list. */
 const AU = [{ name: 'Microsoft James - English (Australia)', lang: 'en-AU', localService: true }];
-const open = async (qs, { net = true, before = null, time = '2026-11-10T16:20', w = 1920, h = 1080, voices = AU } = {}) => {
+/** `media`: this screen's cameras and microphones and whether the site may use them (0.38.36's two rows); by default one of each,
+ *  allowed, as the kitchen panel has. `gum` is what opening the camera gives: a label (a working camera) or an error's name. */
+const MEDIA = { cams: 1, mics: 1, cam: 'granted', mic: 'granted', gum: 'USB Camera (0c45:636b)' };
+const open = async (qs, { net = true, before = null, time = '2026-11-10T16:20', w = 1920, h = 1080, voices = AU, media = {} } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.route(/cdn\.jsdelivr\.net|api\.rainviewer\.com/, (r) => (net ? r.fulfill({ status: 200, body: 'ok' }) : r.abort('internetdisconnected')));
   if (voices) await page.addInitScript((vs) => { try { speechSynthesis.getVoices = () => vs; } catch { /* no speech */ } }, voices);
+  await page.addInitScript((m) => {
+    const md = navigator.mediaDevices; if (!md) return;
+    const dev = (kind, i) => ({ kind, deviceId: `${kind}${i}`, groupId: 'g', label: '' });
+    md.enumerateDevices = async () => [...Array.from({ length: m.cams }, (_, i) => dev('videoinput', i)), ...Array.from({ length: m.mics }, (_, i) => dev('audioinput', i))];
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (d?.name === 'camera' ? Promise.resolve({ state: m.cam }) : d?.name === 'microphone' ? Promise.resolve({ state: m.mic }) : q(d));
+    window.__gum = 0;
+    md.getUserMedia = async (c) => {
+      window.__gum++;
+      if (!c?.video) throw Object.assign(new Error('no microphone in the tests'), { name: 'NotFoundError' });
+      if (!/\(/.test(m.gum)) throw Object.assign(new Error(m.gum), { name: m.gum });
+      const cv = document.createElement('canvas'); cv.width = 48; cv.height = 36; cv.getContext('2d').fillRect(0, 0, 48, 36);
+      const st = cv.captureStream(5); Object.defineProperty(st.getVideoTracks()[0], 'label', { value: m.gum }); return st;
+    };
+  }, { ...MEDIA, ...media });
   if (before) await page.addInitScript(before);
   await page.clock.install({ time: new Date(`${time}:00+08:00`) });
   await page.goto('http://localhost:' + PORT + '/?' + qs + '&net=off&calm=1'); await page.waitForFunction('window.__ready === true', null, { timeout: 20000 }); await page.waitForTimeout(600);
@@ -138,6 +156,37 @@ const again = async (page) => { await S(page, (s) => s.shadowRoot.querySelector(
   ok('the watchdog: will reload for the new build, waiting until nobody is using the screen (the sheet is open)', w.mark === 'wait' && /^Will reload \(a new build was ready\), waiting until nobody has touched the screen for three minutes and nothing is open\.$/.test(w.words), w);
   ok('a waiting build is not a fault: the summary still has nothing not working', (await summary(page)).mark !== 'bad', await summary(page));
   ok('and no reload happened under the open sheet', !(await page.evaluate(() => (window.__reloads ?? []).length)));
+  await page.context().close(); }
+
+// 4b. this screen's camera and microphone (0.38.36): what is there, whether the site may use it, whether the camera is watching. The
+// sheet itself opens neither; something nothing uses is a tick whatever its state.
+{ const page = await open(`page=planner&${WIRED}`); await health(page);
+  const cam = await row(page, 'camera'), mic = await row(page, 'mic');
+  ok('camera wake off: the camera is there and not used, a tick', cam?.mark === 'ok' && cam.words === 'There, not used: a touch wakes the screensaver.', cam);
+  ok('Ask set up, the microphone allowed but not used yet: a tick', mic?.mark === 'ok' && mic.words === 'Ready for Ask’s Tap to talk; not used on this screen yet.', mic);
+  ok('the sheet opened neither the camera nor the microphone', await page.evaluate(() => window.__gum) === 0);
+  await page.context().close(); }
+{ const page = await open(`page=planner&${WIRED}&idle=5&presence=camera`); await run(page, 3000); await health(page);
+  const cam = await row(page, 'camera');
+  ok('camera wake on and watching: a tick, with the camera’s name without the maker’s code', cam?.mark === 'ok' && cam.words === 'Watching for people (USB Camera): a movement in front wakes the screensaver.', cam);
+  await page.context().close(); }
+for (const [label, qs, media, id, mark, re] of [
+  ['camera wake on, the camera blocked for the site: a cross, and what to do', '&idle=5&presence=camera', { cam: 'denied', gum: 'NotAllowedError' }, 'camera', 'bad', /^Blocked for this site in the browser\. Camera wake needs it/],
+  ['camera wake on, no camera at all: a cross', '&idle=5&presence=camera', { cams: 0, gum: 'NotFoundError' }, 'camera', 'bad', /^None found\. Camera wake is on/],
+  ['camera wake on, another app has the camera: a cross', '&idle=5&presence=camera', { gum: 'NotReadableError' }, 'camera', 'bad', /^Another app is using it/],
+  ['camera wake by a sensor, no camera: a tick (nothing needs one)', '&presence=sensor', { cams: 0 }, 'camera', 'ok', /^Not used: a sensor or a touch wakes the screensaver\.$/],
+  ['the microphone not allowed yet: worth a look, so a child isn’t asked', '', { mic: 'prompt' }, 'mic', 'warn', /^Not allowed yet: the browser asks the first time someone taps Tap to talk/],
+  ['the microphone blocked for the site: worth a look', '', { mic: 'denied' }, 'mic', 'warn', /^Blocked for this site in the browser, so Ask’s Tap to talk can’t hear/],
+  ['no microphone: worth a look, Ask can only be typed', '', { mics: 0 }, 'mic', 'warn', /^None found: Ask can only be typed on this screen\.$/],
+  ['no microphone and no Ask: a tick', '&chat=off', { mics: 0 }, 'mic', 'ok', /^Not used: Ask isn’t set up\.$/]]) {
+  const page = await open(`page=planner&${WIRED}${qs}`, { media }); await run(page, 3000); await health(page);
+  const r = await row(page, id);
+  ok(label, r?.mark === mark && re.test(r.words), r);
+  if (mark === 'bad') ok(`${label.split(':')[0]}: the summary names it`, /Its camera/.test((await summary(page))?.text ?? ''), await summary(page));
+  await page.context().close(); }
+{ const page = await open(`page=planner&${WIRED}`, { before: () => localStorage.setItem('fh-media-seen', JSON.stringify({ microphone: { label: 'USB 2.0 Camera', at: new Date('2026-11-10T16:15:00+08:00').getTime() } })) }); await health(page);
+  const mic = await row(page, 'mic');
+  ok('the microphone Ask last heard through, named, and when', mic?.mark === 'ok' && mic.words === 'Ask hears through USB 2.0 Camera (last used 5 min ago).', mic);
   await page.context().close(); }
 
 // 5. Home Assistant away: the sheet stays readable and says what it cannot check
