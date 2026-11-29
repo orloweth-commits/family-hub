@@ -357,8 +357,10 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await p.evaluate(() => { const walk = (r) => { for (const a of r.getAnimations?.() ?? []) { if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish(); } r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); }); }; walk(document); }); await p.waitForTimeout(100);
   const r = await p.evaluate(() => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot; const box = s.querySelector('.sbox').getBoundingClientRect(); let off = 0, small = 0; const smalls = [];
     s.querySelectorAll('button, input').forEach((e) => { const b = e.getBoundingClientRect(); if (!b.width) return; if (b.right > innerWidth + 1 || b.left < -1) { if (!e.closest('.snav')) off++; } if (e.matches('button') && (b.width < 43.5 || b.height < 43.5)) { small++; if (small <= 3) smalls.push(`${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)} ${Math.round(b.width)}x${Math.round(b.height)}`); } });
-    return { fits: box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 && box.top >= -1, off, small, smalls, nav: getComputedStyle(s.querySelector('.snav')).flexDirection, save: !!s.querySelector('.sft [data-act="save"]').getBoundingClientRect().width, sideways: s.querySelector('.spane').scrollWidth > s.querySelector('.spane').clientWidth + 2 }; });
+    return { fits: box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 && box.top >= -1, off, small, smalls, nav: getComputedStyle(s.querySelector('.snav')).flexDirection, save: !!s.querySelector('.sft [data-act="save"]').getBoundingClientRect().width, sideways: s.querySelector('.spane').scrollWidth > s.querySelector('.spane').clientWidth + 2, navOver: (() => { const n = s.querySelector('.snav'); return n.scrollHeight - n.clientHeight; })() }; });
   ok(`${w}x${h}: fits, nothing off the side, targets 44 px, Save in view`, r.fits && !r.off && !r.small && r.save && !r.sideways && r.nav === (w <= 768 ? 'row' : 'column'), r);
+  // 0.38.43: the side list closes up before it scrolls; 1024 × 768 was 27 px over, now whole, its buttons still 44 px (checked above)
+  if (w === 1920 || w === 1024) ok(`${w}x${h}: the whole side list shows without scrolling`, r.navOver <= 1, r.navOver);
   await c2.close();
 }
 
