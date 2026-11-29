@@ -40,8 +40,9 @@ export const ADVENTURES = [
   'a skate park on the rings of Saturn', 'a quokka tea party on an island', 'racing paper planes as big as gliders', 'a lighthouse rescue in a little red boat', 'inventors flying pedal-powered machines', 'a band playing on a floating stage at sunset',
   'a cricket match against kangaroos', 'gold prospecting in the outback with a wombat', 'a paddle down a river among black swans', 'a fossil dig that finds a whole dinosaur', 'kite flying on a windy headland with enormous kites', 'a treehouse city joined by zip-lines'
 ];
-/** Every look is a flat cartoon (Oliver, 14 Nov 2026: the polished, half-real pictures sat in the uncanny valley); a look only changes its colours and line. */
-const CARTOON = 'a flat 2D cartoon: simple shapes, clean outlines and flat colour, like a children’s animated series. Never photographic, never 3D-rendered, never semi-realistic, no realistic skin or lighting';
+/** Every look is one illustrated style; a look only changes its colours and light. (14 Nov 2026: a flat cartoon, after polished half-real pictures sat in
+ *  the uncanny valley; 29 Nov, Oliver: "SLIGHTLY less anime and more realistic": natural proportions and eyes, soft shading, still clearly an illustration.) */
+const CARTOON = 'a lightly stylised illustration with natural proportions and natural-sized eyes, soft painterly shading and warm light, like a modern illustrated children’s picture book: a little more realistic than a cartoon, but clearly an illustration, not anime, never photographic and never a 3D render';
 const STYLES: Record<string, string> = {
   house: `${CARTOON}, in bright, warm colours`,
   glass: `${CARTOON}, in bright, warm colours`,

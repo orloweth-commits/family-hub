@@ -17709,7 +17709,7 @@ const Wd = "family_hub_term", En = "input_number.family_jar", Ca = (a) => {
   "a fossil dig that finds a whole dinosaur",
   "kite flying on a windy headland with enormous kites",
   "a treehouse city joined by zip-lines"
-], bi = "a flat 2D cartoon: simple shapes, clean outlines and flat colour, like a children’s animated series. Never photographic, never 3D-rendered, never semi-realistic, no realistic skin or lighting", Bv = {
+], bi = "a lightly stylised illustration with natural proportions and natural-sized eyes, soft painterly shading and warm light, like a modern illustrated children’s picture book: a little more realistic than a cartoon, but clearly an illustration, not anime, never photographic and never a 3D render", Bv = {
   house: `${bi}, in bright, warm colours`,
   glass: `${bi}, in bright, warm colours`,
   fridge: `${bi}, drawn as if with felt pens and cut paper`,
@@ -20076,7 +20076,7 @@ const xy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Dd = "0.38.40", O0 = "family-hub-theme", D0 = "family-hub-sounds", ll = {
+], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Dd = "0.38.41", O0 = "family-hub-theme", D0 = "family-hub-sounds", ll = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",

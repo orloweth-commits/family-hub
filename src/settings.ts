@@ -35,7 +35,7 @@ import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNot
  * ------------------------------------------------------------------ */
 
 type PaneId = 'children' | 'rewards' | 'morning' | 'medicines' | 'house' | 'screen' | 'music' | 'pictures' | 'people' | 'info' | 'pin' | 'health' | 'advanced';
-/** (29 Nov, Oliver: "a logical and more ergonomic layout ... easier to use for Julia and I") grouped by what a parent comes to do */
+/** (29 Nov, Oliver: "a logical and more ergonomic layout ... easier to use for both parents") grouped by what a parent comes to do */
 const PANES: { id: PaneId; name: string; sub: string; ic: string; group: string }[] = [
   { id: 'children', name: 'Children', sub: 'Each child’s bedtime, page, Ask and jobs', ic: 'kid', group: 'Family' },
   { id: 'rewards', name: 'Rewards', sub: 'What points buy, the family jar and the style studio', ic: 'star', group: 'Family' },
