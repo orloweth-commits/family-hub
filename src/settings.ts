@@ -97,11 +97,14 @@ export class FhSettings extends LitElement {
     .shd .muted { font-size: var(--fs-2); font-weight: var(--w-semi, 600); }
     .shd .xbtn { margin-left: auto; width: 52px; height: 52px; flex-shrink: 0; }
     /* the list of sections */
-    .snav { grid-row: 2 / 4; display: flex; flex-direction: column; gap: 2px; padding: 2px 12px 8px 16px; overflow-y: auto; scrollbar-width: none; min-height: 0; }
+    /* the list closes up before it scrolls (0.38.43): no gaps; each button asks for 46 px but gives back 2 down to 44, and each
+       group label asks for room above it but gives that back down to its own line. On a short screen (the Mac Chrome at 1728 × 1028
+       was 11 px over) the whole list fits; past about 60 px short it scrolls as before, every button still 44 px */
+    .snav { grid-row: 2 / 4; display: flex; flex-direction: column; gap: 0; padding: 2px 12px 8px 16px; overflow-y: auto; scrollbar-width: none; min-height: 0; }
     .snav::-webkit-scrollbar { display: none; }
-    .snav .sgrp { margin: 5px 12px 0; font-size: var(--fs-1); line-height: 1; font-weight: var(--w-heavy, 800); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
-    .snav .sgrp:first-child { margin-top: 0; }
-    .snav button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 12px; border-radius: 16px; text-align: left; font-size: var(--fs-3); font-weight: var(--w-semi, 600); color: var(--ink); }
+    .snav .sgrp { box-sizing: border-box; flex: 0 1 calc(1em + 9px); min-height: calc(1em + 4px); display: flex; align-items: flex-end; padding: 0 12px 4px; font-size: var(--fs-1); line-height: 1; font-weight: var(--w-heavy, 800); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+    .snav .sgrp:first-child { flex-basis: calc(1em + 4px); }
+    .snav button { flex: 0 1 46px; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 12px; border-radius: 16px; text-align: left; font-size: var(--fs-3); font-weight: var(--w-semi, 600); color: var(--ink); }
     .snav button > span { flex: 1; min-width: 0; }
     .snav button[aria-current='page'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); font-weight: var(--w-heavy, 800); }
     .snav button[aria-disabled='true'] { opacity: .5; }
