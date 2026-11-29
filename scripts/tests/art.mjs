@@ -193,9 +193,10 @@ ok('a drawn avatar keeps the drawn studio', await page.locator('fh-studio .easel
 await page.close();
 
 // 11. Settings, Pictures
-page = await open('painted=1&sheet=settings&pane=pictures&artn=5');
+// (since 29 Nov the screensaver and waking are under Settings, Screen; the painter and the pictures under Artwork)
+page = await open('painted=1&sheet=settings&pane=screen&artn=5');
 const S = page.locator('fh-settings');
-ok('the Pictures pane is there', await S.locator('.spane[data-pane="pictures"]').count() === 1);
+ok('the Screen pane is there', await S.locator('.spane[data-pane="screen"]').count() === 1);
 await S.locator('[aria-label="Show the artwork after"] button', { hasText: /^5 min$/ }).click(); await page.waitForTimeout(150);
 await S.locator('[aria-label="Presence source"] button', { hasText: 'A sensor' }).click(); await page.waitForTimeout(150);
 await S.locator('.sft [data-act="save"]').click(); await page.waitForTimeout(500);
@@ -204,6 +205,8 @@ await S.locator('.spick button[data-e="binary_sensor.kitchen_presence"]').click(
 await S.locator('.sft [data-act="save"]').click(); await page.waitForTimeout(700);
 { const a = await page.evaluate(() => window.__dash.views[0].sections[0].cards[1].cards[0].art);
   ok('saved: idle time, source and sensor', a.idle_minutes === 5 && a.presence === 'sensor' && a.presence_entity === 'binary_sensor.kitchen_presence', a); }
+await S.locator('.snav button[data-pane="pictures"]').click(); await page.waitForTimeout(400);
+ok('the Artwork pane is there', await S.locator('.spane[data-pane="pictures"]').count() === 1);
 ok('every picture is listed', await S.locator('.sart').count() === 5);
 await S.locator('.sart').first().locator('[aria-label="Hide it from the screensaver"]').click(); await page.waitForTimeout(500);
 ok('hiding one ticks it off in the record', (await calls(page, 'todo.update_item todo.family_hub_art')).length >= 1 && await S.locator('.sart[data-hidden]').count() === 1);
