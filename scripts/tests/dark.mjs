@@ -33,7 +33,7 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16), f = (v) => { v /= 2
 
 /* ---------- 1. every page wears it, in every theme but Space ---------- */
 const PAGES = fs.readFileSync(new URL('./clearance.mjs', import.meta.url), 'utf8').match(/const PAGES = \(process\.env\.PAGES \|\| \[([\s\S]*?)\]\.join/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
-ok('the page list is the fit check\'s own 43 (five added 23 Nov)', PAGES.length === 43, PAGES.length);
+ok('the page list is the fit check\'s own 45 (five added 23 Nov; Settings, Screen and House info 29 Nov)', PAGES.length === 45, PAGES.length);
 /** A pale surface left from light mode: something painted, not small, nearly opaque and light, that is not one of the things meant to be light on a dark page. */
 const pale = (page) => page.evaluate(() => { const out = new Map();
   // meant to be light: the chosen segment and chip (pale fill, dark ink), the filled action, a switch's knob, paper to draw on, pictures and their plates, record covers and labels, a person's disc, the tick of the chosen card, keys' caps lock
@@ -51,7 +51,7 @@ for (const pg0 of PAGES) { const [pg, time = '16:20'] = pg0.split('@');
   ok(`${pg}: wears dark (the root, the card and every component inside it), light ink, the photo dimmed`, s.dark && s.host && s.ink !== LIGHT_INK.sea && lum(s.ink) > 0.7 && s.dim === 1 && s.kids.every((k) => k.endsWith(':true')), { ink: s.ink, dim: s.dim, kids: s.kids.filter((k) => !k.endsWith(':true')) });
   const p = await pale(page); ok(`${pg}: no pale surface from light mode is left`, p.length === 0, p.slice(0, 6).join(' | '));
   await shut(page); }
-for (const theme of ['sunset', 'reef', 'bush']) for (const pg of ['planner', 'kid&kid=0', 'groceries', 'music', 'weather', 'home', 'planner&sheet=sitter', 'planner&sheet=settings&pane=house']) {
+for (const theme of ['sunset', 'reef', 'bush']) for (const pg of ['planner', 'kid&kid=0', 'groceries', 'music', 'weather', 'home', 'planner&sheet=sitter', 'planner&sheet=settings&pane=screen']) {
   const page = await open(`theme=${theme}&page=${pg}&dark=1`); const s = await state(page);
   ok(`${theme}, ${pg}: wears its own dark set`, s.dark && lum(s.ink) > 0.7 && s.ink !== LIGHT_INK[theme], s.ink);
   const p = await pale(page); ok(`${theme}, ${pg}: no pale surface from light mode is left`, p.length === 0, p.slice(0, 6).join(' | ')); await shut(page); }
@@ -92,11 +92,11 @@ for (const look of ['fridge', 'orbit', 'sports', 'obsidian']) { const ctx = awai
   ok('a screen that has not chosen takes the house\'s default (dark: auto in the card)', s.mode === 'auto' && s.dark && s.saved === null, s); await shut(page); }
 { const page = await open('theme=sea&page=planner&darkdef=auto&dark=light&sun=below'); const s = await state(page);
   ok('a screen\'s own choice wins over the house\'s default', s.mode === 'light' && !s.dark, s); await shut(page); }
-{ const page = await open('theme=sea&page=planner&sheet=settings&pane=house');
+{ const page = await open('theme=sea&page=planner&sheet=settings&pane=screen');
   const got = await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), st = c.shadowRoot.querySelector('fh-settings'); const card = st.shadowRoot.querySelector('.scard[data-screen]'); if (!card) return null;
     const btns = [...card.querySelectorAll('button')].filter((b) => ['Light', 'Dark', 'Auto'].includes(b.textContent.trim())); const before = btns.map((b) => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}`);
     btns.find((b) => b.textContent.trim() === 'Dark').click(); await new Promise((r) => setTimeout(r, 250)); return { before, dark: c.shadowRoot.querySelector('.fh').hasAttribute('data-dark'), st: st.hasAttribute('data-dark'), saved: localStorage.getItem('family-hub-dark'), dirty: /unsaved|not saved/i.test(st.shadowRoot.textContent) && !/All saved/.test(st.shadowRoot.textContent) }; });
-  ok('Settings, House, "This screen" has the same three choices, and Dark there darkens the panel behind it at once', !!got && got.before.join() === 'Light:true,Dark:false,Auto:false' && got.dark && got.st && got.saved === 'dark', got);
+  ok('Settings, Screen, "This screen only" has the same three choices, and Dark there darkens the panel behind it at once', !!got && got.before.join() === 'Light:true,Dark:false,Auto:false' && got.dark && got.st && got.saved === 'dark', got);
   ok('it is this screen\'s own: it does not make Settings ask to be saved', !!got && !got.dirty, got?.dirty); await shut(page); }
 { const page = await open('theme=space&page=planner&sheet=themes'); const t = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.seg[data-set="dark"]')?.closest('.setrow')?.textContent ?? '');
   ok('on Space the control says Space is always dark', /Space Mission background is always dark/.test(t), t.slice(0, 80)); await shut(page); }

@@ -20,7 +20,7 @@ const VP = (process.env.VP || 'wall:1920x1080,ipad:1180x820,phone:390x844').spli
 const PAGES = (process.env.PAGES || ['planner', 'planner&view=day', 'planner&view=month', 'planner&events=many', 'kid&kid=0', 'kid&kid=1', 'kid&kid=2', 'kid&kid=0&studio=1', 'kid&kid=0&painted=1&studio=1', 'kid&kid=2&painted=1',
   'groceries', 'groceries&long=1', 'doodle', 'music', 'music&mview=scene', 'music&mview=dial', 'music&mview=desk', 'music&mview=cables', 'music&mview=list', 'music&mtab=shelves', 'music&mtab=juke&juke=1', 'music&mtab=radio', 'music&mtab=call',
   'weather', 'home', 'morning@07:10', 'planner&sheet=add', 'planner&sheet=themes', 'planner&sheet=meds', 'planner&sheet=sitter', 'planner&sheet=timer', 'planner&sheet=chat', 'planner&sheet=settings&pane=children', 'planner&sheet=settings&pane=house',
-  'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=rewards',
+  'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=rewards', 'planner&sheet=settings&pane=screen', 'planner&sheet=settings&pane=info',
   // (23 Nov) the bell with something waiting and its sheet, a parent's note and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
   'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30'].join(',')).split(',');
 const STRESS = !!process.env.STRESS, SHOW = (process.env.SHOW || '').split(',');

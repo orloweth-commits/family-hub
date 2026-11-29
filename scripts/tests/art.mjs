@@ -222,7 +222,7 @@ await S.locator('[data-act="night-setup"]').click(); await page.waitForTimeout(2
   ok('a new one is left switched off', (await calls(page, 'automation.turn_off')).length === 1); }
 await page.close();
 // the camera pane explains an insecure page (the test page is secure, so the fault is forced)
-page = await open('sheet=settings&pane=pictures&presence=camera');
+page = await open('sheet=settings&pane=screen&presence=camera');
 await page.locator('fh-settings').evaluate((el) => { el._camFault = 'insecure'; el.requestUpdate(); }); await page.waitForTimeout(200);
 ok('a page that is not secure gets both fixes spelled out', /https/.test(await page.locator('fh-settings .snote').first().innerText()) && /OverrideSecurityRestrictionsOnInsecureOrigin/.test(await page.locator('fh-settings .snote').first().innerText()));
 await page.locator('fh-settings').evaluate((el) => { el._camFault = ''; el.requestUpdate(); });
