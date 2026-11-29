@@ -19953,15 +19953,27 @@ const xy = (a, t) => {
   .artm[data-night][data-bare] .aplate { background: none; opacity: .72; }
   .artm[data-night] .atime .big { font-weight: 300; }
   /* ---- the picture as art: a mat, a matte picture, a caption (the polish block, batch 1) ---- */
-  .artm[data-mat] { background: var(--mat, #e8e3d7); color: var(--mat-ink, #4b4740); --ink: var(--mat-ink, #4b4740); }
+  /* (29 Nov, Oliver: "a black/dark matte, to seamlessly blend into the Planar's bezel ... a smart, elegant, modern frame")
+     a deep charcoal mat in every look, falling to the bezel's black at the screen's edges, lit faintly from above as a gallery wall is */
+  .artm[data-mat] { background: radial-gradient(90% 85% at 50% 38%, #1a1a1d 0%, #111113 50%, #070708 82%, #020203 100%); color: #d8d2c6; --ink: #d8d2c6; }
+  /* (the looks' old --mat and --mat-lip are no longer read: one frame in every look) */
   .amatcol { position: absolute; top: 6.5%; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; pointer-events: none; }
   /* the window: the picture's own shape, so nothing of it is cut; a pale lip where the mat is cut, and the shadow the mat throws on the picture */
-  .aframe { position: relative; flex: none; height: 83%; aspect-ratio: 3 / 2; overflow: hidden; background: #111; box-shadow: 0 0 0 1px rgba(0,0,0,.28), 0 0 0 9px var(--mat-lip, #f4f0e6), 0 0 0 10px rgba(0,0,0,.12); }
-  .aframe::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 3px 10px rgba(0,0,0,.34), inset 0 0 2px rgba(0,0,0,.4); pointer-events: none; }
+  .aframe { position: relative; flex: none; height: 83%; aspect-ratio: 3 / 2; overflow: hidden; background: #0b0b0c;
+    /* outward: a hairline where the mat is cut, a bevelled lip that catches the light at its top and left and falls away at its bottom and
+       right, a fine champagne fillet, and the soft shadow of a picture that stands a little proud of the mat */
+    box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 0 7px #222226, -1px -1px 0 7px rgba(255,255,255,.1), 1px 1px 0 7px rgba(0,0,0,.55),
+      0 0 0 8px rgba(201,178,130,.3), 0 18px 46px 10px rgba(0,0,0,.55); }
+  .aframe::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 2px 8px rgba(0,0,0,.42), inset 0 0 1px rgba(0,0,0,.6); pointer-events: none; }
   /* matte, not glossy: a little colour and contrast taken out, as a print behind glass has */
-  .artm[data-mat] .aimg { filter: saturate(.8) contrast(.9) brightness(.97); }
+  .artm[data-mat] .aimg { filter: saturate(.84) contrast(.94) brightness(.9); }
   /* (4e, backlog 114) the dark mat is cut with a bevel, as a real one is: the lip catches the light along its top and left and falls into shade along its bottom and right */
-  :host([data-dark]) .artm[data-mat]:not([data-night]) .aframe { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 0 9px var(--mat-lip), -1.5px -1.5px 0 9.5px rgba(255,255,255,.16), 1.5px 1.5px 0 9.5px rgba(0,0,0,.4); }
+  /* the caption is a gallery label: the time light and quiet, the date in small spaced capitals, warm grey on the charcoal */
+  .artm[data-mat] .acap .atime .big { font-weight: 300; letter-spacing: .01em; }
+  .artm[data-mat] .acap .aampm { font-weight: 400; opacity: .6; }
+  .artm[data-mat] .acap .adate { text-transform: uppercase; letter-spacing: .13em; font-weight: 500; opacity: .62; }
+  .artm[data-mat] .acap .ainfo { opacity: .58; font-weight: 400; }
+  .artm[data-mat] .agrain { opacity: .05; mix-blend-mode: screen; }
   /* paper: one fine grain over mat and picture alike */
   .agrain { position: absolute; inset: 0; pointer-events: none; opacity: .16; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .acap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; transition: transform calc(15s * var(--m-d, 1)) linear; }
@@ -19999,7 +20011,8 @@ const xy = (a, t) => {
   .artm[data-mat][data-night] { background: var(--mat-night, #050505); color: rgba(255,178,107,.6); --mat-lip: #0d0c0b; }
   .artm[data-mat][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
   .artm[data-mat][data-night] .agrain { opacity: .08; mix-blend-mode: screen; }
-  .artm[data-mat][data-night] .aframe { box-shadow: 0 0 0 1px rgba(255,178,107,.06), 0 0 0 9px var(--mat-lip), 0 0 0 10px rgba(255,178,107,.05); }
+  .artm[data-mat][data-night] .aframe { box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 0 7px #0d0c0b, 0 0 0 8px rgba(255,178,107,.07); }
+  .artm[data-mat][data-night] .acap .adate, .artm[data-mat][data-night] .acap .ainfo { opacity: .8; }
   /* upright screens: the window is as wide as the mat allows, and the caption sits under it */
   :host([data-shape='tall']) .amatcol, :host([data-phone]) .amatcol { left: 5%; right: 5%; transform: none; top: 8%; bottom: auto; }
   :host([data-shape='tall']) .aframe, :host([data-phone]) .aframe { height: auto; width: 100%; }
@@ -20044,7 +20057,7 @@ const xy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Od = "0.38.37", O0 = "family-hub-theme", D0 = "family-hub-sounds", nl = {
+], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Od = "0.38.38", O0 = "family-hub-theme", D0 = "family-hub-sounds", nl = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
