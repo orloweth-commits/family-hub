@@ -22,6 +22,7 @@ export const configError = (config: FamilyHubConfig | null | undefined): string 
     if (k.ask_minutes !== undefined && !(typeof k.ask_minutes === 'number' && Number.isFinite(k.ask_minutes) && k.ask_minutes >= 0)) return `Family Hub: ask_minutes for ${k.name} should be a number of minutes, 0 or more`;
     for (const r of [...(k.rewards ?? []), ...(k.rewards_draft ?? [])]) if (r?.weekly !== undefined && !(typeof r.weekly === 'number' && Number.isFinite(r.weekly) && r.weekly >= 0)) return `Family Hub: weekly on “${r.name}” should be a number of times a week, 0 or more`;
   }
+  if (config.wall_exit !== undefined && !/^(script|button|input_button)\.[a-z0-9_]+$/.test(String(config.wall_exit))) return 'Family Hub: wall_exit should be a script or a button, like script.fh_wall_leave';
   for (const m of config.meds ?? []) if (!m?.id || !TIME_RE.test(String(m.time ?? ''))) return 'Family Hub: every medicine in "meds" needs an id and a time like "06:30"';
   for (const t of [config.night?.start, config.night?.end]) if (t !== undefined && !TIME_RE.test(String(t))) return 'Family Hub: night start and end need times like "21:00"';
   for (const c of config.calendars ?? []) {

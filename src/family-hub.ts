@@ -69,8 +69,10 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 ];
 /** the dinner line's mark in the Reminders card: a plate seen from above, with a fork and a knife */
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
-type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings';
-const VERSION = '0.38.41';
+/** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
+const WALL_HOLD_MS = 5000;
+type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
+const VERSION = '0.38.42';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -404,7 +406,15 @@ export class FamilyHubCard extends LitElement {
   getCardSize(): number { return 12; }
   static getStubConfig(): FamilyHubConfig { return { type: 'custom:family-hub-card', family_name: 'everyone', theme: 'sea' }; }
 
+  /** (29 Nov) on the wall panel a long press opens no browser menu ("Open in new window" and the like); text boxes keep theirs */
+  private _noMenu = (e: Event): void => {
+    if (!isWall()) return;
+    const t = e.composedPath()[0] as Element | undefined;
+    if (t?.closest?.('input, textarea, [contenteditable="true"]')) return;
+    e.preventDefault();
+  };
   connectedCallback(): void {
+    this.addEventListener('contextmenu', this._noMenu);
     super.connectedCallback();
     this.addEventListener('click', this._swallow, true); window.addEventListener('pointerup', this._wakeUp, true); window.addEventListener('pointercancel', this._wakeUp, true);
     this.addEventListener('click', this._tapMark, true); this.addEventListener('click', this._tapSfx);
@@ -472,6 +482,7 @@ export class FamilyHubCard extends LitElement {
   private _viewWas: '' | 'week' = '';
   private _ro?: ResizeObserver;
   disconnectedCallback(): void {
+    this.removeEventListener('contextmenu', this._noMenu);
     super.disconnectedCallback(); this._unlockOff?.();
     this.removeEventListener('click', this._swallow, true); window.removeEventListener('pointerup', this._wakeUp, true); window.removeEventListener('pointercancel', this._wakeUp, true); this._art.dispose();
     this.removeEventListener('click', this._tapMark, true); this.removeEventListener('click', this._tapSfx);
@@ -1628,7 +1639,7 @@ export class FamilyHubCard extends LitElement {
     const warn = w && !kid ? this._warning() : '';
     return html`
       <header>
-        <div class="clock">
+        <div class="clock" @pointerdown=${(e: PointerEvent) => this._wallDown(e)} @pointermove=${(e: PointerEvent) => this._wallMove(e)} @pointerup=${() => this._wallUp()} @pointercancel=${() => this._wallUp()} @pointerleave=${() => this._wallUp()}>
           ${lookArt(this._lk, 'clock', { now, arcs: this._arcs(this._eventsOn(now, this._soon)) })}
           <span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted greet">${greeting(now)}${kid ? `, ${kid.name}` : c.family_name ? `, ${c.family_name}` : ''}</span>
           <span style="display:flex;align-items:baseline;gap:10px"><span class="display hm">${clk.hm}</span><span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${clk.ampm} · ${fmtShortDate(now)}</span></span>
@@ -1951,10 +1962,39 @@ export class FamilyHubCard extends LitElement {
           <p class="ainote">${AI_NOTE}</p>
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
             .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { this._pinAsk = { ...e.detail, sheet: 'chat' }; }}></fh-chat>`)}</section></div>`; }
-    const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
+    const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
     return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
-      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
-        data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
+      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
+        data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
+  }
+  /* (29 Nov, Oliver: "a hidden way for me to shut down the app and revert to windows") on the wall panel only: hold the clock for 5 s, then the PIN.
+     Nothing shows while it is held, so a child cannot find it by watching; a press shorter than 5 s, or one that moves, does nothing. */
+  private _wallHoldT?: number; private _wallAt?: { x: number; y: number };
+  private _wallDown(e: PointerEvent): void {
+    if (!isWall() || !e.isPrimary) return;
+    clearTimeout(this._wallHoldT); this._wallAt = { x: e.clientX, y: e.clientY };
+    this._wallHoldT = window.setTimeout(() => { this._wallAt = undefined; this._wallOpen(); }, WALL_HOLD_MS);
+  }
+  private _wallMove(e: PointerEvent): void { if (this._wallAt && Math.hypot(e.clientX - this._wallAt.x, e.clientY - this._wallAt.y) > 24) this._wallUp(); }
+  private _wallUp(): void { clearTimeout(this._wallHoldT); this._wallHoldT = undefined; this._wallAt = undefined; }
+  private _wallOpen(): void {
+    const open = (): void => { this._sheet = 'wall'; };
+    if (this._config.parent_pin) this._pinAsk = { reason: 'The wall panel', run: open }; else open();
+  }
+  /** What a parent can do to the wall panel itself: leave it for Windows (through Home Assistant, `wall_exit`), or reload it. */
+  private _wallBody(): TemplateResult {
+    const exit = this._config.wall_exit, ready = !!exit && !!this.hass?.states[exit];
+    const leave = (): void => {
+      if (!ready) { this._say('Leaving the panel isn’t set up yet: it needs HASS.Agent on this PC and a script in Home Assistant (wall_exit).'); return; }
+      this._sheet = ''; sfx('tap');
+      void Promise.resolve(this.hass!.callService(exit!.split('.')[0], exit!.startsWith('script.') ? 'turn_on' : 'press', {}, { entity_id: exit! }))
+        .then(() => this._say('Leaving the panel. Sign in to Windows as yourself; restart the PC to come back.'), () => this._say('Home Assistant didn’t answer. Try again, or use the keyboard: Ctrl + Alt + Del, then Sign out.'));
+    };
+    return html`${this._sheetHead('The wall panel', 'For parents', 'lock')}
+      <div class="moregrid">
+        <button class="morebtn tap" data-act="wall-leave" @click=${leave}>${art('lock', 36)}<span><b>Leave the panel</b><span class="muted">${ready ? 'Back to Windows, to sign in as yourself' : 'Not set up yet'}</span></span></button>
+        <button class="morebtn tap" data-act="wall-reload" @click=${() => { this._sheet = ''; location.reload(); }}>${art('more', 36)}<span><b>Reload the panel</b><span class="muted">Start this screen afresh</span></span></button>
+      </div>`;
   }
   /** "More": what left the header to keep it calm. Looks, medicine, house info and night as big named buttons, and who is home. */
   private _moreBody(): TemplateResult {
