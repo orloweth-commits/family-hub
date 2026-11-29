@@ -26,7 +26,7 @@ const shut = (page) => page.context().close();
 
 // 1. it loads on every page, and the panel wears it
 const PAGES = ['page=planner', 'page=planner&view=day', 'page=planner&view=month', 'page=kid&kid=0', 'page=kid&kid=1', 'page=kid&kid=2', 'page=morning', 'page=groceries', 'page=doodle', 'page=weather', 'page=home',
-  'page=music&mview=house', 'page=music&mview=scene', 'page=music&mtab=shelves', 'page=planner&sheet=more', 'page=planner&sheet=themes', 'page=planner&sheet=settings&pane=house', 'page=planner&approve=1'];
+  'page=music&mview=house', 'page=music&mview=scene', 'page=music&mtab=shelves', 'page=planner&sheet=more', 'page=planner&sheet=themes', 'page=planner&sheet=settings&pane=screen', 'page=planner&approve=1'];
 for (const qs of PAGES) { const page = await open(qs);
   const look = await page.evaluate(() => document.querySelector('family-hub-card').getAttribute('data-look'));
   // 2. no faces and no cartoons: no painted or drawn character, no drawing with a filled picture, on any page
@@ -67,9 +67,9 @@ for (const qs of PAGES) { const page = await open(qs);
   const chips = await deep(page, `(all) => all.filter((e) => e.matches('[role="group"][aria-label="Look"] button')).map((e) => e.textContent.trim())`);
   ok('Settings, Children offers a child every other look and not Obsidian', chips.includes('Same as the panel') && chips.includes('Orbit') && !chips.includes('Obsidian'), chips);
   await shut(page); }
-{ const page = await open('page=planner&sheet=settings&pane=house', { look: 'glass' });
+{ const page = await open('page=planner&sheet=settings&pane=screen', { look: 'glass' });
   const chips = await deep(page, `(all) => all.filter((e) => e.matches('[role="group"][aria-label="Look"] button')).map((e) => e.textContent.trim())`);
-  ok('Settings, House (the panel’s own look) does offer Obsidian', chips.includes('Obsidian'), chips);
+  ok('Settings, Screen (the panel’s own look) does offer Obsidian', chips.includes('Obsidian'), chips);
   await shut(page); }
 { const own = { 'family-hub-kid-riley': JSON.stringify({ look: 'orbit' }) };
   let page = await open('page=kid&kid=0', { look: 'glass', store: own });

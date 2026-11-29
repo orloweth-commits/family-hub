@@ -146,11 +146,12 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   const s = await open('look=glass&page=planner&sheet=settings&pane=children'); const S = s.locator('fh-settings');
   ok('Settings shows calm as off for a child until it is chosen', await S.getByRole('switch', { name: 'Calm mode' }).getAttribute('aria-checked') === 'false');
   await s.context().close();
-  const hs = await open('look=glass&page=planner&sheet=settings&pane=house'); const H = hs.locator('fh-settings');
+  const hs = await open('look=glass&page=planner&sheet=settings&pane=screen'); const H = hs.locator('fh-settings');
   const opts = await H.getByRole('group', { name: 'Calm mode' }).locator('button').evaluateAll((els) => els.map((e) => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' ? '*' : '')));
   ok('the house setting offers “Each child chooses” or “Everywhere”', opts.join('|') === 'Each child chooses*|Everywhere', opts);
 
-  // 7. bin night says what it means
+  // 7. bin night says what it means (Settings, Household since the layout of 29 Nov)
+  await H.locator('.snav button[data-pane="house"]').click(); await hs.waitForTimeout(300);
   const g = H.getByRole('group', { name: 'Night the bins go out' });
   ok('Settings asks for the night the bins go out', await g.count() === 1 && (await g.locator('[aria-pressed="true"]').innerText()).trim() === 'Mon' && await H.getByRole('group', { name: 'Collection day' }).count() === 0);
   const txt = await H.evaluate((el) => el.shadowRoot.textContent.replace(/\s+/g, ' '));
@@ -195,9 +196,9 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   const sp = await calls(page, /tts_get_url/), pl = await calls(page, /play_media|play_announcement/);
   ok('Call a room: a ready message in a voice with no recording is spoken live in that voice', sp.some((x) => /demo-robin/.test(x)) && !pl.some((x) => /line-leave/.test(x)), [sp.slice(0, 1), pl.slice(0, 1)]);
   await page.context().close(); }
-{ const page = await open('look=glass&page=planner&voice=1&voices=Wren&sheet=settings&pane=house'); await page.waitForTimeout(500);
+{ const page = await open('look=glass&page=planner&voice=1&voices=Wren&sheet=settings&pane=music'); await page.waitForTimeout(500);
   const S = page.locator('fh-settings'), box = S.locator('[data-voice]');
-  ok('Settings, House has "The house voice" with every named voice', await box.count() === 1 && (await box.getByRole('button').allInnerTexts()).join(',') === 'Wren,Robin', await box.getByRole('button').allInnerTexts().catch(() => []));
+  ok('Settings, Sound and music has "The house voice" with every named voice', await box.count() === 1 && (await box.getByRole('button').allInnerTexts()).join(',') === 'Wren,Robin', await box.getByRole('button').allInnerTexts().catch(() => []));
   ok('the one in use is marked, and its recordings are mentioned', await box.getByRole('button', { name: 'Wren' }).getAttribute('aria-pressed') === 'true' && /Wren has recordings/.test(await box.innerText()));
   await box.getByRole('button', { name: 'Robin' }).click(); await page.waitForTimeout(250);
   const d = await page.evaluate(() => { const v = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings')._draft.voice; return [v.use, v.voices.length, v.voices[0].files]; });

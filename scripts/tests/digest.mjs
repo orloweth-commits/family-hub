@@ -143,15 +143,15 @@ else {
   await save(page);
   const posted = await page.evaluate(() => ({ calls: (window.__calls ?? []).filter((c) => /api\.POST config\/automation/.test(c)), body: window.__digest, cfg: document.querySelector('family-hub-card')._config.digest }));
   ok('the save writes the card’s setting and the one automation', posted.calls.join() === 'api.POST config/automation/config/family_hub_digest' && posted.body?.id === 'family_hub_digest' && posted.body.triggers[0].at === '19:30:00' && JSON.stringify(posted.cfg) === '{"notify":["notify.mobile_app_alex"]}', [posted.calls, posted.cfg]);
-  ok('the save’s own message stands (the digest is quiet when it works)', /^Saved: People and safety\.$/.test(await toast(page)), await toast(page));
+  ok('the save’s own message stands (the digest is quiet when it works)', /^Saved: Phones and alerts\.$/.test(await toast(page)), await toast(page));
   const row = D(page).locator('.srow').last();
   ok('the card now says it is on and when, and offers “Send one now”', /On: every night at 7:30 pm/.test(await row.innerText()) && /Not sent yet/.test(await row.innerText()) && await D(page).locator('[data-act="dg-now"]').count() === 1 && await D(page).locator('[data-act="dg-sync"]').count() === 0, await row.innerText());
   await page.evaluate(() => { window.__calls = []; }); await D(page).locator('[data-act="dg-now"]').click(); await page.waitForTimeout(500);
   ok('“Send one now” runs the automation in Home Assistant, and says so', (await calls(page, /automation\.trigger automation\.family_hub_evening_digest/)).length === 1 && /^Sent\./.test(await toast(page)) && /Last sent/.test(await row.innerText()), [await calls(page, /automation/), await toast(page)]);
   // a change elsewhere that changes what the digest says rewrites it; one that does not, does not
+  await S(page).locator('.snav button[data-pane="house"]').click(); await page.waitForTimeout(300);
   await page.evaluate(() => { window.__calls = []; }); await S(page).getByRole('switch', { name: 'Look up places on the internet' }).click(); await page.waitForTimeout(200); await save(page);
   ok('a save that changes nothing the digest says does not rewrite it', (await calls(page, /api\.POST config\/automation/)).length === 0 && /^Saved/.test(await toast(page)), await calls(page, /api\.POST/));
-  await S(page).locator('.snav button[data-pane="house"]').click(); await page.waitForTimeout(300);
   const binDay = S(page).getByRole('group', { name: 'Night the bins go out' }).getByRole('button', { name: 'Wed' });
   if (await binDay.count()) { await binDay.click(); await page.waitForTimeout(200); await save(page);
     ok('a save that does (bin night moved) rewrites it at once', (await calls(page, /api\.POST config\/automation\/config\/family_hub_digest/)).length === 1, await calls(page, /api\.POST/)); }

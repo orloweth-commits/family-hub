@@ -90,9 +90,11 @@ ok('House: bin day', (await S(page).getByRole('group', { name: 'Night the bins g
 ok('House: night screen is off (none set)', await S(page).getByRole('switch', { name: 'Night screen' }).getAttribute('aria-checked') === 'false');
 await go(page, 'music');
 ok('Music: starter moments shown', (await S(page).locator('[data-moment] .sname').allInnerTexts()).join() === 'Dinner,Dance,Tidy-up,Wind down');
-await go(page, 'people');
-ok('People: parents and address', await S(page).getByLabel('parent 1').inputValue() === 'Alex' && await S(page).getByLabel('Address').inputValue() === '1 Example Street, Sampleton');
-ok('People: contacts read from the old lines', await S(page).getByLabel('Contact 3 name').inputValue() === 'Nan next door' && await S(page).getByLabel('Contact 3 number').inputValue() === '0400 000 003');
+await go(page, 'medicines');
+ok('Medicines: who gives them (the parents)', await S(page).getByLabel('parent 1').inputValue() === 'Alex');
+await go(page, 'info');
+ok('House info: the address', await S(page).getByLabel('Address').inputValue() === '1 Example Street, Sampleton');
+ok('House info: contacts read from the old lines', await S(page).getByLabel('Contact 3 name').inputValue() === 'Nan next door' && await S(page).getByLabel('Contact 3 number').inputValue() === '0400 000 003');
 await go(page, 'advanced');
 { const t = await S(page).locator('.spane').innerText(); ok('Advanced: the wiring is shown read-only', /weather\.home/.test(t) && /calendar\.family/.test(t) && /todo\.riley_chores/.test(t) && await S(page).locator('.spane input').count() === 0);
   ok('Advanced: never shows the PIN', !/1234/.test(t)); }
@@ -215,8 +217,8 @@ ok('the picker searches by friendly name', (await S(page).locator('.spick [data-
 await S(page).locator('.spick [data-e="light.patio"]').click(); await S(page).getByLabel('Search lights and switches').fill('night sound'); await page.waitForTimeout(150); await S(page).locator('.spick [data-e="switch.sonos_night_sound"]').click();
 await save(page);
 ok('keep_on saved', await cfg(page, '(c) => (c.keep_on || []).join()') === 'light.patio,switch.sonos_night_sound');
-await S(page).getByRole('group', { name: 'Look' }).getByRole('button', { name: /Orbit/i }).click(); await S(page).getByRole('group', { name: 'Touch sounds' }).getByRole('button', { name: 'Soft' }).click(); await S(page).getByRole('switch', { name: 'Life behind the page' }).click();
-await S(page).getByRole('group', { name: 'Night the bins go out' }).getByRole('button', { name: 'Thu' }).click();
+await go(page, 'screen'); await S(page).getByRole('group', { name: 'Look' }).getByRole('button', { name: /Orbit/i }).click(); await S(page).getByRole('group', { name: 'Touch sounds' }).getByRole('button', { name: 'Soft' }).click(); await S(page).getByRole('switch', { name: 'Life behind the page' }).click();
+await save(page); await go(page, 'house'); await S(page).getByRole('group', { name: 'Night the bins go out' }).getByRole('button', { name: 'Thu' }).click();
 await save(page);
 ok('look, sounds, ambient and bin day saved', await cfg(page, '(c) => `${c.look} ${c.sounds} ${c.ambient} ${c.bins.day}`') === 'orbit quiet false 4');
 ok('this screen follows the new look at once', await page.evaluate(() => document.querySelector('family-hub-card')._look) === 'orbit' && await S(page).getAttribute('data-look') === 'orbit');
@@ -290,7 +292,7 @@ page = await open('look=glass&sheet=settings&pane=house&rebuild=1');
 await page.evaluate(() => { window.__first = document.querySelector('family-hub-card'); });
 await S(page).getByLabel('What the family is called').fill('crew'); await save(page); await page.waitForTimeout(600);
 ok('a new card was drawn', await page.evaluate(() => document.querySelector('family-hub-card') !== window.__first));
-ok('Settings is open again on House, saved, with Undo', await S(page).count() === 1 && await S(page).locator('.snav [aria-current="page"]').getAttribute('data-pane') === 'house' && await S(page).getByLabel('What the family is called').inputValue() === 'crew' && (await toast(page)) === 'Saved: House.', await toast(page));
+ok('Settings is open again on Household, saved, with Undo', await S(page).count() === 1 && await S(page).locator('.snav [aria-current="page"]').getAttribute('data-pane') === 'house' && await S(page).getByLabel('What the family is called').inputValue() === 'crew' && (await toast(page)) === 'Saved: Household.', await toast(page));
 await page.close();
 
 // 17. jobs live in Home Assistant to-do lists: fields instead of tags, saved straight away
@@ -328,7 +330,7 @@ ok('his page still has his jobs and points', (await kidText(page)).includes('Unp
 await page.close();
 
 // 19. on a touch panel the on-screen keyboard types into the field in focus
-page = await open('look=glass&sheet=settings&pane=people&keys=1');
+page = await open('look=glass&sheet=settings&pane=medicines&keys=1');
 await S(page).getByLabel('parent 1').click(); await page.waitForTimeout(250);
 ok('the keyboard appears for the field in focus', await S(page).locator('.skeys .key').count() > 30);
 await S(page).locator('.skeys .key', { hasText: /^x$/i }).click(); await page.waitForTimeout(100);
@@ -430,7 +432,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await step.click(); await save(page);
   ok('six saves pin_minutes: 6', await cfg(page, '(c) => c.pin_minutes') === 6);
   await page.close();
-  page = await open('look=glass&sheet=settings&pane=house');
+  page = await open('look=glass&sheet=settings&pane=screen');
   const own = S(page).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' });
   ok('This screen offers "A parent’s own phone or tablet", off', (await own.count()) === 1 && (await own.getAttribute('aria-checked')) === 'false');
   await own.click(); await page.waitForTimeout(200);
@@ -438,7 +440,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await own.click(); await page.waitForTimeout(200);
   ok('and off again', await page.evaluate(() => localStorage.getItem('fh-parent-device')) === null);
   await page.evaluate(() => localStorage.setItem('fh-wall', 'true')); await page.close();
-  page = await open('look=glass&sheet=settings&pane=house');
+  page = await open('look=glass&sheet=settings&pane=screen');
   ok('on the wall panel the switch is not offered', await S(page).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' }).count() === 0);
   await page.evaluate(() => localStorage.removeItem('fh-wall')); await page.close(); }
 

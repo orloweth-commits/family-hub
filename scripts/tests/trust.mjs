@@ -75,13 +75,13 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   const none = await open('look=glass&page=planner', '16:20', { before: () => { try { localStorage.setItem('fh-wall', 'true'); } catch { /* blocked */ } } }); await none.clock.runFor('06:00');
   ok('with no heartbeat in the configuration nothing is stamped', (await calls(none, /input_datetime\.set_datetime/)).length === 0);
   await none.context().close(); }
-{ const page = await open('look=glass&page=planner&trust=1&sheet=settings&pane=house'); const S = page.locator('fh-settings');
+{ const page = await open('look=glass&page=planner&trust=1&sheet=settings&pane=screen'); const S = page.locator('fh-settings');
   const sw = S.getByRole('switch', { name: 'This screen is the wall panel' });
-  ok('Settings, House: one switch says which screen is the wall panel, off to begin with', await sw.count() === 1 && await sw.getAttribute('aria-checked') === 'false');
+  ok('Settings, Screen: one switch says which screen is the wall panel, off to begin with', await sw.count() === 1 && await sw.getAttribute('aria-checked') === 'false');
   await sw.click(); await page.waitForTimeout(200);
   ok('switching it on is kept on this screen (not in the saved configuration)', await sw.getAttribute('aria-checked') === 'true' && await page.evaluate(() => localStorage.getItem('fh-wall')) === 'true' && await page.evaluate(() => !JSON.stringify(document.querySelector('family-hub-card')._config).includes('wall')));
   await page.context().close();
-  const plain = await open('look=glass&page=planner&sheet=settings&pane=house');
+  const plain = await open('look=glass&page=planner&sheet=settings&pane=screen');
   ok('a house with no heartbeat set up has no such switch', await plain.locator('fh-settings').getByRole('switch', { name: 'This screen is the wall panel' }).count() === 0);
   await plain.context().close(); }
 

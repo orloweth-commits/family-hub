@@ -148,7 +148,7 @@ export const draftErrors = (c: Cfg): { pane: string; msg: string }[] => {
     (k.rewards_draft ?? []).forEach((r) => { if (!(r.name ?? '').trim()) add('rewards', `One of ${n}’s drafted rewards has no name.`); if (!Number.isFinite(r.cost) || r.cost < 0) add('rewards', `“${r.name}” needs a cost of 0 or more.`); });
   });
   const art = (c as { art?: import('./artlib').ArtConfig }).art;
-  if (art?.presence === 'sensor' && !art.presence_entity) add('pictures', 'Choose the sensor that tells the panel someone is there, or go back to touch only.');
+  if (art?.presence === 'sensor' && !art.presence_entity) add('screen', 'Choose the sensor that tells the panel someone is there, or go back to touch only.');
     const m = c.morning ?? {};
   for (const [label, t] of [['start', m.start], ['end', m.end], ['leaving time', m.leave_by]] as const) if (t !== undefined && !isTime(t)) add('morning', `The morning board’s ${label} is not a time. Use one like 06:30.`);
   if (isTime(m.start ?? '06:30') && isTime(m.end ?? '08:45') && hm(m.end ?? '08:45') <= hm(m.start ?? '06:30')) add('morning', 'The morning board has to end after it starts.');
@@ -167,7 +167,7 @@ export const draftErrors = (c: Cfg): { pane: string; msg: string }[] => {
   if (q) for (const t of [q.start, q.end]) if (t !== undefined && !isTime(t)) add('house', 'Quiet hours need times like 20:00.');
   if (c.bins && !(Number.isInteger(c.bins.day) && c.bins.day >= 0 && c.bins.day <= 6)) add('house', 'Bin night needs a day of the week.');
   (c.music_moments ?? []).forEach((mo) => { if (!(mo.name ?? '').trim()) add('music', 'Every moment needs a name.'); else if (!(mo.find ?? '').trim() && !(mo.uri ?? '').trim()) add('music', `“${mo.name}” needs something to play.`); });
-  for (const p of c.babysitter?.contacts ?? []) if (!(p.name ?? '').trim() || !(p.phone ?? '').trim()) add('people', 'Every contact needs a name and a number.');
+  for (const p of c.babysitter?.contacts ?? []) if (!(p.name ?? '').trim() || !(p.phone ?? '').trim()) add('info', 'Every contact needs a name and a number.');
   const base = configError(c); if (base && !out.length) add('advanced', base.replace(/^Family Hub: /, ''));
   return out;
 };
