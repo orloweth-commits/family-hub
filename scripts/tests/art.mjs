@@ -105,8 +105,11 @@ await setSensor('off'); await ahead(page, '01:10'); ok('they leave: the artwork 
 await setSensor('on'); await page.waitForTimeout(1400); ok('someone walks up: the hub is back', await artUp(page) === 0);
 await page.close();
 // the camera: it starts on a secure page, and movement keeps the hub up (Chrome's pretend camera always moves)
-page = await open('idle=1&artn=2&presence=camera'); await page.waitForTimeout(2500);
+page = await open('idle=1&artn=2&presence=camera&wall=1'); await page.waitForTimeout(2500);
 ok('the camera starts without a fault', await card(page, (c) => c._art.camFault) === '' && await card(page, (c) => !!c._art._cam?.running), await card(page, (c) => c._art.camFault));
+await page.close();
+page = await open('idle=1&artn=2&presence=camera'); await page.waitForTimeout(2500);
+ok('a screen not marked as the wall never opens its camera (a phone or tablet on the same dashboard)', await card(page, (c) => !c._art._cam));
 await page.close();
 
 // 8. the backlight entity: lower with the artwork, full on waking; nothing at all without the entity

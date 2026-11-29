@@ -1089,7 +1089,7 @@ export class FhSettings extends LitElement {
           ${this._picker('presence', 'sensors', a.presence_entity ? [a.presence_entity] : [], ['binary_sensor'], (l) => set((x) => { const pick = l.filter((e) => e !== a.presence_entity).pop() ?? (l.includes(a.presence_entity ?? '') ? a.presence_entity : undefined); if (pick) x.presence_entity = pick; else delete x.presence_entity; }))}
           ${a.presence_entity && S[a.presence_entity] ? html`<span class="stag" role="status">Right now: ${S[a.presence_entity].state === 'on' ? 'someone is there' : 'nobody there'}</span>` : nothing}` : nothing}
         ${src === 'camera' ? html`
-          <span class="shint">The picture is looked at in this browser only, twice a second, for movement. Nothing is recorded or sent anywhere. The camera’s light will stay on.</span>
+          <span class="shint">Only the screen marked as the wall panel uses its camera; phones and tablets never do. The picture is looked at in that browser only, twice a second, for movement. Nothing is recorded or sent anywhere. The camera’s light will stay on.</span>
           ${camFault ? html`<div class="snote" role="note"><span>${fault[camFault]}</span></div>` : nothing}
           ${this._row('How little movement counts', 'Higher notices smaller movements.', this._step('Camera sensitivity', a.camera_sensitivity ?? ART_DEFAULTS.sensitivity, (v) => set((x) => { x.camera_sensitivity = v; }), { min: 1, max: 10 }))}
           ${this._row('Ignore the edges', 'So a doorway or a window at the side does not wake it.', this._step('Ignore the edges', a.camera_margin ?? ART_DEFAULTS.margin, (v) => set((x) => { x.camera_margin = v; }), { min: 0, max: 40, step: 5, unit: '%' }))}
