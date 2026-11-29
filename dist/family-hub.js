@@ -19772,7 +19772,7 @@ const my = (a = [], t = {}, e = /* @__PURE__ */ new Date()) => {
 };
 class wy {
   constructor(t, e, i) {
-    this.host = t, this.cfg = e, this.touched = i, this.on = !1, this.since = 0, this.cur = null, this.prev = null, this.items = [], this.camFault = "", this._order = [], this._i = 0, this._n = 0, this._shownAt = 0, this._loadedAt = 0, this._loading = !1, this._cam = null, this._level = -1, this._hub = -1, this._hubAt = 0, this._state = "";
+    this.host = t, this.cfg = e, this.touched = i, this.on = !1, this.since = 0, this.cur = null, this.prev = null, this.items = [], this.camFault = "", this._order = [], this._i = 0, this._n = 0, this._shownAt = 0, this._loadedAt = 0, this._loading = !1, this._cam = null, this._level = -1, this._hub = -1, this._hubAt = 0, this._state = "", this.camQuietUntil = 0;
   }
   get a() {
     return Gi(this.cfg());
@@ -19806,12 +19806,11 @@ class wy {
   wake() {
     this.on && (this.on = !1, this.since = 0, this.prev = null, this.host.requestUpdate());
   }
-  /** Someone is there: a sensor says so, or the camera saw movement. Either counts as a touch, and wakes the panel. */
   _presence() {
     const t = this.a, e = t.presence ?? "none";
     let i = !1;
     return e === "sensor" && t.presence_entity && (this.host.hass?.states[t.presence_entity]?.state ?? "") === "on" && (i = !0, this.touched(), this.on && this.wake()), e === "camera" && $i() ? this._cam || (this._cam = new r1(() => ({ sensitivity: this.a.camera_sensitivity, margin: this.a.camera_margin }), () => {
-      this.touched(), this.on && this.wake();
+      Date.now() < this.camQuietUntil || (this.touched(), this.on && this.wake());
     }, () => {
       this.camFault = this._cam?.fault ?? "";
     }), this._cam.start()) : this._cam && (this._cam.stop(), this._cam = null, this.camFault = ""), i;
@@ -19905,6 +19904,7 @@ const xy = (a, t) => {
         ${t.lines.slice(0, 1).map((l) => d`<span class="ainfo">${l}</span>`)}</div>
     </div>
     <span class="agrain" aria-hidden="true"></span>
+    <span class="amould" aria-hidden="true"></span>
   </div>` : d`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${t.night} ?data-closing=${t.closing} data-bare
       @pointerdown=${t.onWake} @keydown=${t.onWake}>
     ${t.night ? u : d`<fh-ambient .look=${t.look} .theme=${t.theme} .tod=${t.tod} .calm=${t.calm}></fh-ambient>`}
@@ -19955,7 +19955,8 @@ const xy = (a, t) => {
   /* ---- the picture as art: a mat, a matte picture, a caption (the polish block, batch 1) ---- */
   /* (29 Nov, Oliver: "a black/dark matte, to seamlessly blend into the Planar's bezel ... a smart, elegant, modern frame")
      a deep charcoal mat in every look, falling to the bezel's black at the screen's edges, lit faintly from above as a gallery wall is */
-  .artm[data-mat] { background: radial-gradient(90% 85% at 50% 38%, #1a1a1d 0%, #111113 50%, #070708 82%, #020203 100%); color: #d8d2c6; --ink: #d8d2c6; }
+  .artm[data-mat] { background: radial-gradient(90% 85% at 50% 38%, #1a1a1d 0%, #111113 50%, #070708 82%, #020203 100%); color: #d8d2c6; --ink: #d8d2c6; --fw: clamp(16px, 2.7vh, 34px); }
+  :host([data-phone]) .artm[data-mat] { --fw: 12px; }
   /* (the looks' old --mat and --mat-lip are no longer read: one frame in every look) */
   .amatcol { position: absolute; top: 6.5%; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; pointer-events: none; }
   /* the window: the picture's own shape, so nothing of it is cut; a pale lip where the mat is cut, and the shadow the mat throws on the picture */
@@ -19974,6 +19975,20 @@ const xy = (a, t) => {
   .artm[data-mat] .acap .adate { text-transform: uppercase; letter-spacing: .13em; font-weight: 500; opacity: .62; }
   .artm[data-mat] .acap .ainfo { opacity: .58; font-weight: 400; }
   .artm[data-mat] .agrain { opacity: .05; mix-blend-mode: screen; }
+  /* (29 Nov, Oliver: "look like an actual picture frame ... subtle but realistic") a slim black moulding at the screen's edges, its four
+     sides catching the light from above differently and meeting in mitres; a fine bead along its face, a rebate lip where it holds the
+     mat, the shadow it throws onto the mat (deepest along the top), and the faintest reflection on the glass across the whole */
+  .amould { position: absolute; inset: 0; pointer-events: none; z-index: 2; box-sizing: border-box;
+    border: var(--fw) solid; border-color: #141416 #0f0f11 #08080a #0c0c0e;
+    outline: 1px solid rgba(255,255,255,.045); outline-offset: calc(var(--fw) * -.42); }
+  .amould::before { content: ''; position: absolute; inset: 0;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.07), 0 0 0 2px #050506, inset 0 14px 22px -8px rgba(0,0,0,.75), inset 10px 0 18px -10px rgba(0,0,0,.55),
+      inset -6px 0 14px -10px rgba(0,0,0,.45), inset 0 -4px 10px -6px rgba(0,0,0,.4); }
+  .amould::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(118deg, rgba(255,255,255,.028) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.016) 66%, rgba(255,255,255,0) 74%); }
+  :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .amatcol { top: calc(7.5% + 6px); bottom: var(--fw); }
+  .artm[data-mat][data-night] .amould { border-color: #070707 #060606 #040404 #050505; outline-color: rgba(255,178,107,.025); }
+  .artm[data-mat][data-night] .amould::after { display: none; }
   /* paper: one fine grain over mat and picture alike */
   .agrain { position: absolute; inset: 0; pointer-events: none; opacity: .16; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .acap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; transition: transform calc(15s * var(--m-d, 1)) linear; }
@@ -20014,7 +20029,7 @@ const xy = (a, t) => {
   .artm[data-mat][data-night] .aframe { box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 0 7px #0d0c0b, 0 0 0 8px rgba(255,178,107,.07); }
   .artm[data-mat][data-night] .acap .adate, .artm[data-mat][data-night] .acap .ainfo { opacity: .8; }
   /* upright screens: the window is as wide as the mat allows, and the caption sits under it */
-  :host([data-shape='tall']) .amatcol, :host([data-phone]) .amatcol { left: 5%; right: 5%; transform: none; top: 8%; bottom: auto; }
+  :host([data-shape='tall']) .amatcol, :host([data-phone]) .amatcol { left: calc(var(--fw, 0px) + 4%); right: calc(var(--fw, 0px) + 4%); transform: none; top: calc(var(--fw, 0px) + 6%); bottom: auto; }
   :host([data-shape='tall']) .aframe, :host([data-phone]) .aframe { height: auto; width: 100%; }
   :host([data-shape='tall']) .acap, :host([data-phone]) .acap { flex: none; padding-top: 22px; }
   :host([data-phone]) .acap .aline1 { flex-wrap: wrap; gap: 4px 10px; } :host([data-phone]) .acap .atime .big { font-size: var(--fs-6); } :host([data-phone]) .acap .ainfo { white-space: normal; }
@@ -20057,7 +20072,7 @@ const xy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Od = "0.38.38", O0 = "family-hub-theme", D0 = "family-hub-sounds", nl = {
+], $y = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Od = "0.38.39", O0 = "family-hub-theme", D0 = "family-hub-sounds", nl = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22013,7 +22028,7 @@ const xy = (a, t) => {
       this._sheet = "sitter";
     })}
         ${s("night", "moon", "Night", "Dim the screen now", () => {
-      this._sheet = "", this._nightManual = !0, this._art.enter(this._eventsOn(this._now, this._soon).map((o) => o.title));
+      this._sheet = "", this._nightManual = !0, this._art.camQuietUntil = Date.now() + 15e3, this._art.enter(this._eventsOn(this._now, this._soon).map((o) => o.title));
     })}
       </div>
       ${i.length ? d`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
