@@ -7,6 +7,7 @@ import { keyboard, keysCss, typeKey } from './keys';
 import { getShape, hush, say, sfx } from './util';
 import { isMuted } from './sound';
 import { voiceSpent, voiceUrl } from './voice';
+import { noteDevice } from './presence';
 
 /* ------------------------------------------------------------------ *
  * Ask: a chat with an AI helper, for the children. The helper's own
@@ -59,7 +60,10 @@ const within = <T>(p: Promise<T>, ms: number): Promise<T> => new Promise<T>((ok,
 /* ---------------- microphone: capture, 16 kHz mono 16-bit PCM, framed for Home Assistant's Assist pipeline ---------------- */
 /** Browsers only hand out the microphone on a secure page (https, or the companion app). */
 export const canListen = (): boolean => { try { return !!window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === 'function'; } catch { return false; } };
-const openMic = (): Promise<MediaStream> => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+const openMic = async (): Promise<MediaStream> => {
+  const s = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  noteDevice('microphone', s); return s;
+};
 /** Float samples at any rate → 16 kHz 16-bit PCM (each output sample is the average of the input samples it covers). */
 export const toPcm16k = (samples: Float32Array, rate: number): Int16Array => {
   const step = Math.max(1, rate / 16000), n = Math.floor(samples.length / step), out = new Int16Array(n);

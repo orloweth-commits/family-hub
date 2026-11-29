@@ -20,6 +20,42 @@ export const moved = (a: Uint8ClampedArray | Uint8Array, b: Uint8ClampedArray | 
   for (let y = my; y < h - my; y++) for (let x = mx; x < w - mx; x++) { const i = y * w + x; all++; if (Math.abs(a[i] - b[i]) > 22) n++; }
   return all ? n / all : 0;
 };
+/* ---------------- what the health sheet may know of the camera and the microphone, without opening either ---------------- */
+const SEEN_KEY = 'fh-media-seen';
+export type MediaKind = 'camera' | 'microphone';
+/** A device's name as people know it: the browser's label without the maker's code in brackets ("USB Camera (0c45:636b)"). */
+export const deviceName = (label: string): string => label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').replace(/^Default\s*-\s*/i, '').trim();
+/** Notes which device this screen was handed (kept between page loads), so the health sheet can name it. */
+export const noteDevice = (kind: MediaKind, stream: MediaStream): void => {
+  try {
+    const t = kind === 'camera' ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0];
+    if (!t) return;
+    const all = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') as Record<string, unknown>;
+    all[kind] = { label: deviceName(t.label || ''), at: Date.now() };
+    localStorage.setItem(SEEN_KEY, JSON.stringify(all));
+  } catch { /* storage may be refused */ }
+};
+export const seenDevice = (kind: MediaKind): { label: string; at: number } | null => {
+  try { const v = (JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') as Record<string, { label?: unknown; at?: unknown }>)[kind]; return v && typeof v.label === 'string' && typeof v.at === 'number' ? { label: v.label, at: v.at } : null; } catch { return null; }
+};
+/** The camera watches running on this screen (the screensaver's, and Settings' preview while it is open). */
+const live = new Set<CameraWatch>();
+let lastFault: CamFault = '', lookedAt = 0;
+/** Whether a camera watch is looking right now, when it last looked, and why the last one could not start. */
+export const camState = (): { watching: boolean; lookedAt: number; fault: CamFault } => ({ watching: [...live].some((w) => w.running), lookedAt, fault: lastFault });
+export type Allowed = 'granted' | 'denied' | 'prompt' | 'unknown';
+export interface MediaRead { secure: boolean; camera: { found: number; allowed: Allowed }; microphone: { found: number; allowed: Allowed } }
+/** How many cameras and microphones the browser lists, and whether this site may use them. Asks for nothing and opens nothing. */
+export async function readMedia(): Promise<MediaRead> {
+  const allowed = async (name: string): Promise<Allowed> => {
+    try { const st = await navigator.permissions.query({ name } as unknown as PermissionDescriptor); return st.state === 'granted' || st.state === 'denied' || st.state === 'prompt' ? st.state : 'unknown'; } catch { return 'unknown'; }
+  };
+  let list: MediaDeviceInfo[] = [];
+  try { list = (await navigator.mediaDevices?.enumerateDevices?.()) ?? []; } catch { list = []; }
+  // Chrome lists a "default" (and on Windows a "communications") twin of a real device: count each device once
+  const count = (kind: MediaDeviceKind): number => list.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications').length || (list.some((d) => d.kind === kind) ? 1 : 0);
+  return { secure: !!window.isSecureContext, camera: { found: count('videoinput'), allowed: await allowed('camera') }, microphone: { found: count('audioinput'), allowed: await allowed('microphone') } };
+}
 export const cameraFault = (): CamFault => (!window.isSecureContext ? 'insecure' : !navigator.mediaDevices?.getUserMedia ? 'nocamera' : '');
 
 export class CameraWatch {
@@ -34,25 +70,26 @@ export class CameraWatch {
   async start(): Promise<void> {
     if (this._stream || this._starting) return;
     this.fault = cameraFault();
-    if (this.fault) { this.onState(); return; }
+    if (this.fault) { lastFault = this.fault; this.onState(); return; }
     this._starting = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 5, max: 10 } }, audio: false });
       if (this._stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
-      this._stream = stream;
+      this._stream = stream; live.add(this); lastFault = ''; noteDevice('camera', stream);
       const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream; await v.play().catch(() => {});
       const c = document.createElement('canvas'); c.width = W; c.height = H; this._ctx = c.getContext('2d', { willReadFrequently: true });
       this._t = window.setInterval(() => this._look(), EVERY);
     } catch (e) {
       const n = (e as { name?: string })?.name ?? '';
       this.fault = n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nocamera' : 'busy';
+      lastFault = this.fault;
     } finally { this._starting = false; this.onState(); }
   }
   private _starting = false; private _stopped = false;
   private _look(): void {
     const g = this._ctx, v = this.video;
     if (!g || !v || v.readyState < 2) return;
-    g.drawImage(v, 0, 0, W, H);
+    g.drawImage(v, 0, 0, W, H); lookedAt = Date.now();
     const px = g.getImageData(0, 0, W, H).data, grey = new Uint8ClampedArray(W * H);
     for (let i = 0; i < grey.length; i++) grey[i] = (px[i * 4] * 3 + px[i * 4 + 1] * 6 + px[i * 4 + 2]) / 10;
     const o = this.opts();
@@ -60,7 +97,7 @@ export class CameraWatch {
     this._last = grey;
   }
   stop(): void {
-    this._stopped = true; clearInterval(this._t); this._t = undefined;
+    this._stopped = true; clearInterval(this._t); this._t = undefined; live.delete(this);
     this._stream?.getTracks().forEach((t) => t.stop()); this._stream = undefined;
     if (this.video) { this.video.srcObject = null; this.video = undefined; }
     this._last = undefined; this.level = 0;
