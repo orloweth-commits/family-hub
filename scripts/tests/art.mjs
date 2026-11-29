@@ -233,6 +233,8 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
     ok(`${name}: the picture fills the screen`, !!im && im.x <= 1 && im.y <= 1 && im.width >= w - 2 && im.height >= h - 2 && await page.locator('family-hub-card .artm[data-full] .aframe').count() === 0, im && [Math.round(im.x), Math.round(im.y), Math.round(im.width), Math.round(im.height)]);
     ok(`${name}: the words sit low on a shade, in the lower half`, !!r && r.y > h * 0.5 && await page.locator('family-hub-card .artm[data-full] .ashade').count() === 1);
     ok(`${name}: two lines under the date at most`, await page.locator('family-hub-card .artm .ainfo').count() <= 2);
+    { const fl = await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter);
+      ok(`${name}: by day the picture is a matte print, about a fifth darker (29 Nov: it was bright on the Planar)`, /brightness\(0\.8\)/.test(fl) && /saturate\(0\.82\)/.test(fl), fl); }
   } else {
     const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
     ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
