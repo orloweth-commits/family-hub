@@ -245,7 +245,7 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   screen.push(wait === 'held back' && wish ? { id: 'watch', name: 'Its watchdog', mark: 'bad', words: `Held back a reload (${WHY_SAY[wish]}): it has reloaded too often today. A person should look.` }
     : wish ? { id: 'watch', name: 'Its watchdog', mark: 'wait', words: `Will reload (${WHY_SAY[wish]})${wait ? `, waiting ${WAIT_SAY[wait] ?? wait}` : ''}.` }
       : { id: 'watch', name: 'Its watchdog', mark: 'ok', words: 'Watching: nothing to do.' });
-  screen.push(...mediaRows(cfg, reads?.media, me.cam, me.seenCam, me.seenMic, now));
+  screen.push(...mediaRows(cfg, reads?.media, me.cam, me.seenCam, me.seenMic, now, me.wall));
   groups.push({ id: 'screen', title: 'This screen', rows: screen });
 
   // the health log: what every screen has written this week
@@ -284,13 +284,14 @@ export const healthText = (groups: HealthGroup[]): string =>
 
 /** This screen's camera (for camera wake) and microphone (for Ask's Tap to talk): what is there, whether the site may use it, and
  *  whether the camera is watching now. Something nothing uses is a tick whatever its state. */
-export function mediaRows(cfg: FamilyHubConfig, m: MediaRead | undefined, cam: ReturnType<typeof camState>, seenCam: ReturnType<typeof seenDevice>, seenMic: ReturnType<typeof seenDevice>, now: number): HealthRow[] {
+export function mediaRows(cfg: FamilyHubConfig, m: MediaRead | undefined, cam: ReturnType<typeof camState>, seenCam: ReturnType<typeof seenDevice>, seenMic: ReturnType<typeof seenDevice>, now: number, wall = true): HealthRow[] {
   if (!m) return [{ id: 'camera', name: 'Its camera', mark: 'wait', words: 'Checking…' }, { id: 'mic', name: 'Its microphone', mark: 'wait', words: 'Checking…' }];
   const src = cfg.art?.presence ?? 'none', wake = src === 'camera';
   const notUsed = `${src === 'sensor' ? 'a sensor or a touch wakes' : 'a touch wakes'} the screensaver`;
   const camName = seenCam?.label ? ` (${seenCam.label})` : '';
   const camera: HealthRow = { id: 'camera', name: 'Its camera', mark: 'ok', words: '' };
   if (!wake) camera.words = m.camera.found ? `There${camName}, not used: ${notUsed}.` : `Not used: ${notUsed}.`;
+  else if (!wall) camera.words = 'Not used on this screen: camera wake is for the screen marked as the wall panel only.';
   else if (cam.watching && now - cam.lookedAt < 10_000) camera.words = `Watching for people${camName}: a movement in front wakes the screensaver.`;
   else if (!m.secure || cam.fault === 'insecure') Object.assign(camera, { mark: 'bad', words: 'Can’t be used: the browser lends the camera only to a secure address (https). Until then only a touch wakes the screensaver.' });
   else if (!m.camera.found || cam.fault === 'nocamera') Object.assign(camera, { mark: 'bad', words: 'None found. Camera wake is on, so until one is plugged in only a touch wakes the screensaver.' });

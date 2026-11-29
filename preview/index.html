@@ -10,6 +10,8 @@ const doodle = (bg, a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xm
 try { localStorage.setItem('family-hub-fridge', JSON.stringify([{ title: 'doodle-20261110-161000-max', url: doodle('#fffdf7', '#e63946', '#118ab2') }, { title: 'doodle-20261109-171500-charlie', url: doodle('#fffdf7', '#2a9d8f', '#f77f00') }, { title: 'doodle-20261108-101500-riley', url: doodle('#23332b', '#ffffff', '#fcbf49') }, { title: 'doodle-20261107-101500', url: doodle('#fffdf7', '#7b2cbf', '#ff5d8f') }, { title: 'doodle-20261106-101500-max', url: doodle('#fffdf7', '#118ab2', '#e63946') }])); } catch {}
 try { localStorage.setItem('family-hub-look', look); localStorage.setItem('family-hub-theme', q.get('theme') || 'sea'); } catch {}
 // Dark mode for Glass: &dark=1 (or dark) wears it, &dark=auto follows the sun and the room; &sun=below|above gives Home Assistant a sun, &lux=<n> a room-light sensor (sensor.kitchen_light, named as room_light); &darkdef=auto is the house's default for a screen that has not chosen
+// &wall=1: this screen is the wall panel (camera wake runs only there, 0.38.37)
+try { if (q.get('wall')) localStorage.setItem('fh-wall', 'true'); } catch {}
 try { const d = q.get('dark'); if (d) localStorage.setItem('family-hub-dark', d === '1' ? 'dark' : d); else localStorage.removeItem('family-hub-dark'); } catch {}
 // &scene=sports shows the Home Ground world, its sparks and its sounds whatever the look is (until the Sports look itself is in)
 if (q.get('scene')) window.__fhScene = q.get('scene');

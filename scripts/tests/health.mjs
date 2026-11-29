@@ -166,14 +166,16 @@ const again = async (page) => { await S(page, (s) => s.shadowRoot.querySelector(
   ok('Ask set up, the microphone allowed but not used yet: a tick', mic?.mark === 'ok' && mic.words === 'Ready for Ask’s Tap to talk; not used on this screen yet.', mic);
   ok('the sheet opened neither the camera nor the microphone', await page.evaluate(() => window.__gum) === 0);
   await page.context().close(); }
-{ const page = await open(`page=planner&${WIRED}&idle=5&presence=camera`); await run(page, 3000); await health(page);
+{ const page = await open(`page=planner&${WIRED}&idle=5&presence=camera&wall=1`); await run(page, 3000); await health(page);
   const cam = await row(page, 'camera');
   ok('camera wake on and watching: a tick, with the camera’s name without the maker’s code', cam?.mark === 'ok' && cam.words === 'Watching for people (USB Camera): a movement in front wakes the screensaver.', cam);
   await page.context().close(); }
 for (const [label, qs, media, id, mark, re] of [
-  ['camera wake on, the camera blocked for the site: a cross, and what to do', '&idle=5&presence=camera', { cam: 'denied', gum: 'NotAllowedError' }, 'camera', 'bad', /^Blocked for this site in the browser\. Camera wake needs it/],
-  ['camera wake on, no camera at all: a cross', '&idle=5&presence=camera', { cams: 0, gum: 'NotFoundError' }, 'camera', 'bad', /^None found\. Camera wake is on/],
-  ['camera wake on, another app has the camera: a cross', '&idle=5&presence=camera', { gum: 'NotReadableError' }, 'camera', 'bad', /^Another app is using it/],
+  ['camera wake on, the camera blocked for the site: a cross, and what to do', '&idle=5&presence=camera&wall=1', { cam: 'denied', gum: 'NotAllowedError' }, 'camera', 'bad', /^Blocked for this site in the browser\. Camera wake needs it/],
+  ['camera wake on, no camera at all: a cross', '&idle=5&presence=camera&wall=1', { cams: 0, gum: 'NotFoundError' }, 'camera', 'bad', /^None found\. Camera wake is on/],
+  ['camera wake on, another app has the camera: a cross', '&idle=5&presence=camera&wall=1', { gum: 'NotReadableError' }, 'camera', 'bad', /^Another app is using it/],
+  ['camera wake on, but this screen is not the wall: a tick, and its camera never opened', '&idle=5&presence=camera', { cams: 1 }, 'camera', 'ok', /^Not used on this screen: camera wake is for the screen marked as the wall panel only\.$/],
+  ['camera wake on, not the wall and not https: still a tick (a phone or the deploy tab)', '&idle=5&presence=camera', { gum: 'NotAllowedError', cam: 'denied' }, 'camera', 'ok', /^Not used on this screen/],
   ['camera wake by a sensor, no camera: a tick (nothing needs one)', '&presence=sensor', { cams: 0 }, 'camera', 'ok', /^Not used: a sensor or a touch wakes the screensaver\.$/],
   ['the microphone not allowed yet: worth a look, so a child isn’t asked', '', { mic: 'prompt' }, 'mic', 'warn', /^Not allowed yet: the browser asks the first time someone taps Tap to talk/],
   ['the microphone blocked for the site: worth a look', '', { mic: 'denied' }, 'mic', 'warn', /^Blocked for this site in the browser, so Ask’s Tap to talk can’t hear/],
@@ -182,6 +184,7 @@ for (const [label, qs, media, id, mark, re] of [
   const page = await open(`page=planner&${WIRED}${qs}`, { media }); await run(page, 3000); await health(page);
   const r = await row(page, id);
   ok(label, r?.mark === mark && re.test(r.words), r);
+  if (/not the wall/.test(label)) ok(`${label.split(':')[0]}: the camera was never opened`, await page.evaluate(() => window.__gum) === 0);
   if (mark === 'bad') ok(`${label.split(':')[0]}: the summary names it`, /Its camera/.test((await summary(page))?.text ?? ''), await summary(page));
   await page.context().close(); }
 { const page = await open(`page=planner&${WIRED}`, { before: () => localStorage.setItem('fh-media-seen', JSON.stringify({ microphone: { label: 'USB 2.0 Camera', at: new Date('2026-11-10T16:15:00+08:00').getTime() } })) }); await health(page);

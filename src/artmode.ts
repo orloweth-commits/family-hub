@@ -4,6 +4,7 @@ import type { FamilyHubConfig, Hass } from './types';
 import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, orderArt, type ArtItem } from './artlib';
 import { mediaUrl } from './media';
 import { CameraWatch, type CamFault } from './presence';
+import { isWall } from './trust';
 import { hm, minsNow, bedtimeFor, getShape } from './util';
 
 /* ------------------------------------------------------------------ *
@@ -102,7 +103,8 @@ export class ArtMode {
       const st = this.host.hass?.states[a.presence_entity]?.state ?? '';
       if (st === 'on') { here = true; this.touched(); if (this.on) this.wake(); }
     }
-    if (src === 'camera') {
+    // the camera is the wall panel's alone: a phone or tablet showing the same dashboard never opens its own (0.38.37)
+    if (src === 'camera' && isWall()) {
       if (!this._cam) {
         this._cam = new CameraWatch(() => ({ sensitivity: this.a.camera_sensitivity, margin: this.a.camera_margin }), () => { this.touched(); if (this.on) this.wake(); }, () => { this.camFault = this._cam?.fault ?? ''; });
         void this._cam.start();
