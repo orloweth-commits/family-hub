@@ -4061,7 +4061,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 
   .fh {
     position: relative; overflow: hidden; overflow: clip; isolation: isolate;
-    zoom: var(--z, 1); height: calc((100vh - var(--header-height, 0px)) / var(--z, 1)); min-height: 600px;
+    zoom: var(--z, 1); height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); min-height: 600px;
     padding: var(--pad-y) var(--pad-x); display: flex; flex-direction: column; gap: var(--gap);
     font-family: 'Inter', system-ui, -apple-system, sans-serif; color: var(--ink);
     background: var(--bg) center / cover no-repeat; -webkit-font-smoothing: antialiased;
@@ -4710,7 +4710,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 
   /* phones: one column that scrolls, with the dock fixed along the bottom. Nothing here applies to any other screen. */
   :host([data-phone]) { height: auto; }
-  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--header-height, 0px)) / var(--z, 1)); overflow: visible; padding: 12px 12px 92px; gap: 12px; }
+  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); overflow: visible; padding: 12px 12px 92px; gap: 12px; }
   :host([data-phone]) header { min-height: 0; gap: 8px; }
   :host([data-phone]) .clock { min-width: 0; flex: 1 1 auto; }
   :host([data-phone]) .clock .hm { font-size: var(--fs-d1); }
@@ -19988,7 +19988,7 @@ const dy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], ky = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Bd = "0.38.33", B0 = "family-hub-theme", G0 = "family-hub-sounds", sl = {
+], ky = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Bd = "0.38.34", B0 = "family-hub-theme", G0 = "family-hub-sounds", sl = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -20009,11 +20009,13 @@ const dy = (a, t) => {
     super(...arguments), this.fitCtl = new Pe(this), this.lookCtl = new ne(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new Tk(), this._useAt = Date.now() - b0 + 6e4, this._wifiUntil = 0, this._vis = () => {
       document.visibilityState === "hidden" && this._use.flush(this.hass, this._config?.health?.use_log);
     }, this._waiting = [], this._waitSeen = "", this._waitBusy = "", this._dinners = {}, this._dnSeen = "", this._dn = { day: "", text: "", buy: "", field: "text", caps: !0, busy: !1, ok: !1 }, this._nt = { text: "", caps: !0, busy: !1 }, this._dinner = null, this._dinnerCooldown = 0, this._alarm = 0, this._alarmSeen = 0, this._pinAsk = null, this._asker = "", this._fetchedKey = "", this._fetchGen = 0, this._dayKey = "", this._onResize = () => {
-      const t = Number(this._config?.scale), e = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 0, i = this.getBoundingClientRect().width || window.innerWidth, s = window.innerHeight - e, o = i < 600 || window.innerHeight < 500 && i < 1e3 ? "phone" : s > i * 1.15 ? "tall" : "wide";
+      const t = Number(this._config?.scale), e = this._headNow();
+      this.style.setProperty("--fh-head", `${e}px`);
+      const i = this.getBoundingClientRect().width || window.innerWidth, s = window.innerHeight - e, o = i < 600 || window.innerHeight < 500 && i < 1e3 ? "phone" : s > i * 1.15 ? "tall" : "wide";
       o === "phone" && yt() !== "phone" && this._view === "week" ? (this._view = "day", this._viewWas = "week") : o !== "phone" && yt() === "phone" && this._viewWas && (this._view === "day" && (this._view = this._viewWas), this._viewWas = ""), Hg(o);
       const [r, n] = o === "tall" ? [900, 1280] : [1280, 800], l = i / r, p = s / n, h = t > 0 ? Math.max(1, t) : o === "phone" ? Math.min(1.25, Math.max(1, i / 430)) : Math.min(1.6, Math.max(1, Math.min(l, p))), c = o !== "phone" && (i / h < r - 4 || s / h < n - 4);
       Jg(o === "phone" ? 0 : i / h < 900 ? 3 : i / h < 1100 ? 2 : i / h < 1240 ? 1 : 0), Math.abs(h - this._z) > 0.01 || c !== this._compact ? (this._z = Math.round(h * 100) / 100, this._compact = c, this.requestUpdate()) : this.hasUpdated && this._fitFrame();
-    }, this._z = 1, this._viewWas = "", this._watchHost = {
+    }, this._headWas = -1, this._z = 1, this._viewWas = "", this._watchHost = {
       // nobody touching, and nothing that a reload would cut off: the same things that keep the screensaver away (a timer, typing, a call, a sheet, the PIN)
       quiet: () => Date.now() - this._lastTouch >= $d && !this._fingerDown && !this._artBlocked(),
       art: () => ({ on: this._art.on, night: this._art.on && this._isNight(), manual: this._nightManual }),
@@ -20363,6 +20365,11 @@ const dy = (a, t) => {
       this.isConnected && this._fitFrame();
     }), window.addEventListener("resize", this._onResize), this._onResize(), this._ro = new ResizeObserver(() => this._onResize()), this._ro.observe(this);
   }
+  /** the height above the card in the page: its own top (scrolled back), or Home Assistant's --header-height when the card is not laid out yet */
+  _headNow() {
+    const t = this.getBoundingClientRect(), e = Math.round(t.top + (window.scrollY || 0));
+    return t.height > 0 && e >= 0 && e < 200 ? e : parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 0;
+  }
   disconnectedCallback() {
     super.disconnectedCallback(), this._unlockOff?.(), this.removeEventListener("click", this._swallow, !0), window.removeEventListener("pointerup", this._wakeUp, !0), window.removeEventListener("pointercancel", this._wakeUp, !0), this._art.dispose(), this.removeEventListener("click", this._tapMark, !0), this.removeEventListener("click", this._tapSfx), window.removeEventListener("resize", this._onResize), this._ro?.disconnect(), window.removeEventListener("keydown", this._keys), clearInterval(this._tick), clearInterval(this._poll), clearInterval(this._photoTimer), clearTimeout(this._toastTimer), clearTimeout(this._dinner?.timer), clearTimeout(this._off?.timer), this._photoTimer = void 0, this._photos = [], this.removeEventListener("pointerdown", this._touched, { capture: !0 }), document.removeEventListener("visibilitychange", this._vis), this._offDkMode?.(), clearTimeout(this._dkFadeTimer), clearInterval(this._pinger), this._offHouse?.(), this._offHouse = void 0, this._houseT.forEach((t) => clearTimeout(t)), this._houseT = [], Ha.detach(this._watchHost);
   }
@@ -20489,7 +20496,10 @@ const dy = (a, t) => {
   }
   _onTick() {
     const t = /* @__PURE__ */ new Date(), e = this._timerLeft() !== null;
-    this._wiggle(t.getTime());
+    if (this._wiggle(t.getTime()), t.getSeconds() % 5 === 0) {
+      const n = this._headNow();
+      n !== this._headWas && (this._headWas = n, this._onResize());
+    }
     {
       const n = Math.ceil(Rc() / 6e4);
       n && this._art.on ? Nc() : n !== this._lockMins && (this._lockMins = n, this.requestUpdate());

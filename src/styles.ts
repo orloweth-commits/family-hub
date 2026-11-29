@@ -19,7 +19,7 @@ export const styles = css`
 
   .fh {
     position: relative; overflow: hidden; overflow: clip; isolation: isolate;
-    zoom: var(--z, 1); height: calc((100vh - var(--header-height, 0px)) / var(--z, 1)); min-height: 600px;
+    zoom: var(--z, 1); height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); min-height: 600px;
     padding: var(--pad-y) var(--pad-x); display: flex; flex-direction: column; gap: var(--gap);
     font-family: 'Inter', system-ui, -apple-system, sans-serif; color: var(--ink);
     background: var(--bg) center / cover no-repeat; -webkit-font-smoothing: antialiased;
@@ -668,7 +668,7 @@ export const styles = css`
 
   /* phones: one column that scrolls, with the dock fixed along the bottom. Nothing here applies to any other screen. */
   :host([data-phone]) { height: auto; }
-  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--header-height, 0px)) / var(--z, 1)); overflow: visible; padding: 12px 12px 92px; gap: 12px; }
+  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); overflow: visible; padding: 12px 12px 92px; gap: 12px; }
   :host([data-phone]) header { min-height: 0; gap: 8px; }
   :host([data-phone]) .clock { min-width: 0; flex: 1 1 auto; }
   :host([data-phone]) .clock .hm { font-size: var(--fs-d1); }

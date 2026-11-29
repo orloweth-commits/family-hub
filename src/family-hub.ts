@@ -70,7 +70,7 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 /** the dinner line's mark in the Reminders card: a plate seen from above, with a fork and a knife */
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings';
-const VERSION = '0.38.33';
+const VERSION = '0.38.34';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -436,7 +436,10 @@ export class FamilyHubCard extends LitElement {
    */
   private _onResize = (): void => {
     const fixed = Number(this._config?.scale);
-    const head = parseFloat(getComputedStyle(this).getPropertyValue('--header-height')) || 0;
+    // what stands above the card: Home Assistant's header, unless Kiosk Mode hides it, which leaves --header-height at 56 px
+    // (29 Nov, seen on the Planar with kiosk mode on: a 56 px white band under the dock). Measured from where the card really starts.
+    const head = this._headNow();
+    this.style.setProperty('--fh-head', `${head}px`);
     const w = this.getBoundingClientRect().width || window.innerWidth;
     const hgt = window.innerHeight - head;
     // a phone is narrower than any tablet: it gets its own arrangement and scrolls like a normal phone page
@@ -457,6 +460,14 @@ export class FamilyHubCard extends LitElement {
     if (Math.abs(z - this._z) > 0.01 || compact !== this._compact) { this._z = Math.round(z * 100) / 100; this._compact = compact; this.requestUpdate(); }
     else if (this.hasUpdated) this._fitFrame();
   };
+  /** the height above the card in the page: its own top (scrolled back), or Home Assistant's --header-height when the card is not laid out yet */
+  private _headNow(): number {
+    const r = this.getBoundingClientRect();
+    const top = Math.round(r.top + (window.scrollY || 0));
+    if (r.height > 0 && top >= 0 && top < 200) return top;
+    return parseFloat(getComputedStyle(this).getPropertyValue('--header-height')) || 0;
+  }
+  private _headWas = -1;
   private _z = 1;
   private _viewWas: '' | 'week' = '';
   private _ro?: ResizeObserver;
@@ -615,6 +626,8 @@ export class FamilyHubCard extends LitElement {
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
     this._wiggle(now.getTime());
+    // Kiosk Mode (or anything else) can take Home Assistant's header away after the card has sized itself: look again every few seconds
+    if (now.getSeconds() % 5 === 0) { const hd = this._headNow(); if (hd !== this._headWas) { this._headWas = hd; this._onResize(); } }
     { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { this._lockMins = m; this.requestUpdate(); } }
     if (this._config) this._dkEval();
     if (this._config) {

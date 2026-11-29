@@ -84,6 +84,13 @@ for (const [w, h, min] of [[1920, 1080, 30], [1180, 820, 14]]) { const page = aw
   ok('Home: a word in brackets is kept ("TV (Upstairs)")', /\(Upstairs\)/.test(b), b);
   await page.context().close(); }
 
+// 4c. (29 Nov, seen on the Planar with Kiosk Mode on) the card fills the screen from where it really starts: Home Assistant's --header-height
+//     stays 56 px when Kiosk Mode hides the header, and a card sized by it left a 56 px band under the dock
+for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('look=glass&page=planner', '16:20', { w, h });
+  const r = await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.style.setProperty('--header-height', '56px'); c._onResize(); await new Promise((x) => setTimeout(x, 400));
+    return { bottom: Math.round(c.shadowRoot.querySelector('.fh').getBoundingClientRect().bottom), vh: innerHeight, head: c.style.getPropertyValue('--fh-head') }; });
+  ok(`${w} x ${h}: with a stale 56 px header height and the card at the top, the frame still reaches the screen's foot`, Math.abs(r.bottom - r.vh) <= 1 && r.head === '0px', r); await page.context().close(); }
+
 // 5. the planner at rest
 { const page = await open('look=glass&page=planner&timer=0'); const card = C(page);
   const cols = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; r.getAnimations().forEach((x) => { try { x.finish(); } catch { /* endless */ } }); return { rest: r.querySelector('.week').hasAttribute('data-rest'), today: Math.round(r.querySelector('.week .col.today').getBoundingClientRect().width), other: Math.round(r.querySelector('.week .col:not(.today)').getBoundingClientRect().width), fade: getComputedStyle(r.querySelector('.week .col:not(.today)')).opacity, todayFade: getComputedStyle(r.querySelector('.week .col.today')).opacity }; });
