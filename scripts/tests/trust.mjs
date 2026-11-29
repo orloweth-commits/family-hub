@@ -85,6 +85,36 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   ok('a house with no heartbeat set up has no such switch', await plain.locator('fh-settings').getByRole('switch', { name: 'This screen is the wall panel' }).count() === 0);
   await plain.context().close(); }
 
+// 2b. (0.38.42) the parents' hidden way off the wall panel: hold the clock 5 s, then the PIN; nothing on any other screen.
+// And on the wall a long press opens no browser menu, but a text box keeps its own.
+{ const hold = async (page, ms) => { const b = await C(page).locator('header .clock').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.clock.runFor(ms); await page.waitForTimeout(200); await page.mouse.up(); await page.waitForTimeout(300); };
+  const sheet = (page) => C(page).locator('section[data-sheet="wall"]');
+  const page = await open('look=glass&page=planner&trust=1&wall=1');
+  await hold(page, 3000);
+  ok('wall: holding the clock 3 s does nothing', await C(page).locator('fh-pin').count() === 0 && await sheet(page).count() === 0);
+  await hold(page, 5200);
+  ok('wall: holding it 5 s asks for the PIN, and shows nothing else first', await C(page).locator('fh-pin').count() === 1 && await sheet(page).count() === 0);
+  await pin(page);
+  ok('then the wall sheet: Leave the panel and Reload the panel', await sheet(page).count() === 1 && await sheet(page).locator('[data-act="wall-leave"]').count() === 1 && await sheet(page).locator('[data-act="wall-reload"]').count() === 1);
+  ok('without wall_exit it says Leave is not set up yet', /Not set up yet/.test(await sheet(page).locator('[data-act="wall-leave"]').innerText()));
+  await sheet(page).locator('[data-act="wall-leave"]').click(); await page.waitForTimeout(300);
+  ok('and a tap on it explains what is missing, calling nothing', /isn’t set up yet/.test(await C(page).locator('.toast').innerText().catch(() => '')) && (await calls(page, /^script\./)).length === 0);
+  // with wall_exit set: Leave runs that script
+  await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, wall_exit: 'script.bedtime' }); c._sheet = ''; });
+  await page.evaluate(() => { window.__calls = []; }); await page.waitForTimeout(300);
+  await hold(page, 5200); if (await C(page).locator('fh-pin').count()) await pin(page);
+  await sheet(page).locator('[data-act="wall-leave"]').click(); await page.waitForTimeout(400);
+  ok('with wall_exit set, Leave the panel runs that script in Home Assistant', (await calls(page, /script\.turn_on script\.bedtime/)).length === 1, await calls(page, /script/));
+  // the browser's long-press menu
+  const prevented = (sel) => page.evaluate((sel) => { const c = document.querySelector('family-hub-card'); const el = c.shadowRoot.querySelector(sel); if (!el) return 'missing'; const ev = new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true }); el.dispatchEvent(ev); return ev.defaultPrevented; }, sel);
+  ok('wall: a long press on the page opens no browser menu', await prevented('header .clock') === true);
+  await page.context().close();
+  const other = await open('look=glass&page=planner&trust=1');
+  await hold(other, 5200);
+  ok('another screen: holding the clock 5 s does nothing at all', await C(other).locator('fh-pin').count() === 0 && await sheet(other).count() === 0);
+  ok('another screen keeps the browser menu', await other.evaluate(() => { const el = document.querySelector('family-hub-card').shadowRoot.querySelector('header .clock'); const ev = new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true }); el.dispatchEvent(ev); return ev.defaultPrevented; }) === false);
+  await other.context().close(); }
+
 // 3. never lose a point: the snapshot record, wiped and restored
 { const page = await open('look=glass&page=planner&trust=1');
   const r = await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), T = customElements.get('family-hub-card').trust, h = () => c.hass;
