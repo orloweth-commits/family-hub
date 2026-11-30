@@ -222,7 +222,19 @@ await S.locator('[data-act="night-setup"]').click(); await page.waitForTimeout(2
   ok('it paints from the saved character sheets', /sheet-riley\.png/.test(txt) && /sheet-max\.png/.test(txt));
   ok('it asks for three scenes as fields', ['scene1', 'who2', 'theme3', 'event3'].every((k) => txt.includes(k)));
   ok('it stops at the month’s limit and when tonight’s are done', /limit has been reached/.test(txt) && /already painted/.test(txt));
-  ok('a new one is left switched off', (await calls(page, 'automation.turn_off')).length === 1); }
+  ok('a new one is left switched off', (await calls(page, 'automation.turn_off')).length === 1);
+  // 0.38.44: the storybook style, numbered portraits, and no likeness check where Home Assistant has nothing that can evaluate
+  ok('it paints in the portraits’ clean storybook style, the portraits numbered', /clean modern storybook illustration/.test(txt) && /picture \{\{ loop\.index \}\} is/.test(txt) && /Do not change his face/.test(txt));
+  ok('with nothing that can evaluate, it paints without the likeness check', !/ai_task\.evaluate/.test(txt) && b.variables?.judge === ''); }
+await page.close();
+// 11b. the likeness check (0.38.44): with an AI Task that can evaluate, each picture is checked boy by boy, a face pass repaints a boy under the bar, and a picture that still fails is not kept
+page = await open('painted=1&sheet=settings&pane=pictures&artn=5&judge=1');
+await page.locator('fh-settings [data-act="night-setup"]').click(); await page.waitForTimeout(2200);
+{ const b = await page.evaluate(() => window.__apiBody), txt = JSON.stringify(b);
+  ok('it finds the evaluation entity and the bar', b?.variables?.judge === 'ai_task.demo_evaluation' && b?.variables?.bar === 0.6, b?.variables && [b.variables.judge, b.variables.bar]);
+  ok('each picture is checked with every boy’s portrait and the picture itself', /ai_task\.evaluate/.test(txt) && /noul/.test(txt) && /media_content_id\\": cur/.test(txt));
+  ok('a boy under the bar gets a face pass from his portrait, at most twice', /Repaint only \{\{ b\.name \}\}/.test(txt) && /for_each":\[1,2,3\]/.test(txt));
+  ok('a picture that still fails is not kept, and the status says so', /dropped/.test(txt) && /did not look enough like the boys/.test(txt)); }
 await page.close();
 // the camera pane explains an insecure page (the test page is secure, so the fault is forced)
 page = await open('sheet=settings&pane=screen&presence=camera');

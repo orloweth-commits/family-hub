@@ -29,6 +29,8 @@ export interface ArtConfig {
   backlight_auto?: boolean; backlight_min?: number; backlight_max?: number; backlight_room?: string;
   /** the to-do list that records the pictures (default todo.family_hub_art) and the AI Task entity that paints them (default: the first there is) */
   list?: string; painter?: string;
+  /** the AI Task entity that checks each nightly picture's likeness against the boys' portraits (ai_task.evaluate; default: one that can, preferring one named for evaluation); `likeness: false` paints without the check */
+  judge?: string; likeness?: boolean;
   /** stop painting when this month's estimated spend reaches this many US dollars (default 40); what one picture is reckoned to cost (default 0.30) */
   cap?: number; cost?: number;
   /** new looks each child may have painted in a day (default 3; 0 = none) */
@@ -118,7 +120,8 @@ export const adoptArt = async (hass: Hass | undefined, list: string, items: ArtI
   try {
     for (const it of items.filter((i) => i.kind === 'art' && i.file.startsWith('media-source://ai_task/')).slice(0, 6)) {
       const url = await mediaUrl(it.file, hass); if (!url) continue;
-      const jpg = await cropJpeg(await (await fetch(url)).blob(), 1920, 16 / 9, 0.45);
+      // trimmed mostly from the bottom (0.38.44): a painted head sits high, and trimming 45 % from the top cut hair on three of 30 Nov's nine
+      const jpg = await cropJpeg(await (await fetch(url)).blob(), 1920, 16 / 9, 0.2);
       // named from the original's own name, which is different for every picture (the record's ids can end alike)
       let hsh = 0x811c9dc5; for (let k = 0; k < it.file.length; k++) hsh = Math.imul(hsh ^ it.file.charCodeAt(k), 0x01000193);
       const name = `fhart-${it.d.replace(/-/g, '')}-${(hsh >>> 0).toString(36)}.jpg`;
