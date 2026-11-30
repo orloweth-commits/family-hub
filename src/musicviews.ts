@@ -637,6 +637,7 @@ export const viewsCss = css`
   :host([data-shape='tall']:not([data-phone])) .dnow { grid-column: 1; grid-row: 1; } :host([data-shape='tall']:not([data-phone])) .desk .tkeys { grid-column: 1; grid-row: 2; }
   :host([data-shape='tall']:not([data-phone])) .dplay { grid-column: 2; grid-row: 1 / 3; } :host([data-shape='tall']:not([data-phone])) .dstrips { min-height: 0; }
   :host([data-phone]) .desk { flex: none; container-type: normal; flex-direction: column; gap: 14px; } :host([data-phone]) .dside { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 4px; } :host([data-phone]) .dnow { flex: none; height: 110px; } :host([data-phone]) .dplay { flex: none; height: 150px; }
+  :host([data-phone]) .sname { font-size: var(--fs-2); padding: 4px 3px; overflow-wrap: break-word; } /* (phone review 2) a 76 px strip: a name breaks between words, never inside one ("Kitche/n") */
   :host([data-phone]) .desk .tkeys { flex: 0 0 60px; } :host([data-phone]) .dstrips { flex: none; height: 360px; overflow-x: auto; } :host([data-phone]) .strip { flex: 0 0 76px; }
 
   /* ---- crate ---- */

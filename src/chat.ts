@@ -228,7 +228,7 @@ export class FhChat extends LitElement {
     :host([low]) .left { grid-column: 1 / -1; }
     :host([data-phone]) { flex: none; gap: 14px; }
     :host([data-phone]) .conv { flex: none; }
-    :host([data-phone]) .thread { flex: none; height: 42vh; min-height: 220px; padding: 12px; border-radius: 18px; }
+    :host([data-phone]) .thread { flex: none; height: auto; min-height: 140px; max-height: 42vh; padding: 12px; border-radius: 18px; } /* (phone review 2) as tall as the talk so far, up to 42 % of the screen: an empty thread left the pictures under the sheet's foot */
     :host([data-phone]) .bubble { max-width: 88%; }
     :host([data-phone]) .starters { grid-template-columns: 1fr 1fr; }
     :host([data-phone]) .send .lead { padding: 0 18px; }

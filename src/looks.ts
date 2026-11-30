@@ -69,7 +69,7 @@ export const HOOKS: { roles: string[]; parts: Record<string, string[]> } = {
   // named regions, by the component that owns them
   parts: {
     'family-hub-card': ['sos000', 'body', 'clock', 'wide', 'hm', 'cap', 'weather', 'badge', 'presence', 'right', 'planner', 'legend', 'week', 'col', 'dayhead', 'num', 'ev', 't', 'w', 'more',
-      'cell', 'out', 'dayrow', 'np', 'np-row', 'art', 'timerrow', 'hint', 'rem', 'dock', 'item', 'kidbtn', 'kn', 'sep', 'tcard', 'capsule', 'mchip', 'med2', 'opt', 'sw',
+      'cell', 'out', 'notchbg', 'dayrow', 'np', 'np-row', 'art', 'timerrow', 'hint', 'rem', 'dock', 'item', 'kidbtn', 'kn', 'sep', 'tcard', 'capsule', 'mchip', 'med2', 'opt', 'sw',
       // drawings a look adds through art
       'aclock', 'chrono', 'dial', 'nowdot', 'tface', 'dayview', 'dayart', 'ddial', 'dh', 'dp', 'nart', 'sboard', 'dg', 'colon', 'dball', 'tmeter',
       // more of the base that Home Ground dresses
@@ -525,6 +525,7 @@ const GLASS = `
   /* (phone review, 30 Nov) the floating dock on a phone is frosted solid, so the page scrolling under it never shows through its words */
   @G[data-phone] .dock { background: var(--foot-bg, var(--chip-strong)); background: rgb(from var(--foot-bg, var(--chip-strong)) r g b / .97); /* the tokens are see-through in the dark and in Space: the same colour, made all but solid */ -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 8px 28px rgba(8,30,50,.22), inset 0 0 0 1px var(--glass-line); }
   @G[data-dark][data-phone] .dock { background: rgb(from color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 60%, #000) r g b / .97); } /* a shade deeper after dark, so the bar does not glare over a dark page */
+  @G[data-dark] .notchbg { background: rgb(from color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 60%, #000) r g b / .92); }
   /* Glass on a wide screen: one frame. The header is a bar across the top and the dock a bar across the bottom, of one material, their edges
      in line with the page between them and close to it, so the three read as one piece: a top rail, the screen, a bottom rail. Nothing on the
      rails is its own island any more: the clock, the chips and the buttons sit in the bar, parted by hairlines, and the place you are on is a
@@ -896,9 +897,10 @@ const FRIDGE = `
   @F .hchart .line { stroke-dasharray: 1 7; stroke-width: 4.5; }
 
   /* phone: the dock is a strip of paper along the bottom of the door; the page ends above it, and the strip fades at the right while there is more to slide to */
-  @F[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @F[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: var(--paper); border-top: 2px solid var(--ink); box-shadow: 0 -6px 14px rgba(0,0,0,.14); }
-  @F[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, var(--paper) 85%); pointer-events: none; }
+  @F .notchbg { background: var(--paper); border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+  @F[data-phone] .fh { padding-bottom: calc(108px + var(--sab, 0px)); }
+  @F[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + var(--sab, 0px)) 10px; border-radius: 0; background: var(--paper); border-top: 2px solid var(--ink); box-shadow: 0 -6px 14px rgba(0,0,0,.14); }
+  @F[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + var(--sab, 0px)); background: linear-gradient(to right, transparent, var(--paper) 85%); pointer-events: none; }
   @F[data-phone] .dock .item { min-width: 64px; height: 68px; font-size: var(--fs-2); }
   @F[data-phone] .dock .item svg.i { width: 44px; height: 44px; padding: 10px; }
 `;
@@ -1170,9 +1172,10 @@ const ORBIT = `
   @O[data-phone] .dayview .dp, @O<700 .dayview .dp { font-size: 9.5px; translate: 0 2.5px; }
   @O[data-phone] .dayview .dayrow, @O<700 .dayview .dayrow { min-width: 0; }
   /* phone: the dock is a solid bar along the bottom; the page ends above it, and the bar fades at the right while there is more to slide to */
-  @O[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
-  @O[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #0a0f1e 85%); pointer-events: none; }
+  @O .notchbg { background: rgba(10,15,30,.94); }
+  @O[data-phone] .fh { padding-bottom: calc(108px + var(--sab, 0px)); }
+  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + var(--sab, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
+  @O[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + var(--sab, 0px)); background: linear-gradient(to right, transparent, #0a0f1e 85%); pointer-events: none; }
   @O[data-phone] .dock .item { min-width: 64px; height: 68px; font-size: var(--fs-2); }
   @O[data-phone] .dock .item svg.i { width: 44px; height: 44px; padding: 11px; }
 `;
@@ -1605,8 +1608,9 @@ const SPORTS = `
   /* phone: the scoreboard shrinks; the dock is the touchline along the bottom */
   @S[data-phone] .sboard { --u: 34px; }
   @S[data-phone] .weather .verdict { display: none; }
-  @S[data-phone] .fh { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-  @S[data-phone] .dock { left: 0; right: 0; bottom: 0; margin: 0; gap: 2px; justify-content: flex-start; padding: 7px 30px calc(6px + env(safe-area-inset-bottom, 0px)) 8px; border-radius: 0; }
+  @S .notchbg { background: var(--panel2, var(--panel)); }
+  @S[data-phone] .fh { padding-bottom: calc(112px + var(--sab, 0px)); }
+  @S[data-phone] .dock { left: 0; right: 0; bottom: 0; margin: 0; gap: 2px; justify-content: flex-start; padding: 7px 30px calc(6px + var(--sab, 0px)) 8px; border-radius: 0; }
   @S[data-phone] .dock .item { min-width: 64px; height: 74px; padding: 0 2px; font-size: var(--fs-2); gap: 5px; }
   @S[data-phone] .dock .item svg.i { width: 46px; height: 46px; padding: 11px; }
   @S[data-phone] .dock .sep { height: 44px; margin: 0 4px 20px; }
@@ -1614,7 +1618,7 @@ const SPORTS = `
   @S[data-phone] .dock .kidbtn[aria-current='page'] .avatar { box-shadow: 0 0 0 2px #14201a, 0 0 0 4px #fff; }
   /* the bar fades into turf at the right while there is more to slide to (the words never fade over the page) */
   @S[data-phone] .dock[data-more] { -webkit-mask-image: none; mask-image: none; }
-  @S[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 36px; height: calc(86px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, var(--turf2) 85%); pointer-events: none; }
+  @S[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 36px; height: calc(86px + var(--sab, 0px)); background: linear-gradient(to right, transparent, var(--turf2) 85%); pointer-events: none; }
   @S[data-phone] .week { overflow-x: auto; }
   /* phone: the picture job stacks, and its button runs along the bottom beside the speaker */
   @S[data-phone] .pic.big { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 14px 14px 16px; text-align: center; }
@@ -1921,9 +1925,10 @@ const OBSIDIAN = `
   @B[data-phone] .dayview .dayrow, @B<700 .dayview .dayrow { min-width: 0; }
   @B[data-phone] .clock .hm { font-size: var(--fs-6); }
   /* phone: the dock is a black bar along the bottom with a hairline above it, fading at the right while there is more to slide to */
-  @B[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
-  @B[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #000 85%); pointer-events: none; }
+  @B .notchbg { background: rgba(0,0,0,.94); }
+  @B[data-phone] .fh { padding-bottom: calc(108px + var(--sab, 0px)); }
+  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + var(--sab, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
+  @B[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + var(--sab, 0px)); background: linear-gradient(to right, transparent, #000 85%); pointer-events: none; }
   @B[data-phone] .dock .item { min-width: 64px; height: 70px; font-size: var(--fs-1); letter-spacing: .06em; }
   @B[data-phone] .dock .item svg.i { width: 36px; height: 36px; }
   /* the glint: one band of light fixed to the screen (background-attachment: fixed). Its place is one clock, --ob-x, animated on the root,
