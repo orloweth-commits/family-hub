@@ -683,6 +683,16 @@ export const styles = css`
   :host([data-phone]) header { flex-wrap: wrap; }
   :host([data-phone]) .capsule { height: auto; min-height: 0; flex-wrap: wrap; flex-basis: 100%; gap: 8px; }
   :host([data-phone]) .cap { max-width: 100%; height: 44px; font-size: var(--fs-2); flex-shrink: 1; overflow: hidden; }
+  /* (phone review, 30 Nov) the header in at most three even rows: the clock across the full width; the weather at the left and the buttons at the
+     right; then the chips in one row, the timer beside the next event (whose title gives way with "…", never its time). A child's header, with no
+     weather, keeps its buttons beside the clock */
+  :host([data-phone]) header > .clock { order: 0; } :host([data-phone]) header > .right { order: 1; } :host([data-phone]) header > .capsule { order: 2; }
+  :host([data-phone]) header:has(.weather) > .clock { flex-basis: 100%; }
+  :host([data-phone]) header:has(.weather) > .right { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-end; }
+  :host([data-phone]) .right > .weather { margin-right: auto; }
+  :host([data-phone]) .capsule { flex-wrap: nowrap; justify-content: flex-start; }
+  :host([data-phone]) .capsule > .cap { flex: 0 1 auto; min-width: 0; }
+  :host([data-phone]) .capsule > .cap:not(:has(.ell)) { flex-shrink: 0; }
   :host([data-phone]) .body { flex: none; }
   :host([data-phone]) .planner { padding: 14px 12px; border-radius: 22px; }
   :host([data-phone]) .bar { gap: 8px; }
@@ -699,6 +709,9 @@ export const styles = css`
   :host([data-phone]) .month { min-height: 380px; }
   :host([data-phone]) .cell .mev { font-size: 0; gap: 0; }
   :host([data-phone]) .cell .mmore { padding: 0 3px; font-size: var(--fs-1); }
+  /* (phone review) a day's "+N" in the cell's top corner, out of the way of the date and the first event's initial: a 46 px cell has no room for both in the row */
+  :host([data-phone]) .cell { position: relative; padding-left: 5px; padding-right: 4px; }
+  :host([data-phone]) .cell .mtop .mmore { position: absolute; top: 3px; right: 2px; height: 18px; line-height: 18px; min-width: 20px; padding: 0 3px; text-align: center; }
   :host([data-phone]) aside { flex-direction: column; }
   :host([data-phone]) nav.dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 9; max-width: none; overflow-x: auto; justify-content: flex-start; padding: 6px; border-radius: 22px; scrollbar-width: none; }
   :host([data-phone]) nav.dock::-webkit-scrollbar { display: none; }
@@ -707,7 +720,9 @@ export const styles = css`
   :host([data-phone]) .dock .kidbtn .avatar { width: 34px !important; height: 34px !important; }
 
   :host([data-phone]) .scrim, :host([data-phone]) .alarm { position: fixed; }
-  :host([data-phone]) .scrim { padding: 12px 10px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  /* (phone review, 30 Nov) a sheet runs to the foot of the screen, over the dock, so nothing of the page shows under its faded foot */
+  :host([data-phone]) .fh:has(.scrim, fh-add-event, fh-settings, fh-pin) > nav.dock { visibility: hidden; } /* under a sheet it cannot be reached anyway, and it showed through a sheet's foot */
+  :host([data-phone]) .scrim { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   :host([data-phone]) .sheet, :host([data-phone]) .sheet[data-w] { width: 100%; max-height: 100%; padding: 18px 16px; border-radius: 24px; }
   :host([data-phone]) .sfoot { position: sticky; bottom: -18px; z-index: 2; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 -16px -18px; padding: 10px 16px 14px; background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -8px 18px rgba(0,0,0,.14); }
   :host([data-phone]) aside { width: auto; }

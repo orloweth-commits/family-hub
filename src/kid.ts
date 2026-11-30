@@ -137,6 +137,8 @@ export class FhKid extends LitElement {
     .sec { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
     .sec h2 { font-size: var(--fs-3); font-weight: var(--w-heavy, 800); }
     .sec span { font-size: var(--fs-2); color: var(--ink2); font-weight: var(--w-semi, 600); }
+    /* (phone review) on a phone a heading keeps to one line and its note goes underneath when the two do not fit side by side */
+    :host([data-phone]) .sec { flex-wrap: wrap; row-gap: 0; } :host([data-phone]) .sec h2 { white-space: nowrap; }
     .job { display: flex; align-items: center; gap: 14px; padding: 10px 14px; min-height: 54px; flex-shrink: 0; border-radius: 18px; background: var(--chip); text-align: left; width: 100%; position: relative; }
     /* the touch is answered on the way down, before Home Assistant or even the click: the tile lights and the check pops */
     .job[data-just], .pic[data-just] { background: var(--chip-strong); }

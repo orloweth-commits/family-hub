@@ -521,7 +521,10 @@ export class LookController implements ReactiveController {
 const GLASS = `
   /* the clock sits on its own pane of glass, so the greeting, the time and the date read over any photo and whatever drifts behind it */
   @G .clock { margin: -8px 0 -8px -14px; padding: 8px 18px 8px 14px; border-radius: 26px; background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-line); }
-  @G[data-phone] .clock { margin: 0; padding: 6px 14px 8px; flex: 0 1 auto; }
+  @G[data-phone] .clock { margin: 0; padding: 6px 14px 8px; flex: 1 1 auto; }
+  /* (phone review, 30 Nov) the floating dock on a phone is frosted solid, so the page scrolling under it never shows through its words */
+  @G[data-phone] .dock { background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 8px 28px rgba(8,30,50,.22), inset 0 0 0 1px var(--glass-line); }
+  @G[data-dark][data-phone] .dock { background: color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 45%, rgb(10 18 30)); }
   /* Glass on a wide screen: one frame. The header is a bar across the top and the dock a bar across the bottom, of one material, their edges
      in line with the page between them and close to it, so the three read as one piece: a top rail, the screen, a bottom rail. Nothing on the
      rails is its own island any more: the clock, the chips and the buttons sit in the bar, parted by hairlines, and the place you are on is a
@@ -1168,7 +1171,7 @@ const ORBIT = `
   @O[data-phone] .dayview .dayrow, @O<700 .dayview .dayrow { min-width: 0; }
   /* phone: the dock is a solid bar along the bottom; the page ends above it, and the bar fades at the right while there is more to slide to */
   @O[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.92); border: 0; border-top: 1px solid var(--glass-line); }
+  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
   @O[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #0a0f1e 85%); pointer-events: none; }
   @O[data-phone] .dock .item { min-width: 64px; height: 68px; font-size: var(--fs-2); }
   @O[data-phone] .dock .item svg.i { width: 44px; height: 44px; padding: 11px; }
@@ -1919,7 +1922,7 @@ const OBSIDIAN = `
   @B[data-phone] .clock .hm { font-size: var(--fs-6); }
   /* phone: the dock is a black bar along the bottom with a hairline above it, fading at the right while there is more to slide to */
   @B[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.94); border: 0; border-top: 1px solid var(--glass-line); }
+  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
   @B[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #000 85%); pointer-events: none; }
   @B[data-phone] .dock .item { min-width: 64px; height: 70px; font-size: var(--fs-1); letter-spacing: .06em; }
   @B[data-phone] .dock .item svg.i { width: 36px; height: 36px; }
