@@ -30,8 +30,8 @@ const open = async (look, pg) => { const page = await ctx.newPage(); page.on('pa
 for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,sports,obsidian').split(',')) {
   let page = await open(look, 'groceries');
   const hd = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, h = r.querySelector('header'), caps = [...r.querySelectorAll('.capsule > .cap')].filter((c) => !c.hidden), mids = caps.map((c) => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; }), tops = { size: mids.length && Math.max(...mids) - Math.min(...mids) < 14 ? 1 : 2 }; // (Fridge tilts its chips: a few px apart is one row)
-    const d = r.querySelector('nav.dock'), bg = getComputedStyle(d).backgroundColor, a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(bg);
-    return { h: Math.round(h.getBoundingClientRect().height), chips: caps.length, chipRows: tops.size, wide: h.scrollWidth - h.clientWidth, alpha: a ? Number(a[1]) : 1, bgi: getComputedStyle(d).backgroundImage !== 'none' }; });
+    const d = r.querySelector('nav.dock'), bg = getComputedStyle(d).backgroundColor, a = /rgba\([^)]*,\s*([\d.]+)\)|\/\s*([\d.]+)\)/.exec(bg);
+    return { h: Math.round(h.getBoundingClientRect().height), chips: caps.length, chipRows: tops.size, wide: h.scrollWidth - h.clientWidth, alpha: a ? Number(a[1] ?? a[2]) : 1, bgi: getComputedStyle(d).backgroundImage !== 'none' }; });
   ok(`${look}: with the timer and the next event the header is three rows at most`, hd.h <= 200 && hd.chips === 2 && hd.chipRows === 1, hd);
   ok(`${look}: the dock is solid enough that the page does not show through`, hd.alpha >= 0.85 || hd.bgi, hd);
   await page.close();

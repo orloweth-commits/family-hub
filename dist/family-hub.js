@@ -2562,8 +2562,8 @@ const qu = `
   @G .clock { margin: -8px 0 -8px -14px; padding: 8px 18px 8px 14px; border-radius: 26px; background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-line); }
   @G[data-phone] .clock { margin: 0; padding: 6px 14px 8px; flex: 1 1 auto; }
   /* (phone review, 30 Nov) the floating dock on a phone is frosted solid, so the page scrolling under it never shows through its words */
-  @G[data-phone] .dock { background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 8px 28px rgba(8,30,50,.22), inset 0 0 0 1px var(--glass-line); }
-  @G[data-dark][data-phone] .dock { background: color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 45%, rgb(10 18 30)); }
+  @G[data-phone] .dock { background: var(--foot-bg, var(--chip-strong)); background: rgb(from var(--foot-bg, var(--chip-strong)) r g b / .97); /* the tokens are see-through in the dark and in Space: the same colour, made all but solid */ -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 8px 28px rgba(8,30,50,.22), inset 0 0 0 1px var(--glass-line); }
+  @G[data-dark][data-phone] .dock { background: rgb(from color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 60%, #000) r g b / .97); } /* a shade deeper after dark, so the bar does not glare over a dark page */
   /* Glass on a wide screen: one frame. The header is a bar across the top and the dock a bar across the bottom, of one material, their edges
      in line with the page between them and close to it, so the three read as one piece: a top rail, the screen, a bottom rail. Nothing on the
      rails is its own island any more: the clock, the chips and the buttons sit in the bar, parted by hairlines, and the place you are on is a
