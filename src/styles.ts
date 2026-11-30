@@ -485,6 +485,11 @@ export const styles = css`
   .morebtn > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .morebtn b { font-size: var(--fs-3); font-weight: var(--w-bold, 700); } .morebtn .muted { font-size: var(--fs-2); font-weight: var(--w-semi, 600); }
   .morebtn svg.i { flex-shrink: 0; }
   :host([data-phone]) .moregrid { grid-template-columns: 1fr; }
+  /* (phone review 2) the places a phone's dock has no room for, at the top of More: big picture tiles, three across */
+  .placegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .placebtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 88px; padding: 10px 4px; border-radius: 20px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-bold, 700); color: var(--ink); text-align: center; }
+  .placebtn[aria-current='page'] { background: var(--sel-bg, var(--chip-strong)); color: var(--sel-ink, var(--ink)); box-shadow: var(--sel-ring, inset 0 0 0 2px var(--primary)); }
+  .placebtn[data-nav='dinner'] { color: var(--ink); }
   /* the planner at rest: today is larger (its column is widened where the week is drawn) and the other days step back */
   .week { transition: grid-template-columns var(--mt-4) var(--e-out); }
   .week .col { transition: opacity var(--m-4) ease; }
@@ -609,7 +614,7 @@ export const styles = css`
   .toast { display: flex; align-items: center; gap: 14px; max-width: min(100%, 720px); box-sizing: border-box; text-align: center; pointer-events: auto; padding: 14px 22px; border-radius: 26px; background: rgba(15,15,20,.92); color: #fff; font-size: var(--fs-3); font-weight: var(--w-semi, 600); animation: fadeIn var(--m-3, 240ms) var(--e-out, ease) backwards; }
   /* a page's own toast (it has no strip around it) sits centred above the dock; pages sit inside the card's body, so this is measured from the page's own bottom edge */
   :host(:not(family-hub-card)) .toast { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: min(90%, 720px); bottom: 16px; z-index: 44; }
-  :host([data-phone]:not(family-hub-card)) .toast { position: fixed; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  :host([data-phone]:not(family-hub-card)) .toast { position: fixed; bottom: calc(92px + var(--sab, 0px)); }
   .toast button { flex-shrink: 0; height: 44px; padding: 0 18px; margin: -6px -10px -6px 0; border-radius: 999px; background: #fff; color: #111; font-size: var(--fs-2); font-weight: var(--w-bold, 700); }
   .toast button:focus-visible { outline-color: #fff; }
   .flash { position: absolute; inset: 0; z-index: 30; background: var(--chip-strong); pointer-events: none; animation: flash var(--m-5) ease forwards; }
@@ -667,8 +672,14 @@ export const styles = css`
   :host([data-shape='tall']) .planner { min-height: 0; }
 
   /* phones: one column that scrolls, with the dock fixed along the bottom. Nothing here applies to any other screen. */
+  /* (phone review 2, 30 Nov) Home Assistant's app draws edge to edge (viewport-fit=cover) and Kiosk Mode hides its header, so the card itself keeps
+     clear of the status bar and the home indicator. One pair of variables for every rule that needs them; the preview's &notch=1 sets them by hand */
+  :host(family-hub-card) { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+  /* the page scrolls up under the status bar: a frosted strip there, the dock's own material, so the phone's clock and battery stay readable over it */
+  .notchbg { display: none; }
+  :host([data-phone]) .notchbg { display: block; position: fixed; left: 0; right: 0; top: 0; height: var(--sat, 0px); z-index: 8; pointer-events: none; background: var(--foot-bg, var(--chip-strong)); background: rgb(from var(--foot-bg, var(--chip-strong)) r g b / .9); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
   :host([data-phone]) { height: auto; }
-  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); overflow: visible; padding: 12px 12px 92px; gap: 12px; }
+  :host([data-phone]) .fh { height: auto; min-height: calc((100vh - var(--fh-head, var(--header-height, 0px))) / var(--z, 1)); overflow: visible; padding: calc(12px + var(--sat, 0px)) 12px calc(92px + var(--sab, 0px)); gap: 12px; }
   :host([data-phone]) header { min-height: 0; gap: 8px; }
   :host([data-phone]) .clock { min-width: 0; flex: 1 1 auto; }
   :host([data-phone]) .clock .hm { font-size: var(--fs-d1); }
@@ -690,6 +701,7 @@ export const styles = css`
   :host([data-phone]) header:has(.weather) > .clock { flex-basis: 100%; }
   :host([data-phone]) header:has(.weather) > .right { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-end; }
   :host([data-phone]) .right > .weather { margin-right: auto; }
+  :host([data-phone]) .right > [data-act='more'] { display: none !important; } /* on a phone "More" is the dock's last place */
   :host([data-phone]) .capsule { flex-wrap: nowrap; justify-content: flex-start; }
   :host([data-phone]) .capsule > .cap { flex: 0 1 auto; min-width: 0; }
   :host([data-phone]) .capsule > .cap:not(:has(.ell)) { flex-shrink: 0; }
@@ -713,23 +725,29 @@ export const styles = css`
   :host([data-phone]) .cell { position: relative; padding-left: 5px; padding-right: 4px; }
   :host([data-phone]) .cell .mtop .mmore { position: absolute; top: 3px; right: 2px; height: 18px; line-height: 18px; min-width: 20px; padding: 0 3px; text-align: center; }
   :host([data-phone]) aside { flex-direction: column; }
-  :host([data-phone]) nav.dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 9; max-width: none; overflow-x: auto; justify-content: flex-start; padding: 6px; border-radius: 22px; scrollbar-width: none; }
+  :host([data-phone]) nav.dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--sab, 0px)); z-index: 9; max-width: none; overflow-x: auto; justify-content: flex-start; padding: 6px; border-radius: 22px; scrollbar-width: none; }
   :host([data-phone]) nav.dock::-webkit-scrollbar { display: none; }
   :host([data-phone]) .dock .item { min-width: 60px; height: 58px; flex-shrink: 0; font-size: var(--fs-1); }
   :host([data-phone]) nav.dock[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
   :host([data-phone]) .dock .kidbtn .avatar { width: 34px !important; height: 34px !important; }
+  /* (phone review 2) every place fits across: six at most (the boys, Planner, Groceries, More), shared evenly, no sideways scrolling */
+  :host([data-phone]) nav.dock:not([data-kid]) { padding-left: 8px !important; padding-right: 8px !important; overflow: visible; -webkit-mask-image: none; mask-image: none; justify-content: space-between; }
+  :host([data-phone]) nav.dock:not([data-kid]) > .item { flex: 1 1 auto !important; min-width: 0 !important; padding-left: 1px !important; padding-right: 1px !important; } /* (the looks give their phone docks fixed 64 px places) */
+  :host([data-phone]) nav.dock:not([data-kid]) > .item .lb { flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; padding-bottom: 1px; height: auto !important; max-height: none !important; } /* full height: it shrank in its item and clipped "Groceries" */
+  :host([data-phone]) nav.dock:not([data-kid]) > .sep { flex: none; margin-left: 2px !important; margin-right: 2px !important; }
+  :host([data-phone]) nav.dock:not([data-kid])::after { display: none !important; }
 
   :host([data-phone]) .scrim, :host([data-phone]) .alarm { position: fixed; }
   /* (phone review, 30 Nov) a sheet runs to the foot of the screen, over the dock, so nothing of the page shows under its faded foot */
   :host([data-phone]) .fh:has(.scrim, fh-add-event, fh-settings, fh-pin) > nav.dock { visibility: hidden; } /* under a sheet it cannot be reached anyway, and it showed through a sheet's foot */
-  :host([data-phone]) .scrim { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  :host([data-phone]) .scrim { padding: calc(12px + var(--sat, 0px)) 10px calc(10px + var(--sab, 0px)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   :host([data-phone]) .sheet, :host([data-phone]) .sheet[data-w] { width: 100%; max-height: 100%; padding: 18px 16px; border-radius: 24px; }
   :host([data-phone]) .sfoot { position: sticky; bottom: -18px; z-index: 2; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 -16px -18px; padding: 10px 16px 14px; background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -8px 18px rgba(0,0,0,.14); }
   :host([data-phone]) aside { width: auto; }
   :host([data-phone]) aside > .card.rems { flex: none; overflow: visible; }
   :host([data-phone]) .remlist { overflow: visible; }
   :host([data-phone]) .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :host([data-phone]) .toasts { position: fixed; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding: 0 10px; }
+  :host([data-phone]) .toasts { position: fixed; bottom: calc(92px + var(--sab, 0px)); padding: 0 10px; }
   :host([data-phone]) .toast { border-radius: 20px; }
   :host([data-phone]) .keys { display: none; }
 

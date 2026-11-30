@@ -216,6 +216,8 @@ export class FhMusic extends LitElement {
     /* (phone review) stations two across on a phone: one to a row made each a 320 px disc, a screen per station */
     :host([data-phone]) .panel .presets, :host([data-phone]) .panel .presets[data-few] { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px 14px; }
     :host([data-phone]) .mhead .finder, :host([data-phone]) .sbar { flex: 1 1 100%; }
+    /* (phone review 2) the search box keeps its room: a phone types on its own keyboard, so the on-screen one's button goes, and the box takes what is left */
+    :host([data-phone]) .sbar .kbtn { display: none; } :host([data-phone]) .sbar .field { flex: 1 1 auto; min-width: 0; width: auto; }
     :host([data-phone]) .acts .soft { flex: 1 1 100%; order: 9; }
     :host([data-shape='tall']) .acts .hint { flex: 1 1 100%; order: 9; }
     :host([data-phone]) .stage { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; }
@@ -491,7 +493,7 @@ export class FhMusic extends LitElement {
     :host([data-shape='tall']:not([data-phone])) .wholeh { flex: 0 0 176px; align-self: stretch; }
     :host([data-phone]) .map { flex: none; }
     :host([data-phone]) .map:not(.snug) .floor { flex: none; flex-wrap: wrap; }
-    :host([data-phone]) .map:not(.snug) .mroom { flex: var(--size, 1) 1 calc(var(--size, 1) * 140px); height: 236px; } :host([data-phone]) .zname b { white-space: normal; flex-wrap: wrap; line-height: 1.1; }
+    :host([data-phone]) .map:not(.snug) .mroom { flex: 1 1 100%; height: 188px; } /* (phone review 2) a room to a row on a phone: two to a row squeezed names into "Riley's / room" and cut "Dance …" */ :host([data-phone]) .zname b { white-space: normal; flex-wrap: wrap; line-height: 1.1; }
     :host([data-phone]) .mstairs { display: none; }
     .map[data-fit] .floor { min-height: 78px; }
     .map[data-fit] .puck { width: 56px; height: 56px; margin-left: -28px; }
@@ -1539,7 +1541,7 @@ export class FhMusic extends LitElement {
     return html`<div class="sbar"><input class="field" inputmode=${shp() === 'phone' ? 'text' : 'none'} aria-label="Search for music" placeholder="A song, an album, a story…" .value=${this._text}
           @focus=${() => { this._keys = true; }} @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this._search(); }}>
         <button class="pill tap primary" style="height:52px;padding:0 22px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._search()}>${this._busy ? 'Looking…' : 'Search'}</button>
-        ${hits ? html`<button class="pill tap" style="height:52px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${this._keys ? 'Hide the keyboard' : 'Show the keyboard'} aria-pressed=${String(this._keys)} @click=${() => { this._keys = !this._keys; }}>Keyboard</button>` : nothing}
+        ${hits ? html`<button class="pill tap kbtn" style="height:52px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${this._keys ? 'Hide the keyboard' : 'Show the keyboard'} aria-pressed=${String(this._keys)} @click=${() => { this._keys = !this._keys; }}>Keyboard</button>` : nothing}
         <button class="round tap" style="width:52px;height:52px" aria-label="Close search" @click=${() => { this._tab = this._adding ? 'juke' : this._prev; this._adding = false; }}>${icon('close', 22)}</button></div>`;
   }
 

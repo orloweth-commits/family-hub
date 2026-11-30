@@ -52,6 +52,22 @@ for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,s
   ok(`${look}: on the List view a tab comes before the player`, mu.stage === null || mu.panel < mu.stage, mu);
   await page.close();
 }
+// (phone review 2, 30 Nov 2026) an iPhone in Home Assistant's app draws edge to edge: with the preview's &notch=1 (a 59 px status bar, a 34 px
+// home indicator) nothing sits under either; the dock fits across with no sideways scroll and every label whole; More holds the other places
+for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,sports,obsidian').split(',')) {
+  const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${look} notch: ${e}`)); await page.clock.setFixedTime(new Date('2026-11-10T16:20:00+08:00'));
+  await page.goto(`http://localhost:${PORT}/?look=${look === 'glass-dark' ? 'glass&dark=1' : look}&page=planner&house=1&notch=1`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1200);
+  const n = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, clock = r.querySelector('header .clock').getBoundingClientRect(), d = r.querySelector('nav.dock'), db = { bottom: Math.max(...[...d.querySelectorAll(':scope > .item')].map((i) => i.getBoundingClientRect().bottom)) }; // (an edge-to-edge dock runs under the indicator; its places must not)
+    const labels = [...d.querySelectorAll(':scope > .item .lb')].map((l) => ({ t: l.textContent.trim(), cut: l.scrollHeight > l.clientHeight + 1 || l.scrollWidth > l.clientWidth + 1 }));
+    return { clockTop: Math.round(clock.top), dockBottom: Math.round(db.bottom), h: innerHeight, sideways: d.scrollWidth - d.clientWidth, places: labels.map((l) => l.t), cut: labels.filter((l) => l.cut).map((l) => l.t), strip: Math.round(r.querySelector('.notchbg')?.getBoundingClientRect().height ?? -1) }; });
+  ok(`${look}: the clock sits below the status bar`, n.clockTop >= 59, n);
+  ok(`${look}: the dock sits above the home indicator, fits across and cuts no label`, n.dockBottom <= n.h - 34 + 1 && n.sideways <= 1 && !n.cut.length && n.places.at(-1) === 'More', n);
+  ok(`${look}: a strip stands under the status bar for the page to scroll beneath`, n.strip === 59, n);
+  await page.evaluate(() => { document.querySelector('family-hub-card').shadowRoot.querySelector('nav.dock [data-nav="more"]').click(); }); await page.waitForTimeout(500);
+  const m = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; return { places: [...r.querySelectorAll('.placegrid .placebtn')].map((b) => b.textContent.trim()), headMore: getComputedStyle(r.querySelector('.right [data-act="more"]')).display }; });
+  ok(`${look}: More holds Doodle, Music, Weather, Home and Dinner, and the header has no More of its own`, ['Doodle', 'Music', 'Weather', 'Home', 'Dinner'].every((x) => m.places.includes(x)) && m.headMore === 'none', m);
+  await page.close();
+}
 console.log(`${pass} passed, ${fails.length} failed`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 await browser.close(); srv.close();

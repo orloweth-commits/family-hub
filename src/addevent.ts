@@ -27,7 +27,7 @@ export class FhAddEvent extends LitElement {
     :host([data-under]) { padding-top: var(--top, 110px); }
     /* too tall to sit under the header: it starts at the top and covers the header whole, rather than centring and leaving the chips cut in half above it (batch 5) */
     :host(:not([data-under]):not([data-phone])) { align-items: flex-start; }
-    :host([data-phone]) { position: fixed; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: var(--scrim-filter, blur(6px)); backdrop-filter: var(--scrim-filter, blur(6px)); } /* (phone review, 30 Nov) to the foot of the screen, over the dock, the page behind blurred */
+    :host([data-phone]) { position: fixed; align-items: flex-start; padding: calc(12px + var(--sat, 0px)) 10px calc(10px + var(--sab, 0px)); -webkit-backdrop-filter: var(--scrim-filter, blur(6px)); backdrop-filter: var(--scrim-filter, blur(6px)); } /* (phone review, 30 Nov) to the foot of the screen, over the dock, the page behind blurred */
     :host([data-phone]) .box { width: 100%; padding: 14px 14px 0; }
     :host([data-phone]) .keys, :host([data-keys='off']) .keys { display: none; }
     :host([data-phone]) .when { flex-direction: column; }
@@ -36,6 +36,7 @@ export class FhAddEvent extends LitElement {
     :host([data-phone]) .durs { flex: 1; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
     :host([data-phone]) .durs button { min-width: 0; font-size: var(--fs-1); padding: 0 2px; }
     :host([data-phone]) .sum { display: none; }
+    :host([data-phone]) .rowhead { flex-wrap: wrap; } :host([data-phone]) .rowhead > .sub { flex: 1 1 100%; white-space: nowrap; } /* (phone review 2) "Which day" on its own line, not squeezed into two beside its buttons */
     :host([data-phone]) .afoot { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; margin: 0 -14px; padding: 10px 14px 14px; background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -8px 18px rgba(0,0,0,.14); }
     :host([data-phone]) .afoot .sum { display: block; text-align: left; white-space: normal; }
     .box { width: min(1000px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 30px; padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 9px; animation: sheet var(--m-3, 240ms) var(--e-spring, ease) backwards; position: relative; }

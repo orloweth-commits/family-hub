@@ -72,7 +72,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.46';
+const VERSION = '0.38.47';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -1497,6 +1497,7 @@ export class FamilyHubCard extends LitElement {
         ${this._header()}
         <div class="body">${this._body()}</div>
         ${this._dock()}
+        ${getShape() === 'phone' ? html`<div class="notchbg" aria-hidden="true"></div>` : nothing}
         ${this._sheetView(sheet, sheetOut)}
         ${this._dinner ? this._dinnerView() : nothing}
         ${this._off ? this._offView() : nothing}
@@ -1900,13 +1901,23 @@ export class FamilyHubCard extends LitElement {
       ${kids.length ? html`<span class="sep" aria-hidden="true"></span>` : nothing}
       ${this._morningWindow() ? item('sun', 'Morning', () => { this._page = 'morning'; }, this._page === 'morning') : item('calendar', 'Planner', () => { this._page = 'planner'; }, this._page === 'planner')}
       ${item('cart', 'Groceries', () => { this._page = 'groceries'; }, this._page === 'groceries')}
-      ${item('pencil', 'Doodle', () => { this._page = 'doodle'; }, this._page === 'doodle')}
+      ${getShape() === 'phone' ? this._dockMore(item) : html`${item('pencil', 'Doodle', () => { this._page = 'doodle'; }, this._page === 'doodle')}
       ${item('music', 'Music', () => { this._page = 'music'; }, this._page === 'music')}
       ${this._config.weather && this._config.weather_page !== false ? item('cloud', 'Weather', () => { this._page = 'weather'; }, this._page === 'weather') : nothing}
       ${item('home', 'Home', () => { this._page = 'home'; }, this._page === 'home')}
       <span class="sep wide" aria-hidden="true"></span>
-      ${this._config.announce_script ? html`<button class="item tap ${Date.now() < this._dinnerCooldown ? 'called' : ''}" data-nav="dinner" @click=${() => this._dinnerStart()}>${art('megaphone', 26)}${Date.now() < this._dinnerCooldown ? 'Called ✓' : 'Dinner'}</button>` : nothing}
+      ${this._config.announce_script ? html`<button class="item tap ${Date.now() < this._dinnerCooldown ? 'called' : ''}" data-nav="dinner" @click=${() => this._dinnerStart()}>${art('megaphone', 26)}${Date.now() < this._dinnerCooldown ? 'Called ✓' : 'Dinner'}</button>` : nothing}`}
     </nav>`;
+  }
+  /** The places a phone's dock has no room for (phone review 2, 30 Nov): Doodle, Music, Weather, Home and the dinner call, in the More sheet with
+   *  looks, medicine, house info and night. The dock's last place is "More", or the page from there that is open, so the dock still says where you are. */
+  private _phonePlaces(): { id: Page; ic: string; label: string }[] {
+    return [{ id: 'doodle', ic: 'pencil', label: 'Doodle' }, { id: 'music', ic: 'music', label: 'Music' },
+      ...(this._config.weather && this._config.weather_page !== false ? [{ id: 'weather' as Page, ic: 'cloud', label: 'Weather' }] : []), { id: 'home', ic: 'home', label: 'Home' }];
+  }
+  private _dockMore(item: (ic: string, label: string, on: () => void, current?: boolean, nav?: string) => TemplateResult): TemplateResult {
+    const here = this._phonePlaces().find((p) => p.id === this._page);
+    return item(here?.ic ?? 'more', here?.label ?? 'More', () => { this._sheet = 'more'; }, !!here, 'more');
   }
 
   private _dinnerView(): TemplateResult {
@@ -2001,7 +2012,12 @@ export class FamilyHubCard extends LitElement {
     const c = this._config, h = this.hass, tracked = (c.people ?? []).filter((p) => p.entity);
     const go = (act: string, ic: string, label: string, sub: string, run: () => void): TemplateResult =>
       html`<button class="morebtn tap" data-act=${act} @click=${run}>${art(ic, 36, { moon: moonAge(this._now), south: (this.hass?.config?.latitude ?? -32) < 0 })}<span><b>${label}</b><span class="muted">${sub}</span></span></button>`;
+    const phone = getShape() === 'phone', dinner = !!c.announce_script, called = Date.now() < this._dinnerCooldown;
     return html`${this._sheetHead('More', '', '')}
+      ${phone ? html`<div class="placegrid" role="group" aria-label="Go to">
+        ${this._phonePlaces().map((p) => html`<button class="placebtn tap" data-nav=${p.id} aria-current=${this._page === p.id ? 'page' : 'false'} @click=${() => { sfx('nav'); this._sheet = ''; this._page = p.id; }}>${art(p.ic, 32, this._artData(false))}<span>${p.label}</span></button>`)}
+        ${dinner ? html`<button class="placebtn tap ${called ? 'called' : ''}" data-nav="dinner" @click=${() => { this._sheet = ''; this._dinnerStart(); }}>${art('megaphone', 32)}<span>${called ? 'Called ✓' : 'Dinner'}</span></button>` : nothing}
+      </div>` : nothing}
       <div class="moregrid">
         ${go('looks', 'palette', 'Looks', 'Change how the panel looks', () => { this._sheet = ''; this._openLooks(); })}
         ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; void this._loadMedLog(); }) : nothing}

@@ -340,6 +340,12 @@ if (q.get('house')) { const c = el._config, mine = ['Physio', 'Dentist', 'Haircu
     ...(c.voice ? { voice: (({ voice, ...v }) => v)(c.voice) } : {}) }); }
 el.hass = hass;
 document.body.appendChild(el);
+// &notch=1: an iPhone in Home Assistant's app, which draws edge to edge: the card's safe-area variables set by hand (a Dynamic Island phone's
+// 59 px status bar and 34 px home indicator), and both drawn over the page, so a screenshot shows anything that sits under them (phone review 2)
+if (q.get('notch')) { const t = Number(q.get('notch')) > 1 ? Number(q.get('notch')) : 59; el.style.setProperty('--sat', `${t}px`); el.style.setProperty('--sab', '34px');
+  const bar = document.createElement('div'); bar.id = 'fake-notch'; bar.style.cssText = `position:fixed;left:0;right:0;top:0;height:${t}px;z-index:2147483647;pointer-events:none;border-bottom:1px dashed #f08;display:flex;align-items:center;justify-content:space-between;padding:8px 32px 0;font:600 16px system-ui;color:#000`; bar.innerHTML = '<span>9:41</span><span style="width:120px;height:34px;border-radius:20px;background:#000"></span><span>▮▮▮ ▭</span>';
+  const ind = document.createElement('div'); ind.id = 'fake-home'; ind.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:34px;z-index:2147483647;pointer-events:none;border-top:1px dashed #f08;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px'; ind.innerHTML = '<span style="width:134px;height:5px;border-radius:3px;background:#000"></span>';
+  document.body.append(bar, ind); }
 await el.updateComplete;
 if (page === 'kid') { el._kid = Number(q.get('kid') || 0); el._page = 'kid'; }
 else if (page !== 'planner') el._page = page;

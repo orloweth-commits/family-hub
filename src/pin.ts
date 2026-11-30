@@ -45,7 +45,7 @@ const deal = (): string[] => {
 export class FhPin extends LitElement {
   readonly lookCtl = new LookController(this);
   static styles = [styles, css`
-    :host([data-phone]) { position: fixed !important; }
+    :host([data-phone]) { position: fixed !important; padding-top: calc(12px + var(--sat, 0px)); padding-bottom: calc(12px + var(--sab, 0px)); }
     /* unlocked: the pad passes at once and is never seen (0.38.32) */
     :host([data-pass]) { display: none !important; }
     :host { position: absolute; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--scrim, rgba(6,16,28,.52)); }
