@@ -17723,12 +17723,12 @@ const Wd = "family_hub_term", En = "input_number.family_jar", Qa = (a) => {
   sports: `${xi}, in bold floodlit colours, like a vintage sports poster`,
   obsidian: `${xi}, set at night in deep blacks with soft champagne light and a cool rim light`
 }, Zv = (a) => a.name, Ov = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, al = (a, t) => Ci(a, ka(t).painter) ? a?.states[Ua(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", Dv = (a, t) => {
-  const e = Ua(t), i = Ci(a, ka(t).painter), s = (t.kids ?? []).filter((v) => v.sheet), o = ka(t).likeness === !1 ? "" : Bv(a, ka(t).judge), r = s.map((v) => ({ name: Zv(v), sheet: `media-source://media_source/local/${v.sheet}`, mime: /\.png$/i.test(v.sheet ?? "") ? "image/png" : "image/jpeg", about: v.about ?? "", likes: v.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(Ov), ...(t.calendars ?? []).filter((v) => v.colour === "family").map((v) => v.entity)])].filter((v) => !!a?.states[v]), l = r.map((v) => v.name).join(", "), h = (v) => ({ description: v, required: !0, selector: { text: {} } }), p = {};
-  for (const v of [1, 2, 3])
-    p[`scene${v}`] = h(`Picture ${v}: one or two sentences describing the scene, what each boy in it is doing, and the setting. No names of real places, brands or other people.`), p[`who${v}`] = h(`Picture ${v}: the names of the boys in it, separated by commas. Only from: ${l}.`), p[`theme${v}`] = h(`Picture ${v}: its theme in two to four words.`), p[`event${v}`] = h(`Picture ${v}: the calendar event it is about, in a few words, or an empty string when it is an adventure.`);
+  const e = Ua(t), i = Ci(a, ka(t).painter), s = (t.kids ?? []).filter((K) => K.sheet), o = ka(t).likeness === !1 ? "" : Bv(a, ka(t).judge), r = s.map((K) => ({ name: Zv(K), sheet: `media-source://media_source/local/${K.sheet}`, mime: /\.png$/i.test(K.sheet ?? "") ? "image/png" : "image/jpeg", about: K.about ?? "", likes: K.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(Ov), ...(t.calendars ?? []).filter((K) => K.colour === "family").map((K) => K.entity)])].filter((K) => !!a?.states[K]), l = r.map((K) => K.name).join(", "), h = (K) => ({ description: K, required: !0, selector: { text: {} } }), p = {};
+  for (const K of [1, 2, 3])
+    p[`scene${K}`] = h(`Picture ${K}: one or two sentences describing the scene, what each boy in it is doing, and the setting. No names of real places, brands or other people.`), p[`who${K}`] = h(`Picture ${K}: the names of the boys in it, separated by commas. Only from: ${l}.`), p[`theme${K}`] = h(`Picture ${K}: its theme in two to four words.`), p[`event${K}`] = h(`Picture ${K}: the calendar event it is about, in a few words, or an empty string when it is an adventure.`);
   const c = [
     "You plan three cheerful pictures for a family’s kitchen display. They will be painted for young children to enjoy over breakfast.",
-    `The boys who can appear: ${r.map((v) => `${v.name}${v.likes ? ` (likes ${v.likes})` : ""}`).join("; ")}.`,
+    `The boys who can appear: ${r.map((K) => `${K.name}${K.likes ? ` (likes ${K.likes})` : ""}`).join("; ")}.`,
     'Today is {{ now().strftime("%A %-d %B") }}. The weather: {{ weather }}.',
     'What is on today’s calendar (it may be empty): {{ events | join("; ") if events else "nothing" }}.',
     'Adventures to choose from tonight: {{ offer | join("; ") }}.',
@@ -17755,13 +17755,16 @@ const Wd = "family_hub_term", En = "input_number.family_jar", Qa = (a) => {
     "Repaint only {{ b.name }}’s face and hair in picture 1 so that they match picture 2 exactly: the same face shape, eyes and eye colour, eyebrows, nose, ears, mouth and teeth, skin, freckles and marks, hair colour and cut, and his age. Keep his expression happy and his head at the same size, angle and place.",
     "Keep everything else in picture 1 exactly as it is: the whole composition and framing, the other boys and their faces, his body, clothes and pose, the background, the colours and the illustration style. Return the whole picture at the same width and height."
   ].join(`
-`), b = o ? [
-    { variables: { done: !1 } },
+`), v = o ? [
+    { variables: { done: !1, best: "{{ cur }}", best_mn: -1, best_low: [] } },
     { repeat: { for_each: [1, 2, 3], sequence: [
       { condition: "template", value_template: "{{ not done }}" },
       { variables: { ev: {}, rnd: "{{ repeat.item }}" } },
       { action: "ai_task.evaluate", data: { entity_id: "{{ judge }}", task_name: "Family Hub likeness {{ today }} {{ sc.n }}", questions: '{% set ns = namespace(q={}) %}{% for b in sc.cast %}{% set ns.q = dict(ns.q, **{(b.name | lower): {"type": "noul", "instructions": "Picture " ~ loop.index ~ " is a portrait of " ~ b.name ~ ". The last picture is a new painting with him in it. Is " ~ b.name ~ "’s face in the last picture clearly the same boy as in picture " ~ loop.index ~ ": the same face shape, eyes, eyebrows, nose, ears, mouth, skin, marks and hair, so that his family would recognise him at once? Answer no if his face looks like a different boy, a younger or older boy, or a mix with another boy."}}) %}{% endfor %}{{ ns.q }}', attachments: '{% set ns = namespace(a=[]) %}{% for b in sc.cast %}{% set ns.a = ns.a + [{"media_content_id": b.sheet, "media_content_type": b.mime}] %}{% endfor %}{{ ns.a + [{"media_content_id": cur, "media_content_type": "image/png"}] }}' }, response_variable: "ev", continue_on_error: !0 },
-      { variables: { low: "{% set ns = namespace(l=[]) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping and (a.noul | float(1)) < bar %}{% set ns.l = ns.l + [b] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}", checked: "{{ checked or (ev is mapping and ev.answers is defined) }}" } },
+      { variables: { low: "{% set ns = namespace(l=[]) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping and (a.noul | float(1)) < bar %}{% set ns.l = ns.l + [b] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}", checked: "{{ checked or (ev is mapping and ev.answers is defined) }}", mn: "{% set ns = namespace(m=1.0) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping %}{% set ns.m = [ns.m, a.noul | float(1)] | min %}{% endif %}{% endfor %}{% endif %}{{ ns.m }}" } },
+      // a face pass can make a boy worse (30 Nov: one went from 0.38 to 0.02): the best-scoring version is the one kept, and the next pass starts from it
+      { if: [{ condition: "template", value_template: "{{ mn | float(0) > best_mn | float(-1) }}" }], then: [{ variables: { best: "{{ cur }}", best_mn: "{{ mn }}", best_low: "{{ low }}" } }] },
+      { variables: { cur: "{{ best }}", low: "{{ best_low }}" } },
       { if: [{ condition: "template", value_template: "{{ low | count == 0 or rnd | int == 3 }}" }], then: [{ variables: { done: !0 } }] },
       { condition: "template", value_template: "{{ not done }}" },
       { repeat: { for_each: "{{ low }}", sequence: [
@@ -17826,7 +17829,7 @@ const Wd = "family_hub_term", En = "input_number.family_jar", Qa = (a) => {
         // a picture that failed leaves the one before it in `img`: only a picture named for this scene is noted
         { if: [{ condition: "template", value_template: '{{ img is defined and img.media_source_id is defined and img.media_source_id is search("_" ~ sc.n ~ "\\\\.[a-z]+$") }}' }], then: [
           { variables: { cur: "{{ img.media_source_id }}" } },
-          ...b,
+          ...v,
           {
             if: [{ condition: "template", value_template: "{{ low | count == 0 }}" }],
             then: [{ action: "todo.add_item", target: { entity_id: e }, data: { item: "{{ cur }}", description: '{{ {"d": today, "kind": "art", "who": sc.cast | map(attribute="name") | list, "theme": sc.theme, "event": sc.event, "look": look, "p": sc.scene} | to_json }}' } }],

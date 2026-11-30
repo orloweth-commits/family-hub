@@ -125,14 +125,19 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): R
   const questions = '{% set ns = namespace(q={}) %}{% for b in sc.cast %}{% set ns.q = dict(ns.q, **{(b.name | lower): {"type": "noul", "instructions": "Picture " ~ loop.index ~ " is a portrait of " ~ b.name ~ ". The last picture is a new painting with him in it. Is " ~ b.name ~ "’s face in the last picture clearly the same boy as in picture " ~ loop.index ~ ": the same face shape, eyes, eyebrows, nose, ears, mouth, skin, marks and hair, so that his family would recognise him at once? Answer no if his face looks like a different boy, a younger or older boy, or a mix with another boy."}}) %}{% endfor %}{{ ns.q }}';
   const judgeAtt = '{% set ns = namespace(a=[]) %}{% for b in sc.cast %}{% set ns.a = ns.a + [{"media_content_id": b.sheet, "media_content_type": b.mime}] %}{% endfor %}{{ ns.a + [{"media_content_id": cur, "media_content_type": "image/png"}] }}';
   const lowOf = '{% set ns = namespace(l=[]) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping and (a.noul | float(1)) < bar %}{% set ns.l = ns.l + [b] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}';
+  // the lowest likeness of the boys in it (1 when the check could not answer, so a failed check never drops a picture)
+  const minOf = '{% set ns = namespace(m=1.0) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping %}{% set ns.m = [ns.m, a.noul | float(1)] | min %}{% endif %}{% endfor %}{% endif %}{{ ns.m }}';
   // check, then a face pass for each boy under the bar; three checks at most (so two face passes a boy), the last only a check
   const likeness = jd ? [
-    { variables: { done: false } },
+    { variables: { done: false, best: '{{ cur }}', best_mn: -1, best_low: [] } },
     { repeat: { for_each: [1, 2, 3], sequence: [
       { condition: 'template', value_template: '{{ not done }}' },
       { variables: { ev: {}, rnd: '{{ repeat.item }}' } },
       { action: 'ai_task.evaluate', data: { entity_id: '{{ judge }}', task_name: 'Family Hub likeness {{ today }} {{ sc.n }}', questions, attachments: judgeAtt }, response_variable: 'ev', continue_on_error: true },
-      { variables: { low: lowOf, checked: '{{ checked or (ev is mapping and ev.answers is defined) }}' } },
+      { variables: { low: lowOf, checked: '{{ checked or (ev is mapping and ev.answers is defined) }}', mn: minOf } },
+      // a face pass can make a boy worse (30 Nov: one went from 0.38 to 0.02): the best-scoring version is the one kept, and the next pass starts from it
+      { if: [{ condition: 'template', value_template: '{{ mn | float(0) > best_mn | float(-1) }}' }], then: [{ variables: { best: '{{ cur }}', best_mn: '{{ mn }}', best_low: '{{ low }}' } }] },
+      { variables: { cur: '{{ best }}', low: '{{ best_low }}' } },
       { if: [{ condition: 'template', value_template: '{{ low | count == 0 or rnd | int == 3 }}' }], then: [{ variables: { done: true } }] },
       { condition: 'template', value_template: '{{ not done }}' },
       { repeat: { for_each: '{{ low }}', sequence: [
