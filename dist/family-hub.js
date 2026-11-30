@@ -2560,7 +2560,10 @@ class ne {
 const qu = `
   /* the clock sits on its own pane of glass, so the greeting, the time and the date read over any photo and whatever drifts behind it */
   @G .clock { margin: -8px 0 -8px -14px; padding: 8px 18px 8px 14px; border-radius: 26px; background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-line); }
-  @G[data-phone] .clock { margin: 0; padding: 6px 14px 8px; flex: 0 1 auto; }
+  @G[data-phone] .clock { margin: 0; padding: 6px 14px 8px; flex: 1 1 auto; }
+  /* (phone review, 30 Nov) the floating dock on a phone is frosted solid, so the page scrolling under it never shows through its words */
+  @G[data-phone] .dock { background: var(--foot-bg, var(--chip-strong)); background: rgb(from var(--foot-bg, var(--chip-strong)) r g b / .97); /* the tokens are see-through in the dark and in Space: the same colour, made all but solid */ -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: 0 8px 28px rgba(8,30,50,.22), inset 0 0 0 1px var(--glass-line); }
+  @G[data-dark][data-phone] .dock { background: rgb(from color-mix(in srgb, var(--foot-bg, var(--chip-strong)) 60%, #000) r g b / .97); } /* a shade deeper after dark, so the bar does not glare over a dark page */
   /* Glass on a wide screen: one frame. The header is a bar across the top and the dock a bar across the bottom, of one material, their edges
      in line with the page between them and close to it, so the three read as one piece: a top rail, the screen, a bottom rail. Nothing on the
      rails is its own island any more: the clock, the chips and the buttons sit in the bar, parted by hairlines, and the place you are on is a
@@ -3203,7 +3206,7 @@ const qu = `
   @O[data-phone] .dayview .dayrow, @O<700 .dayview .dayrow { min-width: 0; }
   /* phone: the dock is a solid bar along the bottom; the page ends above it, and the bar fades at the right while there is more to slide to */
   @O[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.92); border: 0; border-top: 1px solid var(--glass-line); }
+  @O[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 4px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(10,15,30,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
   @O[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #0a0f1e 85%); pointer-events: none; }
   @O[data-phone] .dock .item { min-width: 64px; height: 68px; font-size: var(--fs-2); }
   @O[data-phone] .dock .item svg.i { width: 44px; height: 44px; padding: 11px; }
@@ -3950,7 +3953,7 @@ const qu = `
   @B[data-phone] .clock .hm { font-size: var(--fs-6); }
   /* phone: the dock is a black bar along the bottom with a hairline above it, fading at the right while there is more to slide to */
   @B[data-phone] .fh { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
-  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.94); border: 0; border-top: 1px solid var(--glass-line); }
+  @B[data-phone] .dock { left: 0; right: 0; bottom: 0; gap: 2px; padding: 8px 34px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; border-radius: 0; background: rgba(0,0,0,.985); border: 0; border-top: 1px solid var(--glass-line); } /* (phone review) near solid: the page's words showed through */
   @B[data-phone] .dock::after { content: ''; position: fixed; right: 0; bottom: 0; width: 40px; height: calc(84px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to right, transparent, #000 85%); pointer-events: none; }
   @B[data-phone] .dock .item { min-width: 64px; height: 70px; font-size: var(--fs-1); letter-spacing: .06em; }
   @B[data-phone] .dock .item svg.i { width: 36px; height: 36px; }
@@ -4725,6 +4728,16 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   :host([data-phone]) header { flex-wrap: wrap; }
   :host([data-phone]) .capsule { height: auto; min-height: 0; flex-wrap: wrap; flex-basis: 100%; gap: 8px; }
   :host([data-phone]) .cap { max-width: 100%; height: 44px; font-size: var(--fs-2); flex-shrink: 1; overflow: hidden; }
+  /* (phone review, 30 Nov) the header in at most three even rows: the clock across the full width; the weather at the left and the buttons at the
+     right; then the chips in one row, the timer beside the next event (whose title gives way with "…", never its time). A child's header, with no
+     weather, keeps its buttons beside the clock */
+  :host([data-phone]) header > .clock { order: 0; } :host([data-phone]) header > .right { order: 1; } :host([data-phone]) header > .capsule { order: 2; }
+  :host([data-phone]) header:has(.weather) > .clock { flex-basis: 100%; }
+  :host([data-phone]) header:has(.weather) > .right { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-end; }
+  :host([data-phone]) .right > .weather { margin-right: auto; }
+  :host([data-phone]) .capsule { flex-wrap: nowrap; justify-content: flex-start; }
+  :host([data-phone]) .capsule > .cap { flex: 0 1 auto; min-width: 0; }
+  :host([data-phone]) .capsule > .cap:not(:has(.ell)) { flex-shrink: 0; }
   :host([data-phone]) .body { flex: none; }
   :host([data-phone]) .planner { padding: 14px 12px; border-radius: 22px; }
   :host([data-phone]) .bar { gap: 8px; }
@@ -4741,6 +4754,9 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   :host([data-phone]) .month { min-height: 380px; }
   :host([data-phone]) .cell .mev { font-size: 0; gap: 0; }
   :host([data-phone]) .cell .mmore { padding: 0 3px; font-size: var(--fs-1); }
+  /* (phone review) a day's "+N" in the cell's top corner, out of the way of the date and the first event's initial: a 46 px cell has no room for both in the row */
+  :host([data-phone]) .cell { position: relative; padding-left: 5px; padding-right: 4px; }
+  :host([data-phone]) .cell .mtop .mmore { position: absolute; top: 3px; right: 2px; height: 18px; line-height: 18px; min-width: 20px; padding: 0 3px; text-align: center; }
   :host([data-phone]) aside { flex-direction: column; }
   :host([data-phone]) nav.dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 9; max-width: none; overflow-x: auto; justify-content: flex-start; padding: 6px; border-radius: 22px; scrollbar-width: none; }
   :host([data-phone]) nav.dock::-webkit-scrollbar { display: none; }
@@ -4749,7 +4765,9 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   :host([data-phone]) .dock .kidbtn .avatar { width: 34px !important; height: 34px !important; }
 
   :host([data-phone]) .scrim, :host([data-phone]) .alarm { position: fixed; }
-  :host([data-phone]) .scrim { padding: 12px 10px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  /* (phone review, 30 Nov) a sheet runs to the foot of the screen, over the dock, so nothing of the page shows under its faded foot */
+  :host([data-phone]) .fh:has(.scrim, fh-add-event, fh-settings, fh-pin) > nav.dock { visibility: hidden; } /* under a sheet it cannot be reached anyway, and it showed through a sheet's foot */
+  :host([data-phone]) .scrim { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   :host([data-phone]) .sheet, :host([data-phone]) .sheet[data-w] { width: 100%; max-height: 100%; padding: 18px 16px; border-radius: 24px; }
   :host([data-phone]) .sfoot { position: sticky; bottom: -18px; z-index: 2; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 -16px -18px; padding: 10px 16px 14px; background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -8px 18px rgba(0,0,0,.14); }
   :host([data-phone]) aside { width: auto; }
@@ -11150,6 +11168,8 @@ qr.styles = [Et, ot`
     .sec { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
     .sec h2 { font-size: var(--fs-3); font-weight: var(--w-heavy, 800); }
     .sec span { font-size: var(--fs-2); color: var(--ink2); font-weight: var(--w-semi, 600); }
+    /* (phone review) on a phone a heading keeps to one line and its note goes underneath when the two do not fit side by side */
+    :host([data-phone]) .sec { flex-wrap: wrap; row-gap: 0; } :host([data-phone]) .sec h2 { white-space: nowrap; }
     .job { display: flex; align-items: center; gap: 14px; padding: 10px 14px; min-height: 54px; flex-shrink: 0; border-radius: 18px; background: var(--chip); text-align: left; width: 100%; position: relative; }
     /* the touch is answered on the way down, before Home Assistant or even the click: the tile lights and the check pops */
     .job[data-just], .pic[data-just] { background: var(--chip-strong); }
@@ -13748,7 +13768,7 @@ const W1 = async (a) => {
     this._tab === "rooms" && !this._viewAsk && this._coachFor !== this._mode && Px(this._mode, this._openDay) && (this._coachFor = this._mode, Hx(this._mode, this._openDay), window.setTimeout(() => this._showCoach(), 0));
     const f = d`<div class="tabs ${h ? "inline" : ""}" role="tablist">${o.map(([g, k, w]) => d`<button class="tap" role="tab" aria-label=${k} aria-selected=${String(this._tab === g)} @click=${() => r(g)}>${U(w, 26)}<span>${k}</span></button>`)}</div>`, m = l && s ? d`<div class="pinstrip" role="group" aria-label="Pin to a shelf"><span class="pinlbl">📌 Pin to</span>${this._shelfNames.map((g) => d`<span class="pinto" data-pin=${g} ?data-hot=${l.over === `pin:${g}`} style="--c:${this._shelfColour(g)}"><i aria-hidden="true">${g === "Family" ? U("home", 22) : this._face(g, 44)}</i><b>${g}</b></span>`)}</div>` : u;
     return d`${i ? this._hero(i) : d`<section class="glass stage"><div class="deck">No speakers found</div></section>`}
-      <section class="glass panel" aria-label="Music" ?data-one=${p} data-teach=${c && this._teach || u} ?data-picking=${this._jpick && this._tab === "juke"} @pointerdown=${{ capture: !0, handleEvent: (g) => {
+      <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${p} data-teach=${c && this._teach || u} ?data-picking=${this._jpick && this._tab === "juke"} @pointerdown=${{ capture: !0, handleEvent: (g) => {
       this._coach && !g.target.closest(".helpb") && (clearTimeout(this._coachT), this._coach = !1), this._roomAsk && !g.target.closest(".roompop, .roomb") && (this._roomAsk = !1);
     } }}>
         <div class="mhead" ?data-one=${p} ?data-hinting=${p && c && this._coach} ?data-carrying=${p && !!l && s}><h1 class="t-title">Music</h1>${p && !n ? f : u}${p && c ? this._tools() : u}
@@ -14247,6 +14267,12 @@ Sr.styles = [Et, Gi, ot`${Lt(Yi)}`, Zx, ot`
     :host([data-phone]) .tabs button { flex: 1 1 auto; padding: 0 12px; }
     :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; }
     :host([data-phone]) .body { flex: none; }
+    /* (phone review, 30 Nov) on a phone, where the player and the panel stack, any tab but Rooms comes first: what was opened, then the player under it */
+    :host([data-phone]) .panel:not([data-one]):not([data-tab='rooms']) { order: -1; }
+    /* (phone review) Call a room's little house on a phone: a room's name a step smaller, so a long one-word name ("Charlie’s") is not cut at its tile's edge */
+    :host([data-phone]) .map.snug .mz { padding: 4px 3px; } :host([data-phone]) .map.snug .mz b { font-size: var(--fs-2); }
+    /* (phone review) stations two across on a phone: one to a row made each a 320 px disc, a screen per station */
+    :host([data-phone]) .panel .presets, :host([data-phone]) .panel .presets[data-few] { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px 14px; }
     :host([data-phone]) .mhead .finder, :host([data-phone]) .sbar { flex: 1 1 100%; }
     :host([data-phone]) .acts .soft { flex: 1 1 100%; order: 9; }
     :host([data-shape='tall']) .acts .hint { flex: 1 1 100%; order: 9; }
@@ -16518,7 +16544,7 @@ Mi.styles = [Et, Gi, ot`
     :host([data-under]) { padding-top: var(--top, 110px); }
     /* too tall to sit under the header: it starts at the top and covers the header whole, rather than centring and leaving the chips cut in half above it (batch 5) */
     :host(:not([data-under]):not([data-phone])) { align-items: flex-start; }
-    :host([data-phone]) { position: fixed; align-items: flex-start; padding: 12px 10px calc(84px + env(safe-area-inset-bottom, 0px)); }
+    :host([data-phone]) { position: fixed; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: var(--scrim-filter, blur(6px)); backdrop-filter: var(--scrim-filter, blur(6px)); } /* (phone review, 30 Nov) to the foot of the screen, over the dock, the page behind blurred */
     :host([data-phone]) .box { width: 100%; padding: 14px 14px 0; }
     :host([data-phone]) .keys, :host([data-keys='off']) .keys { display: none; }
     :host([data-phone]) .when { flex-direction: column; }
@@ -18099,6 +18125,15 @@ const L0 = () => Do && Date.now() < Do.until ? Do : null, il = (a) => {
     if (t.has("_pane")) {
       const e = this.renderRoot.querySelector(".spane");
       e && (e.scrollTop = 0), this.renderRoot.querySelector('.snav button[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    if (t.has("_pane") && this.hasAttribute("data-phone")) {
+      const e = () => {
+        const i = this.renderRoot.querySelector(".snav"), s = i?.querySelector('button[aria-current="page"]');
+        if (!i || !s) return;
+        const o = i.getBoundingClientRect(), r = s.getBoundingClientRect(), n = o.width / (i.offsetWidth || o.width) || 1;
+        i.scrollLeft += (r.left + r.width / 2 - (o.left + o.width / 2)) / n;
+      };
+      e(), requestAnimationFrame(e), window.setTimeout(e, 300);
     }
     if (t.has("_time") && this._time && this.renderRoot.querySelector(".drum")?.focus({ preventScroll: !0 }), t.has("_jobAsk") && this._jobAsk && this.renderRoot.querySelector('.sft [data-act="job-stay"]')?.focus({ preventScroll: !0 }), t.has("_ask") && this._ask && this.renderRoot.querySelector('.sft [data-act="stay"]')?.focus({ preventScroll: !0 }), t.has("_kb") && this._kb && this.renderRoot.querySelector(`[data-f="${this._kb}"]`)?.scrollIntoView({ block: "nearest" }), this._time) {
       const [e, i] = this._hmOf();
@@ -20154,7 +20189,7 @@ const vy = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], Ry = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Ny = 5e3, Dd = "0.38.45", Z0 = "family-hub-theme", O0 = "family-hub-sounds", ll = {
+], Ry = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Ny = 5e3, Dd = "0.38.46", Z0 = "family-hub-theme", O0 = "family-hub-sounds", ll = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",

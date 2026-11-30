@@ -20,5 +20,38 @@ for (const pg of (process.env.PAGES || 'planner,kid&kid=1,kid&kid=2,groceries,mu
   await page.screenshot({ path: path.join(PREV, 'shots', `ph-${pg.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: false });
   await page.close();
 }
+// (phone review, 30 Nov 2026) the phone's own fixes, checked in every look: the header in three rows at most with a timer and the next event, the
+// dock solid enough that the page does not show through, a sheet over the dock, the open Settings section whole in its strip, a month's "+N" inside
+// its cell, and a Music tab before the player on the List view
+let pass = 0; const fails = [];
+const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
+const open = async (look, pg) => { const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${look} ${pg}: ${e}`)); await page.clock.setFixedTime(new Date('2026-11-10T16:20:00+08:00'));
+  await page.goto(`http://localhost:${PORT}/?look=${look === 'glass-dark' ? 'glass&dark=1' : look}&page=${pg}&unlock=1`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1200); return page; };
+for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,sports,obsidian').split(',')) {
+  let page = await open(look, 'groceries');
+  const hd = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, h = r.querySelector('header'), caps = [...r.querySelectorAll('.capsule > .cap')].filter((c) => !c.hidden), mids = caps.map((c) => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; }), tops = { size: mids.length && Math.max(...mids) - Math.min(...mids) < 14 ? 1 : 2 }; // (Fridge tilts its chips: a few px apart is one row)
+    const d = r.querySelector('nav.dock'), bg = getComputedStyle(d).backgroundColor, a = /rgba\([^)]*,\s*([\d.]+)\)|\/\s*([\d.]+)\)/.exec(bg);
+    return { h: Math.round(h.getBoundingClientRect().height), chips: caps.length, chipRows: tops.size, wide: h.scrollWidth - h.clientWidth, alpha: a ? Number(a[1] ?? a[2]) : 1, bgi: getComputedStyle(d).backgroundImage !== 'none' }; });
+  ok(`${look}: with the timer and the next event the header is three rows at most`, hd.h <= 200 && hd.chips === 2 && hd.chipRows === 1, hd);
+  ok(`${look}: the dock is solid enough that the page does not show through`, hd.alpha >= 0.85 || hd.bgi, hd);
+  await page.close();
+  page = await open(look, 'planner&sheet=meds');
+  const sh = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, s = r.querySelector('.scrim .sheet'), d = r.querySelector('nav.dock'); return { bottom: Math.round(s.getBoundingClientRect().bottom), h: innerHeight, dock: getComputedStyle(d).visibility }; });
+  ok(`${look}: a sheet runs to the foot of the screen and the dock gives way under it`, sh.bottom >= sh.h - 40 && sh.dock === 'hidden', sh);
+  await page.close();
+  page = await open(look, 'planner&sheet=settings&pane=info'); await page.waitForTimeout(500);
+  const st = await page.evaluate(() => { const set = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot, n = set.querySelector('.snav').getBoundingClientRect(), b = set.querySelector('.snav button[aria-current="page"]').getBoundingClientRect(); return { l: Math.round(b.left - n.left), r: Math.round(n.right - b.right) }; });
+  ok(`${look}: the open Settings section stands whole in the strip, near its middle`, st.l >= 0 && st.r >= 0 && Math.abs(st.l - st.r) < 40, st);
+  await page.close();
+  page = await open(look, 'planner&view=month');
+  const mo = await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.cell .mmore')].map((m) => { const c = m.closest('.cell').getBoundingClientRect(), b = m.getBoundingClientRect(); return b.left >= c.left - 0.5 && b.right <= c.right + 0.5 && b.top >= c.top - 0.5; }));
+  ok(`${look}: every day's "+N" sits inside its cell`, mo.length > 0 && mo.every(Boolean), `${mo.filter(Boolean).length} of ${mo.length}`);
+  await page.close();
+  page = await open(look, 'music&mview=list&mtab=radio');
+  const mu = await page.evaluate(() => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'), r = m.shadowRoot ?? m, p = r.querySelector('.panel'), s = r.querySelector('.stage'); return { panel: Math.round(p.getBoundingClientRect().top), stage: s ? Math.round(s.getBoundingClientRect().top) : null }; });
+  ok(`${look}: on the List view a tab comes before the player`, mu.stage === null || mu.panel < mu.stage, mu);
+  await page.close();
+}
+console.log(`${pass} passed, ${fails.length} failed`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 await browser.close(); srv.close();

@@ -27,7 +27,7 @@ export class FhAddEvent extends LitElement {
     :host([data-under]) { padding-top: var(--top, 110px); }
     /* too tall to sit under the header: it starts at the top and covers the header whole, rather than centring and leaving the chips cut in half above it (batch 5) */
     :host(:not([data-under]):not([data-phone])) { align-items: flex-start; }
-    :host([data-phone]) { position: fixed; align-items: flex-start; padding: 12px 10px calc(84px + env(safe-area-inset-bottom, 0px)); }
+    :host([data-phone]) { position: fixed; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: var(--scrim-filter, blur(6px)); backdrop-filter: var(--scrim-filter, blur(6px)); } /* (phone review, 30 Nov) to the foot of the screen, over the dock, the page behind blurred */
     :host([data-phone]) .box { width: 100%; padding: 14px 14px 0; }
     :host([data-phone]) .keys, :host([data-keys='off']) .keys { display: none; }
     :host([data-phone]) .when { flex-direction: column; }

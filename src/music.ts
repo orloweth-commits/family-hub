@@ -209,6 +209,12 @@ export class FhMusic extends LitElement {
     :host([data-phone]) .tabs button { flex: 1 1 auto; padding: 0 12px; }
     :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; }
     :host([data-phone]) .body { flex: none; }
+    /* (phone review, 30 Nov) on a phone, where the player and the panel stack, any tab but Rooms comes first: what was opened, then the player under it */
+    :host([data-phone]) .panel:not([data-one]):not([data-tab='rooms']) { order: -1; }
+    /* (phone review) Call a room's little house on a phone: a room's name a step smaller, so a long one-word name ("Charlie’s") is not cut at its tile's edge */
+    :host([data-phone]) .map.snug .mz { padding: 4px 3px; } :host([data-phone]) .map.snug .mz b { font-size: var(--fs-2); }
+    /* (phone review) stations two across on a phone: one to a row made each a 320 px disc, a screen per station */
+    :host([data-phone]) .panel .presets, :host([data-phone]) .panel .presets[data-few] { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px 14px; }
     :host([data-phone]) .mhead .finder, :host([data-phone]) .sbar { flex: 1 1 100%; }
     :host([data-phone]) .acts .soft { flex: 1 1 100%; order: 9; }
     :host([data-shape='tall']) .acts .hint { flex: 1 1 100%; order: 9; }
@@ -1401,7 +1407,7 @@ export class FhMusic extends LitElement {
     // while something is carried: every shelf by name, to let go on. Under one bar the names stand in the bar itself; otherwise they float at the top of the page
     const strip = c && ma ? html`<div class="pinstrip" role="group" aria-label="Pin to a shelf"><span class="pinlbl">📌 Pin to</span>${this._shelfNames.map((n) => html`<span class="pinto" data-pin=${n} ?data-hot=${c.over === `pin:${n}`} style="--c:${this._shelfColour(n)}"><i aria-hidden="true">${n === 'Family' ? icon('home', 22) : this._face(n, 44)}</i><b>${n}</b></span>`)}</div>` : nothing;
     return html`${p ? this._hero(p) : html`<section class="glass stage"><div class="deck">No speakers found</div></section>`}
-      <section class="glass panel" aria-label="Music" ?data-one=${one} data-teach=${(rooms && this._teach) || nothing} ?data-picking=${this._jpick && this._tab === 'juke'} @pointerdown=${{ capture: true, handleEvent: (e: PointerEvent) => { if (this._coach && !(e.target as HTMLElement).closest('.helpb')) { clearTimeout(this._coachT); this._coach = false; } if (this._roomAsk && !(e.target as HTMLElement).closest('.roompop, .roomb')) this._roomAsk = false; } }}>
+      <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${one} data-teach=${(rooms && this._teach) || nothing} ?data-picking=${this._jpick && this._tab === 'juke'} @pointerdown=${{ capture: true, handleEvent: (e: PointerEvent) => { if (this._coach && !(e.target as HTMLElement).closest('.helpb')) { clearTimeout(this._coachT); this._coach = false; } if (this._roomAsk && !(e.target as HTMLElement).closest('.roompop, .roomb')) this._roomAsk = false; } }}>
         <div class="mhead" ?data-one=${one} ?data-hinting=${one && rooms && this._coach} ?data-carrying=${one && !!c && ma}><h1 class="t-title">Music</h1>${one && !searching ? tabrow : nothing}${one && rooms ? this._tools() : nothing}
           ${searching ? this._searchBar() : ma ? html`<button class="finder tap" aria-label="Search for music" @click=${() => open('search')}>${icon('search', 24)}<span>${one ? 'Search…' : 'Search songs, stories…'}</span></button>` : html`<span style="flex:1"></span>`}${one ? this._oneNow() : nothing}${full && !one && !searching ? tabrow : nothing}${one ? strip : nothing}</div>
         ${searching || full ? nothing : tabrow}
