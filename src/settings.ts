@@ -178,6 +178,7 @@ export class FhSettings extends LitElement {
     .sico.bad { color: var(--danger, #c62828); }
     .stag { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--chip-strong); font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; }
     .sjob { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 6px 4px 10px; border-radius: 14px; background: var(--chip); text-align: left; }
+    .sjob .sgo { display: flex; margin-left: auto; color: var(--ink2); opacity: .7; flex-shrink: 0; }
     .sjob .spic { width: 32px; text-align: center; font-size: var(--fs-4); line-height: 1; flex-shrink: 0; }
     .sjobs { display: flex; flex-direction: column; gap: 6px; }
     .sjobs > .label { margin-top: 6px; }
@@ -292,7 +293,7 @@ export class FhSettings extends LitElement {
     /* where a row of controls will not fit beside its name, the name takes the first line whole instead of being cut */
     :host([data-n2]) .sitem > .sin.sfull2, :host([data-shape='tall']) .sitem > .sin.sfull2, :host([data-phone]) .sitem > .sin.sfull2 { flex-basis: calc(100% - 68px); }
   `];
-  static properties = { hass: { attribute: false }, config: { attribute: false }, forceKeys: { type: Boolean }, cals: { attribute: false }, version: { type: String }, _hreads: { state: true }, _pane: { state: true }, _draft: { state: true }, _access: { state: true }, _busy: { state: true }, _err: { state: true }, _ask: { state: true },
+  static properties = { hass: { attribute: false }, config: { attribute: false }, forceKeys: { type: Boolean }, cals: { attribute: false }, version: { type: String }, _hreads: { state: true }, _pane: { state: true }, _draft: { state: true }, _access: { state: true }, _busy: { state: true }, _err: { state: true }, _ask: { state: true }, _jobAsk: { state: true },
     _kid: { state: true }, _ktab: { state: true }, _rwLive: { state: true }, _time: { state: true }, _kb: { state: true }, _caps: { state: true }, _lists: { state: true }, _job: { state: true }, _pin: { state: true }, _find: { state: true }, _tick: { state: true }, _sure: { state: true }, _hist: { state: true }, _open: { state: true }, _lib: { state: true }, _libBusy: { state: true }, _cam: { state: true }, _camTick: { state: true }, _zap: { state: true }, _libShow: { state: true }, _night: { state: true } };
   hass?: Hass;
   config!: Cfg;
@@ -311,6 +312,8 @@ export class FhSettings extends LitElement {
   private _err = '';
   /** leaving with unsaved changes: what to do once they are saved or thrown away */
   private _ask: (() => void) | null = null;
+  /** leaving with a job form half filled: what to do once it is added or thrown away */
+  private _jobAsk: (() => void) | null = null;
   private _kid = 0;
   private _ktab: 'about' | 'jobs' = 'about';
   /** Rewards: the child (by position) whose live list is being looked at while a drafted one waits; -1 shows the draft */
@@ -372,6 +375,7 @@ export class FhSettings extends LitElement {
     if (ch.has('_pane')) { const a = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null; if (a?.closest('.snav') && a.getAttribute('aria-current') !== 'page') this.renderRoot.querySelector<HTMLElement>('.snav button[aria-current="page"]')?.focus({ preventScroll: true, focusVisible: false } as FocusOptions); }
     if (ch.has('_pane')) { const p = this.renderRoot.querySelector<HTMLElement>('.spane'); if (p) p.scrollTop = 0; this.renderRoot.querySelector<HTMLElement>('.snav button[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     if (ch.has('_time') && this._time) this.renderRoot.querySelector<HTMLElement>('.drum')?.focus({ preventScroll: true });
+    if (ch.has('_jobAsk') && this._jobAsk) this.renderRoot.querySelector<HTMLElement>('.sft [data-act="job-stay"]')?.focus({ preventScroll: true });
     if (ch.has('_ask') && this._ask) this.renderRoot.querySelector<HTMLElement>('.sft [data-act="stay"]')?.focus({ preventScroll: true });
     if (ch.has('_kb') && this._kb) this.renderRoot.querySelector<HTMLElement>(`[data-f="${this._kb}"]`)?.scrollIntoView({ block: 'nearest' });
     // keep each drum resting on its value (unless a finger is spinning it)
@@ -394,7 +398,10 @@ export class FhSettings extends LitElement {
 
   /* ---------------- leaving, saving, undoing ---------------- */
 
-  private _guard(run: () => void): void { if (this._dirty && !this._ro) { this._ask = run; sfx('locked'); } else run(); }
+  /** A job form with something typed in it that is not yet in Home Assistant. */
+  private get _jobDirty(): boolean { const j = this._job; return !!j && !this._ro && (j.was ? !same(j.form, j.was) : !!(j.form.name.trim() || j.form.pic)); }
+  private _guardJob(run: () => void): void { if (this._jobDirty) { this._jobAsk = run; sfx('locked'); } else run(); }
+  private _guard(run: () => void): void { this._guardJob(() => { if (this._dirty && !this._ro) { this._ask = run; sfx('locked'); } else run(); }); }
   private _go(p: PaneId): void {
     if (p === this._pane) return;
     if (!this.config.parent_pin && !this._ro && !READ_ONLY_PANES.includes(p) && p !== 'pin') { this._say('Set a parent PIN first: Settings is for parents.'); return; }
@@ -658,7 +665,7 @@ export class FhSettings extends LitElement {
   private _focusSoon(id: string): void { void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`[data-f="${id}"]`)?.focus()); }
   private _kidChips(label: string): TemplateResult {
     const kids = this._draft.kids ?? [];
-    return html`<div class="schips" role="group" aria-label=${label}>${kids.map((k, i) => html`<button class="tap" aria-pressed=${String(this._kid === i)} @click=${() => { this._kid = i; this._job = null; }}><i class="sw6" style="background:${slotVar(k.colour)}" aria-hidden="true"></i>${k.name || `Child ${i + 1}`}</button>`)}</div>`;
+    return html`<div class="schips" role="group" aria-label=${label}>${kids.map((k, i) => html`<button class="tap" aria-pressed=${String(this._kid === i)} @click=${() => { if (this._kid !== i) this._guardJob(() => { this._kid = i; this._job = null; }); }}><i class="sw6" style="background:${slotVar(k.colour)}" aria-hidden="true"></i>${k.name || `Child ${i + 1}`}</button>`)}</div>`;
   }
   private _name(id: string): string { const s = this.hass?.states[id]; return (s?.attributes.friendly_name as string | undefined) ?? id; }
 
@@ -736,40 +743,49 @@ export class FhSettings extends LitElement {
     const prev = order[to - 1]?.uid;
     await this._jobCall(entity, () => h.callWS({ type: 'todo/item/move', entity_id: entity, uid, ...(prev ? { previous_uid: prev } : {}) }), 'Moved.');
   }
-  /** The job list of the child being edited. `only` keeps it to one part of the day (the Morning pane shows the morning routine). */
+  /** The job list of the child being edited. `only` keeps it to the morning routine, exactly what the Out the door board shows (the Mornings pane). */
   private _jobs(k: KidConfig, only?: 'am'): TemplateResult {
     const entity = kidEntities(this.config.kids?.[this._kid] ?? k).chores, raw = this._lists[entity], st = this.hass?.states[entity];
     if (raw === 'fail') return html`<div class="snote ro" role="note"><span><b>${k.name}’s job list could not be read.</b> Home Assistant has ${st ? 'not answered for' : 'no to-do list called'} <code>${entity}</code>. ${st ? 'Try again in a moment.' : 'Make a to-do list with that name in Home Assistant (Settings, Devices and services, Helpers, To-do list), then come back.'}</span></div>`;
     if (!raw) return html`<span class="shint" role="status">Reading ${k.name}’s list…</span>`;
-    const feats = Number(st?.attributes.supported_features ?? 0), canMove = (feats & 8) === 8 && !only, ro = this._ro, phone = getShape() === 'phone';
+    const list = raw as Chore[], feats = Number(st?.attributes.supported_features ?? 0), canMove = (feats & 8) === 8, ro = this._ro, phone = getShape() === 'phone';
     const SLOTS: [ChoreForm['slot'], string][] = [['am', 'Morning'], ['after', 'After school'], ['bed', 'Bedtime'], ['any', 'Any time']], LANE: Record<string, string> = { routine: 'Routine', job: 'Job', grow: 'Practice' };
+    const onBoard = (f: ChoreForm): boolean => f.lane === 'routine' && f.slot === 'am';
+    const items = list.map((c, i) => ({ c, i, f: choreForm(c) })), shown = only ? items.filter((x) => onBoard(x.f)) : items;
+    // the list is shown a part of the day at a time, so a job moves among the jobs it is shown with: moving past the end of its part would change nothing on screen
+    const groups = only ? [shown] : SLOTS.map(([s]) => shown.filter((x) => x.f.slot === s));
+    const placeOf = (uid: string): { g: typeof shown; at: number } => { for (const g of groups) { const at = g.findIndex((x) => x.c.uid === uid); if (at >= 0) return { g, at }; } return { g: [], at: -1 }; };
+    const moveTo = (uid: string, to: number): void => { const { g, at } = placeOf(uid), x = g[at], y = g[to]; if (x && y) void this._moveJob(entity, list, x.i, y.i); };
     const form = (j: JobEdit): TemplateResult => { const f = j.form, set = (p: Partial<ChoreForm>): void => { this._job = { ...j, form: { ...f, ...p } }; };
+      const kindSay = f.lane === 'routine' ? 'A step in his day, like brushing teeth. Points are optional.' : f.lane === 'job' ? 'Earns points and a marble in the jar.' : 'Earns a growth mark, not points.';
+      const whenSay = f.slot !== 'am' ? '' : onBoard(f) ? 'Also shows on the Out the door board.' : 'Shows on his page, not on the Out the door board: only routines go there.';
+      const place = j.uid ? placeOf(j.uid) : null;
       return html`<div class="sform" role="group" aria-label=${j.uid ? `Change ${f.name}` : 'New job'}>
-        ${this._row('Name', '', html`${this._txt('job.pic', 'Picture (an emoji)', f.pic, (v) => set({ pic: v }), { cls: 'pic', ph: '🙂', pic: true, max: 16 })}${this._txt('job.name', 'Job name', f.name, (v) => set({ name: v }), { ph: 'e.g. Feed the fish' })}`, true)}
-        ${this._row('Kind', f.lane === 'routine' ? 'Part of the day’s routine.' : f.lane === 'job' ? 'Earns points.' : 'Practice: earns a growth mark, not points.', this._seg('Kind', f.lane, [['routine', 'Routine'], ['job', 'Job'], ['grow', 'Practice']], (v) => set({ lane: v })))}
-        ${only ? nothing : this._row('When', '', this._seg('When', f.slot, SLOTS, (v) => set({ slot: v })))}
-        ${f.lane === 'grow' ? nothing : this._row('Points', '', this._step('Points', f.pts, (v) => set({ pts: v }), { max: 500, step: 5 }))}
+        ${this._row('Name', '', html`${this._txt('job.pic', 'Picture (an emoji)', f.pic, (v) => set({ pic: v }), { cls: 'pic', ph: '🙂', pic: true, max: 16 })}${this._txt('job.name', 'Job name', f.name, (v) => set({ name: v }), { ph: only ? 'e.g. Shoes on' : 'e.g. Feed the fish' })}`, true)}
+        ${only ? nothing : this._row('Kind', kindSay, this._seg('Kind', f.lane, [['routine', 'Routine'], ['job', 'Job'], ['grow', 'Practice']], (v) => set({ lane: v })))}
+        ${only ? nothing : this._row('When', whenSay, this._seg('When', f.slot, SLOTS, (v) => set({ slot: v })))}
+        ${f.lane === 'grow' ? nothing : this._row('Points', only ? 'Optional: most morning steps have none.' : '', this._step('Points', f.pts, (v) => set({ pts: v }), { max: 500, step: 5 }))}
         ${this._row('Timer', 'A timed job shows a start button.', this._step('Timer minutes', f.minutes, (v) => set({ minutes: v, song: v ? f.song : false }), { max: 120, step: 5, say: (v) => (v ? `${v} min` : 'None') }))}
         ${f.minutes ? this._row('Music while the timer runs', 'The music stops when time is up.', this._sw('Music while the timer runs', f.song, () => set({ song: !f.song }))) : nothing}
-        ${j.uid && canMove && phone ? (() => { const l = raw as Chore[], at = l.findIndex((x) => x.uid === j.uid); return html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" ?disabled=${at <= 0 || !!this._busy} @click=${() => void this._moveJob(entity, l, at, at - 1)}>Move up</button><button class="pill tap" ?disabled=${at >= l.length - 1 || !!this._busy} @click=${() => void this._moveJob(entity, l, at, at + 1)}>Move down</button></div>`; })() : nothing}
-        <div class="sbtns">${j.uid ? html`<button class="pill tap danger" data-act="job-remove" ?disabled=${!!this._busy} @click=${() => { const c = (raw as Chore[]).find((x) => x.uid === j.uid); if (c) void this._removeJob(entity, c); }}>${icon('bin', 18)}Remove</button>` : nothing}
-          <span style="flex:1"></span><button class="pill tap" @click=${() => { this._job = null; }}>Cancel</button>
-          <button class="pill tap primary" data-act="job-save" ?data-busy=${this._busy === 'job'} ?disabled=${!!this._busy} @click=${() => void this._saveJob()}>${j.uid ? 'Save this job' : 'Add this job'}</button></div></div>`; };
-    const rowOf = (c: Chore, i: number): TemplateResult => { const f = choreForm(c);
+        ${j.uid && canMove && phone && place && place.at >= 0 ? html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" ?disabled=${place.at <= 0 || !!this._busy} @click=${() => moveTo(j.uid!, place.at - 1)}>Move up</button><button class="pill tap" ?disabled=${place.at >= place.g.length - 1 || !!this._busy} @click=${() => moveTo(j.uid!, place.at + 1)}>Move down</button></div>` : nothing}
+        <div class="sbtns">${j.uid ? html`<button class="pill tap danger" data-act="job-remove" ?disabled=${!!this._busy} @click=${() => { const c = list.find((x) => x.uid === j.uid); if (c) void this._removeJob(entity, c); }}>${icon('bin', 18)}Remove</button>` : nothing}
+          <span style="flex:1"></span><button class="pill tap" data-act="job-cancel" @click=${() => { this._job = null; }}>Cancel</button>
+          <button class="pill tap primary" data-act="job-save" ?data-busy=${this._busy === 'job'} ?disabled=${!!this._busy} @click=${() => void this._saveJob()}>${j.uid ? 'Save this job' : only ? 'Add this step' : 'Add this job'}</button></div></div>`; };
+    const rowOf = (x: (typeof shown)[number], at: number, g: typeof shown): TemplateResult => { const { c, f } = x;
       if (this._job?.uid === c.uid && this._job.entity === entity) return form(this._job);
-      return html`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${ro} aria-label=${`Change ${f.name}`} @click=${() => { this._job = { entity, uid: c.uid, form: f }; }}>
+      return html`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${ro} aria-label=${`Change ${f.name}`} @click=${() => this._guardJob(() => { this._job = { entity, uid: c.uid, form: f, was: f }; })}>
         <span class="spic" aria-hidden="true">${f.pic || '•'}</span><span class="sname sgrow">${f.name}</span>
-        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}<span class="stag">${LANE[f.lane]}</span>${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}</button>
-        ${canMove && !ro && !phone ? this._move(f.name, i, (raw as Chore[]).length, (to) => void this._moveJob(entity, raw as Chore[], i, to)) : nothing}</div>`; };
-    const items = (raw as Chore[]).map((c, i) => ({ c, i, f: choreForm(c) })), shown = only ? items.filter((x) => x.f.slot === only) : items;
+        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}${only ? nothing : html`<span class="stag">${LANE[f.lane]}</span>`}${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}${ro ? nothing : html`<span class="sgo" aria-hidden="true">${icon('right', 18)}</span>`}</button>
+        ${canMove && !ro && !phone ? this._move(f.name, at, g.length, (to) => moveTo(c.uid, to)) : nothing}</div>`; };
     const adding = this._job && this._job.uid === null && this._job.entity === entity ? form(this._job) : nothing;
+    const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rest: '' } }; this._focusSoon('job.name'); };
     return html`<div class="sjobs">
-      ${only ? shown.map((x) => rowOf(x.c, x.i)) : SLOTS.map(([s, n]) => { const part = shown.filter((x) => x.f.slot === s); return part.length ? html`<span class="label">${n}</span>${part.map((x) => rowOf(x.c, x.i))}` : nothing; })}
-      ${shown.length ? nothing : html`<span class="shint">Nothing here yet.</span>`}
+      ${ro ? nothing : html`<span class="shint">${only ? 'These steps show on the Out the door board, in this order. ' : ''}${shown.length ? `Tap ${only ? 'one' : 'a job'} to change or remove it. ` : ''}Changes here are saved straight away: no need to press Save.</span>`}
+      ${this._job?.entity === entity || ro ? nothing : html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${newJob}>${icon('plus', 18)}${only ? 'Add a morning step' : 'Add a job or routine'}</button>
+        ${this._jobUndo && this._jobUndoId === entity ? html`<button class="pill tap" data-act="job-undo" @click=${() => { const u = this._jobUndo!; this._jobUndo = null; sfx('undo'); void this._jobCall(entity, u, 'Put back.'); }}>Put the removed job back</button>` : nothing}</div>`}
       ${adding}
-      ${this._jobUndo && this._jobUndoId === entity ? html`<div><button class="pill tap" data-act="job-undo" @click=${() => { const u = this._jobUndo!; this._jobUndo = null; sfx('undo'); void this._jobCall(entity, u, 'Put back.'); }}>Put the removed job back</button></div>` : nothing}
-      ${this._job || ro ? nothing : html`<div><button class="pill tap" data-act="job-add" @click=${() => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rest: '' } }; this._focusSoon('job.name'); }}>${icon('plus', 18)}${only ? 'Add a morning step' : 'Add a job'}</button></div>`}
-      <span class="shint">Jobs are kept in Home Assistant (<code>${entity}</code>), so a change here is saved straight away, not with the Save button.</span></div>`;
+      ${only ? shown.map((x, at) => rowOf(x, at, shown)) : SLOTS.map(([, n], gi) => { const g = groups[gi]; return g.length ? html`<span class="label">${n}</span>${g.map((x, at) => rowOf(x, at, g))}` : nothing; })}
+      ${shown.length ? nothing : html`<span class="shint">${only ? 'No morning steps yet.' : 'Nothing here yet.'}</span>`}</div>`;
   }
 
   /* ---------------- panes ---------------- */
@@ -808,7 +824,7 @@ export class FhSettings extends LitElement {
       </div>`;
     return html`<p class="sintro">One child at a time. Pick who, then change what you need.</p>
       ${this._kidChips('Which child')}
-      ${this._seg('Part', this._ktab, [['about', 'About'], ['jobs', 'Jobs and routines']], (v) => { this._ktab = v; this._job = null; })}
+      ${this._seg('Part', this._ktab, [['about', 'About'], ['jobs', 'Jobs and routines']], (v) => this._guardJob(() => { this._ktab = v; this._job = null; }))}
       ${this._ktab === 'about' ? about : html`<div class="scard"><h3>${k.name}’s jobs and routines</h3>${this._jobs(k)}</div>`}`;
   }
   /** A new name keeps the child's helpers (through `id`) and follows him where the configuration names him. */
@@ -879,6 +895,7 @@ export class FhSettings extends LitElement {
           ${this._tm(`${k.name} leaves at`, () => this._draft.kids?.[i]?.leave_by, (v) => this._edit((x) => { x.kids![i].leave_by = v; }), m.leave_by ?? '08:15')}`)}
         <span class="label">Morning routine</span>
         ${this._jobs(k, 'am')}
+        ${this._ro ? nothing : html`<div><button class="pill tap" data-act="all-jobs" @click=${() => this._guardJob(() => { this._ktab = 'jobs'; this._go('children'); })}>All of ${k.name}’s jobs and routines${icon('right', 18)}</button></div>`}
         <span class="label">Things to bring, by day</span>
         ${WEEK.map(([key, name]) => { const list = k.bring?.[key] ?? [];
           return this._row(name, '', html`${list.map((s, n) => html`<span class="sitem" style="border:0;padding:0;min-height:0">${this._txt(`bring.${i}.${key}.${n}`, `${name}: thing ${n + 1}`, s, (v) => this._edit((x) => { x.kids![i].bring![key][n] = v; }), { cls: 'sgrow', ph: 'e.g. Library bag' })}${this._del(`Remove ${s || 'this'}`, () => this._edit((x) => { const b = x.kids![i].bring!; b[key].splice(n, 1); if (!b[key].length) delete b[key]; if (!Object.keys(b).length) delete x.kids![i].bring; }))}</span>`)}
@@ -1300,11 +1317,15 @@ export class FhSettings extends LitElement {
     if (!a) return html`<div class="sft"><span class="sstate" role="status">Checking that this screen can save…</span></div>`;
     if (ro) return html`<div class="sft"><span class="sstate" role="status">${icon('lock', 20)}<span>Read only: ${BLOCKED[a.why ?? 'offline'][0].toLowerCase()}.</span></span><button class="lead tap" data-act="done" @click=${() => this._close()}>Close</button></div>`;
     if (a.latest) return html`<div class="sft"><span class="sstate bad" role="alert">This card was changed on another screen. Load what the dashboard has now; changes not saved here will be lost.</span><button class="lead tap" data-act="latest" @click=${() => this._loadLatest()}>Load the latest</button></div>`;
+    if (this._jobAsk) { const j = this._job, run = this._jobAsk;
+      return html`<div class="sft" role="alertdialog" aria-label="Job not saved"><span class="sstate"><i class="sdot" aria-hidden="true"></i><span><b>${j?.uid ? 'This job’s changes are not saved.' : 'This job is not added yet.'}</b> ${j?.uid ? 'Save them' : 'Add it'} before leaving?</span></span>
+      <button class="pill tap" data-act="job-stay" @click=${() => { this._jobAsk = null; }}>Keep editing</button><button class="pill tap danger" data-act="job-drop" @click=${() => { this._jobAsk = null; this._job = null; run(); }}>Throw it away</button>
+      <button class="lead tap" data-act="job-finish" ?data-busy=${this._busy === 'job'} ?disabled=${!!this._busy} @click=${async () => { this._jobAsk = null; await this._saveJob(); if (!this._job) run(); }}>${j?.uid ? 'Save it' : 'Add it'}</button></div>`; }
     if (this._ask) return html`<div class="sft" role="alertdialog" aria-label="Unsaved changes"><span class="sstate"><i class="sdot" aria-hidden="true"></i><span><b>You have unsaved changes.</b> Save them before leaving?</span></span>
       <button class="pill tap" data-act="stay" @click=${() => { this._ask = null; }}>Keep editing</button><button class="pill tap danger" data-act="discard" @click=${() => { const run = this._ask!; this._ask = null; this._discard(); run(); }}>Discard</button>
       <button class="lead tap" data-act="save" ?data-busy=${busy} ?disabled=${busy} @click=${() => { const run = this._ask!; void this._save(run); }}>${busy ? 'Saving…' : 'Save'}</button></div>`;
     const dirty = this._dirty;
-    return html`<div class="sft"><span class="sstate ${this._err ? 'bad' : ''}" role=${this._err ? 'alert' : 'status'}>${this._err ? this._err : dirty ? html`<i class="sdot" aria-hidden="true"></i>Unsaved changes` : READ_ONLY_PANES.includes(this._pane) ? 'Nothing to save on this page.' : html`${icon('check', 20)}All saved`}</span>
+    return html`<div class="sft"><span class="sstate ${this._err ? 'bad' : ''}" role=${this._err ? 'alert' : 'status'}>${this._err ? this._err : this._jobDirty ? html`<i class="sdot" aria-hidden="true"></i>${this._job?.uid ? 'Not saved yet: press Save this job above, or Cancel.' : 'Not added yet: press the Add button above, or Cancel.'}` : dirty ? html`<i class="sdot" aria-hidden="true"></i>Unsaved changes` : READ_ONLY_PANES.includes(this._pane) ? 'Nothing to save on this page.' : html`${icon('check', 20)}All saved`}</span>
       ${dirty ? html`<button class="pill tap" data-act="discard" ?disabled=${busy} @click=${() => this._discard()}>Discard</button>` : nothing}
       ${READ_ONLY_PANES.includes(this._pane) && !dirty ? html`<button class="lead tap" data-act="done" @click=${() => this._close()}>Done</button>` : html`<button class="lead tap" data-act="save" ?data-busy=${busy} aria-busy=${busy ? 'true' : 'false'} ?disabled=${!dirty || busy} @click=${() => void this._save()}>${busy ? 'Saving…' : noPin ? 'Set the PIN' : 'Save'}</button>`}</div>`;
   }
