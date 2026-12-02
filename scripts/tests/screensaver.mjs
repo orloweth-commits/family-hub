@@ -136,9 +136,11 @@ for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const 
 
 // 11. (2 Dec, 0.38.48) back to the planner after 30 seconds untouched, not under the screensaver; Settings, Ask, a drawing keep three minutes
 { const page = await open('page=weather&home=30&idle=3&artn=3');
+  // (0.38.49) nothing playing, or home would be the Music page: the preview's sample has the lounge playing
+  await card(page, (c) => { for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; c._lastTouch = Date.now(); });
   await ahead(page, '00:20'); ok('0.38.48: still on Weather at 20 seconds', await card(page, (c) => c._page) === 'weather');
   await ahead(page, '00:12'); ok('0.38.48: back on the planner, the week, after 30 seconds untouched', await card(page, (c) => c._page + '/' + c._view) === 'planner/week', await card(page, (c) => c._page + '/' + c._view));
-  await card(page, (c) => { c._page = 'music'; c._sheet = 'more'; c._lastTouch = Date.now(); }); await ahead(page, '00:32');
+  await card(page, (c) => { c._page = 'home'; c._sheet = 'more'; c._lastTouch = Date.now(); }); await ahead(page, '00:32');
   ok('0.38.48: an open sheet is closed and the planner shown', await card(page, (c) => c._page + '/' + (c._sheet || '-')) === 'planner/-', await card(page, (c) => c._page + '/' + (c._sheet || '-')));
   await card(page, (c) => { c._page = 'groceries'; c._sheet = 'settings'; c._lastTouch = Date.now(); }); await ahead(page, '01:00');
   ok('0.38.48: Settings open (part-way through) keeps its page past 30 seconds', await card(page, (c) => c._page + '/' + c._sheet) === 'groceries/settings');
@@ -150,6 +152,33 @@ for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const 
   await shut(page); }
 { const page = await open('page=weather');
   await ahead(page, '05:00'); ok('0.38.48: idle_seconds 0 (the preview default) never goes home', await card(page, (c) => c._page) === 'weather'); await shut(page); }
+
+// 11b. (3 Dec, 0.38.49) while music plays, home is the Music page; 30 seconds after the music stops, the planner. The TV's sound is not music
+{ const page = await open('page=music&home=30');
+  const set = (st, src) => page.evaluate(([st, src]) => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; const m = c.hass.states['media_player.lounge']; m.state = st; m.attributes = { ...m.attributes, source: src ?? '' }; }, [st, src]);
+  await set('playing'); await card(page, (c) => { c._lastTouch = Date.now(); });
+  await ahead(page, '02:00'); ok('0.38.49: Music stays past 30 seconds while music plays (2 minutes)', await card(page, (c) => c._page) === 'music', await card(page, (c) => c._page));
+  await card(page, (c) => { c._page = 'weather'; c._lastTouch = Date.now(); }); await ahead(page, '00:33');
+  ok('0.38.49: another page goes back to Music, not the planner, after 30 seconds while music plays', await card(page, (c) => c._page) === 'music', await card(page, (c) => c._page));
+  await set('paused'); await ahead(page, '00:20'); ok('0.38.49: still on Music 20 seconds after the music stops', await card(page, (c) => c._page) === 'music');
+  await ahead(page, '00:13'); ok('0.38.49: the planner 30 seconds after the music stops', await card(page, (c) => c._page) === 'planner', await card(page, (c) => c._page));
+  await card(page, (c) => { c._page = 'weather'; c._lastTouch = Date.now(); }); await set('playing', 'TV'); await ahead(page, '00:33');
+  ok('0.38.49: the TV playing through a speaker is not music: the planner', await card(page, (c) => c._page) === 'planner', await card(page, (c) => c._page));
+  await shut(page); }
+// 11c. (3 Dec, 0.38.49) on a school morning the leaving clock is in the header of every page but the morning board, and a tap opens the board
+{ const page = await open('page=planner', { time: '07:20' });
+  const chip = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; const b = r.querySelector('.capsule [data-kind="leave"]'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  const seen = {};
+  for (const pg of ['planner', 'kid', 'groceries', 'doodle', 'music', 'weather', 'home', 'morning']) { await card(page, (c) => { c._sheet = ''; }); await page.evaluate((pg) => { const c = document.querySelector('family-hub-card'); if (pg === 'kid') c._openKid(c._config.kids[0].name); else c._page = pg; }, pg); await page.waitForTimeout(300); seen[pg] = await chip(); }
+  ok('0.38.49: the leaving clock on every page of a school morning', ['planner', 'kid', 'groceries', 'doodle', 'music', 'weather', 'home'].every((p) => /10 min/.test(seen[p]) && /leave/.test(seen[p])), seen);
+  ok('0.38.49: but not on the morning board, which has the big one', seen.morning === '', seen.morning);
+  await card(page, (c) => { c._page = 'weather'; }); await page.waitForTimeout(300);
+  ok('0.38.49: it draws the look\'s timer face', await page.evaluate(() => !!document.querySelector('family-hub-card').shadowRoot.querySelector('[data-kind="leave"] .lface svg')));
+  await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('[data-kind="leave"]').click()); await page.waitForTimeout(300);
+  ok('0.38.49: a tap opens the morning board', await card(page, (c) => c._page) === 'morning');
+  await shut(page);
+  const late = await open('page=weather', { time: '16:20' });
+  ok('0.38.49: no leaving clock in the afternoon', await late.evaluate(() => !document.querySelector('family-hub-card').shadowRoot.querySelector('[data-kind="leave"]'))); await shut(late); }
 
 // 12. (2 Dec, 0.38.48) the pictures come in a random order: every picture once a round, never the same twice running, a different order each time
 { const runs = [];

@@ -153,6 +153,8 @@ export const styles = css`
   .capsule { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; height: 68px; padding: 8px; margin: -8px; overflow: hidden; }
   .cap { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px; border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
     border: 1px solid var(--glass-line); font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; max-width: 380px; min-width: 0; }
+  /* the leaving clock on every page of a school morning (0.38.49): the look's timer face, small */
+  .cap .lface { display: inline-flex; line-height: 0; margin-left: -6px; } .cap.hot .muted { color: inherit; opacity: .85; } .cap .lface svg { width: 34px; height: 34px; }
   .cap[hidden] { display: none; }
   /* the names on a medication chip never shrink away (a look may cap the chip at the row's width): the row then counts as too full, and lesser things step aside first */
   .capsule[data-one] .cap { flex-shrink: 1; overflow: hidden; }

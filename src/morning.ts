@@ -39,6 +39,28 @@ export const clockWords = (mins: number): string => {
   if (W[m]) return `${W[m]} past ${hr}`; if (W[60 - m]) return `${W[60 - m]} to ${nx}`;
   return `${m} minutes past ${hr}`;
 };
+/** A child's own events today: his calendar, or family events that name him; private ones left out. */
+export const ownEvents = (k: KidConfig, events: CalEvent[], now: Date, privateWords: string[] = []): CalEvent[] => {
+  const n = k.name.toLowerCase(), priv = privateWords.map((w) => w.toLowerCase());
+  return events.filter((ev) => onDay(ev, now) && !priv.some((w) => ev.title.toLowerCase().includes(w)) && (ev.who === k.name || ev.title.toLowerCase().includes(n)));
+};
+/** Leave time in minutes since midnight: his first own event before 10am less the travel time, else his usual time. */
+export const leaveOf = (k: KidConfig, events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = []): { at: number; why: string } => {
+  const first = ownEvents(k, events, now, privateWords).filter((e) => !e.allDay && sameDay(e.start, now) && e.start.getHours() < 10).sort((a, b) => a.start.getTime() - b.start.getTime())[0];
+  const usual = hm(k.leave_by ?? leaveBy);
+  // An early activity pulls the leave time earlier; anything after the usual time happens once they're already out.
+  const early = first ? first.start.getHours() * 60 + first.start.getMinutes() - travel : Infinity;
+  return early < usual ? { at: early, why: first!.title } : { at: usual, why: 'school' };
+};
+/** The next time anyone leaves (within five minutes past counts, for "Time to go!"), who, and minutes left (-99 when everyone has gone).
+ *  The morning board's big clock and (since 0.38.49) the small clock on every other page both read this. */
+export const nextLeave = (kids: KidConfig[], events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = []) => {
+  const nowM = minsNow(now), legs = kids.map((k) => ({ k, ...leaveOf(k, events, now, leaveBy, travel, privateWords) }));
+  const next = legs.filter((l) => l.at - nowM > -5).sort((a, b) => a.at - b.at)[0];
+  const first = next ? legs.filter((l) => l.at === next.at) : [];
+  const who = !next ? '' : first.length === legs.length ? 'everyone leaves' : first.length > 1 ? `${first.map((l) => l.k.name).join(' & ')} leave` : `${first[0].k.name} leaves`;
+  return { legs, next, left: next ? next.at - nowM : -99, who };
+};
 export const tileOf = (item: string): [string, string] => {
   const m = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u.exec(item);
   const name = item.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim() || item;
@@ -216,19 +238,9 @@ export class FhMorning extends LitElement {
   }
 
   /** A child's own events today (their calendar, or family events that name them). */
-  private _own(k: KidConfig): CalEvent[] {
-    const n = k.name.toLowerCase();
-    const priv = this.privateWords.map((w) => w.toLowerCase());
-    return this.events.filter((ev) => onDay(ev, this._now) && !priv.some((w) => ev.title.toLowerCase().includes(w)) && (ev.who === k.name || ev.title.toLowerCase().includes(n)));
-  }
+  private _own(k: KidConfig): CalEvent[] { return ownEvents(k, this.events, this._now, this.privateWords); }
   /** Leave time in minutes since midnight: first own event before 10am minus travel, else the default. */
-  private _leave(k: KidConfig): { at: number; why: string } {
-    const first = this._own(k).filter((e) => !e.allDay && sameDay(e.start, this._now) && e.start.getHours() < 10).sort((a, b) => a.start.getTime() - b.start.getTime())[0];
-    const usual = hm(k.leave_by ?? this.leaveBy);
-    // An early activity pulls the leave time earlier; anything after the usual time happens once they're already out.
-    const early = first ? first.start.getHours() * 60 + first.start.getMinutes() - this.travel : Infinity;
-    return early < usual ? { at: early, why: first!.title } : { at: usual, why: 'school' };
-  }
+  private _leave(k: KidConfig): { at: number; why: string } { return leaveOf(k, this.events, this._now, this.leaveBy, this.travel, this.privateWords); }
 
   /** Everyone's morning steps, pooled. */
   private _team(): { done: number; total: number } {
@@ -292,12 +304,8 @@ export class FhMorning extends LitElement {
   render(): TemplateResult | typeof nothing {
     if (!this.hass) return nothing;
     const nowM = minsNow(this._now);
-    const legs = this.kids.map((k) => ({ k, ...this._leave(k) }));
-    const next = legs.filter((l) => l.at - nowM > -5).sort((a, b) => a.at - b.at)[0];
-    const left = next ? next.at - nowM : -99;
+    const { legs, next, left, who } = nextLeave(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords);
     const t12 = (m: number): string => fmtTime(new Date(new Date(this._now).setHours(Math.floor(m / 60), m % 60, 0, 0)));
-    const first = next ? legs.filter((l) => l.at === next.at) : [];
-    const who = !next ? '' : first.length === legs.length ? 'everyone leaves' : first.length > 1 ? `${first.map((l) => l.k.name).join(' & ')} leave` : `${first[0].k.name} leaves`;
     const today = this._now;
     const priv = this.privateWords.map((w) => w.toLowerCase());
     const team = this._team(), ready = team.total > 0 && team.done === team.total;

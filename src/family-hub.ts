@@ -12,7 +12,7 @@ import './home';
 import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
-import './morning';
+import { nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock } from './pin';
@@ -76,7 +76,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.48';
+const VERSION = '0.38.49';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -644,10 +644,25 @@ export class FamilyHubCard extends LitElement {
    *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
   private _goHome(idleFor: number, idle: number): void {
     if (idle <= 0 || this._art.on || this._fingerDown) return;
-    const home: Page = this._morningWindow() ? 'morning' : 'planner';
-    if (this._page === home && !this._sheet && this._view === 'week' && sameDay(this._anchor, new Date())) return;
-    if (idleFor <= (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) return;
+    // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
+    // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
+    const music = this._musicPlaying();
+    if (music) this._musicHeld = Date.now();
+    const home: Page = music ? 'music' : this._morningWindow() ? 'morning' : 'planner';
+    if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
+    const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
+    if (quiet <= (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) return;
+    if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
+  }
+  private _musicHeld = 0;
+  /** Something is playing on one of the Music page's own speakers (its room list, the configured players, the main player), the TV's sound aside. */
+  private _musicPlaying(): boolean {
+    const h = this.hass; if (!h) return false;
+    const ids = [...rooms(h, this._config?.music_players ?? []).map((p) => p.entity_id), ...(this._config?.music_players ?? []), this._config?.music_player ?? ''];
+    // the TV's sound through the lounge's Sonos is not music: the panel should not jump to Music every time the TV is on
+    const tv = (x: { attributes: Record<string, unknown> }): boolean => /^(tv|hdmi)/i.test(String(x.attributes.source ?? '')) || String(x.attributes.media_content_id ?? '').startsWith('x-sonos-htastream');
+    return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !tv(x); });
   }
   private _midWay(): boolean {
     if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall'].includes(this._sheet)) return true;
@@ -1576,6 +1591,7 @@ export class FamilyHubCard extends LitElement {
     const left = this._timerLeft();
     // the planner already shows the timer in its side card, so only repeat it there in the last minute
     if (left !== null && (this._page !== 'planner' || left < 60000)) chips.push([1, this._timerChip(left)]);
+    const go = this._leaveChip(); if (go) chips.push([0.5, go]);
     const msg = panelMsg(this.hass);
     if (msg && !msg.alarm) chips.push([4, html`<span class="cap" data-kind="msg" data-p="4"><span class="ell">${msg.t}</span></span>`]);
     {
@@ -1635,6 +1651,7 @@ export class FamilyHubCard extends LitElement {
   private _kidCapsule(k: KidConfig): TemplateResult {
     const line = this._houseLine(); if (line) return line;
     const now = Date.now(), chips: TemplateResult[] = [], left = this._timerLeft();
+    const go = this._leaveChip(); if (go) chips.push(go);
     if (left !== null) chips.push(this._timerChip(left));
     const n = k.name.toLowerCase();
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e.title) && (e.who === k.name || e.title.toLowerCase().includes(n)));
@@ -1643,7 +1660,23 @@ export class FamilyHubCard extends LitElement {
       const when = mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
       chips.push(html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`);
     }
-    return html`<div class="capsule" aria-live="polite">${chips}</div>`;
+    return html`<div class="capsule" aria-live="polite">${chips.slice(0, 2)}</div>`;
+  }
+  /**
+   * (3 Dec, Oliver: "If it's the morning, the 'time until we leave' graphic should be visible somewhere on every screen") on a school
+   * morning, every page but the morning board (which has the big one) carries the same leaving clock, small, first in the header's row:
+   * the look's own timer face emptying towards the next time anyone leaves, the minutes, and the time. A tap opens the morning board.
+   * It goes five minutes after the last child has left.
+   */
+  private _leaveChip(): TemplateResult | null {
+    const c = this._config, now = this._now;
+    if (this._page === 'morning' || !this._morningWindow(now) || !c.kids?.length) return null;
+    const { next, left, who } = nextLeave(c.kids, this._soon, now, c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? []);
+    if (!next || left <= -5) return null;
+    const at = fmtTime(new Date(new Date(now).setHours(Math.floor(next.at / 60), next.at % 60, 0, 0)));
+    const words = left > 0 ? `${left} min` : 'Time to go!';
+    return html`<button class="cap tap leavecap ${left <= 0 ? 'hot' : ''}" data-kind="leave" data-p="0" aria-label=${left > 0 ? `Time to leave: ${left} minute${left === 1 ? '' : 's'} until ${who} at ${at}. Open the morning board` : 'Time to go. Open the morning board'} @click=${() => { this._page = 'morning'; }}>
+      <span class="lface" aria-hidden="true">${lookArt(this._lk, 'timer', { frac: left > 0 ? Math.min(1, left / 60) : 0, size: 34 })}</span><b style="white-space:nowrap">${words}</b>${left > 0 ? html`<span class="muted" style="white-space:nowrap">· leave ${at}</span>` : nothing}</button>`;
   }
 
   private _header(): TemplateResult {
