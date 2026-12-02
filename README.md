@@ -98,7 +98,7 @@ radio:                        # names to match, or { name, id } with a Radio Bro
 radio_source: media-source://radio_browser/country/AU
 photos: media-source://media_source/local/photos   # optional background slideshow
 photo_minutes: 10
-idle_seconds: 180
+idle_seconds: 30                # back to the planner after this long untouched (default 30; 0 never)
 private: [medication]          # matching events become a discreet chip
 meds: [{ id: riley_am, who: Riley, label: Morning dose, time: "07:00" }]   # input_datetime.fh_med_<id> + input_text.fh_med_<id>_by
 parents: [Alex, Sam]

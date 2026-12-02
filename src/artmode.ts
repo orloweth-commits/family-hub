@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { FamilyHubConfig, Hass } from './types';
-import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, orderArt, type ArtItem } from './artlib';
+import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, pickArt, showableArt, type ArtItem } from './artlib';
 import { mediaUrl } from './media';
 import { CameraWatch, type CamFault } from './presence';
 import { isWall } from './trust';
@@ -64,7 +64,7 @@ export class ArtMode {
   items: ArtItem[] = [];
   /** why the camera cannot watch, if it cannot */
   camFault: CamFault = '';
-  private _order: ArtItem[] = []; private _i = 0; private _n = 0; private _shownAt = 0; private _loadedAt = 0; private _loading = false;
+  private _pool: ArtItem[] = []; private _seen = new Set<string>(); private _n = 0; private _shownAt = 0; private _loadedAt = 0; private _loading = false;
   private _cam: CameraWatch | null = null; private _level = -1; private _hub = -1; private _hubAt = 0; private _state = '';
   constructor(private host: ArtHost, private cfg: () => FamilyHubConfig | undefined, private touched: () => void) {}
 
@@ -94,6 +94,8 @@ export class ArtMode {
     if (!this.on) return;
     this.on = false; this.since = 0; this.prev = null;
     this.host.requestUpdate();
+    // (2 Dec) the next time it comes up it opens on a fresh picture, drawn at random now, once the quick fade-out is over
+    window.setTimeout(() => { if (!this.on) void this._prepare(); }, 1500);
   }
 
   /** Someone is there: a sensor says so, or the camera saw movement. Either counts as a touch, and wakes the panel. */
@@ -121,23 +123,34 @@ export class ArtMode {
       const items = await loadArt(this.host.hass, artListOf(this.cfg()));
       this._loadedAt = Date.now();
       if (items) void adoptArt(this.host.hass, artListOf(this.cfg()), items).then((n) => { if (n) this._loadedAt = 0; });
-      if (items) { this.items = items; const was = this._order[this._i]?.file; this._order = orderArt(items, new Date(), todays); const at = this._order.findIndex((x) => x.file === was); this._i = at >= 0 ? at : -1; }
+      if (items) { this.items = items; this._pool = showableArt(items); }
+      void todays; // (2 Dec) the order is random now: today's events no longer choose it
     } finally { this._loading = false; }
   }
-  /** The next picture: found, fetched and ready before it is shown, so the cross-fade never shows half a picture. One that cannot be fetched is skipped. */
+  /** The next picture, drawn at random (2 Dec): found, fetched and ready before it is shown, so the cross-fade never shows half a picture. One that cannot be fetched is skipped. */
   private async _next(): Promise<void> {
     this._shownAt = Date.now();
-    for (let tries = 0; tries < Math.min(6, this._order.length); tries++) {
-      this._i = (this._i + 1) % this._order.length;
-      const it = this._order[this._i]; if (it.file === this.cur?.file && this._order.length > 1) continue;
+    const s = await this._fetch();
+    if (!s || !this.on || s.file === this.cur?.file) return;
+    this.prev = this.cur; this.cur = { url: s.url, n: ++this._n, file: s.file }; this._shownAt = Date.now();
+    this.host.requestUpdate();
+  }
+  /** While the screensaver is down: the picture it will open on next time, drawn at random and fetched ahead. */
+  private async _prepare(): Promise<void> {
+    if (!this._pool.length) return;
+    const s = await this._fetch();
+    if (s && !this.on && s.file !== this.cur?.file) { this.prev = null; this.cur = { url: s.url, n: ++this._n, file: s.file }; }
+  }
+  private async _fetch(): Promise<{ url: string; file: string } | null> {
+    for (let tries = 0; tries < Math.min(6, this._pool.length); tries++) {
+      const it = pickArt(this._pool, this._seen, this.cur?.file); if (!it) return null;
+      this._seen.add(it.file);
+      if (it.file === this.cur?.file) return null;
       const url = await mediaUrl(it.file, this.host.hass);
       if (!url || !await new Promise<boolean>((yes) => { const im = new Image(); im.onload = () => yes(true); im.onerror = () => yes(false); im.src = url; })) continue;
-      if (!this.on) return;
-      if (it.file === this.cur?.file) return;
-      this.prev = this.cur; this.cur = { url, n: ++this._n, file: it.file }; this._shownAt = Date.now();
-      this.host.requestUpdate();
-      return;
+      return { url, file: it.file };
     }
+    return null;
   }
 
   /**

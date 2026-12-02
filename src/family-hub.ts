@@ -58,6 +58,10 @@ type View = 'day' | 'week' | 'month';
 type Page = 'planner' | 'groceries' | 'kid' | 'doodle' | 'music' | 'home' | 'morning' | 'weather';
 /** a daily dose's header chip is amber for this many minutes after its time (second review, item 1) */
 const MED_WARM = 120;
+/** (2 Dec) untouched this long, the panel goes back to the planner (`idle_seconds` changes it; 0 never) */
+const HOME_AFTER_S = 30;
+/** ...but not while someone is part-way through something (Settings, a new event, Ask, a drawing): then the old three minutes */
+const MIDWAY_MS = 3 * 60_000;
 /** the end of a dose's part of the day, in minutes: noon for a morning dose, 5 pm for an afternoon one, midnight for an evening one */
 const medPartEnd = (t: number): number => (t < 720 ? 720 : t < 1020 ? 1020 : 1440);
 const medPart = (t: number): string => (t < 720 ? 'Morning' : t < 1020 ? 'Afternoon' : 'Evening');
@@ -72,7 +76,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.47';
+const VERSION = '0.38.48';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -634,6 +638,22 @@ export class FamilyHubCard extends LitElement {
     const pic = items[Math.floor(Math.random() * items.length)];
     try { pic.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-2px)', offset: 0.2 }, { transform: 'rotate(7deg)', offset: 0.45 }, { transform: 'rotate(-4deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' }); } catch { /* still */ }
   }
+  /** (2 Dec, Oliver: "return the screen to the main planner view after 30 seconds of inactivity unless already in screensaver mode")
+   *  Looked at every second. After `idle_seconds` (30 by default) untouched, the panel goes back to the planner's week on today (the morning
+   *  board on a school morning, as Planner's place in the dock is then), closing any sheet; not while the screensaver is up. Something a person
+   *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
+  private _goHome(idleFor: number, idle: number): void {
+    if (idle <= 0 || this._art.on || this._fingerDown) return;
+    const home: Page = this._morningWindow() ? 'morning' : 'planner';
+    if (this._page === home && !this._sheet && this._view === 'week' && sameDay(this._anchor, new Date())) return;
+    if (idleFor <= (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) return;
+    this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
+  }
+  private _midWay(): boolean {
+    if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall'].includes(this._sheet)) return true;
+    const d = this._page === 'doodle' ? this.renderRoot.querySelector('fh-doodle') as unknown as { _blank?: boolean } | null : null;
+    return !!d && d._blank === false;
+  }
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
     this._wiggle(now.getTime());
@@ -652,6 +672,9 @@ export class FamilyHubCard extends LitElement {
     }
     // second-by-second only while something is counting down; otherwise every 15 s
     if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0) this._now = now;
+    const idleFor = Date.now() - this._lastTouch;
+    const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
+    this._goHome(idleFor, idle);
     if (now.getSeconds() % 15) return;
     { const hc = this._config?.health, t = Date.now();
       // the wall panel tells Home Assistant it is alive; other screens stay quiet, so a phone can't make a dead panel look well
@@ -659,11 +682,7 @@ export class FamilyHubCard extends LitElement {
       if (hc?.use_log && t - this._useAt >= USE_FLUSH_MS) { this._useAt = t; void this._use.flush(this.hass, hc.use_log); }
       if (now.getSeconds() === 0) this._calTick++; }
     setMuted(this._config?.quiet?.mute === true && isQuiet(now, this._config?.quiet?.start ?? '20:00', this._config?.quiet?.end ?? '06:30'));
-    const idleFor = Date.now() - this._lastTouch;
     if (!this._idle && idleFor > 60_000) this._idle = true;
-    const idle = (this._config?.idle_seconds ?? 180) * 1000;
-    const home: Page = this._morningWindow() ? 'morning' : 'planner';
-    if (idle > 0 && idleFor > idle && (this._page !== home || this._sheet)) { this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date(); }
     const d = ymd(now);
     if (d !== this._dayKey) { this._dayKey = d; if (idleFor > idle) this._anchor = new Date(); this._fetchedKey = ''; this._refresh(); this._loadSoon(); }
   }
