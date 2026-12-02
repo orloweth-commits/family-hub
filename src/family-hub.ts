@@ -1591,7 +1591,6 @@ export class FamilyHubCard extends LitElement {
     const left = this._timerLeft();
     // the planner already shows the timer in its side card, so only repeat it there in the last minute
     if (left !== null && (this._page !== 'planner' || left < 60000)) chips.push([1, this._timerChip(left)]);
-    const go = this._leaveChip(); if (go) chips.push([0.5, go]);
     const msg = panelMsg(this.hass);
     if (msg && !msg.alarm) chips.push([4, html`<span class="cap" data-kind="msg" data-p="4"><span class="ell">${msg.t}</span></span>`]);
     {
@@ -1626,7 +1625,9 @@ export class FamilyHubCard extends LitElement {
     const m = c.music_player ? this.hass?.states[c.music_player] : undefined;
     if (m?.state === 'playing' && this._page !== 'music' && this._page !== 'planner') chips.push([6, html`<button class="cap tap" data-kind="music" data-p="6" aria-label=${`Playing: ${m.attributes.media_title ?? 'music'}. Open Music`} @click=${() => { this._page = 'music'; }}>${icon('music', 20)}<span class="ell">${m.attributes.media_title ?? 'Playing'}</span></button>`]);
     // the header says two things at most, the first two in the one order; _fitHeader then takes out whole chips that do not fit the row
-    return html`<div class="capsule" aria-live="polite">${chips.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1])}</div>`;
+    // a school morning's leaving clock comes first and is never one of the two: the timer and a dose keep their places beside it (0.38.49)
+    const go = this._leaveChip();
+    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1])}</div>`;
   }
   /** The kitchen timer's chip: red and breathing in its last minute. */
   private _timerChip(left: number): TemplateResult {
@@ -1651,7 +1652,7 @@ export class FamilyHubCard extends LitElement {
   private _kidCapsule(k: KidConfig): TemplateResult {
     const line = this._houseLine(); if (line) return line;
     const now = Date.now(), chips: TemplateResult[] = [], left = this._timerLeft();
-    const go = this._leaveChip(); if (go) chips.push(go);
+    const go = this._leaveChip();
     if (left !== null) chips.push(this._timerChip(left));
     const n = k.name.toLowerCase();
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e.title) && (e.who === k.name || e.title.toLowerCase().includes(n)));
@@ -1660,7 +1661,7 @@ export class FamilyHubCard extends LitElement {
       const when = mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
       chips.push(html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`);
     }
-    return html`<div class="capsule" aria-live="polite">${chips.slice(0, 2)}</div>`;
+    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}</div>`;
   }
   /**
    * (3 Dec, Oliver: "If it's the morning, the 'time until we leave' graphic should be visible somewhere on every screen") on a school

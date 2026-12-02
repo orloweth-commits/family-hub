@@ -58,7 +58,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
 const caps = (page) => C(page).evaluate((c) => [...c.shadowRoot.querySelectorAll('header .capsule .cap')].filter((e) => !e.hidden && e.offsetParent).map((e) => e.dataset.kind));
 const wxChip = (page) => C(page).evaluate((c) => { const w = c.shadowRoot.querySelector('header .weather'); return w ? { warn: w.hasAttribute('data-warn'), txt: w.innerText.replace(/\s+/g, ' ').trim(), label: w.getAttribute('aria-label'), badges: w.querySelectorAll('.badge').length, shown: !!w.offsetParent } : null; });
 { const page = await open('look=glass&page=groceries', '07:10');
-  ok('7:10 am on Groceries with the kitchen timer running: the timer, then the amber dose; the next event steps aside', JSON.stringify(await caps(page)) === '["timer","med"]', await caps(page));
+  ok('7:10 am on Groceries with the kitchen timer running: the timer, then the amber dose; the next event steps aside', JSON.stringify(await caps(page)) === '["leave","timer","med"]', await caps(page)); /* 0.38.49: a school morning's leaving clock comes first, beside the two */
   await page.context().close(); }
 { const page = await open('look=glass&page=groceries&timer=0', '08:00');
   ok('8 am with no timer: the amber dose, then the next event', JSON.stringify(await caps(page)) === '["med","next"]', await caps(page));
