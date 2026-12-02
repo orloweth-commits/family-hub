@@ -134,6 +134,41 @@ for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const 
   const all = await calls(page, 'light.turn_on light.panel_backlight'); ok('at night the artwork is at the lowest level', /"brightness_pct":12\b/.test(all[all.length - 1] ?? ''), all.slice(-1)); await shut(page); }
 { const page = await open('page=planner&idle=1&artn=2'); await ahead(page, '01:10'); ok('no brightness entity: nothing is called', (await calls(page, 'brightness_pct')).length === 0); await shut(page); }
 
+// 11. (2 Dec, 0.38.48) back to the planner after 30 seconds untouched, not under the screensaver; Settings, Ask, a drawing keep three minutes
+{ const page = await open('page=weather&home=30&idle=3&artn=3');
+  await ahead(page, '00:20'); ok('0.38.48: still on Weather at 20 seconds', await card(page, (c) => c._page) === 'weather');
+  await ahead(page, '00:12'); ok('0.38.48: back on the planner, the week, after 30 seconds untouched', await card(page, (c) => c._page + '/' + c._view) === 'planner/week', await card(page, (c) => c._page + '/' + c._view));
+  await card(page, (c) => { c._page = 'music'; c._sheet = 'more'; c._lastTouch = Date.now(); }); await ahead(page, '00:32');
+  ok('0.38.48: an open sheet is closed and the planner shown', await card(page, (c) => c._page + '/' + (c._sheet || '-')) === 'planner/-', await card(page, (c) => c._page + '/' + (c._sheet || '-')));
+  await card(page, (c) => { c._page = 'groceries'; c._sheet = 'settings'; c._lastTouch = Date.now(); }); await ahead(page, '01:00');
+  ok('0.38.48: Settings open (part-way through) keeps its page past 30 seconds', await card(page, (c) => c._page + '/' + c._sheet) === 'groceries/settings');
+  await ahead(page, '02:05'); ok('0.38.48: and goes home after three minutes', await card(page, (c) => c._page + '/' + (c._sheet || '-')) === 'planner/-', await card(page, (c) => c._page + '/' + (c._sheet || '-')));
+  await shut(page); }
+{ const page = await open('page=weather&home=30&idle=1&artn=3');
+  await card(page, (c) => { c._art.enter([]); c._lastTouch = Date.now() - 61_000; }); await ahead(page, '00:40');
+  ok('0.38.48: with the screensaver up the page is left as it is', await up(page) === 1 && await card(page, (c) => c._page) === 'weather', [await up(page), await card(page, (c) => c._page)]);
+  await shut(page); }
+{ const page = await open('page=weather');
+  await ahead(page, '05:00'); ok('0.38.48: idle_seconds 0 (the preview default) never goes home', await card(page, (c) => c._page) === 'weather'); await shut(page); }
+
+// 12. (2 Dec, 0.38.48) the pictures come in a random order: every picture once a round, never the same twice running, a different order each time
+{ const runs = [];
+  for (let r = 0; r < 4; r++) {
+    const page = await open('page=planner&idle=1&every=0.25&artn=6'); await ahead(page, '01:05');
+    const seen = [];
+    for (let i = 0; i < 12; i++) { const f = await card(page, (c) => c._art.cur?.file ?? ''); if (f && f !== seen[seen.length - 1]) seen.push(f); await ahead(page, '00:16'); }
+    runs.push(seen); await shut(page); }
+  const round = (s) => s.slice(0, 6);
+  ok('0.38.48: each round shows every picture once before any comes again', runs.every((s) => s.length >= 6 && new Set(round(s)).size === 6), runs.map((s) => s.length));
+  ok('0.38.48: never the same picture twice running', runs.every((s) => s.every((f, i) => i === 0 || f !== s[i - 1])));
+  ok('0.38.48: the order differs from one time to the next (4 runs, not all alike)', new Set(runs.map((s) => round(s).join('|'))).size > 1, runs.map((s) => round(s).map((f) => f.slice(-6)).join(' ')));
+  // after waking, it opens on a fresh picture, not the one it last showed
+  const page = await open('page=planner&idle=1&every=10&artn=6'); await ahead(page, '01:05');
+  const before = await card(page, (c) => c._art.cur?.file); await page.mouse.click(960, 540); await ahead(page, '00:03');
+  await ahead(page, '01:05'); const after = await card(page, (c) => c._art.cur?.file);
+  ok('0.38.48: woken and up again, it opens on another picture', !!before && !!after && before !== after && await up(page) === 1, [before?.slice(-12), after?.slice(-12)]);
+  await shut(page); }
+
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

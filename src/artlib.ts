@@ -94,19 +94,18 @@ export const monthSpend = (items: ArtItem[], cost = ART_DEFAULTS.cost, now = new
 /** New looks a child has had painted today. */
 export const looksToday = (items: ArtItem[], who: string, now = new Date()): number => items.filter((i) => i.kind === 'look' && i.d === ymdOf(now) && i.who.includes(who)).length;
 
+/** The pictures the screensaver may show: the artwork (not the children's looks), none hidden. */
+export const showableArt = (items: ArtItem[]): ArtItem[] => items.filter((i) => i.kind === 'art' && !i.hidden);
 /**
- * The order the screensaver shows the artwork in: the newest night's pictures first, then pictures that suit today
- * (their event or theme is named in one of today's events, or they are favourites), then the rest, shuffled the same way all day.
+ * (2 Dec, Oliver: "ensure screensaver artwork is always presented in a random order") the next picture, drawn at random each time:
+ * never the one on the screen, and none twice until every picture has had its turn. `seen` holds this round's pictures and is
+ * emptied when the round is over; a picture added meanwhile joins the round. Every screen draws its own order.
  */
-export const orderArt = (items: ArtItem[], now = new Date(), todays: string[] = []): ArtItem[] => {
-  const art = items.filter((i) => i.kind === 'art' && !i.hidden);
-  if (!art.length) return [];
-  const newest = art.reduce((m, i) => (i.d > m ? i.d : m), ''), words = todays.map((t) => t.toLowerCase());
-  const suits = (i: ArtItem): boolean => [i.event, i.theme].some((x) => !!x && words.some((t) => t.includes(x.toLowerCase()) || x.toLowerCase().includes(t)));
-  // a shuffle that stays put for the day, so every screen shows the same run
-  const seed = Number(ymdOf(now).replace(/-/g, '')), rank = (s: string): number => { let h = seed; for (let k = 0; k < s.length; k++) h = Math.imul(h ^ s.charCodeAt(k), 0x45d9f3b); return (h >>> 0) / 4294967296; };
-  const tier = (i: ArtItem): number => (i.d === newest ? 0 : suits(i) ? 1 : i.fav ? 2 : 3);
-  return [...art].sort((a, b) => tier(a) - tier(b) || rank(a.file) - rank(b.file));
+export const pickArt = (art: ArtItem[], seen: Set<string>, cur = '', rnd: () => number = Math.random): ArtItem | null => {
+  if (!art.length) return null;
+  let left = art.filter((i) => !seen.has(i.file) && i.file !== cur);
+  if (!left.length) { seen.clear(); left = art.filter((i) => i.file !== cur); }
+  return left.length ? left[Math.min(left.length - 1, Math.floor(rnd() * left.length))] : art[0];
 };
 
 let adopting = false;
