@@ -31,7 +31,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
 const noMeds = async (page) => { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); const { meds, med_log, ...rest } = c._config; c.setConfig(rest); await c.updateComplete; }); await page.waitForTimeout(300); };
 { let page = await open('look=glass&page=groceries'); await noMeds(page); let h = await head(page);
   ok('with no medicine due the timer takes the urgent place', h.chips.join(',') === 'timer,next', h.chips);
-  { const mp = await open('look=glass&page=groceries', '07:10'); const mh = await head(mp); ok('0.38.25 (the second review, item 3): a running timer outranks a dose that is due, and both outrank the next event', mh.chips.join(',') === 'timer,med', mh.chips); await mp.context().close(); } await page.context().close();
+  { const mp = await open('look=glass&page=groceries', '07:10'); const mh = await head(mp); ok('0.38.25 (the second review, item 3): a running timer outranks a dose that is due, and both outrank the next event', mh.chips.join(',') === 'leave,timer,med', mh.chips); /* 0.38.49: a school morning's leaving clock comes first, beside the two */ await mp.context().close(); } await page.context().close();
   page = await open('look=glass&page=planner&timer=0'); await noMeds(page); h = await head(page);
   ok('with nothing urgent, what is next stands alone (or with the next most useful thing)', h.chips.includes('next') && h.chips.length <= 2 && !h.chips.includes('timer'), h.chips); await page.context().close(); }
 
