@@ -239,6 +239,12 @@ export class FhChat extends LitElement {
       :host([kb]:not([data-phone])) .thread { min-height: 90px; }
       :host([kb]:not([data-phone])) .keys { flex-shrink: 0; }
     }
+    /* (0.38.55) a Mac-sized window with the keys open: the keys a little lower and closer, so the conversation keeps a whole first bubble (it was cut to 85 px) */
+    @media (max-height: 900px) {
+      :host([kb]:not([data-phone])) .thread { min-height: 112px; padding: 10px 12px; }
+      :host([kb]:not([data-phone])) .keys, :host([kb]:not([data-phone])) .keys .krow { gap: 6px; }
+      :host([kb]:not([data-phone])) .keys .key { height: 44px; }
+    }
     /* the three options share a row wherever their words fit; when the column is too narrow even for the bare words, they wrap rather than spill out of their buttons */
     :host(:not([data-phone])) .opts { flex-wrap: wrap; } :host([data-look]:not([data-phone])) .opts .pill { min-width: max-content; padding: 0 4px; }
   `];

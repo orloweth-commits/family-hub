@@ -68,6 +68,7 @@ export const parseNote = (r: RawItem): Note | null => {
   const d = r.description ?? '', at = d.lastIndexOf(MARK);
   let m: Record<string, unknown> = {};
   if (at >= 0) { try { m = JSON.parse(d.slice(at + MARK.length)); } catch { m = {}; } }
+  if (m.kind === 'holiday') return null; // (0.38.56) a family holiday kept on the same list: not a note
   // a note written in the Home Assistant app (no record): its title and words as they are
   const text = at >= 0 ? String(m.text ?? '') : d;
   const items = Array.isArray(m.items) ? (m.items as NoteItem[]).filter((i) => i && typeof i.t === 'string').map((i) => ({ t: i.t, d: !!i.d })) : [];
@@ -176,14 +177,16 @@ export class FhNotes extends LitElement {
   private _autoDone = false;
   private _draftSeen: NoteDraft | null = null;
 
-  protected updated(): void {
-    if (!this._edit || !this._field || this._phone) return;
-    const f = this.renderRoot.querySelector('.nfield[data-on]') as HTMLElement | null;
-    f?.scrollIntoView({ block: 'nearest' });
-  }
   private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, 3200); }
   private get _phone(): boolean { return getShape() === 'phone'; }
 
+  /** (0.38.55) the field being typed in stays in view, ring and all, inside the paper's scrolling box */
+  protected updated(): void {
+    if (!this._edit || !this._field || this._phone) return;
+    const box = this.renderRoot.querySelector('.nbody') as HTMLElement | null, f = this.renderRoot.querySelector('.nfield[data-on]') as HTMLElement | null; if (!box || !f) return;
+    const b = box.getBoundingClientRect(), r = f.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1, pad = 10 * k;
+    if (r.bottom + pad > b.bottom) box.scrollTop += (r.bottom + pad - b.bottom) / k; else if (r.top - pad < b.top) box.scrollTop -= (b.top - r.top + pad) / k;
+  }
   protected willUpdate(ch: PropertyValues): void {
     // a draft from the planner (an event's "Add a packing list"): open the editor with it, once
     if (ch.has('draft') && this.draft && this.draft !== this._draftSeen) { this._draftSeen = this.draft; this._new(this.draft.kind ?? 'list', this.draft); this.dispatchEvent(new CustomEvent('draft-taken')); }
@@ -359,9 +362,10 @@ export class FhNotes extends LitElement {
             <div class="erow"><span class="label">Pin</span><div class="ewho"><button class="echip tap" aria-pressed=${String(n.pin)} @click=${() => set(() => { n.pin = !n.pin; })}>📌 ${n.pin ? 'Pinned to the top' : 'Pin to the top'}</button></div></div>
           </div>
         </div>
-        ${keys ? html`<div class="nkeys">${keyboard((k) => this._type(k), this._caps, () => { this._caps = !this._caps; }, true, true, true)}<div class="nkrow"><button class="pill tap" @click=${() => this._type('enter')}>${this._field === 'item' ? 'Add to the list' : this._field === 'title' ? 'Next' : 'New line'}</button><button class="pill tap" @click=${() => { this._field = ''; }}>Hide the keyboard</button></div></div>` : nothing}
+        ${keys ? html`<div class="nkeys">${keyboard((k) => this._type(k), this._caps, () => { this._caps = !this._caps; }, true, true, true)}</div>` : nothing}
         <div class="nfoot">
-          ${n.uid ? html`<button class="pill tap ndel" @click=${() => this._guard(() => void this._delete([n.uid]))}>${icon('close', 18)}Delete</button><button class="pill tap" @click=${() => void this._setDone(n, !n.done)}>${icon('check', 18)}${n.done ? 'Put it back' : 'Done with it'}</button>` : nothing}
+          ${keys ? html`<button class="pill tap" @click=${() => this._type('enter')}>${this._field === 'item' ? 'Add to the list' : this._field === 'title' ? 'Next' : 'New line'}</button><button class="pill tap" @click=${() => { this._field = ''; }}>Hide the keyboard</button>` : nothing}
+          ${n.uid && !keys ? html`<button class="pill tap ndel" @click=${() => this._guard(() => void this._delete([n.uid]))}>${icon('close', 18)}Delete</button><button class="pill tap" @click=${() => void this._setDone(n, !n.done)}>${icon('check', 18)}${n.done ? 'Put it back' : 'Done with it'}</button>` : nothing}
           <span style="flex:1"></span>
           <button class="pill tap" @click=${() => this._close()}>Cancel</button>
           <button class="lead tap nsave" ?disabled=${this._busy} @click=${() => void this._save()}>${n.uid ? 'Save' : n.kind === 'list' ? 'Put the list up' : 'Stick it up'}</button>
@@ -464,14 +468,17 @@ export class FhNotes extends LitElement {
     .ewhen .echip[aria-pressed='true'] { background: var(--sel-bg); }
     .ehint { font-size: var(--fs-1); display: inline-flex; align-items: center; gap: 4px; }
     .nkeys { display: flex; flex-direction: column; gap: 8px; }
-    .nkrow { display: flex; gap: 8px; justify-content: center; }
-    .nkrow .pill { height: 48px; padding: 0 18px; font-size: var(--fs-2); }
     .nfoot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .nfoot .pill { height: 52px; padding: 0 18px; font-size: var(--fs-2); }
     .nsave { height: 56px; padding: 0 26px; font-size: var(--fs-3); }
     /* typing on the panel's own keys: the options make room for them */
     .nsheet.typing .eopts { display: none; }
     .nsheet.typing .nbody { grid-template-columns: 1fr; }
+    /* (0.38.55) the paper keeps room for the field being typed in (it shrank to the field's own height, cutting its lower edge and ring off,
+       4 Dec in Safari); the keys' Next and Hide sit in the foot, and on a short screen the keys are a little lower */
+    .nsheet.typing .nbody { min-height: 112px; flex: 1 1 112px; }
+    .nsheet.typing .nkeys { flex-shrink: 0; }
+    @media (max-height: 780px) { .nsheet.typing .keys.compact .key { height: 42px; } }
     .toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; }
     /* each look's own board */
     :host([data-look='fridge']) .note { border-radius: 2px; box-shadow: 0 14px 18px -12px rgba(0,0,0,.4); }

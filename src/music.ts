@@ -125,7 +125,7 @@ export class FhMusic extends LitElement {
     .hpad span { font-size: var(--fs-4); line-height: 1; } .hpad b { font-weight: inherit; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
     .hpad:active, .hpad[data-busy] { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
     .hpad[data-on] { box-shadow: 0 4px 0 rgba(0,0,0,.22), 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--c); }
-    .tabs.inline { flex: 0 0 auto; } .tabs.inline button { flex: 0 0 52px; height: 48px; padding: 0; } .tabs.inline button span { display: none; }
+    .tabs.inline { flex: 0 0 auto; } .tabs.inline button { flex: 0 0 52px; width: 52px; min-width: 52px; height: 48px; padding: 0; } /* (0.38.55) the width too: Safari sized the row from the icons alone, and the tabs ran under Switcheroo */ .tabs.inline button span { display: none; }
     .nowbar { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 46%; padding: 4px 6px 4px 4px; border-radius: 999px; background: var(--chip); }
     .nthumb { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: var(--art, var(--art-none, linear-gradient(135deg, var(--accent), var(--primary)))) center / cover; box-shadow: 0 0 0 2px var(--chip-strong); }
     .nthumb[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--mark, var(--primary)); }
@@ -152,6 +152,11 @@ export class FhMusic extends LitElement {
     /* calling: speech bubbles and a house to tap */
     .callrow { flex: 1; min-height: 0; display: flex; gap: 16px; }
     .callside { flex: 0 0 50%; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    /* (0.38.55) upright: "Everyone" sits beside "Tap the rooms to call" rather than under the rooms, where it ran over the message box */
+    :host([data-shape='tall']:not([data-phone])) .callside { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; }
+    :host([data-shape='tall']:not([data-phone])) .callside > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    :host([data-shape='tall']:not([data-phone])) .callside > :last-child { grid-column: 2; grid-row: 1; }
+    :host([data-shape='tall']:not([data-phone])) .callside .map.snug .floor { height: 80px; }
     .bubbles { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-content: start; }
     .bubble { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 8px 14px; border-radius: 22px 22px 22px 6px; background: var(--chip); font-size: var(--fs-3); font-weight: var(--w-semi, 600); text-align: left; line-height: 1.2; transition: transform var(--mt-2, 160ms) cubic-bezier(.2,1.4,.4,1), background var(--m-2, 160ms); }
     .bubble:nth-child(even) { border-radius: 22px 22px 6px 22px; }
@@ -191,7 +196,8 @@ export class FhMusic extends LitElement {
       background: radial-gradient(circle, #f4efe3 0 3%, var(--accent) 3.5% 16%, #17140f 16.5% 100%); }
     .crate .st:active .disc, .crate .st[data-lifted] .disc { transform: translateX(26%) scale(.94) rotate(40deg); }
     .crate .st[data-lifted] .img { transform: scale(.94); }
-    .presets { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); padding: 6px; margin: -6px; }
+    /* (0.38.55) .grid.presets: the general .grid rule below came later and won, so off the wall two stations were 370 px circles running out of their card */
+    .grid.presets { grid-template-columns: repeat(auto-fill, minmax(132px, 180px)); justify-content: center; padding: 6px; margin: -6px; }
     /* a full page: bigger stations, standing low like the records on Shelves (in reach of the smallest), in a row that does not stretch two stations across the wall */
     .panel[data-one] .presets { grid-template-columns: repeat(auto-fill, minmax(168px, 190px)); gap: 20px 18px; align-content: safe end; }
     .panel[data-one] .presets .st { font-size: var(--fs-3); gap: 10px; }
@@ -508,10 +514,13 @@ export class FhMusic extends LitElement {
     :host([data-shape='tall']) .panel { min-height: 0; }
     :host([data-shape='tall']) .deck { flex: 0 0 140px; height: 140px; min-height: 0; }
     :host([data-shape='tall']) .stage .titles { flex: 1 1 0; min-width: 0; }
+    /* (0.38.55) the cover and the titles share a row on an upright screen, as meant: the catch-all 100% above outranked them, so the player took half the screen and squeezed the tabs below */
+    :host([data-shape='tall']:not([data-phone])) .stage > .deck { flex: 0 0 120px; width: 120px; height: 120px; }
+    :host([data-shape='tall']:not([data-phone])) .stage > .titles { flex: 1 1 0; min-width: 0; }
     /* ---- polish pass ---- */
     /* the tab pictures in the title row get their words when the page is wide enough */
     .panel { container: panel / inline-size; }
-    .tabs.inline[data-words] button { flex: 0 0 auto; padding: 0 12px; gap: 6px; } :host([data-phone]) .tabs.inline[data-words] button { padding: 0 8px; gap: 4px; } .tabs.inline[data-words] button span { display: inline; }
+    .tabs.inline[data-words] button { flex: 0 0 auto; width: auto; padding: 0 12px; gap: 6px; } :host([data-phone]) .tabs.inline[data-words] button { padding: 0 8px; gap: 4px; } .tabs.inline[data-words] button span { display: inline; }
     /* Whole house is a plain button: play is the one filled key in the toolbar */
     .wholeb { background: var(--chip-strong); box-shadow: inset 0 0 0 2px var(--track); font-size: var(--fs-2); font-weight: var(--w-bold, 700); flex-shrink: 0; }
     .acts .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }

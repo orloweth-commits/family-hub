@@ -37,6 +37,8 @@ const CAL = {
 // &weekly=1 limits the eldest's screen-time reward to once a week; &rwdraft=1 gives him a drafted rewards list in Settings
 // &events=many|none|long: a crowded Tuesday, an empty week, or very long titles; &empty=1 empties the shopping list and reminders
 // &hol=1|hide|only: a shared holidays calendar with other places' days in it, shown as it is, with a `hide` list, or with an `only` list
+// (0.38.56) &trip=1: a nine-day family trip (Exmouth, Saturday to the Sunday week) made a family holiday; &trip=plain: the same trip, not yet a holiday; &trip=<theme>: made one in that theme
+if (q.get('trip')) CAL['calendar.family'].push({ summary: 'Exmouth trip', location: 'Exmouth WA', start: { date: ymd(at(5, 0)) }, end: { date: ymd(at(14, 0)) } });
 if (q.get('hol')) CAL['calendar.holidays'] = [ev(1,9,0,'Canberra Day',60), ev(2,9,0,'Western Australia Day',60), ev(3,9,0,'Melbourne Cup',60)];
 if (q.get('events') === 'none') for (const k of Object.keys(CAL)) CAL[k] = [];
 if (q.get('events') === 'many') CAL['calendar.family'].push(...Array.from({ length: 12 }, (_, i) => ev(1, 7 + i, 15, ['Assembly', 'Excursion note due', 'Dentist check-up', 'Scooter park', 'Band rehearsal', 'Swimming lesson', 'Parent meeting', 'Haircut', 'Library', 'Tennis coaching', 'Dinner with Nan', 'Pack for camp'][i], 30)));
@@ -69,6 +71,8 @@ const TODOS = {
     ['Old note', 'completed', rec({ text: 'Library books are due back on Friday', colour: 'green', from: 'Alex', at: 0 })],
     ...(q.get('notes') === 'many' ? Array.from({ length: 14 }, (_, i) => [`Note ${i + 1}`, 'needs_action', rec({ text: `A note with something to say, number ${i + 1}. ` + 'More words to make it longer. '.repeat(i % 4), colour: ['yellow', 'pink', 'blue', 'green', 'orange', 'purple'][i % 6], from: ['Alex', 'Riley', 'Max'][i % 3], at: 10 + i })]) : [])
   ]; }
+if (q.get('trip') && q.get('trip') !== 'plain' && TODOS['todo.family_notes']) { const th = ['reef', 'beach', 'snow', 'bush', 'city'].includes(q.get('trip')) ? q.get('trip') : 'reef';
+  TODOS['todo.family_notes'].push(['🐢 Exmouth trip (family holiday)', 'completed', `A family holiday\nfh:${JSON.stringify({ v: 1, kind: 'holiday', title: 'Exmouth trip', start: ymd(at(5, 0)), end: ymd(at(13, 0)), theme: th, event: { title: 'Exmouth trip', day: ymd(at(5, 0)) }, at: 1 })}`]); }
 if (q.get('empty')) { TODOS['todo.shopping_list'] = []; TODOS['todo.reminders'] = []; }
 const items = (id) => (TODOS[id] ?? []).map(([summary, status = 'needs_action', description = ''], i) => ({ uid: `${id}-${i}`, summary, status, description }));
 const store = Object.fromEntries(Object.keys(TODOS).map((k) => [k, items(k)]));

@@ -61,7 +61,8 @@ export class FhGroceries extends LitElement {
     .items > .grp[data-whole] { break-inside: avoid; }
     .grp > .aisle { break-after: avoid; }
     .grp > .cont { break-before: column; }
-    .items > .trolley, .items > .empty { column-span: all; }
+    /* (0.38.55) the trolley is its own block and its own columns: a heading spanning the columns (column-span) made Safari draw the ticked things twice */
+
     /* while the keys are over the lower part of the page, the list can still be scrolled clear of them */
     :host([data-shape='wide']:not([data-n3])[data-keys]) .scroll { padding-bottom: 308px; }
     .item { display: flex; align-items: center; gap: 10px; min-height: 44px; /* token */ padding: 7px 10px; border-radius: 14px; background: var(--chip); width: 100%; min-width: 0; text-align: left; }
@@ -102,7 +103,7 @@ export class FhGroceries extends LitElement {
     :host([data-shape='tall']) .tray .key.wide { width: 96px; }
     .keyhint { font-size: var(--fs-2); }
     .note { font-size: var(--fs-1); }
-    .trolley { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .trolley { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
     .clear { height: 44px; /* token */ padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; }
     .failed { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: var(--fs-3); font-weight: var(--w-semi, 600); padding: 16px; }
     .failed .retry { height: 52px; padding: 0 22px; border-radius: 999px; background: var(--chip-strong); box-shadow: inset 0 0 0 2px var(--ink2); font-size: var(--fs-3); font-weight: var(--w-bold, 700); }
@@ -408,13 +409,13 @@ export class FhGroceries extends LitElement {
           ${heads ? groupsOf(sorted).map(([aisle, colour, rows]) => html`<div class="grp" data-g=${aisle} ?data-whole=${rows.length <= WHOLE}>
               <div class="aisle label" role="heading" aria-level="2" data-aisle=${aisle}><i style="background:var(${colour})" aria-hidden="true"></i>${aisle}</div>
               ${rows.map((i) => html`${this._cont[i.uid] === aisle ? html`<div class="aisle label cont" data-cont=${aisle} data-for=${i.uid} aria-hidden="true"><i style="background:var(${colour})"></i>${aisle}, more</div>` : nothing}${this._row(i)}`)}</div>`)
-            : sorted.map((i) => this._row(i))}
+            : sorted.map((i) => this._row(i))}</div>
           ${done.length ? html`<div class="trolley">
             <span class="label">In the trolley</span>
             <button class="clear tap" @click=${() => this._clearDone()}>Clear ticked (${done.filter((i) => this._shown(i) === 'completed').length})</button></div>
-            ${done.map((i) => this._row(i))}` : nothing}
+            <div class="items done">${done.map((i) => this._row(i))}</div>` : nothing}
           ${!open.length && !done.length && !adding.length ? html`<div class="empty" data-empty style="padding:clamp(24px, 10vh, 120px) 0"><span style="color:var(--ink2)">${icon('cart', 64)}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Nothing on the list yet</span><span style="font-size:var(--fs-3)">Type an item, or tap one of the usuals.</span></div>` : nothing}
-        </div></div>`}
+        </div>`}
         <span class="muted note">Also live in the Home Assistant app – tick things off in the shop.</span>
       </section>
 

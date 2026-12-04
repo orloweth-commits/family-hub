@@ -92,8 +92,9 @@ const RULES = [
   // (screensaver and watchdog follow the shell only where its change touches what they test: the screensaver's layer, touches, the morning
   // hold, the house link, reloads. Until 23 Nov they ran on any change to family-hub.ts, 17 minutes, and 5 of the 6 pieces before touched none of it)
   { suite: 'upnext', when: src(`music|ma|icons|${LOOKS}`) },
-  { suite: 'doodle', when: src(`doodle|colouring|${LOOKS}`) },
+  { suite: 'doodle', when: src(`doodle|doodlekit|colouring|${LOOKS}`) },
   { suite: 'notes', when: src(`notes|art|keys|${SHELL}|${LOOKS}`) },
+  { suite: 'holiday', when: src(`holiday|notes|${SHELL}|${LOOKS}`) },
   { suite: 'screensaver', when: src(`artmode|artlib|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|_onTick|_nightManual|idle|screensaver/ },
   { suite: 'sounds', when: src('sound|soundtrim') },
   { suite: 'sports', when: /^src\/scenes\//, },

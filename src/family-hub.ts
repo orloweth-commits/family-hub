@@ -39,6 +39,7 @@ import { icon, solid, weatherIcon } from './icons';
 import { haDigest } from './digest';
 import { cueBlock, cueLines, haCues, ownRoom, warmCuesOnce } from './cues';
 import { haTerm } from './term';
+import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
 import { NOTE_MAX, NOTICED, leaveNote, noteClean, notesReady } from './noticed';
 import { answerAsk, approveOn, askList, askPhones, askParse, askReady, haApprove, openAsks, type Ask } from './approve';
@@ -76,8 +77,8 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
-type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.54';
+type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
+const VERSION = '0.38.56';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -90,10 +91,10 @@ const CHILD_TAGS = 'fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh
 export class FamilyHubCard extends LitElement {
   readonly fitCtl = new FitController(this as never);
   readonly lookCtl = new LookController(this);
-  static styles = [styles, keysCss, css`${unsafeCSS(avatarCss)}`, css`${unsafeCSS(artCss)}`];
+  static styles = [styles, keysCss, css`${unsafeCSS(avatarCss)}`, css`${unsafeCSS(artCss)}`, holidayCss];
   static properties = {
     hass: { attribute: false },
-    _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
+    _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
     _medLog: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
     _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
@@ -110,6 +111,14 @@ export class FamilyHubCard extends LitElement {
   /** (0.38.52) Notes: the draft an event's "Add a packing list" hands the page, and the notes the event sheet shows */
   private _notesDraft: NoteDraft | null = null;
   private _evNotes: Note[] = [];
+  /** (0.38.56) family holidays: the ones made on the panel (kept on the notes list) and any written into the card's config */
+  private _holidays: Holiday[] = [];
+  private _holKey = '';
+  /** the theme being chosen in an event's sheet ('' when not choosing), a save under way, the holiday whose sheet is open */
+  private _holPick: HolTheme | '' = '';
+  private _holBusy = false;
+  private _holOpen: Holiday | null = null;
+  private get _hols(): Holiday[] { return [...this._holidays, ...(this._config?.holidays ?? []).map((h) => ({ title: h.title, start: h.start, end: h.end, theme: themeOf(h.theme ?? guessTheme(h.title)).id }))]; }
   private _theme: ThemeId = 'sea';
   /** Dark mode for Glass (dark.ts): this screen's choice, whether dark is worn now, and whether the slow fade between the two is running. */
   private _dkMode: DarkMode = 'light'; private _dk = false; private _dkFade = false;
@@ -141,6 +150,9 @@ export class FamilyHubCard extends LitElement {
     if (this._config.parent_pin) this._pinAsk = { reason: k ? `Change ${k.name}’s settings?` : 'Change the look?', run: open }; else open();
   }
   protected willUpdate(ch: PropertyValues): void {
+    // (0.38.56) the family holidays: read the notes list again when it changes, and when the day does
+    if (this.hass && this._config && this._config.notes !== false) { const l = this.hass.states[this._notesList], key = `${!!l}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}|${ymdOf(this._now)}`;
+      if (key !== this._holKey) { this._holKey = key; if (l) void loadHolidays(this.hass, this._notesList).then((x) => { if (x) this._holidays = x; }); } }
     // the bell: read the asks list again whenever Home Assistant says it has changed
     if (this.hass && this._config) { const a = this._asksCfg(), l = a ? this.hass.states[a.list] : undefined, key = `${!!a}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._waitSeen) { this._waitSeen = key; void this._loadWaiting(); } }
     // the dinner line is kept on the same list: read it again when the list changes, and when the day does
@@ -602,6 +614,8 @@ export class FamilyHubCard extends LitElement {
       const mins = minsNow(now), leave = [...new Set((c.kids ?? []).map((k) => hm(k.leave_by ?? c.morning?.leave_by ?? '08:15')))].filter((m) => m > mins && m - mins <= 90).sort((a, b) => a - b)[0];
       if (leave !== undefined) out.push(leave - mins === 1 ? 'Leave in 1 minute' : `Leave in ${leave - mins} minutes`);
     }
+    // (0.38.56) a family holiday from three weeks out: the sleeps to it, or the day of it
+    { const h = holSoon(this._hols, now, 21); if (h) out.push(`${themeOf(h.theme).emoji} ${holWords(h, holNow(h, now))}`); }
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > t && e.start.getTime() - t < 18 * 3_600_000 && !this._private(e.title));
     if (next) { const mins = Math.round((next.start.getTime() - t) / 60000); out.push(mins <= 45 ? `${next.title} in ${mins} min` : `${sameDay(next.start, now) ? '' : 'Tomorrow: '}${next.title} at ${fmtTime(next.start)}`); }
     const bn = this._bins(now);
@@ -1119,6 +1133,7 @@ export class FamilyHubCard extends LitElement {
         ${this._notesOn ? html`<div class="evlists" role="group" aria-label="Lists and notes for this"><span class="label">Lists and notes</span>
           ${this._evNotes.map((n) => { const left = n.items.filter((i) => !i.d).length; return html`<button class="pill tap evlist" data-act="ev-note" @click=${() => { this._sheet = ''; this._page = 'notes'; }}>${icon('note', 18)}${summaryOf(n)}${n.items.length ? html`<span class="muted"> · ${left ? `${left} to go` : 'all done'}</span>` : nothing}</button>`; })}
           <button class="pill tap evlist" data-act="ev-pack" @click=${() => { this._notesDraft = { kind: 'list', title: `Pack for ${ev.title}`, event: { title: ev.title, day: ymd(ev.start) } }; this._sheet = ''; this._page = 'notes'; }}>${icon('plus', 18)}Add a packing list</button></div>` : nothing}
+        ${this._holRow(ev)}
       </div>
       ${this._evFoot(ev)}`;
   }
@@ -1140,6 +1155,91 @@ export class FamilyHubCard extends LitElement {
         ${can.del ? html`<button class="pill tap evdel" data-act="ev-delete" @click=${() => this._evGuard('Delete this event?', () => { this._evAsk = 'delete'; })}>${icon('bin', 20)}Delete</button>` : nothing}
         ${can.edit ? html`<button class="pill tap" data-act="ev-edit" @click=${() => this._evGuard('Change this event?', () => { if (series) this._evAsk = 'edit'; else edit(''); })}>${icon('pencil', 20)}Change</button>` : nothing}
         <button class="lead tap" data-act="ev-close" @click=${() => { this._sheet = ''; }}>Close</button></div>`;
+  }
+  /* ---------------- (0.38.56) family holidays ---------------- */
+  private _holVars(h: Holiday): string { const t = themeOf(h.theme); return `--h1:${t.c1};--h2:${t.c2};--hink:${t.ink}`; }
+  /** the trip's own event (shown as the holiday strip on its days, not as a card on each) */
+  private _isHolEvent(e: CalEvent, h: Holiday): boolean { return e.title === (h.event?.title ?? h.title) && ((e.end.getTime() - e.start.getTime()) / 86_400_000 >= 1.5 || ymd(e.start) === (h.event?.day ?? h.start)); }
+  private _holShow(h: Holiday): void { sfx('open'); this._holOpen = h; this._sheet = 'holiday'; }
+  /** the strip under a holiday day's date: the trip's name on its first day, which day it is on the others, home on the last */
+  private _holStrip(h: Holiday, d: Date): TemplateResult {
+    const t = themeOf(h.theme), k = ymd(d), n = holNow(h, d), now = holNow(h, this._now);
+    const words = k === h.start ? h.title : k === h.end ? 'Home day' : `Day ${n.day}`;
+    const sub = k === h.start && now.phase === 'before' ? `${now.sleeps} ${now.sleeps === 1 ? 'sleep' : 'sleeps'}!` : '';
+    return html`<button class="holstrip tap ${k === h.start ? 'first' : ''} ${k === h.end ? 'last' : ''}" data-act="hol-strip" aria-label=${`${h.title}, a family holiday: ${holWords(h, now)}`} @click=${() => this._holShow(h)}>
+      <span class="hse" aria-hidden="true">${k === h.end ? '🏠' : t.emoji}</span><span class="hsw ell">${words}</span>${sub ? html`<span class="hss">${sub}</span>` : nothing}</button>`;
+  }
+  /** a day of the holiday, opened on its own: the scene across the top of the day */
+  private _holBanner(h: Holiday, d: Date): TemplateResult {
+    const n = holNow(h, d), t = themeOf(h.theme);
+    return html`<button class="holday tap" style=${this._holVars(h)} data-act="hol-day" aria-label=${`${h.title}: day ${n.day} of ${n.of}. Open the countdown`} @click=${() => this._holShow(h)}>
+      <span class="holbg" aria-hidden="true">${holScene(h.theme, 'card')}</span>
+      <span class="holfg"><span class="holtag">${t.emoji} Family holiday</span><b class="holname">${h.title}</b><span class="holsub">${sameDay(d, parseYmd(h.end)) ? 'Home day' : `Day ${n.day} of ${n.of}`}</span></span></button>`;
+  }
+  /** the planner's card: the sleeps to go (or the day of it), over the theme's scene */
+  private _holCard(): TemplateResult | typeof nothing {
+    const h = holSoon(this._hols, this._now, 60); if (!h) return nothing;
+    const n = holNow(h, this._now), t = themeOf(h.theme), big = n.phase === 'before' ? n.sleeps : n.day;
+    return html`<button class="glass card holcard tap" style=${this._holVars(h)} data-act="hol-card" aria-label=${`${holWords(h, n)} Open the countdown`} @click=${() => this._holShow(h)}>
+      <span class="holbg" aria-hidden="true">${holScene(h.theme, 'card')}</span>
+      <span class="holfg"><span class="holnum" aria-hidden="true">${big}</span><span class="holtx"><span class="holtag">${t.emoji} ${n.phase === 'before' ? (n.sleeps === 1 ? 'sleep to' : 'sleeps to') : `day of ${n.of} in`}</span><b class="holname">${h.title}</b></span></span></button>`;
+  }
+  /** the header's chip off the planner (and on a child's page), from three weeks before and all through it */
+  private _holChip(): TemplateResult | null {
+    const h = holSoon(this._hols, this._now, 21); if (!h) return null;
+    const n = holNow(h, this._now), t = themeOf(h.theme);
+    return html`<button class="cap tap holcap" data-kind="holiday" data-p="2" style=${this._holVars(h)} aria-label=${`${holWords(h, n)} Open the countdown`} @click=${() => this._holShow(h)}>
+      <span class="hce" aria-hidden="true">${t.emoji}</span><span class="ell">${n.phase === 'before' ? html`<b>${n.sleeps}</b> ${n.sleeps === 1 ? 'sleep' : 'sleeps'} to ${h.title}` : html`${h.title} · day <b>${n.day}</b>`}</span></button>`;
+  }
+  /** in a trip's sheet (more than a day long): make it a family holiday, or see that it is one */
+  private _holRow(ev: CalEvent): TemplateResult | typeof nothing {
+    // a holiday made from this event (its first day's event, even a one-day one standing for the whole trip), or a trip of more than a day that could be one
+    const start = ymd(ev.start), have = this._hols.find((h) => (h.event && h.event.title === ev.title && h.event.day === start) || (h.title === ev.title && h.start === start));
+    if (!have && (ev.end.getTime() - ev.start.getTime()) / 86_400_000 < 1.5) return nothing;
+    if (have) { const n = holNow(have, this._now), t = themeOf(have.theme);
+      return html`<div class="holrow is" style=${this._holVars(have)}><span class="holbg" aria-hidden="true">${holScene(have.theme, 'card')}</span>
+        <span class="holfg"><b>${t.emoji} A family holiday!</b><span>${holWords(have, n)}</span></span>
+        <button class="pill tap" data-act="hol-open" @click=${() => this._holShow(have)}>Count down</button></div>`; }
+    if (!this._notesOn) return nothing;
+    if (!this._holPick) return html`<button class="pill tap holmake" data-act="hol-make" @click=${() => { sfx('tap'); this._holPick = guessTheme(ev.title, ev.location); }}>🏝️ Make it a family holiday</button>`;
+    const last = ev.allDay ? new Date(ev.end.getTime() - 86_400_000) : ev.end;
+    const save = async (): Promise<void> => {
+      if (!this.hass || this._holBusy) return; this._holBusy = true;
+      const h: Holiday = { title: ev.title.replace(/\s*\((family )?holiday\)\s*$/i, '').slice(0, 60), start, end: ymd(last < ev.start ? ev.start : last), theme: this._holPick || 'beach', event: { title: ev.title, day: start } };
+      try { await inTime(saveHoliday(this.hass, this._notesList, h), 15_000); sfx('done'); this._holPick = ''; this._holKey = ''; const x = await loadHolidays(this.hass, this._notesList); if (x) this._holidays = x; this._say(`${themeOf(h.theme).emoji} ${h.title} is a family holiday!`); }
+      catch { sfx('error'); this._say('That didn’t save: Home Assistant did not answer. Please try again.', 8000); }
+      this._holBusy = false;
+    };
+    return html`<div class="holpick" role="radiogroup" aria-label="The holiday's look"><span class="label">Its look</span>
+      <div class="holthemes">${HOL_THEMES.map((t) => html`<button class="holtheme tap" role="radio" aria-checked=${String(this._holPick === t.id)} style="--h1:${t.c1};--h2:${t.c2};--hink:${t.ink}" @click=${() => { this._holPick = t.id; }}><span aria-hidden="true">${t.emoji}</span>${t.name}</button>`)}</div>
+      <div class="holgo"><button class="pill tap" data-act="hol-cancel" @click=${() => { this._holPick = ''; }}>Not now</button><button class="lead tap" data-act="hol-save" ?disabled=${this._holBusy} @click=${() => void save()}>${this._holBusy ? 'Saving…' : 'Make it a holiday'}</button></div></div>`;
+  }
+  /** the countdown: the theme's scene filling the sheet, the sleeps in big numbers, a moon for each, what is planned while away */
+  private _holSheet(out: boolean, close: () => void): TemplateResult | typeof nothing {
+    const h0 = this._holOpen; if (!h0) return nothing;
+    const h = this._hols.find((x) => (x.uid && x.uid === h0.uid) || (x.title === h0.title && x.start === h0.start)) ?? h0;
+    const n = holNow(h, this._now), t = themeOf(h.theme), s = parseYmd(h.start), e = parseYmd(h.end);
+    const plan = this._soon.filter((x) => x.start < addDays(e, 1) && x.end > s && !this._isHolEvent(x, h) && !this._private(x.title)).slice(0, 6);
+    const dots = n.phase === 'before' ? Array.from({ length: Math.min(n.sleeps, 21) }, (_, i) => html`<span class="hm" style="--i:${i}">🌙</span>`)
+      : Array.from({ length: Math.min(n.of, 21) }, (_, i) => html`<span class="hm ${i < n.day ? 'done' : ''}" style="--i:${i}">${i < n.day - 1 ? '⭐' : i === n.day - 1 ? t.emoji : '○'}</span>`);
+    const notHol = (): void => { const run = async (): Promise<void> => { if (!h.uid || !this.hass) return; try { await inTime(removeHoliday(this.hass, this._notesList, h.uid), 15_000); this._holidays = this._holidays.filter((x) => x.uid !== h.uid); this._sheet = ''; this._say(`${h.title} is an ordinary trip again`); } catch { sfx('error'); this._say('That didn’t change: Home Assistant did not answer.', 8000); } };
+      if (this._config.parent_pin) this._pinAsk = { reason: `Stop ${h.title} being a family holiday?`, sheet: 'holiday', run: () => void run() }; else void run(); };
+    const look = async (th: HolTheme): Promise<void> => { if (!h.uid || !this.hass || th === h.theme) return; try { await inTime(saveHoliday(this.hass, this._notesList, { ...h, theme: th }), 15_000); sfx('on'); const x = await loadHolidays(this.hass, this._notesList); if (x) this._holidays = x; } catch { sfx('error'); } };
+    return html`<div class="scrim" ?data-closing=${out} @click=${(ev: Event) => { if (ev.target === ev.currentTarget) close(); }}>
+      <section class="glass sheet holsheet" tabindex="-1" role="dialog" aria-modal="true" aria-label=${`${h.title}, a family holiday`} style=${this._holVars(h)} data-sheet="holiday">
+        <div class="holbg" aria-hidden="true">${holScene(h.theme, 'sheet')}</div>
+        <div class="holfg">
+          <div class="holtop"><span class="holtag">${t.emoji} Family holiday</span><button class="round tap" aria-label="Close" @click=${close}>${icon('close', 22)}</button></div>
+          <h2 class="holname">${h.title}</h2>
+          <div class="holcount" aria-live="polite">${n.phase === 'before' ? html`<span class="holnum">${n.sleeps}</span><span class="holunit">${n.sleeps === 1 ? 'sleep to go!' : 'sleeps to go!'}</span>`
+            : n.phase === 'during' ? html`<span class="holunit">Day</span><span class="holnum">${n.day}</span><span class="holunit">of ${n.of}${n.left ? ` · ${n.left} ${n.left === 1 ? 'sleep' : 'sleeps'} left` : ' · home today'}</span>` : html`<span class="holunit">All done. What a trip!</span>`}</div>
+          <div class="holmoons" aria-hidden="true">${dots}</div>
+          <span class="holdates">${fmtShortDate(s)} to ${fmtShortDate(e)} · ${n.of} days</span>
+          ${plan.length ? html`<div class="holplan"><span class="holtag">While we’re there</span>${plan.map((x) => html`<span class="holev">${this._chip(x.who, x.colour, true)}<span class="ell">${x.title}</span><span class="hw">${fmtDow(x.start)}</span></span>`)}</div>` : nothing}
+          <div class="holfoot">${h.uid ? html`<div class="holthemes sm" role="radiogroup" aria-label="The holiday's look">${HOL_THEMES.map((x) => html`<button class="holtheme tap" role="radio" aria-checked=${String(h.theme === x.id)} aria-label=${x.name} style="--h1:${x.c1};--h2:${x.c2};--hink:${x.ink}" @click=${() => void look(x.id)}>${x.emoji}</button>`)}</div>
+            <button class="pill tap" data-act="hol-off" @click=${notHol}>Not a holiday</button>` : nothing}<span style="flex:1"></span><button class="lead tap" @click=${close}>Close</button></div>
+        </div>
+      </section></div>`;
   }
   private _morningWindow(d = new Date()): boolean {
     const c = this._config, m = c?.morning;
@@ -1638,6 +1738,7 @@ export class FamilyHubCard extends LitElement {
     if (m?.state === 'playing' && this._page !== 'music' && this._page !== 'planner') chips.push([6, html`<button class="cap tap" data-kind="music" data-p="6" aria-label=${`Playing: ${m.attributes.media_title ?? 'music'}. Open Music`} @click=${() => { this._page = 'music'; }}>${icon('music', 20)}<span class="ell">${m.attributes.media_title ?? 'Playing'}</span></button>`]);
     // the header says two things at most, the first two in the one order; _fitHeader then takes out whole chips that do not fit the row
     // a school morning's leaving clock comes first and is never one of the two: the timer and a dose keep their places beside it (0.38.49)
+    { const hc = this._page !== 'planner' || getShape() === 'phone' ? this._holChip() : null; if (hc) chips.push([2.6, hc]); }
     const go = this._leaveChip();
     return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1])}</div>`;
   }
@@ -1666,6 +1767,7 @@ export class FamilyHubCard extends LitElement {
     const now = Date.now(), chips: TemplateResult[] = [], left = this._timerLeft();
     const go = this._leaveChip();
     if (left !== null) chips.push(this._timerChip(left));
+    { const hc = this._holChip(); if (hc) chips.push(hc); }
     const n = k.name.toLowerCase();
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e.title) && (e.who === k.name || e.title.toLowerCase().includes(n)));
     if (next) {
@@ -1817,9 +1919,13 @@ export class FamilyHubCard extends LitElement {
         const evs = this._eventsOn(d), isToday = sameDay(d, today);
         const pub = evs.filter((e) => !this._private(e.title)), priv = evs.filter((e) => this._private(e.title));
         const key = ymd(d), hidden = this._clip[key] ?? 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
-        return html`<div class="col ${isToday ? 'today' : ''}">
+        // (0.38.56) a day of a family holiday wears its theme: the scene on the column's floor, a strip under the date, and the trip itself in the strip rather than as a card each day
+        const hol = holOn(this._hols, d), shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
+        return html`<div class="col ${isToday ? 'today' : ''} ${hol ? 'holi' : ''}" style=${hol ? this._holVars(hol) : ''}>
+          ${hol ? html`<div class="holfloor" aria-hidden="true">${holScene(hol.theme, 'col', holNow(hol, d).day - 1)}</div>` : nothing}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${fmtDow(d)}</span><span class="num">${d.getDate()}</span>${lookArt(this._lk, 'day', { now: d, arcs: this._arcs(pub) })}${priv.length ? html`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${art('lock', 17)}</span>` : nothing}${binNight ? html`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${bn!.bins.join(' and ')} bin${bn!.bins.length > 1 ? 's go' : ' goes'} out`} title="Bin night">${icon('bin', 16)}${this._binDots(bn!.bins)}</span>` : nothing}</div>
-          <div class="evs" data-day=${key}>${pub.map((e) => this._evCard(e, d))}${!pub.length && !none && startOfDay(d) >= startOfDay(today) ? html`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : nothing /* (28 Nov) an empty day to come says so, rather than reading as not loaded */}</div>
+          ${hol ? this._holStrip(hol, d) : nothing}
+          <div class="evs" data-day=${key}>${shown.map((e) => this._evCard(e, d))}${!shown.length && !hol && !none && startOfDay(d) >= startOfDay(today) ? html`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : nothing /* (28 Nov) an empty day to come says so, rather than reading as not loaded */}</div>
           ${hidden ? html`<button class="more tap" aria-label="${hidden} more on ${fmtLongDate(d)}. Open the day" @click=${() => { this._anchor = d; this._view = 'day'; }}><span class="mpill">+${hidden} more${icon('right', 16)}</span></button>` : nothing}
         </div>`;
       })}
@@ -1827,8 +1933,9 @@ export class FamilyHubCard extends LitElement {
   }
 
   private _day(a: Date): TemplateResult {
-    const evs = this._eventsOn(a), today = sameDay(a, new Date());
+    const dh = holOn(this._hols, a), evs = this._eventsOn(a).filter((e) => !dh || !this._isHolEvent(e, dh)), today = sameDay(a, new Date());
     const list = html`<div class="daylist scrolly" data-fits @scroll=${scrollCue}>
+      ${dh ? this._holBanner(dh, a) : nothing}
       ${evs.length ? evs.map((e) => this._private(e.title) ? html`<div class="dayrow"><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${whenOn(e, a).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${art('lock', 20)}Private</span></div>` : html`
         <button class="dayrow tap ${this._evState(e)}" style="--c:${slotVar(e.colour)}" aria-label=${this._evName(e, a)} @click=${() => this._openEvent(e, a)}>
           <span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-bold, 700)" class="muted dwhen">${whenOn(e, a).label}</span>
@@ -1849,8 +1956,9 @@ export class FamilyHubCard extends LitElement {
       <div class="month">
         ${Array.from({ length: 42 }, (_, i) => addDays(s, i)).map((d) => {
           const evs = this._eventsOn(d).filter((e) => !this._private(e.title)), isToday = sameDay(d, today);
-          return html`<button class="cell tap ${d.getMonth() !== m ? 'out' : ''} ${isToday ? 'today' : ''}" style="text-align:left" aria-label="${fmtLongDate(d)}${isToday ? ', today' : ''}, ${evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : 'nothing on'}" @click=${(e: Event) => { const line = (e.target as Element).closest?.('.mev[data-i]'), hit = line ? evs[Number(line.getAttribute('data-i'))] : undefined; if (hit) this._openEvent(hit, d); else { this._anchor = d; this._view = 'day'; } }}>
-            <span class="mtop"><span>${d.getDate()}</span>${evs.length > this._mLines ? html`<span class="mmore">+${evs.length - this._mLines}</span>` : nothing}</span>
+          const hol = holOn(this._hols, d);
+          return html`<button class="cell tap ${d.getMonth() !== m ? 'out' : ''} ${isToday ? 'today' : ''} ${hol ? 'holi' : ''}" style="text-align:left;${hol ? this._holVars(hol) : ''}" aria-label="${fmtLongDate(d)}${isToday ? ', today' : ''}, ${evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : 'nothing on'}" @click=${(e: Event) => { const line = (e.target as Element).closest?.('.mev[data-i]'), hit = line ? evs[Number(line.getAttribute('data-i'))] : undefined; if (hit) this._openEvent(hit, d); else { this._anchor = d; this._view = 'day'; } }}>
+            <span class="mtop"><span>${d.getDate()}</span>${hol ? html`<span class="mhol" aria-hidden="true">${themeOf(hol.theme).emoji}</span>` : nothing}${evs.length > this._mLines ? html`<span class="mmore">+${evs.length - this._mLines}</span>` : nothing}</span>
             ${evs.slice(0, this._mLines).map((e, k) => html`<span class="mev ${k < this._mLines - Math.min(evs.length, this._mLines) ? 'two' : ''}" data-i=${k} title=${this._evName(e, d)}>${this._chip(e.who, e.colour, true)}<span class="ell">${e.title}</span></span>`)}
           </button>`;
         })}
@@ -1866,6 +1974,7 @@ export class FamilyHubCard extends LitElement {
     const jar = num(this.hass, 'input_number.family_jar'), target = c.jar?.target ?? 120;
     const timerOk = !!this.hass?.states['timer.kitchen'], cut = Math.max(0, this._reminders.length - this._remShow);
     return html`<aside>
+      ${this._holCard()}
       ${m ? html`<section class="glass card np ${playing ? 'playing' : ''}" aria-label=${`${playing ? 'Now playing' : 'Music'}, ${m.attributes.friendly_name ?? ''}`}>
         <div class="np-main" style="display:flex;align-items:center;gap:10px">
           <div class="art" style=${m.attributes.entity_picture ? `--pic:url(${m.attributes.entity_picture})` : ''}></div>
@@ -2048,6 +2157,7 @@ export class FamilyHubCard extends LitElement {
           <p class="ainote">${AI_NOTE}</p>
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
             .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { this._pinAsk = { ...e.detail, sheet: 'chat' }; }}></fh-chat>`)}</section></div>`; }
+    if (s === 'holiday') return this._holSheet(out, close);
     const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
     return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
       <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
