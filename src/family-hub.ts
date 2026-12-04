@@ -78,7 +78,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.56';
+const VERSION = '0.38.57';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -659,6 +659,8 @@ export class FamilyHubCard extends LitElement {
     try { pic.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-2px)', offset: 0.2 }, { transform: 'rotate(7deg)', offset: 0.45 }, { transform: 'rotate(-4deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' }); } catch { /* still */ }
   }
   /** (2 Dec, Oliver: "return the screen to the main planner view after 30 seconds of inactivity unless already in screensaver mode")
+   *  (4 Dec) while music plays on one of the `music_home` speakers (the kitchen's and the lounge room's on the live card), home is the Music page,
+   *  reached after `music_home_seconds` (15) untouched; music anywhere else changes nothing.
    *  Looked at every second. After `idle_seconds` (30 by default) untouched, the panel goes back to the planner's week on today (the morning
    *  board on a school morning, as Planner's place in the dock is then), closing any sheet; not while the screensaver is up. Something a person
    *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
@@ -671,15 +673,18 @@ export class FamilyHubCard extends LitElement {
     const home: Page = music ? 'music' : this._morningWindow() ? 'morning' : 'planner';
     if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
-    if (quiet <= (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) return;
+    // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
+    const wait = music ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : idle;
+    if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
     if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
   private _musicHeld = 0;
-  /** Something is playing on one of the Music page's own speakers (its room list, the configured players, the main player), the TV's sound aside. */
+  /** Something is playing on one of the speakers that bring the panel to Music (`music_home`; without it, any of the Music page's own speakers: its room list, the configured players, the main player), the TV's sound aside. */
   private _musicPlaying(): boolean {
     const h = this.hass; if (!h) return false;
-    const ids = [...rooms(h, this._config?.music_players ?? []).map((p) => p.entity_id), ...(this._config?.music_players ?? []), this._config?.music_player ?? ''];
+    const home = this._config?.music_home ?? [];
+    const ids = home.length ? home : [...rooms(h, this._config?.music_players ?? []).map((p) => p.entity_id), ...(this._config?.music_players ?? []), this._config?.music_player ?? ''];
     // the TV's sound through the lounge's Sonos is not music: the panel should not jump to Music every time the TV is on
     const tv = (x: { attributes: Record<string, unknown> }): boolean => /^(tv|hdmi)/i.test(String(x.attributes.source ?? '')) || String(x.attributes.media_content_id ?? '').startsWith('x-sonos-htastream');
     return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !tv(x); });

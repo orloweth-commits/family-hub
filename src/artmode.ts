@@ -3,6 +3,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import type { FamilyHubConfig, Hass } from './types';
 import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, pickArt, showableArt, type ArtItem } from './artlib';
 import { mediaUrl } from './media';
+import { checkWaiting } from './artcheck';
 import { CameraWatch, type CamFault } from './presence';
 import { isWall } from './trust';
 import { hm, minsNow, bedtimeFor, getShape } from './util';
@@ -123,6 +124,8 @@ export class ArtMode {
       const items = await loadArt(this.host.hass, artListOf(this.cfg()));
       this._loadedAt = Date.now();
       if (items) void adoptArt(this.host.hass, artListOf(this.cfg()), items).then((n) => { if (n) this._loadedAt = 0; });
+      // (0.38.57) new pictures waiting for their likeness check are checked here, on an admin screen, and shown once kept
+      const cf = this.cfg(); if (items && cf) void checkWaiting(this.host.hass, cf, items).then((n) => { if (n) this._loadedAt = 0; }).catch(() => undefined);
       if (items) { this.items = items; this._pool = showableArt(items); }
       void todays; // (2 Dec) the order is random now: today's events no longer choose it
     } finally { this._loading = false; }

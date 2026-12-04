@@ -33,7 +33,9 @@ export const NIGHTLY_ENTITY_HINT = /family hub.*art/i;
  *  Each picture is asked, boy by boy, whether his face is clearly the boy in his portrait (ai_task.evaluate, a probability). Measured on the real system:
  *  a boy against his own portrait in another style 0.88 to 0.92, against a brother 0.01 to 0.03; one-boy pictures 0.83 to 0.90, group pictures as low
  *  as 0.07. A boy under the bar has his face repainted from his portrait (a "face pass", everything else kept), at most twice; a picture that still
- *  fails is not kept. A face pass lifted 30 Nov's pirate picture from 0.23 and 0.36 to 0.48 and 0.73. */
+ *  fails is not kept. A face pass lifted 30 Nov's pirate picture from 0.23 and 0.36 to 0.48 and 0.73.
+ *  (0.38.57) The check moved to a screen (artcheck.ts): it asks "which brother is this face?" of each face cut out, and repaints only that face.
+ *  The whole-picture question proved unreliable (4 Dec: faces a family would know at once scored 0.24 to 0.44), so the automation now only paints. */
 export const LIKENESS_BAR = 0.6;
 /** The AI Task entity that answers the likeness questions: the one named, else one that can evaluate (feature 8), preferring one named for evaluation. */
 export const judgeOf = (hass: Hass | undefined, named?: string): string => {
@@ -116,37 +118,6 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): R
     'Bright, warm, kind and funny. Nothing frightening. No other people in the foreground.',
     'No text, letters, numbers, logos, brand names, flags or licensed characters anywhere in the picture. Books, signs, clothes and packets show pictures or plain colour only, never words.'
   ].join('\n');
-  // the face pass: one boy's face and hair repainted from his portrait, everything else kept (b is the boy, cur the picture so far)
-  const faceWords = [
-    'Picture 1 is a finished storybook painting. Picture 2 is a portrait of {{ b.name }}. In picture 1, {{ b.name }} is the boy described here: {{ sc.scene }} {{ b.about }}',
-    'Repaint only {{ b.name }}’s face and hair in picture 1 so that they match picture 2 exactly: the same face shape, eyes and eye colour, eyebrows, nose, ears, mouth and teeth, skin, freckles and marks, hair colour and cut, and his age. Keep his expression happy and his head at the same size, angle and place.',
-    'Keep everything else in picture 1 exactly as it is: the whole composition and framing, the other boys and their faces, his body, clothes and pose, the background, the colours and the illustration style. Return the whole picture at the same width and height.'
-  ].join('\n');
-  const questions = '{% set ns = namespace(q={}) %}{% for b in sc.cast %}{% set ns.q = dict(ns.q, **{(b.name | lower): {"type": "noul", "instructions": "Picture " ~ loop.index ~ " is a portrait of " ~ b.name ~ ". The last picture is a new painting with him in it. Is " ~ b.name ~ "’s face in the last picture clearly the same boy as in picture " ~ loop.index ~ ": the same face shape, eyes, eyebrows, nose, ears, mouth, skin, marks and hair, so that his family would recognise him at once? Answer no if his face looks like a different boy, a younger or older boy, or a mix with another boy."}}) %}{% endfor %}{{ ns.q }}';
-  const judgeAtt = '{% set ns = namespace(a=[]) %}{% for b in sc.cast %}{% set ns.a = ns.a + [{"media_content_id": b.sheet, "media_content_type": b.mime}] %}{% endfor %}{{ ns.a + [{"media_content_id": cur, "media_content_type": "image/png"}] }}';
-  const lowOf = '{% set ns = namespace(l=[]) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping and (a.noul | float(1)) < bar %}{% set ns.l = ns.l + [b] %}{% endif %}{% endfor %}{% endif %}{{ ns.l }}';
-  // the lowest likeness of the boys in it (1 when the check could not answer, so a failed check never drops a picture)
-  const minOf = '{% set ns = namespace(m=1.0) %}{% if ev is mapping and ev.answers is defined %}{% for b in sc.cast %}{% set a = ev.answers.get(b.name | lower) %}{% if a is mapping %}{% set ns.m = [ns.m, a.noul | float(1)] | min %}{% endif %}{% endfor %}{% endif %}{{ ns.m }}';
-  // check, then a face pass for each boy under the bar; three checks at most (so two face passes a boy), the last only a check
-  const likeness = jd ? [
-    { variables: { done: false, best: '{{ cur }}', best_mn: -1, best_low: [] } },
-    { repeat: { for_each: [1, 2, 3], sequence: [
-      { condition: 'template', value_template: '{{ not done }}' },
-      { variables: { ev: {}, rnd: '{{ repeat.item }}' } },
-      { action: 'ai_task.evaluate', data: { entity_id: '{{ judge }}', task_name: 'Family Hub likeness {{ today }} {{ sc.n }}', questions, attachments: judgeAtt }, response_variable: 'ev', continue_on_error: true },
-      { variables: { low: lowOf, checked: '{{ checked or (ev is mapping and ev.answers is defined) }}', mn: minOf } },
-      // a face pass can make a boy worse (30 Nov: one went from 0.38 to 0.02): the best-scoring version is the one kept, and the next pass starts from it
-      { if: [{ condition: 'template', value_template: '{{ mn | float(0) > best_mn | float(-1) }}' }], then: [{ variables: { best: '{{ cur }}', best_mn: '{{ mn }}', best_low: '{{ low }}' } }] },
-      { variables: { cur: '{{ best }}', low: '{{ best_low }}' } },
-      { if: [{ condition: 'template', value_template: '{{ low | count == 0 or rnd | int == 3 }}' }], then: [{ variables: { done: true } }] },
-      { condition: 'template', value_template: '{{ not done }}' },
-      { repeat: { for_each: '{{ low }}', sequence: [
-        { variables: { b: '{{ repeat.item }}', fx: {} } },
-        { action: 'ai_task.generate_image', data: { entity_id: ai, task_name: 'Family Hub face {{ today }} {{ sc.n }} {{ b.name }}', instructions: faceWords, attachments: '{{ [{"media_content_id": cur, "media_content_type": "image/png"}, {"media_content_id": b.sheet, "media_content_type": b.mime}] }}' }, response_variable: 'fx', continue_on_error: true },
-        { if: [{ condition: 'template', value_template: '{{ fx is mapping and fx.media_source_id is defined }}' }], then: [{ variables: { cur: '{{ fx.media_source_id }}', faced: '{{ faced | int + 1 }}' } }] }
-      ] } }
-    ] } }
-  ] : [];
   return {
     alias: 'Family Hub: nightly art',
     description: 'Paints three new pictures for the Family Hub screensaver each night. Written by the panel (Settings, Pictures): change it there, not here.',
@@ -154,7 +125,7 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): R
     triggers: [{ trigger: 'time', at: '02:00:00' }, { trigger: 'homeassistant', event: 'start' }],
     conditions: [],
     variables: {
-      list, painter: ai, judge: jd, bar: LIKENESS_BAR, boys, adventures: ADVENTURES, styles: STYLES,
+      list, painter: ai, judge: jd, boys, adventures: ADVENTURES, styles: STYLES,
       defaults: { cap: ART_DEFAULTS.cap, cost: ART_DEFAULTS.cost }
     },
     actions: [
@@ -188,20 +159,17 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): R
       { variables: {
         scenes: '{% set pd = plan.data if (plan is defined and plan.data is defined) else {} %}{% set ns = namespace(s=[]) %}{% for n in [1, 2, 3] %}{% set who = (pd["who" ~ n] | default("")) | lower %}{% set mine = namespace(c=[]) %}{% for b in boys %}{% if b.name | lower in who %}{% set mine.c = mine.c + [b] %}{% endif %}{% endfor %}{% if not mine.c %}{% set mine.c = [boys[(now().day + n) % (boys | count)]] %}{% endif %}{% set ns.s = ns.s + [{"n": n, "scene": pd["scene" ~ n] | default("The boys are enjoying " ~ offer[n - 1] ~ "."), "theme": pd["theme" ~ n] | default(offer[n - 1]), "event": pd["event" ~ n] | default(""), "cast": mine.c}] %}{% endfor %}{{ ns.s }}'
       } },
-      { variables: { dropped: 0, faced: 0, checked: false } },
+
       { repeat: { for_each: '{{ scenes }}', sequence: [
-        { variables: { sc: '{{ repeat.item }}', cur: '', low: [] } },
+        { variables: { sc: '{{ repeat.item }}' } },
         { action: 'ai_task.generate_image', data: { entity_id: ai, task_name: 'Family Hub art {{ today }} {{ sc.n }}', instructions: paintWords, attachments: '{% set ns = namespace(a=[]) %}{% for b in sc.cast %}{% set ns.a = ns.a + [{"media_content_id": b.sheet, "media_content_type": b.mime}] %}{% endfor %}{{ ns.a }}' }, response_variable: 'img', continue_on_error: true },
         // a picture that failed leaves the one before it in `img`: only a picture named for this scene is noted
         { if: [{ condition: 'template', value_template: '{{ img is defined and img.media_source_id is defined and img.media_source_id is search("_" ~ sc.n ~ "\\\\.[a-z]+$") }}' }], then: [
-          { variables: { cur: '{{ img.media_source_id }}' } },
-          ...likeness,
-          { if: [{ condition: 'template', value_template: '{{ low | count == 0 }}' }],
-            then: [{ action: 'todo.add_item', target: { entity_id: list }, data: { item: '{{ cur }}', description: '{{ {"d": today, "kind": "art", "who": sc.cast | map(attribute="name") | list, "theme": sc.theme, "event": sc.event, "look": look, "p": sc.scene} | to_json }}' } }],
-            else: [{ variables: { dropped: '{{ dropped | int + 1 }}' } }] }] }
+          // (0.38.57) with a likeness check, the picture waits for a screen to check it (chk: wait): see artcheck.ts
+          { action: 'todo.add_item', target: { entity_id: list }, data: { item: '{{ img.media_source_id }}', description: `{{ {"d": today, "kind": "art", "who": sc.cast | map(attribute="name") | list, "theme": sc.theme, "event": sc.event, "look": look, "p": sc.scene${jd ? ', "chk": "wait"' : ''}} | to_json }}` } }] }
       ] } },
       { action: 'todo.get_items', target: { entity_id: list }, data: { status: ['needs_action', 'completed'] }, response_variable: 'rec2' },
-      { action: 'todo.update_item', target: { entity_id: list }, continue_on_error: true, data: { item: '_status', description: '{% set ns = namespace(n=0) %}{% for i in rec2[list]["items"] %}{% set d = i.description or "" %}{% if ("\\"d\\":\\"" ~ today ~ "\\"") in d and "\\"kind\\":\\"art\\"" in d %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}{{ {"d": today, "made": ns.n, "faced": faced | int, "dropped": dropped | int, "checked": checked, "note": ("" if ns.n >= 3 else ("Only " ~ ns.n ~ " of 3 pictures were kept: " ~ dropped ~ " did not look enough like the boys." if dropped | int > 0 else "Only " ~ ns.n ~ " of 3 pictures could be painted. The painter may have been busy."))} | to_json }}' } }
+      { action: 'todo.update_item', target: { entity_id: list }, continue_on_error: true, data: { item: '_status', description: '{% set ns = namespace(n=0) %}{% for i in rec2[list]["items"] %}{% set d = i.description or "" %}{% if ("\\"d\\":\\"" ~ today ~ "\\"") in d and "\\"kind\\":\\"art\\"" in d %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}{{ {"d": today, "made": ns.n, "checked": false, "note": ((("" if ns.n >= 3 else "Only " ~ ns.n ~ " of 3 pictures could be painted. The painter may have been busy. ") ~ ("The wall panel checks each one against the portraits before it is shown." if judge else "")) | trim)} | to_json }}' } }
     ]
   };
 };

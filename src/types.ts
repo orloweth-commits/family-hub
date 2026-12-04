@@ -149,6 +149,11 @@ export interface FamilyHubConfig {
   /** how many minutes later every child's bedtime is on Friday and Saturday nights (default 30; 0 keeps the same time all week) */
   bedtime_weekend_extra?: number;
   music_players?: string[];
+  /** (0.38.57) the speakers whose music brings an untouched panel to the Music page (4 Dec, Oliver: only the kitchen's and the lounge room's).
+   *  Without it, any of the Music page's own speakers does, as before. Music elsewhere (a bedroom's sleep sounds) leaves the panel to its other rules. */
+  music_home?: string[];
+  /** how long untouched before the panel goes to the Music page while one of those speakers plays, seconds (default 15) */
+  music_home_seconds?: number;
   /** the house as the Music page draws it: floors from the top down, rooms left to right (without it, one room per speaker) */
   music_map?: MapFloorConfig[];
   /** speakers to leave off the Music page altogether, e.g. a TV that already plays through another speaker */

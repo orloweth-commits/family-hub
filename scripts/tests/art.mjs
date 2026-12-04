@@ -82,6 +82,47 @@ await page.waitForFunction(() => Object.keys(window.__media).filter((n) => /^fha
   ok('three new pictures become three files of their own', names.length === 3 && new Set(names).size === 3, names); }
 await page.close();
 
+// 4c. (0.38.57) the screen's likeness check: a new picture waits (chk: wait) and is not shown; the screen finds each face, asks who it is,
+//     repaints only a face that is not surely him (keeping the surer one), and keeps the picture cut to the screen, or drops it
+page = await open('idle=1&artn=0&painted=1&judge=1&paint=50');
+await page.evaluate(async () => { const c = document.querySelector('family-hub-card');
+  const pic = (hue) => { const x = document.createElement('canvas'); x.width = 1536; x.height = 1024; const g = x.getContext('2d'); g.fillStyle = `hsl(${hue} 60% 50%)`; g.fillRect(0, 0, 1536, 1024); return x.toDataURL('image/png'); };
+  window.__media['2026-11-10_020101_family_hub_art_2026_11_10_1.png'] = pic(20); window.__media['2026-11-10_020102_family_hub_art_2026_11_10_2.png'] = pic(200);
+  // Max's face is named Riley until his face is repainted once; Charlie's is never surely Charlie
+  window.__who = (who, a, face) => { if (who === 'max' && !window.__maxFixed) return { ...a, max: { noul: 0.4 }, riley: { noul: 0.5 } }; if (who === 'charlie') return { ...a, charlie: { noul: 0.55 }, max: { noul: 0.5 } }; return a; };
+  const orig = c.hass.callService.bind(c.hass);
+  c.hass.callService = async (d, s, data, t, n, r) => { const out = await orig(d, s, data, t, n, r); if (d === 'ai_task' && s === 'generate_image' && /Max$/.test(data.task_name)) window.__maxFixed = true; return out; };
+  await c.hass.callService('todo', 'add_item', { item: 'media-source://ai_task/image/2026-11-10_020101_family_hub_art_2026_11_10_1.png', description: JSON.stringify({ d: '2026-11-10', kind: 'art', who: ['Riley', 'Max'], theme: 'Two', chk: 'wait' }) }, { entity_id: 'todo.family_hub_art' });
+  await c.hass.callService('todo', 'add_item', { item: 'media-source://ai_task/image/2026-11-10_020102_family_hub_art_2026_11_10_2.png', description: JSON.stringify({ d: '2026-11-10', kind: 'art', who: ['Charlie'], theme: 'One', chk: 'wait' }) }, { entity_id: 'todo.family_hub_art' }); });
+await ahead(page, '01:10');
+await page.waitForFunction(() => (window.__calls ?? []).some((c) => /todo.update_item todo.family_hub_art.*_status/.test(c)), null, { timeout: 30000 }).catch(() => {});
+{ const items = await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items);
+  const kept = items.filter((i) => /^fhart-20261110-/.test(i.summary)), all = items.filter((i) => i.summary !== '_status' && i.summary !== '_settings');
+  const faces = await calls(page, 'ai_task\\.find_faces'), fixes = await calls(page, '"task_name":"Family Hub face');
+  ok('each waiting picture has its faces found by the painter (which can see)', faces.length === 2 && faces.every((f) => /demo_painter/.test(f)), faces);
+  ok('every face is asked who it is, with every portrait beside it', (await page.evaluate(() => window.__evals)) >= 4, await page.evaluate(() => window.__evals));
+  ok('only the faces that were not surely the boy are repainted: Max once, Charlie twice, Riley never', fixes.filter((f) => /Max"/.test(f)).length === 1 && fixes.filter((f) => /Charlie"/.test(f)).length === 2 && !fixes.some((f) => /Riley"/.test(f)), fixes.map((f) => /task_name":"([^"]+)/.exec(f)?.[1]));
+  ok('a repaint is given the square round his face and his own portrait, nothing else', fixes.every((f) => /fhchk-[^"]+win\d\.png/.test(f) && /sheet-(max|charlie)\.png/.test(f) && !/sheet-riley/.test(f)));
+  ok('the two-boy picture is kept, cut to the screen and renamed, with how sure the check was', kept.length === 1 && /"lk":\{"Riley":0\.9,"Max":0\.9\}/.test(kept[0].description) && !/chk/.test(kept[0].description), kept.map((k) => [k.summary, k.description]));
+  ok('the picture that is still not surely Charlie is dropped, its line and its file', all.length === 1 && !(await page.evaluate(() => '2026-11-10_020102_family_hub_art_2026_11_10_2.png' in window.__media)));
+  { const dims = await page.evaluate(async (n) => { const i = new Image(); i.src = window.__media[n]; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, kept[0]?.summary);
+    ok('the kept picture is 1920 x 1080', dims[0] === 1920 && dims[1] === 1080, dims); }
+  ok('the faces and squares cut out for the check are tidied away', (await page.evaluate(() => Object.keys(window.__media).filter((n) => /^fhchk-/.test(n)))).length === 0);
+  const st = items.find((i) => i.summary === '_status')?.description ?? '';
+  ok('the night’s status says one was kept and one did not look enough like the boy', /"made":1/.test(st) && /"dropped":1/.test(st) && /did not look enough like the boys/.test(st), st); }
+await page.close();
+// a face the AI cannot find is tried again later, and after three tries the picture is hidden, not lost and not shown
+page = await open('idle=1&artn=0&painted=1&judge=1&paint=50');
+await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); window.__faces = { riley_left: 0, riley_top: 0, riley_right: 0, riley_bottom: 0 };
+  const x = document.createElement('canvas'); x.width = 1536; x.height = 1024; window.__media['2026-11-10_020101_family_hub_art_2026_11_10_1.png'] = x.toDataURL('image/png');
+  await c.hass.callService('todo', 'add_item', { item: 'media-source://ai_task/image/2026-11-10_020101_family_hub_art_2026_11_10_1.png', description: JSON.stringify({ d: '2026-11-10', kind: 'art', who: ['Riley'], theme: 'One', chk: 'wait', tries: 2 }) }, { entity_id: 'todo.family_hub_art' }); });
+await ahead(page, '01:10');
+await page.waitForFunction(() => (window.__calls ?? []).some((c) => /_status/.test(c)), null, { timeout: 20000 }).catch(() => {});
+{ const it = (await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items)).find((i) => /ai_task/.test(i.summary));
+  ok('after a third check that could not be finished, it is kept but hidden', !!it && it.status === 'completed' && !/chk/.test(it.description ?? ''), it && [it.status, it.description]);
+  ok('and it never came up on the screensaver', await page.locator('family-hub-card .artm img.aimg').count() === 0); }
+await page.close();
+
 // 5. no artwork yet: the clock on the panel's own wallpaper
 page = await open('idle=1&artn=0'); await ahead(page, '01:10');
 ok('with no pictures it still comes up, bare', await page.locator('family-hub-card .artm[data-bare]').count() === 1 && await page.locator('family-hub-card .artm img.aimg').count() === 0);
@@ -227,14 +268,15 @@ await S.locator('[data-act="night-setup"]').click(); await page.waitForTimeout(2
   ok('it paints in the portraits’ clean storybook style, the portraits numbered', /clean modern storybook illustration/.test(txt) && /picture \{\{ loop\.index \}\} is/.test(txt) && /Do not change his face/.test(txt));
   ok('with nothing that can evaluate, it paints without the likeness check', !/ai_task\.evaluate/.test(txt) && b.variables?.judge === ''); }
 await page.close();
-// 11b. the likeness check (0.38.44): with an AI Task that can evaluate, each picture is checked boy by boy, a face pass repaints a boy under the bar, and a picture that still fails is not kept
+// 11b. the likeness check (0.38.44; on the screen since 0.38.57): with an AI Task that can evaluate, the nightly paints and leaves each picture waiting
+//      for a screen to check (chk: wait); the automation no longer checks or repaints whole pictures itself
 page = await open('painted=1&sheet=settings&pane=pictures&artn=5&judge=1');
 await page.locator('fh-settings [data-act="night-setup"]').click(); await page.waitForTimeout(2200);
 { const b = await page.evaluate(() => window.__apiBody), txt = JSON.stringify(b);
-  ok('it finds the evaluation entity and the bar', b?.variables?.judge === 'ai_task.demo_evaluation' && b?.variables?.bar === 0.6, b?.variables && [b.variables.judge, b.variables.bar]);
-  ok('each picture is checked with every boy’s portrait and the picture itself', /ai_task\.evaluate/.test(txt) && /noul/.test(txt) && /media_content_id\\": cur/.test(txt));
-  ok('a boy under the bar gets a face pass from his portrait, at most twice', /Repaint only \{\{ b\.name \}\}/.test(txt) && /for_each":\[1,2,3\]/.test(txt));
-  ok('a picture that still fails is not kept, and the status says so', /dropped/.test(txt) && /did not look enough like the boys/.test(txt)); }
+  ok('it finds the evaluation entity', b?.variables?.judge === 'ai_task.demo_evaluation', b?.variables && b.variables.judge);
+  ok('each picture it paints waits for the screen’s check', /\\"chk\\": \\"wait\\"/.test(txt), (/todo\.add_item[^}]+/.exec(txt) ?? [''])[0].slice(0, 300));
+  ok('the automation itself no longer checks or repaints whole pictures', !/ai_task\.evaluate/.test(txt) && !/Repaint only/.test(txt) && !/Family Hub face/.test(txt));
+  ok('its status says the wall panel checks each one', /checks each one against the portraits/.test(txt)); }
 await page.close();
 // the camera pane explains an insecure page (the test page is secure, so the fault is forced)
 page = await open('sheet=settings&pane=screen&presence=camera');
