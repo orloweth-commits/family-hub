@@ -182,7 +182,7 @@ await page.close();
 await section('R15. Doodle: Stick it up with no artist asks who drew it; Escape close', async () => {
 // R15. Doodle: Stick it up with no artist asks who drew it; Escape closes the question and the viewer
 page = await open('look=glass&page=doodle');
-{ const D = page.locator('fh-doodle'), pad = await D.locator('canvas').boundingBox();
+{ const D = page.locator('fh-doodle'), pad = await D.locator('canvas.paint').boundingBox();
   await page.mouse.move(pad.x + 80, pad.y + 80); await page.mouse.down(); await page.mouse.move(pad.x + 200, pad.y + 160, { steps: 5 }); await page.mouse.up();
   await D.getByRole('button', { name: /Stick it up/ }).click(); await page.waitForTimeout(300);
   console.log('R15 no artist chosen: asks', JSON.stringify(await D.locator('.whobox h2').innerText().catch(() => '')), '| faces:', await D.locator('.whobox .artist').count(), '| stuck up yet:', await D.locator('.easel.stick').count());
