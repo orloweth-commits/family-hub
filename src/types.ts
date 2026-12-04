@@ -225,6 +225,8 @@ export interface FamilyHubConfig {
   digest?: import('./digest').DigestConfig;
   /** approve from a phone: a reward that needs a parent asks these phones, with Approve and Not yet (approve.ts). `notify` names the phones; `list` is the to-do list of what is waiting (default todo.family_hub_asks) */
   approve?: import('./approve').ApproveConfig;
+  /** (0.38.52) the Notes page: its to-do list (default todo.family_notes) and the phones its reminders go to (default the approval phones) */
+  notes?: { list?: string; notify?: string[] } | false;
   /** whose bedroom a room on the Home page is, when its name does not say: area id or name -> children's names. A child's bedroom needs a hold from anyone else, and the PIN after his bedtime */
   home_bedrooms?: Record<string, string[]>;
   /** spoken cues (cues.ts): the script that speaks them and how loud. Which child gets them is kids[].cues */

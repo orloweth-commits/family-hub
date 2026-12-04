@@ -12,6 +12,7 @@ import './home';
 import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
+import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
 import { nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
@@ -55,7 +56,7 @@ const FREE_DAY = html`<svg viewBox="0 0 160 110" width="160" height="110" fill="
   <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`;
 
 type View = 'day' | 'week' | 'month';
-type Page = 'planner' | 'groceries' | 'kid' | 'doodle' | 'music' | 'home' | 'morning' | 'weather';
+type Page = 'planner' | 'groceries' | 'kid' | 'doodle' | 'music' | 'home' | 'morning' | 'weather' | 'notes';
 /** a daily dose's header chip is amber for this many minutes after its time (second review, item 1) */
 const MED_WARM = 120;
 /** (2 Dec) untouched this long, the panel goes back to the planner (`idle_seconds` changes it; 0 never) */
@@ -76,7 +77,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.51';
+const VERSION = '0.38.52';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -92,7 +93,7 @@ export class FamilyHubCard extends LitElement {
   static styles = [styles, keysCss, css`${unsafeCSS(avatarCss)}`, css`${unsafeCSS(artCss)}`];
   static properties = {
     hass: { attribute: false },
-    _config: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
+    _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
     _medLog: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
     _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
@@ -106,6 +107,9 @@ export class FamilyHubCard extends LitElement {
   private _events: CalEvent[] = [];
   /** today + next two days, for the capsule, morning mode and night screen */
   private _soon: CalEvent[] = [];
+  /** (0.38.52) Notes: the draft an event's "Add a packing list" hands the page, and the notes the event sheet shows */
+  private _notesDraft: NoteDraft | null = null;
+  private _evNotes: Note[] = [];
   private _theme: ThemeId = 'sea';
   /** Dark mode for Glass (dark.ts): this screen's choice, whether dark is worn now, and whether the slow fade between the two is running. */
   private _dkMode: DarkMode = 'light'; private _dk = false; private _dkFade = false;
@@ -423,6 +427,8 @@ export class FamilyHubCard extends LitElement {
     this.addEventListener('click', this._swallow, true); window.addEventListener('pointerup', this._wakeUp, true); window.addEventListener('pointercancel', this._wakeUp, true);
     this.addEventListener('click', this._tapMark, true); this.addEventListener('click', this._tapSfx);
     loadFonts('Inter', 'Bricolage Grotesque');
+    // (0.38.52) a note's reminder on a phone opens the Notes page (?fhpage=notes)
+    try { if (new URLSearchParams(location.search).get('fhpage') === 'notes') this._page = 'notes'; } catch { /* no location */ }
     this._tick = window.setInterval(() => this._onTick(), 1000);
     this._unlockOff = onUnlock(() => { this._lockMins = Math.ceil(unlockLeft() / 60_000); this.requestUpdate(); });
     // Settings was open when the dashboard drew the card again (it does after a save): it comes back open, on the same pane
@@ -1071,7 +1077,9 @@ export class FamilyHubCard extends LitElement {
   private _editScope: '' | 'one' | 'future' = '';
   private _evBusy = false;
   private _editEv: CalEvent | null = null;
-  private _openEvent(ev: CalEvent, day: Date): void { if (this._private(ev.title)) return; sfx('tap'); this._evAsk = ''; this._evBusy = false; this._evOpen = { ev, day: startOfDay(day) }; this._sheet = 'event'; }
+  private _openEvent(ev: CalEvent, day: Date): void { if (this._private(ev.title)) return; sfx('tap'); this._evAsk = ''; this._evBusy = false; this._evOpen = { ev, day: startOfDay(day) }; this._sheet = 'event';
+    // (0.38.52) the notes and lists that belong to this event (a packing list for a trip)
+    this._evNotes = []; if (this._notesOn && this.hass) void loadNotes(this.hass, this._notesList).then((all) => { if (all && this._evOpen?.ev === ev) this._evNotes = notesFor(all, ev); }); }
   /** What the calendar an event lives in lets this screen do with it: delete needs the calendar's "delete", a change needs "update" or (remove and add again) "delete" and "create". For one of a repeating series it asks which: just this one, this and all later ones, or (to delete) all of them. */
   private _evCan(ev: CalEvent): { del: boolean; edit: boolean } {
     const f = Number(this.hass?.states[ev.entity ?? '']?.attributes.supported_features ?? 0), ok = !!ev.uid && !!ev.entity;
@@ -1108,6 +1116,9 @@ export class FamilyHubCard extends LitElement {
         ${row(this._chip(ev.who, ev.colour), ev.who, 'evwho2')}
         ${ev.location ? row(icon('pin', 22), ev.location, 'evplace') : nothing}
         ${notes ? html`<div class="evnotebox"><span class="label" id="evnl">Notes</span><p class="evnotes scrolly" aria-labelledby="evnl" tabindex="0" @scroll=${scrollCue}>${notes}</p></div>` : nothing}
+        ${this._notesOn ? html`<div class="evlists" role="group" aria-label="Lists and notes for this"><span class="label">Lists and notes</span>
+          ${this._evNotes.map((n) => { const left = n.items.filter((i) => !i.d).length; return html`<button class="pill tap evlist" data-act="ev-note" @click=${() => { this._sheet = ''; this._page = 'notes'; }}>${icon('note', 18)}${summaryOf(n)}${n.items.length ? html`<span class="muted"> · ${left ? `${left} to go` : 'all done'}</span>` : nothing}</button>`; })}
+          <button class="pill tap evlist" data-act="ev-pack" @click=${() => { this._notesDraft = { kind: 'list', title: `Pack for ${ev.title}`, event: { title: ev.title, day: ymd(ev.start) } }; this._sheet = ''; this._page = 'notes'; }}>${icon('plus', 18)}Add a packing list</button></div>` : nothing}
       </div>
       ${this._evFoot(ev)}`;
   }
@@ -1559,6 +1570,7 @@ export class FamilyHubCard extends LitElement {
         @say=${(e: CustomEvent<string>) => this._say(e.detail)} @alloff=${() => void this._allOff()} @music=${(e: CustomEvent<string>) => { this._musicFocus = e.detail; this._page = 'music'; }}></fh-home>`;
       case 'music': return html`<fh-music .hass=${this.hass} .players=${c.music_players ?? []} .stations=${c.radio ?? []} .source=${c.radio_source ?? 'media-source://radio_browser/country/AU'} .preferred=${this._musicFocus || (c.music_player ?? '')}
         .kids=${c.kids ?? []} .people=${c.people ?? []} .pin=${String(c.parent_pin ?? '')} .quiet=${c.quiet ?? {}} .sleepMinutes=${c.music_sleep_minutes ?? 30} .map=${c.music_map ?? []} .hide=${c.music_hide ?? []} .moments=${c.music_moments ?? []} .lock=${c.music_lock !== false} .views=${c.music_views ?? []} .callVolume=${c.call_volume ?? 70} .callLanguage=${c.call_language ?? 'en-AU'} .callVoice=${c.call_voice ?? ''} .theme=${this._theme}></fh-music>`;
+      case 'notes': return html`<fh-notes .hass=${this.hass} .entity=${this._notesList} .people=${this._notesPeople()} .pin=${String(c.parent_pin ?? '')} .events=${this._soon} .notify=${this._notesNotify()} .draft=${this._notesDraft} @draft-taken=${() => { this._notesDraft = null; }}></fh-notes>`;
       case 'weather': return html`<fh-weather .hass=${this.hass} .entity=${c.weather ?? ''} .page=${c.weather_page ?? {}} .theme=${this._theme}></fh-weather>`;
       case 'doodle': return html`<fh-doodle .hass=${this.hass} ?low=${this._doodleLow} .artists=${(c.kids ?? []).map((k) => k.name)} .kids=${c.kids ?? []} .pin=${String(c.parent_pin ?? '')}></fh-doodle>`;
       case 'morning': return html`<fh-morning .hass=${this.hass} .kids=${c.kids ?? []} .dinner=${this._dinnerTonight} .events=${this._soon} .asks=${this._asksCfg()} .leaveBy=${c.morning?.leave_by ?? '08:15'} .rules=${c.bring_rules ?? []}
@@ -1927,7 +1939,7 @@ export class FamilyHubCard extends LitElement {
     const m0 = hm(c.morning?.start ?? '06:30'), m1 = hm(c.morning?.end ?? '08:45');
     return { day: now.getDate(), dow: now.toLocaleDateString('en-AU', { weekday: 'short' }), cond: w?.state, dark: !sunUp, playing,
       cover: pic ? (/^(https?:|data:)/.test(pic) ? pic : this.hass?.hassUrl ? this.hass.hassUrl(pic) : pic) : undefined,
-      count: Number.isFinite(g) ? g : undefined, lit: Object.values(st).filter((s) => s.entity_id.startsWith('light.') && s.state === 'on' && s.entity_id !== this._panelLight()).length,
+      count: Number.isFinite(g) ? g : undefined, notes: Number(st[this._notesList]?.state) || 0, lit: Object.values(st).filter((s) => s.entity_id.startsWith('light.') && s.state === 'on' && s.entity_id !== this._panelLight()).length,
       frac: (mins - m0) / Math.max(1, m1 - m0), moon: moonAge(now), south: (this.hass?.config?.latitude ?? -32) < 0 };
   }
   private _dock(): TemplateResult {
@@ -1954,7 +1966,8 @@ export class FamilyHubCard extends LitElement {
       ${kids.length ? html`<span class="sep" aria-hidden="true"></span>` : nothing}
       ${this._morningWindow() ? item('sun', 'Morning', () => { this._page = 'morning'; }, this._page === 'morning') : item('calendar', 'Planner', () => { this._page = 'planner'; }, this._page === 'planner')}
       ${item('cart', 'Groceries', () => { this._page = 'groceries'; }, this._page === 'groceries')}
-      ${getShape() === 'phone' ? this._dockMore(item) : html`${item('pencil', 'Doodle', () => { this._page = 'doodle'; }, this._page === 'doodle')}
+      ${getShape() === 'phone' ? this._dockMore(item) : html`${this._notesOn ? item('note', 'Notes', () => { this._page = 'notes'; }, this._page === 'notes') : nothing}
+      ${item('pencil', 'Doodle', () => { this._page = 'doodle'; }, this._page === 'doodle')}
       ${item('music', 'Music', () => { this._page = 'music'; }, this._page === 'music')}
       ${this._config.weather && this._config.weather_page !== false ? item('cloud', 'Weather', () => { this._page = 'weather'; }, this._page === 'weather') : nothing}
       ${item('home', 'Home', () => { this._page = 'home'; }, this._page === 'home')}
@@ -1964,8 +1977,17 @@ export class FamilyHubCard extends LitElement {
   }
   /** The places a phone's dock has no room for (phone review 2, 30 Nov): Doodle, Music, Weather, Home and the dinner call, in the More sheet with
    *  looks, medicine, house info and night. The dock's last place is "More", or the page from there that is open, so the dock still says where you are. */
+  /** (0.38.52) the Notes page: on unless notes: false; its list, and who can write one (the parents, then the children) */
+  private get _notesOn(): boolean { return this._config.notes !== false && !!this.hass?.states[this._notesList]; }
+  private get _notesList(): string { const n = this._config.notes; return (n && n.list) || NOTES_LIST; }
+  private _notesNotify(): string[] { const n = this._config.notes; return (n && n.notify?.length ? n.notify : this._config.approve?.notify ?? this._config.digest?.notify ?? []).map((x) => (x.startsWith('notify.') ? x : `notify.${x}`)); }
+  private _notesPeople(): { name: string; colour: ColourSlot }[] {
+    const c = this._config, ppl = c.people ?? [];
+    const parents = (c.parents ?? []).map((name, i) => ({ name, colour: ppl.find((p) => p.name === name)?.colour ?? (i % 2 ? 4 : 'family') as ColourSlot }));
+    return [...parents, ...(c.kids ?? []).map((k) => ({ name: k.name, colour: k.colour }))];
+  }
   private _phonePlaces(): { id: Page; ic: string; label: string }[] {
-    return [{ id: 'doodle', ic: 'pencil', label: 'Doodle' }, { id: 'music', ic: 'music', label: 'Music' },
+    return [...(this._notesOn ? [{ id: 'notes' as Page, ic: 'note', label: 'Notes' }] : []), { id: 'doodle', ic: 'pencil', label: 'Doodle' }, { id: 'music', ic: 'music', label: 'Music' },
       ...(this._config.weather && this._config.weather_page !== false ? [{ id: 'weather' as Page, ic: 'cloud', label: 'Weather' }] : []), { id: 'home', ic: 'home', label: 'Home' }];
   }
   private _dockMore(item: (ic: string, label: string, on: () => void, current?: boolean, nav?: string) => TemplateResult): TemplateResult {

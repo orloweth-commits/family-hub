@@ -272,6 +272,9 @@ export const styles = css`
   .evpart { font-size: var(--fs-3); }
   /* the calendar's notes: plain text under a small label, line breaks kept; a long note scrolls inside its own box so the sheet keeps its shape */
   .evnotebox { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; } .evnotebox .label { font-size: var(--fs-1); }
+  /* (0.38.52) an event's lists and notes: each a pill that opens Notes, then Add a packing list */
+  .evlists { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; } .evlists .label { width: 100%; font-size: var(--fs-1); }
+  .evlists .evlist { height: 48px; padding: 0 16px; font-size: var(--fs-2); display: inline-flex; align-items: center; gap: 6px; }
   .evnotes { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: var(--fs-3); line-height: 1.4; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; max-height: min(260px, 34vh); overflow-y: auto; overscroll-behavior: contain; }
   .ev .t { font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: var(--ink2); }
   .ev .n { font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.2; overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

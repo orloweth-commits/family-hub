@@ -93,6 +93,7 @@ const RULES = [
   // hold, the house link, reloads. Until 23 Nov they ran on any change to family-hub.ts, 17 minutes, and 5 of the 6 pieces before touched none of it)
   { suite: 'upnext', when: src(`music|ma|icons|${LOOKS}`) },
   { suite: 'doodle', when: src(`doodle|colouring|${LOOKS}`) },
+  { suite: 'notes', when: src(`notes|art|keys|${SHELL}|${LOOKS}`) },
   { suite: 'screensaver', when: src(`artmode|artlib|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|_onTick|_nightManual|idle|screensaver/ },
   { suite: 'sounds', when: src('sound|soundtrim') },
   { suite: 'sports', when: /^src\/scenes\//, },

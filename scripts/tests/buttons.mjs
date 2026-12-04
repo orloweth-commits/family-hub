@@ -29,7 +29,7 @@ const C = (page) => page.locator('family-hub-card');
 
 // 1. drawings and hues, in every look
 for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=planner`, '07:10'); const b = await read(page);
-  ok(`${look}: every dock button is a drawing of its own`, b.dock.length === 7 && new Set(b.dock.map((x) => x.ic)).size === 7 && b.dock.map((x) => x.ic).join(',') === 'morning,groceries,doodle,music,weather,home,dinner', b.dock.map((x) => x.ic));
+  ok(`${look}: every dock button is a drawing of its own`, b.dock.length === 8 && new Set(b.dock.map((x) => x.ic)).size === 8 && b.dock.map((x) => x.ic).join(',') === 'morning,groceries,notes,doodle,music,weather,home,dinner' /* 0.38.52: Notes after Groceries */, b.dock.map((x) => x.ic));
   // (since 0.38.26 a school morning has no Ask, since 0.38.30 to the window's end: More alone; Ask's drawing is read at 4:20 pm below)
   ok(`${look}: More in the header is a drawing (a tray of tiles since 4e); on a school morning Ask stands down`, b.head.map((x) => x.id).join(',') === 'more' && b.head[0].ic === 'more', b.head.map((x) => `${x.id} ${x.ic}`));
   { const mp = await open(`look=${look}&page=planner&sheet=more`, '07:10'); ok(`${look}: More's buttons are drawings of their own`, (await mp.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.sheet[data-sheet="more"] .morebtn svg.pic2')].map((x) => x.dataset.ic))).join(',') === 'looks,medicine,info,night'); await mp.context().close(); }
