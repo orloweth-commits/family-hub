@@ -114,7 +114,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
   await page.locator('family-hub-card .dock [data-nav=more]').click(); await page.waitForTimeout(400);
   ok('0.38.52 phone: Notes is among the More sheet\'s places', await page.locator('family-hub-card .placebtn[data-nav=notes]').count() === 1);
   await page.locator('family-hub-card .placebtn[data-nav=notes]').click(); await page.waitForTimeout(500);
-  ok('0.38.52 phone: the board is one column', await N(page, (n) => getComputedStyle(n.shadowRoot.querySelector('.board')).columnCount === '1'));
+  ok('0.38.52 phone: the board is one column', await N(page, (n) => getComputedStyle(n.shadowRoot.querySelector('.board')).gridTemplateColumns.trim().split(/\s+/).length === 1) /* (0.38.53) a grid now, not columns */);
   await shut(page); }
 
 // 8. stress: a full board scrolls, nothing runs off at the panel's sizes; an empty board says what to do; a list the panel cannot read says so

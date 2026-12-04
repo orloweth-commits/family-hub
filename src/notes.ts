@@ -389,8 +389,9 @@ export class FhNotes extends LitElement {
     .nadd { height: 56px; padding: 0 22px; font-size: var(--fs-3); display: flex; align-items: center; gap: 8px; }
     .nadd2, .ndone { height: 52px; padding: 0 18px; font-size: var(--fs-2); }
     .ndone[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
-    .board { flex: 1; min-height: 0; overflow-y: auto; columns: 4 260px; column-gap: 18px; padding: 10px 6px 18px; scrollbar-width: thin; }
-    .ncell { break-inside: avoid; page-break-inside: avoid; margin: 0 0 18px; display: inline-flex; width: 100%; flex-direction: column; gap: 8px; vertical-align: top; }
+    /* (0.38.53) a grid, not balanced columns: on the wall, three notes sat in two columns with a long list running off the bottom and half the board empty */
+    .board { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-content: start; align-items: start; padding: 10px 6px 18px; scrollbar-width: thin; }
+    .ncell { min-width: 0; display: flex; flex-direction: column; gap: 8px; vertical-align: top; }
     .nrow { display: flex; gap: 8px; justify-content: center; }
     .nrow .pill { height: 44px; font-size: var(--fs-2); padding: 0 14px; }
     /* a post-it: the paper's colour, a pin at the top, a slight lean; words in the look's own type */
@@ -409,6 +410,9 @@ export class FhNotes extends LitElement {
     .ntext { margin: 0; font-size: var(--fs-3); line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
     .nitems, .eitems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
     .ntick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 6px; border-radius: 10px; text-align: left; font-size: var(--fs-3); color: inherit; }
+    /* on the board a list is denser than in the editor (34 px is still a 12.5 mm target on the wall) */
+    .note .ntick { min-height: 34px; padding: 1px 6px; }
+    .note .nbox { width: 24px; height: 24px; }
     .ntick:hover { background: rgba(0,0,0,.05); }
     .nbox { width: 26px; height: 26px; border-radius: 7px; box-shadow: inset 0 0 0 2.5px #5f5642; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255,255,255,.5); }
     .ntick[aria-checked='true'] .nbox { background: #2f8a4a; box-shadow: none; color: #fff; }
@@ -419,12 +423,12 @@ export class FhNotes extends LitElement {
     .nchips { display: flex; flex-wrap: wrap; gap: 6px; }
     .nchip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.6); font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: #3b3526; }
     .nchip.late { background: #c62828; color: #fff; }
-    .nempty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 60px 20px; font-size: var(--fs-3); column-span: all; color: var(--ink2); }
+    .nempty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 60px 20px; font-size: var(--fs-3); grid-column: 1 / -1; color: var(--ink2); }
     section.nempty { flex: 1; border-radius: 28px; }
     .nbig { font-size: var(--fs-d4); line-height: 1; }
-    .nwait { display: block; padding: 40px; text-align: center; column-span: all; }
+    .nwait { display: block; padding: 40px; text-align: center; grid-column: 1 / -1; }
     .ndel, .nfoot .ndel, .nrow .ndel { background: var(--danger, #dc2626) !important; color: var(--on-danger, #fff) !important; box-shadow: none !important; }
-    .nclear { column-span: all; margin: 10px auto; display: flex; height: 48px; }
+    .nclear { grid-column: 1 / -1; margin: 10px auto; display: flex; height: 48px; }
     /* the editor: a sheet over the page, the note itself on its own paper inside it */
     .nview { position: absolute; inset: -6px; z-index: 30; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; border-radius: 28px; }
     .nsheet { width: min(1100px, 96%); max-height: 96%; border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -487,8 +491,8 @@ export class FhNotes extends LitElement {
     :host([data-look='obsidian']) .etpl .pill { background: rgba(255,255,255,.08); color: #ece8df; }
     :host([data-dark]:not([data-look='obsidian'])) .note { box-shadow: 0 14px 24px -14px rgba(0,0,0,.8); }
     /* sizes */
-    :host([data-shape='tall']) .board { columns: 2 240px; }
-    :host([data-phone]) .board { columns: 1; padding: 6px 2px 18px; }
+    :host([data-shape='tall']) .board { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+    :host([data-phone]) .board { grid-template-columns: minmax(0, 1fr); padding: 6px 2px 18px; }
     :host([data-phone]) .nbar { padding: 10px 12px; }
     :host([data-phone]) .nadd, :host([data-phone]) .nadd2 { flex: 1 1 auto; }
     :host([data-phone]) .nview { position: fixed; inset: 0; border-radius: 0; padding: var(--sat, 0px) 0 var(--sab, 0px); }

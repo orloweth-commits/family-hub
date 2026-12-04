@@ -8,25 +8,20 @@ import { kidEntities, slotVar, type Hass, type KidConfig } from './types';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import './pin';
 import { COLOURING } from './colouring';
+import { COLOURS, PENS, PAPERS, STAMPS, drawPaper, paintSeg, paperOf, potInk, ticks, type PaperId, type PenId, type PenStroke } from './doodlekit';
 
-const INKS = ['#1d1d1f', '#e63946', '#f77f00', '#fcbf49', '#2a9d8f', '#118ab2', '#7b2cbf', '#ff70a6', '#8d5a3b', '#ffffff'];
-const SIZES = [4, 10, 22];
+const SIZES = [4, 10, 22, 40];
+const SIZE_NAMES = ['small', 'medium', 'big', 'huge'];
 const LOCAL_KEY = 'family-hub-fridge';
+const RECENT_KEY = 'fh-doodle-stamps';
 const ROOT = 'media-source://media_source/local/.';
+const BLACK = COLOURS[0][0], WHITE = '#ffffff';
 
 interface Pic { title: string; url: string; id?: string }
-interface Stroke { ink: string; size: number; erase: boolean; hue: number; pts: [number, number, number, number, number][]; stamp?: string; fill?: boolean; mirror?: boolean }
-/** (0.38.50) the glow pen's colours, one per stroke in turn: neon that sings on the chalkboard and still reads on paper */
-const GLOWS = ['#ff2bd6', '#00e5ff', '#7cff4f', '#ffd600', '#ff7a00', '#a46bff'];
-/** the sparkle pen's stars: gold first, then the bright ones (no white: it vanishes on paper) */
-const SPARKS = ['#f5b301', '#ff4fa3', '#22c3ee', '#8b5cf6', '#f97316'];
-/** a steady "random" for a stroke's n-th piece, so undo and Watch it draw the very same sparkles again */
-const rnd = (n: number, k: number): number => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+/** mirror: 1 (or true, as strokes from 0.38.50 say) mirrors left to right; 2 is the kaleidoscope, six turns and their mirrors */
+interface Stroke extends PenStroke { pts: [number, number, number, number, number][]; stamp?: string; fill?: boolean; mirror?: boolean | number }
 const hexRgb = (h: string): [number, number, number] => { const v = parseInt(h.replace('#', '').padEnd(6, '0'), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
-/** Stamps: [what is stamped, its spoken name]. 'clarinet' has no emoji, so it is drawn. */
-const STAMPS: [string, string][] = [['🦖', 'Dinosaur'], ['🐉', 'Dragon'], ['🚚', 'Truck'], ['⭐', 'Star'], ['❤️', 'Heart'], ['🌈', 'Rainbow'], ['🏄', 'Surfer'], ['🎺', 'Trumpet'],
-  ['🛴', 'Scooter'], ['🎾', 'Tennis ball'], ['clarinet', 'Clarinet'], ['🏊', 'Swimmer'], ['📖', 'Book']];
-const INK_NAMES = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink', 'Brown', 'White'];
+const modeOf = (m: boolean | number | undefined): number => (m === true ? 1 : typeof m === 'number' ? m : 0);
 /** A clarinet, drawn in a 48 box: on the stamp button (SVG) and on the paper (the same shapes on the canvas). */
 const clarinetSvg = (s = 30): TemplateResult => html`<svg viewBox="0 0 48 48" width=${s} height=${s} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`;
 const drawClarinet = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void => {
@@ -39,105 +34,130 @@ const drawClarinet = (ctx: CanvasRenderingContext2D, x: number, y: number, size:
 };
 /* drawn icons: a block eraser, a chalkboard on its stand, a sheet of paper and a horseshoe magnet */
 const eraserIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4.500 15.500 13 7l5.500 5.500L11 20H7.500z"></path><path d="M9.500 10.500 15 16"></path><path d="M11 20h9"></path></svg>`;
-const boardIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.500"></rect><path d="M8 20l2-4M16 20l-2-4M7 9.500c1.500-1.500 3 1.500 4.500 0s3 1.500 4.500 0"></path></svg>`;
 const paperIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 12h6M9 16h6"></path></svg>`;
 const potIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4 11 11 4l8 8-7 7z"></path><path d="M8 7.500 4.500 4"></path><path d="M4 11h15"></path><path d="M20 15c1 1.600 1.500 2.600 1.500 3.400a1.500 1.500 0 0 1-3 0c0-.8.500-1.800 1.500-3.400z" fill="currentColor"></path></svg>`;
 const mirrorIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.500"></path><path d="M9 7C5 7 3 10 3 12s2 5 6 5z"></path><path d="M15 7c4 0 6 3 6 5s-2 5-6 5z"></path></svg>`;
 const pageIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 16c1-4 3-6 5-6s3 3 5 2"></path><circle cx="9" cy="8.500" r="1.300"></circle></svg>`;
 const playIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.500v7l6-3.500z" fill="currentColor"></path></svg>`;
+const kaleidoIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9" stroke-dasharray="2 2.200"></path><circle cx="12" cy="7" r="2"></circle><circle cx="12" cy="17" r="2"></circle><circle cx="7.700" cy="9.500" r="2"></circle><circle cx="16.300" cy="14.500" r="2"></circle><circle cx="16.300" cy="9.500" r="2"></circle><circle cx="7.700" cy="14.500" r="2"></circle></svg>`;
+const moreIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:22px" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="13.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="3.500" y="13.500" width="7" height="7" rx="2"></rect><path d="M17 14v6M14 17h6"></path></svg>`;
 const magnetIcon = svg`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z" fill="currentColor"></path><path d="M4 3h5v4H4zM15 3h5v4h-5z" fill="#fff" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"></path></svg>`;
 
-/** Doodle pad with undo, rainbow, glow and sparkle pens, a paint pot, a mirror, colouring-in pictures, Watch it, chalkboard mode and a shared "fridge" gallery. */
+
+/** Doodle pad: twelve pens, twenty colours, stamps, twelve papers, a paint pot, mirror and kaleidoscope, colouring-in pictures, Watch it and a shared "fridge" gallery. */
 export class FhDoodle extends LitElement {
   readonly lookCtl = new LookController(this);
   readonly fitCtl = new FitController(this as never);
   static styles = [styles, css`
     ${unsafeCSS(avatarCss)}
-    :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
-    .brushes { width: 132px; flex-shrink: 0; border-radius: 28px; padding: 14px 10px; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-content: start; gap: 10px 6px; overflow: auto; }
-    .brushes[data-fit='1'] { width: 190px; grid-template-columns: repeat(3, 1fr); }
-    .brushes[data-fit='2'], .brushes[data-fit='3'] { width: 248px; grid-template-columns: repeat(4, 1fr); }
+    :host { display: flex; gap: 14px; flex: 1; min-height: 0; position: relative; }
+    /* (0.38.53) the rail: pens, stamps, sizes and the two tools, four to a row of 44 px buttons; it tightens (no words, more to a row) rather than scroll */
+    .brushes { width: 218px; flex-shrink: 0; border-radius: 28px; padding: 12px; display: grid; grid-template-columns: repeat(4, 44px); justify-content: center; align-content: start; gap: 7px 6px; }
+    .brushes .grp { display: contents; }
+    .brushes .lab { grid-column: 1 / -1; font-size: var(--fs-1); font-weight: var(--w-bold, 700); text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); padding: 4px 2px 0; line-height: 1.2; }
+    .brushes .lab:first-child { padding-top: 0; }
+    .brushes[data-fit] .lab { display: none; }
+    .brushes[data-fit='2'] { width: 268px; grid-template-columns: repeat(5, 44px); }
+    .brushes[data-fit='3'] { width: 318px; grid-template-columns: repeat(6, 44px); }
     :host([data-shape='tall']) { flex-direction: column; }
-    :host([data-shape='tall']) .brushes { width: auto !important; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)) !important; flex-shrink: 0; }
-    :host([data-shape='tall']) .brushes .rule { display: none; }
+    :host([data-shape='tall']) .brushes { width: auto !important; grid-template-columns: repeat(auto-fill, 44px) !important; flex-shrink: 0; }
+    :host([data-shape='tall']) .brushes .lab { display: none; }
     :host([data-shape='tall']) .gallery { width: auto; max-height: 260px; }
     :host([data-shape='tall']) .snaps { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
     /* tablets narrower than the canvas: the fridge narrows; under 900 px it drops below the easel and the page scrolls to it */
-    :host([data-shape='wide'][data-n2]) .gallery { width: 190px; padding: 12px; }
+    :host([data-shape='wide'][data-n2]) .gallery { width: 180px; padding: 12px; }
     :host([data-shape='wide'][data-n2]) .snaps { grid-template-columns: 1fr; }
     :host([data-shape='wide'][data-n3]) { flex-wrap: wrap; overflow-y: auto; align-content: flex-start; gap: 12px; scrollbar-width: none; }
     :host([data-shape='wide'][data-n3]) .brushes, :host([data-shape='wide'][data-n3]) .easel { height: 100%; }
     :host([data-shape='wide'][data-n3]) .gallery { width: auto; flex: 1 1 100%; }
     :host([data-shape='wide'][data-n3]) .snaps { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); overflow: visible; }
-    /* opened from the page of a child who cannot read: the colours, stamps and brushes run along the bottom edge, where he can reach */
+    /* opened from the page of a child who cannot read: the pens, stamps and colours run along the bottom edge, where he can reach */
     :host([low]:not([data-phone])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; overflow: visible; }
     :host([low]:not([data-phone])) .easel { grid-area: 1 / 1; height: auto; }
     :host([low]:not([data-phone])) .gallery { grid-area: 1 / 2; }
-    :host([low]:not([data-phone])) .brushes { grid-area: 2 / 1 / 3 / 3; width: auto !important; height: auto; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)) !important; overflow: visible; padding: 10px 14px; }
-    :host([low]:not([data-phone])) .brushes .rule { display: none; }
+    :host([low]:not([data-phone])) .brushes { grid-area: 2 / 1 / 3 / 3; width: auto !important; height: auto; grid-template-columns: repeat(auto-fill, 44px) !important; justify-content: space-between; padding: 10px 14px; }
+    :host([low]:not([data-phone])) .brushes .lab { display: none; }
+    :host([low]:not([data-phone])) .colours { order: 2; }
+    :host([low]:not([data-phone])) .acts { order: 3; }
     :host([low][data-shape='tall']:not([data-phone])), :host([low][data-n3]:not([data-phone])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 1fr) auto auto; overflow-y: auto; }
     :host([low][data-shape='tall']:not([data-phone])) .gallery, :host([low][data-n3]:not([data-phone])) .gallery { grid-area: 2 / 1; width: auto; max-height: 200px; flex: none; }
     :host([low][data-shape='tall']:not([data-phone])) .brushes, :host([low][data-n3]:not([data-phone])) .brushes { grid-area: 3 / 1; }
     :host([data-phone]) { flex: none; }
-    :host([data-phone]) .easel { min-height: 440px; }
+    :host([data-phone]) .easel { min-height: 0; }
+    :host([data-phone]) .pad { flex: none; height: min(58vh, 440px); }
+    :host([data-phone]) .acts .pill.tool { flex: 1 1 calc(33% - 6px); min-width: 0; }
     :host([data-phone]) .hint { font-size: var(--fs-4); text-align: center; padding: 0 20px; }
-    :host([data-phone]) .acts { flex-wrap: wrap; }
     :host([data-phone]) .view { position: fixed; border-radius: 0; padding: var(--sat, 0px) 0 var(--sab, 0px); }
-    .brushes .rule { grid-column: 1 / -1; height: 1px; width: 90px; background: var(--track); }
-    .ink { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); transition: transform var(--mt-2, 160ms) cubic-bezier(.2,1.4,.4,1); flex-shrink: 0; }
-    .ink[aria-pressed='true'] { transform: scale(1.18); box-shadow: 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--ink); }
-    .rainbow { background: conic-gradient(#e63946, #fcbf49, #2a9d8f, #118ab2, #7b2cbf, #e63946); }
-    /* (0.38.50) the magic pens: the glow pen a neon ring on night, the sparkle pen gold with its sparkles */
-    .glowpen { background: radial-gradient(circle, #fff 0 18%, #00e5ff 30%, #ff2bd6 62%, #1b1030 64%); box-shadow: 0 0 10px #ff2bd6aa, inset 0 0 0 2px rgba(0,0,0,.12); }
-    .sparkpen { background: radial-gradient(circle at 35% 30%, #fff6c2, #f5b301 55%, #b8860b); display: flex; align-items: center; justify-content: center; font-size: var(--fs-3); }
+    /* the pens: each button is a little piece of the paper with that pen's own stroke on it, in the colour chosen */
+    .pen { width: 44px; height: 44px; border-radius: 12px; padding: 0; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); transition: transform var(--mt-2, 160ms) cubic-bezier(.2,1.4,.4,1); }
+    .pen canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .pen[aria-pressed='true'] { transform: scale(1.08); box-shadow: 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--ink); z-index: 1; }
+    :host([data-dark]) .pen:not([aria-pressed='true']) { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
+    :host([data-dark]) .pen[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ring-halo), 0 0 0 6.5px var(--ink); }
+    /* the colours: one row across the top of the easel (they wrap on a narrow one) */
+    .colours { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); justify-items: center; gap: 6px 4px; padding: 2px 2px; }
+    .easel { container-type: inline-size; }
+    /* on an easel too narrow for twenty in a row (a tablet, a phone), two even rows of ten */
+    @container (max-width: 780px) { .colours { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+    .ink { width: min(100%, 40px); aspect-ratio: 1; height: auto; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); transition: transform var(--mt-2, 160ms) cubic-bezier(.2,1.4,.4,1); flex-shrink: 0; }
+    .ink[aria-pressed='true'] { transform: scale(1.16); box-shadow: 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--ink); }
+    :host([data-dark]) .ink:not([aria-pressed='true']) { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.34); }
+    :host([data-dark]) .ink[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ring-halo), 0 0 0 6.5px var(--ink); }
+    .ink:disabled { opacity: .3; }
     .size:disabled { opacity: .35; }
-    canvas.lines { pointer-events: none; }
+    .pad canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+    .pad canvas.bg, .pad canvas.lines { pointer-events: none; }
     canvas.paint.pot { cursor: cell; }
-    /* the mirror's middle line, faint, so a child sees where the two halves meet */
+    /* the mirror's middle line, and the kaleidoscope's six, faint, so a child sees where the copies meet */
     .mline { position: absolute; top: 12px; bottom: 12px; left: 50%; width: 0; border-left: 2px dashed rgba(120,120,120,.45); pointer-events: none; }
-    .chalk .mline { border-left-color: rgba(255,255,255,.35); }
+    .kline { position: absolute; top: 50%; left: 50%; width: 220%; height: 0; border-top: 2px dashed rgba(120,120,120,.32); pointer-events: none; transform-origin: 0 0; }
+    .pad.dark .mline { border-left-color: rgba(255,255,255,.35); }
+    .pad.dark .kline { border-top-color: rgba(255,255,255,.26); }
     .watching { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--chip-strong, rgba(0,0,0,.6)); color: var(--ink); padding: 6px 16px; border-radius: 999px; font-weight: var(--w-bold, 700); font-size: var(--fs-2); pointer-events: none; }
     .acts .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
-    .pagebox { width: min(760px, 94%); border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
-    .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-    .pagepick { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-bold, 700); }
+    .pagebox, .paperbox, .stampbox { width: min(900px, 94%); max-height: 92%; overflow: auto; border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+    .pages, .papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .papers { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .paperbox .paperpick { padding: 8px; gap: 4px; font-size: var(--fs-1); }
+    .pagepick, .paperpick { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-bold, 700); }
     .pagepick svg { width: 100%; aspect-ratio: 4 / 3; background: #fffdf7; border-radius: 12px; fill: none; stroke: #1d1d1f; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-    .pagepick[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+    .paperpick canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+    .pagepick[aria-pressed='true'], .paperpick[aria-pressed='true'], .stamppick[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .blankpaper { width: 100%; aspect-ratio: 4 / 3; background: #fffdf7; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); display: block; }
-    .size { width: 50px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    /* the chosen brush, stamp or eraser wears the look's selected style (a white chip on a white card showed nothing) */
+    .stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+    .stamppick { height: 56px; border-radius: 16px; background: var(--chip); font-size: var(--fs-6); display: flex; align-items: center; justify-content: center; }
+    :host([data-dark]) .stamppick { filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff); }
+    .size { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }
+    /* the chosen size, stamp or eraser wears the look's selected style (a white chip on a white card showed nothing) */
     .size[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     /* Glass: the tinted fill was within a whisker of the card in the light themes, so the chosen one is a solid block of ink there (the halo tone is ink's opposite in every theme) */
     :host([data-look='glass']) .size[aria-pressed='true'] { background: var(--ink); color: var(--ring-halo, #fff); box-shadow: none; }
     :host([data-look='glass'][data-dark]) .size[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .size i { border-radius: 50%; background: currentColor; display: block; }
-    /* the three sizes draw what they will make: dots for a brush, the chosen stamp small to large, blocks for the eraser */
+    /* the sizes draw what they will make: dots for a pen, the chosen stamp small to large, blocks for the eraser */
     .size i.rub { border-radius: 3px; background: transparent; box-shadow: inset 0 0 0 2.5px currentColor; }
     .size .sz { line-height: 1; display: flex; align-items: center; justify-content: center; }
-    .easel { flex: 1; min-width: 0; border-radius: 28px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-    .pad { flex: 1; min-height: 0; border-radius: 20px; overflow: hidden; position: relative; background: #fffdf7; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: background var(--m-4, 400ms); }
-    .pad.chalk { background: #23332b; }
-    canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
-    .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-family: 'Bricolage Grotesque', sans-serif; font-size: var(--fs-6); font-weight: var(--w-bold, 700); color: #6b6a66; }
-    .chalk .hint { color: #c9d3cd; }
-    /* the bar wraps rather than squeezing anything: the hero keeps its words on one line */
-    .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .acts .pill { font-size: var(--fs-2); white-space: nowrap; }
-    /* who drew it and the hero travel together: on a narrow easel they drop to a second row, still at the right */
-    .sign { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; margin-left: auto; }
-    .artists { display: flex; align-items: center; gap: 6px; }
-    .artists > .muted { font-size: var(--fs-2); font-weight: var(--w-bold, 700); margin-right: 2px; }
-    .artist { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 68px; padding: 4px 6px 5px; border-radius: 18px; font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.15; }
-    .artist .avatar { width: 56px; height: 56px; overflow: hidden; font-size: var(--fs-5); }
-    .artist[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
-    .stickup { height: 52px; /* token */ padding: 0 22px; font-size: var(--fs-3); white-space: nowrap; flex-shrink: 0; }
     .stampbtn { font-size: var(--fs-5); }
     /* a stamp drawn in black (the clarinet, a pirate flag) keeps a light edge on a dark panel; every stamp gets it, so the grid stays even */
     :host([data-dark]) .stampbtn { filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff); }
-    :host([data-dark]) .ink:not([aria-pressed='true']) { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.34); }
-    :host([data-dark]) .ink[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ring-halo), 0 0 0 6.5px var(--ink); }
+    .easel { flex: 1; min-width: 0; border-radius: 28px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .pad { flex: 1; min-height: 0; border-radius: 20px; overflow: hidden; position: relative; background: #fffdf7; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); order: 1; }
+    .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-family: 'Bricolage Grotesque', sans-serif; font-size: var(--fs-6); font-weight: var(--w-bold, 700); color: #6b6a66; text-align: center; }
+    .pad.dark .hint { color: #e4ebe7; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+    .pad.busy:not(.dark) .hint { color: #31495a; text-shadow: 0 1px 8px rgba(255,255,255,.6); }
+    /* (0.38.53) the bar under the paper: the tools as icon over word, then who drew it and the hero, all on one row */
+    .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; order: 3; }
+    .colours { order: 0; }
+    .acts .pill.tool { flex-direction: column; justify-content: center; height: 58px; min-width: 64px; padding: 4px 10px; gap: 2px; border-radius: 16px; font-size: var(--fs-1); font-weight: var(--w-bold, 700); white-space: nowrap; }
+    /* who drew it and the hero travel together: on a narrow easel they drop to a second row, still at the right */
+    .sign { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-left: auto; }
+    .artists { display: flex; align-items: center; gap: 4px; }
+    .artist { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 3px 5px 4px; border-radius: 16px; font-size: var(--fs-1); font-weight: var(--w-bold, 700); line-height: 1.15; }
+    .artist .avatar { width: 44px; height: 44px; overflow: hidden; font-size: var(--fs-4); }
+    .artist[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+    .stickup { height: 52px; /* token */ padding: 0 22px; font-size: var(--fs-3); white-space: nowrap; flex-shrink: 0; }
     :host([data-dark]) .snap .by { background: var(--ring-halo); color: var(--ink); }
-    .gallery { width: 250px; flex-shrink: 0; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .gallery { width: 214px; flex-shrink: 0; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .snaps { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
     .ghead { display: flex; align-items: center; gap: 8px; }
     .tidy { height: 44px; padding: 0 14px; font-size: var(--fs-2); }
@@ -148,7 +168,7 @@ export class FhDoodle extends LitElement {
     .snapbox { position: relative; display: block; }
     .snapbox .snap { width: 100%; display: block; }
     .down { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; border-radius: 50%; background: var(--danger, #dc2626); color: var(--on-danger, #fff); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.35); }
-    .snaps { padding: 14px 14px 16px 12px; }
+    .snaps { padding: 14px 12px 16px 10px; }
     .snap { aspect-ratio: 4/3; border-radius: 10px; background: #fff center / cover; box-shadow: 0 6px 14px -6px rgba(0,0,0,.35); position: relative; }
     .snap:nth-child(odd) { transform: rotate(-2.5deg); } .snap:nth-child(even) { transform: rotate(2deg); }
     .snap::before { content: ''; position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 3px rgba(0,0,0,.3); }
@@ -158,14 +178,16 @@ export class FhDoodle extends LitElement {
     .view { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; border-radius: 28px; }
     .whobox { width: min(560px, 92%); border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
     .whofaces { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-    .whofaces .artist { min-width: 84px; min-height: 84px; background: var(--chip); }
+    .whofaces .artist { min-width: 84px; min-height: 84px; background: var(--chip); font-size: var(--fs-2); }
+    .whofaces .artist .avatar { width: 56px; height: 56px; }
     .view img { max-width: 92%; max-height: 92%; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: sheet var(--m-4, 400ms) cubic-bezier(.2,1.2,.3,1); }
   `];
 
-  static properties = { hass: { attribute: false }, artists: { attribute: false }, kids: { attribute: false }, pin: {}, _tidy: { state: true }, _askPin: { state: true }, _stamp: { state: true }, _artist: { state: true }, _ink: { state: true }, _size: { state: true }, _erase: { state: true }, _chalk: { state: true }, _fill: { state: true }, _mirror: { state: true }, _picture: { state: true }, _pickPage: { state: true }, _replay: { state: true },
+  static properties = { hass: { attribute: false }, artists: { attribute: false }, kids: { attribute: false }, pin: {}, _tidy: { state: true }, _askPin: { state: true }, _stamp: { state: true }, _artist: { state: true }, _ink: { state: true }, _pen: { state: true }, _size: { state: true }, _erase: { state: true }, _paper: { state: true }, _fill: { state: true }, _mirror: { state: true }, _picture: { state: true }, _pickPage: { state: true }, _pickPaper: { state: true }, _stampTray: { state: true }, _recent: { state: true }, _replay: { state: true },
     _blank: { state: true }, _pics: { state: true }, _view: { state: true }, _msg: { state: true }, _stick: { state: true }, _askWho: { state: true } };
   hass?: Hass;
-  private _ink = INKS[0];
+  private _ink = BLACK;
+  private _pen: PenId = 'marker';
   private _size = 10;
   artists: string[] = [];
   /** the children, for their faces on the artist buttons (a non-reader signs with his picture) */
@@ -176,16 +198,22 @@ export class FhDoodle extends LitElement {
   private _stamp = '';
   private _artist = '';
   private _erase = false;
-  private _chalk = false;
-  /** (0.38.50) the paint pot, the mirror, the colouring-in picture on the line layer, its chooser, and Watch it */
+  /** (0.38.53) the paper under the drawing (it was white paper or the chalkboard) */
+  private _paper: PaperId = 'paper';
   private _fill = false;
-  private _mirror = false;
+  /** 0 off, 1 the mirror, 2 the kaleidoscope */
+  private _mirror: number | boolean = 0;
   private _picture = '';
   private _pickPage = false;
+  private _pickPaper = false;
+  private _stampTray = false;
+  /** the stamps on the rail: the last seven chosen, the family's own to start */
+  private _recent: string[] = STAMPS.slice(0, 7).map((s) => s[0]);
   private _replay = false;
   private _replayRaf = 0;
   private _glowN = 0;
   private _lines?: HTMLCanvasElement;
+  private _bg?: HTMLCanvasElement;
   private _blank = true;
   private _pics: Pic[] = [];
   private _view = '';
@@ -193,10 +221,12 @@ export class FhDoodle extends LitElement {
   private _stick = false;
   /** "Who drew it?": asked when a doodle is stuck up with no artist chosen */
   private _askWho = false;
-  private _esc = (e: KeyboardEvent): void => { if (e.key !== 'Escape' || (!this._view && !this._askWho && !this._pickPage)) return; e.stopPropagation(); this._view = ''; this._askWho = false; this._pickPage = false; };
+  private get _dark(): boolean { return paperOf(this._paper)[2]; }
+  private _esc = (e: KeyboardEvent): void => { if (e.key !== 'Escape' || (!this._view && !this._askWho && !this._pickPage && !this._pickPaper && !this._stampTray)) return; e.stopPropagation(); this._view = ''; this._askWho = false; this._pickPage = false; this._pickPaper = false; this._stampTray = false; };
   connectedCallback(): void { super.connectedCallback(); window.addEventListener('keydown', this._esc, true);
-    // on a dark panel (Glass in the dark, or Obsidian, the plain look: batch 5) the pad starts as the chalkboard (white paper is a third of the screen and glares); "Chalkboard" still swaps it, and the chalk is white to start
-    if ((glassDark() || plainLook()) && !this._strokes.length) { this._chalk = true; if (this._ink === INKS[0]) this._ink = '#ffffff'; } }
+    try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null'); if (Array.isArray(r) && r.length) this._recent = r.filter((x) => STAMPS.some((s) => s[0] === x)).slice(0, 7); } catch { /* */ }
+    // on a dark panel (Glass in the dark, or Obsidian, the plain look: batch 5) the pad starts as the chalkboard (white paper is a third of the screen and glares), and the chalk is white to start
+    if ((glassDark() || plainLook()) && !this._strokes.length) { this._paper = 'chalk'; if (this._ink === BLACK) this._ink = WHITE; } }
   private _strokes: (Stroke | null)[] = [];
   private _cur: Stroke | null = null;
   private _ctx?: CanvasRenderingContext2D;
@@ -212,11 +242,19 @@ export class FhDoodle extends LitElement {
     this._canvas = this.renderRoot.querySelector('canvas.paint') as HTMLCanvasElement;
     this._ctx = this._canvas.getContext('2d')!;
     this._lines = this.renderRoot.querySelector('canvas.lines') as HTMLCanvasElement;
+    this._bg = this.renderRoot.querySelector('canvas.bg') as HTMLCanvasElement;
     const wrap = this.renderRoot.querySelector('.pad') as HTMLElement;
     this._ro = new ResizeObserver(() => this._fit(wrap));
     this._ro.observe(wrap);
     this._loadFridge();
   }
+  /** the little pictures on the pen buttons follow the colour and the paper; the paper chooser's when it opens */
+  updated(ch: Map<string, unknown>): void {
+    if (ch.has('_ink') || ch.has('_paper') || !this._previewed) { this._previewed = true; this._drawPens(); }
+    if (ch.has('_paper') && this._bg) { this._drawBg(); this._drawLines(); }
+    if (ch.has('_pickPaper') && this._pickPaper) this.renderRoot.querySelectorAll<HTMLCanvasElement>('.paperpick canvas').forEach((c) => { const d = window.devicePixelRatio || 1; c.width = Math.round(c.clientWidth * d) || 240; c.height = Math.round(c.clientHeight * d) || 180; drawPaper(c.getContext('2d')!, c.width, c.height, c.dataset.paper!); });
+  }
+  private _previewed = false;
   disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true); }
 
   private _fit(wrap: HTMLElement): void {
@@ -225,8 +263,10 @@ export class FhDoodle extends LitElement {
     const old = c.width ? this._ctx!.getImageData(0, 0, c.width, c.height) : null;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
     if (old) this._ctx!.putImageData(old, 0, 0);
-    const l = this._lines; if (l) { l.width = c.width; l.height = c.height; l.style.width = `${w}px`; l.style.height = `${h}px`; this._drawLines(); }
+    for (const l of [this._lines, this._bg]) if (l) { l.width = c.width; l.height = c.height; l.style.width = `${w}px`; l.style.height = `${h}px`; }
+    this._drawBg(); this._drawLines();
   }
+  private _drawBg(): void { const b = this._bg; if (b?.width) drawPaper(b.getContext('2d')!, b.width, b.height, this._paper); }
   /** The colouring-in picture's outline, centred on its own layer above the paint (so colouring never covers the lines). */
   private _drawLines(): void {
     const l = this._lines; if (!l) return;
@@ -235,29 +275,55 @@ export class FhDoodle extends LitElement {
     const dpr = window.devicePixelRatio || 1, k = Math.min(l.width / 400, l.height / 300) * 0.92;
     x.save(); x.translate((l.width - 400 * k) / 2, (l.height - 300 * k) / 2); x.scale(k, k);
     x.lineWidth = (6 * dpr) / k; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.strokeStyle = this._chalk ? '#f4f1e8' : '#1d1d1f';
+    x.strokeStyle = this._dark ? '#f4f1e8' : '#1d1d1f';
     for (const d of pic.paths) x.stroke(new Path2D(d));
     x.restore();
+  }
+  /** Each pen's button: a scrap of the paper with a wave drawn by that pen, in the chosen colour. */
+  private _drawPens(): void {
+    const base = paperOf(this._paper)[3];
+    this.renderRoot.querySelectorAll<HTMLCanvasElement>('.pen canvas').forEach((c) => {
+      const d = window.devicePixelRatio || 1, W = Math.round(44 * d), H = W; if (c.width !== W) { c.width = W; c.height = H; }
+      const x = c.getContext('2d')!; x.clearRect(0, 0, W, H); x.fillStyle = base; x.fillRect(0, 0, W, H);
+      const pen = c.dataset.pen as PenId, st: Stroke = { pen, ink: this._ink, size: pen === 'spray' || pen === 'bubbles' || pen === 'confetti' ? 4 : pen === 'paint' ? 8 : pen === 'dots' ? 3 : 5, erase: false, hue: pen === 'glow' ? 0 : 120, seed: 3, pts: [] };
+      let px = 7 * d, py = 22 * d;
+      for (let n = 1; n <= 24; n++) {
+        const nx = n === 1 ? px : (7 + (n - 1) * 1.3) * d, ny = n === 1 ? py : (22 + Math.sin((n - 1) / 3.6) * 9) * d;
+        paintSeg(x, st, px, py, nx, ny, 0.5, n, ticks(st, px, py, nx, ny, n, d), d); px = nx; py = ny;
+      }
+    });
   }
 
   private _pt(e: PointerEvent): { x: number; y: number } {
     const c = this._canvas!, r = c.getBoundingClientRect();
     return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
   }
+  /** Where one point lands on the paper for each copy: itself, its mirror, or the kaleidoscope's twelve. */
+  private _maps(st: Stroke): ((x: number, y: number) => [number, number])[] {
+    const m = modeOf(st.mirror), W = this._canvas!.width, H = this._canvas!.height;
+    if (m === 1) return [(x, y) => [x, y], (x, y) => [W - x, y]];
+    if (m === 2) {
+      const cx = W / 2, cy = H / 2, out: ((x: number, y: number) => [number, number])[] = [];
+      for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3, c = Math.cos(a), s = Math.sin(a);
+        for (const f of [1, -1]) out.push((x, y) => { const dx = (x - cx) * f, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; }); }
+      return out;
+    }
+    return [(x, y) => [x, y]];
+  }
   private _down(e: PointerEvent): void {
     if (this._replay) return;
     this._canvas!.setPointerCapture(e.pointerId);
     this._last = this._pt(e);
     if (this._fill) {
-      const st: Stroke = { ink: this._fillInk(), size: 0, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: true, mirror: this._mirror };
+      const st: Stroke = { ink: potInk(this._pen, this._ink, this._glowN++), size: 0, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: true, mirror: modeOf(this._mirror) };
       if (this._drawFill(st)) { this._strokes.push(st); this._blank = false; sfx('stamp'); }
       this._last = null; return;
     }
     if (this._stamp) {
-      const st: Stroke = { ink: '', size: this._size, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: this._mirror };
+      const st: Stroke = { ink: '', size: this._size, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: modeOf(this._mirror) };
       this._strokes.push(st); this._drawStamp(st); this._blank = false; this._last = null; sfx('stamp'); return;
     }
-    this._cur = { ink: this._ink, size: this._size, erase: this._erase, hue: this._ink === 'glow' ? this._glowN++ : this._hue, pts: [], mirror: this._mirror };
+    this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === 'glow' ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: modeOf(this._mirror) };
     this._strokes.push(this._cur);
     if (this._strokes.length > 400) this._strokes.splice(0, this._strokes.length - 400);
     this._seg(this._cur, this._last, this._last, e.pressure);
@@ -278,51 +344,12 @@ export class FhDoodle extends LitElement {
     st.pts.push([a.x, a.y, b.x, b.y, pressure]);
     this._draw(st, a.x, a.y, b.x, b.y, pressure, st.pts.length);
   }
+  /** One piece of a stroke, in every copy (the marks a spaced pen makes are worked out once, so the copies match). */
   private _draw(st: Stroke, ax: number, ay: number, bx: number, by: number, pressure: number, n: number): void {
-    this._draw1(st, ax, ay, bx, by, pressure, n);
-    // the mirror: the same stroke again, flipped across the middle of the paper
-    if (st.mirror) { const w = this._canvas!.width; this._draw1(st, w - ax, ay, w - bx, by, pressure, n); }
-  }
-  private _draw1(st: Stroke, ax: number, ay: number, bx: number, by: number, pressure: number, n: number): void {
-    const ctx = this._ctx!, dpr = window.devicePixelRatio || 1;
-    const p = pressure > 0 && pressure !== 0.5 ? 0.6 + pressure : 1;
-    ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const lw = (st.erase ? st.size * 2.4 : st.size) * dpr * p;
-    ctx.lineWidth = lw;
-    if (!st.erase && st.ink === 'glow') {
-      // neon: a soft glow in the stroke's colour, then a bright core
-      const col = GLOWS[st.hue % GLOWS.length];
-      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = Math.max(8, lw * 1.3); ctx.strokeStyle = col;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + 0.01, by); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.lineWidth = Math.max(1.5, lw * 0.38); ctx.strokeStyle = 'rgba(255,255,255,.92)';
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + 0.01, by); ctx.stroke(); ctx.restore();
-      return;
-    }
-    if (!st.erase && st.ink === 'sparkle') {
-      // a thin gold trail, and every few pieces a little four-point star beside it
-      ctx.lineWidth = Math.max(1.5, lw * 0.3); ctx.strokeStyle = '#e8a800';
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + 0.01, by); ctx.stroke();
-      if (n % 3 === 1) {
-        const r = (st.size * 0.55 + 4) * dpr * (0.6 + rnd(n, 1) * 0.8), off = st.size * dpr * 1.4;
-        const cx = bx + (rnd(n, 2) - 0.5) * off * 2, cy = by + (rnd(n, 3) - 0.5) * off * 2;
-        ctx.fillStyle = SPARKS[Math.floor(rnd(n, 4) * SPARKS.length)];
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
-        ctx.closePath(); ctx.fill();
-      }
-      return;
-    }
-    if (st.ink === 'rainbow' && !st.erase) { const h = (st.hue + n * 4) % 360; this._hue = h; ctx.strokeStyle = `hsl(${h} 90% 55%)`; }
-    else ctx.strokeStyle = st.ink === 'rainbow' || st.ink === 'glow' || st.ink === 'sparkle' ? '#000' : st.ink;
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + 0.01, by); ctx.stroke();
-  }
-  /** The paint pot's colour: the chosen ink; the magic pens fill in one of their own colours. */
-  private _fillInk(): string {
-    if (this._ink === 'rainbow') return `#${['e63946', 'f77f00', 'fcbf49', '2a9d8f', '118ab2', '7b2cbf'][this._glowN++ % 6]}`;
-    if (this._ink === 'glow') return GLOWS[this._glowN++ % GLOWS.length];
-    if (this._ink === 'sparkle') return SPARKS[0];
-    return this._ink;
+    const dpr = window.devicePixelRatio || 1, marks = ticks(st, ax, ay, bx, by, n, dpr);
+    // a stroke from 0.38.50 or before: the magic pens were kept as its ink
+    if (!st.pen && (st.ink === 'rainbow' || st.ink === 'glow' || st.ink === 'sparkle')) st.pen = st.ink;
+    for (const f of this._maps(st)) { const [x0, y0] = f(ax, ay), [x1, y1] = f(bx, by); const h = paintSeg(this._ctx!, st, x0, y0, x1, y1, pressure, n, marks, dpr); if (h !== undefined) this._hue = h; }
   }
   /**
    * The paint pot: fills the area under the finger, up to a line of another colour or the colouring-in picture's outline.
@@ -330,8 +357,8 @@ export class FhDoodle extends LitElement {
    * against a soft edge. False when the tap landed on a line (nothing to fill).
    */
   private _drawFill(st: Stroke): boolean {
-    const ok = this._fillAt(st.ink, st.pts[0][0], st.pts[0][1]);
-    if (st.mirror) this._fillAt(st.ink, this._canvas!.width - st.pts[0][0], st.pts[0][1]);
+    let ok = false;
+    for (const f of this._maps(st)) { const [x, y] = f(st.pts[0][0], st.pts[0][1]); if (this._fillAt(st.ink, x, y)) ok = true; }
     return ok;
   }
   private _fillAt(ink: string, fx: number, fy: number): boolean {
@@ -372,13 +399,12 @@ export class FhDoodle extends LitElement {
     return true;
   }
   private _drawStamp(st: Stroke): void {
-    const ctx = this._ctx!, dpr = window.devicePixelRatio || 1, [x, y] = st.pts[0];
-    ctx.globalCompositeOperation = 'source-over';
-    if (st.stamp === 'clarinet') { drawClarinet(ctx, x, y, (38 + st.size * 3.6) * dpr); if (st.mirror) drawClarinet(ctx, this._canvas!.width - x, y, (38 + st.size * 3.6) * dpr); return; }
+    const ctx = this._ctx!, dpr = window.devicePixelRatio || 1;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
     ctx.font = `${(30 + st.size * 3) * dpr}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(st.stamp!, x, y);
-    if (st.mirror) ctx.fillText(st.stamp!, this._canvas!.width - x, y);
+    for (const f of this._maps(st)) { const [x, y] = f(st.pts[0][0], st.pts[0][1]); if (st.stamp === 'clarinet') drawClarinet(ctx, x, y, (38 + st.size * 3.6) * dpr); else ctx.fillText(st.stamp!, x, y); }
+    ctx.restore();
   }
   private _redraw(): void {
     const c = this._canvas!, ctx = this._ctx!;
@@ -409,7 +435,22 @@ export class FhDoodle extends LitElement {
     this._pickPage = false;
     if (id === this._picture) return;
     this._clear(); this._picture = id; this._drawLines();
-    if (id) { this._fill = true; this._erase = false; this._stamp = ''; if (this._ink === INKS[0] || this._ink === '#ffffff') this._ink = INKS[1]; this._say('Tap inside a shape to colour it in'); }
+    if (id) { this._fill = true; this._erase = false; this._stamp = ''; if (this._ink === BLACK || this._ink === WHITE) this._ink = COLOURS[3][0]; this._say('Tap inside a shape to colour it in'); }
+  }
+  /** A new paper keeps the drawing; black chalk turns white on a dark one, and white back to black on a light one. */
+  private _choosePaper(id: PaperId): void {
+    this._pickPaper = false; if (id === this._paper) return;
+    this._paper = id; const dark = paperOf(id)[2];
+    if (dark && this._ink === BLACK) this._ink = WHITE; else if (!dark && this._ink === WHITE) this._ink = BLACK;
+    sfx('on');
+  }
+  private _pickStamp(st: string): void {
+    this._stamp = this._stamp === st && !this._stampTray ? '' : st; this._erase = false; this._fill = false; this._stampTray = false;
+    if (this._stamp && !this._recent.includes(st)) { this._recent = [st, ...this._recent].slice(0, 7); try { localStorage.setItem(RECENT_KEY, JSON.stringify(this._recent)); } catch { /* */ } }
+  }
+  private _cycleMirror(): void {
+    const m = (modeOf(this._mirror) + 1) % 3; this._mirror = m;
+    sfx(m ? 'on' : 'off'); this._say(m === 1 ? 'Mirror: draw on one side' : m === 2 ? 'Kaleidoscope! Draw anywhere' : 'Mirror off');
   }
 
   private _rubAt = 0;
@@ -426,18 +467,17 @@ export class FhDoodle extends LitElement {
     this._blank = true;
   }
 
-  /** Flatten onto the paper colour and return a PNG blob. */
+  /** Flatten the paper, the drawing and any colouring-in outline, and return a PNG blob. */
   private _png(): Promise<Blob | null> {
     const c = this._canvas!, out = document.createElement('canvas');
     const scale = Math.min(1, 1600 / c.width);
     out.width = Math.round(c.width * scale); out.height = Math.round(c.height * scale);
     const x = out.getContext('2d')!;
-    x.fillStyle = this._chalk ? '#23332b' : '#fffdf7'; x.fillRect(0, 0, out.width, out.height);
+    if (this._bg?.width) x.drawImage(this._bg, 0, 0, out.width, out.height); else { x.fillStyle = paperOf(this._paper)[3]; x.fillRect(0, 0, out.width, out.height); }
     x.drawImage(c, 0, 0, out.width, out.height);
     if (this._lines && this._picture) x.drawImage(this._lines, 0, 0, out.width, out.height);
     return new Promise((r) => out.toBlob(r, 'image/png'));
   }
-
   private async _toFridge(asked = false): Promise<void> {
     if (this._blank) { this._say('Draw something first!'); return; }
     // no artist chosen: ask, faces first, so the picture carries a name (it can still go up without one)
@@ -515,37 +555,41 @@ export class FhDoodle extends LitElement {
 
   render(): TemplateResult {
     const [msg, msgOut] = linger(this, 'msg', this._msg);
+    const m = modeOf(this._mirror), [, paperName, dark, base] = paperOf(this._paper), drawing = !this._erase && !this._stamp;
+    const stampFace = (st: string, px = 26): TemplateResult | string => (st === 'clarinet' ? clarinetSvg(px + 4) : st);
+    const nameOf = (st: string): string => STAMPS.find((s) => s[0] === st)?.[1] ?? 'Stamp';
     return html`
-      <section class="glass brushes" data-fits aria-label="Brushes">
-        ${INKS.map((c, i) => html`<button class="ink tap" style="background:${c}" aria-label=${INK_NAMES[i] ?? 'Colour'} aria-pressed=${String(!this._erase && !this._stamp && this._ink === c)} @click=${() => { this._ink = c; this._erase = false; this._stamp = ''; }}></button>`)}
-        <button class="ink tap rainbow" aria-label="Rainbow" aria-pressed=${String(!this._erase && !this._stamp && this._ink === 'rainbow')} @click=${() => { this._ink = 'rainbow'; this._erase = false; this._stamp = ''; }}></button>
-        <button class="ink tap glowpen" aria-label="Glow pen" aria-pressed=${String(!this._erase && !this._stamp && this._ink === 'glow')} @click=${() => { this._ink = 'glow'; this._erase = false; this._stamp = ''; }}></button>
-        <button class="ink tap sparkpen" aria-label="Sparkle pen" aria-pressed=${String(!this._erase && !this._stamp && this._ink === 'sparkle')} @click=${() => { this._ink = 'sparkle'; this._erase = false; this._stamp = ''; }}><span aria-hidden="true">✨</span></button>
-        <span class="rule"></span>
-        ${STAMPS.map(([st, name]) => html`<button class="size stampbtn tap" aria-label="${name} stamp" aria-pressed=${String(this._stamp === st)} @click=${() => { this._stamp = this._stamp === st ? '' : st; this._erase = false; this._fill = false; }}>${st === 'clarinet' ? clarinetSvg() : st}</button>`)}
-        <span class="rule"></span>
-        ${SIZES.map((s, n) => { const st = this._stamp, d = Math.min(s, 22), name = ['small', 'medium', 'big'][n] ?? String(s);
-          return html`<button class="size tap" aria-label=${st ? `Stamp size: ${name}` : this._erase ? `Eraser size: ${name}` : `Brush ${s}`} ?disabled=${this._fill} aria-pressed=${String(this._size === s)} @click=${() => { this._size = s; }}>${st ? html`<span class="sz" style="font-size:${14 + n * 7}px" aria-hidden="true">${st === 'clarinet' ? clarinetSvg(16 + n * 9) : st}</span>` : this._erase ? html`<i class="rub" style="width:${10 + n * 8}px;height:${10 + n * 8}px"></i>` : html`<i style="width:${d}px;height:${d}px"></i>`}</button>`; })}
-        <button class="size tap" aria-label="Eraser" aria-pressed=${String(this._erase)} @click=${() => { this._erase = !this._erase; if (this._erase) { this._stamp = ''; this._fill = false; } }}>${eraserIcon}</button>
-        <button class="size tap" aria-label="Paint pot: tap a shape to fill it" aria-pressed=${String(this._fill)} @click=${() => { this._fill = !this._fill; if (this._fill) { this._stamp = ''; this._erase = false; } }}>${potIcon}</button>
+      <section class="glass brushes" data-fits aria-label="Pens, stamps and sizes">
+        <span class="lab">Pens</span>
+        <div class="grp" role="group" aria-label="Pens">${PENS.map(([id, name]) => html`<button class="pen tap" aria-label=${name} aria-pressed=${String(drawing && !this._fill && this._pen === id)} @click=${() => { this._pen = id; this._erase = false; this._stamp = ''; this._fill = false; }}><canvas data-pen=${id} aria-hidden="true"></canvas></button>`)}</div>
+        <span class="lab">Stamps</span>
+        <div class="grp" role="group" aria-label="Stamps">${this._recent.map((st) => html`<button class="size stampbtn tap" aria-label="${nameOf(st)} stamp" aria-pressed=${String(this._stamp === st)} @click=${() => this._pickStamp(st)}>${stampFace(st)}</button>`)}
+          <button class="size tap more" aria-label="All the stamps" @click=${() => { this._stampTray = true; }}>${moreIcon}</button></div>
+        <span class="lab">${this._stamp ? 'Stamp size' : this._erase ? 'Eraser size' : 'Size'}</span>
+        <div class="grp" role="group" aria-label="Sizes">${SIZES.map((s, n) => { const st = this._stamp, d = [4, 10, 18, 28][n], name = SIZE_NAMES[n] ?? String(s);
+          return html`<button class="size tap" aria-label=${st ? `Stamp size: ${name}` : this._erase ? `Eraser size: ${name}` : `Brush ${s}`} ?disabled=${this._fill} aria-pressed=${String(this._size === s)} @click=${() => { this._size = s; }}>${st ? html`<span class="sz" style="font-size:${14 + n * 7}px" aria-hidden="true">${st === 'clarinet' ? clarinetSvg(16 + n * 9) : st}</span>` : this._erase ? html`<i class="rub" style="width:${8 + n * 7}px;height:${8 + n * 7}px"></i>` : html`<i style="width:${d}px;height:${d}px"></i>`}</button>`; })}
+          <button class="size tap" aria-label="Eraser" aria-pressed=${String(this._erase)} @click=${() => { this._erase = !this._erase; if (this._erase) { this._stamp = ''; this._fill = false; } }}>${eraserIcon}</button>
+          <button class="size tap" aria-label="Paint pot: tap a shape to fill it" aria-pressed=${String(this._fill)} @click=${() => { this._fill = !this._fill; if (this._fill) { this._stamp = ''; this._erase = false; } }}>${potIcon}</button></div>
       </section>
       <section class="glass easel ${this._stick ? 'stick' : ''}">
-        <div class="pad ${this._chalk ? 'chalk' : ''}">
-          <canvas class="paint ${this._fill ? 'pot' : ''}" @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up} @pointercancel=${this._up} @pointerleave=${this._up}></canvas>
+        <div class="colours" role="group" aria-label="Colours">${COLOURS.map(([c, name]) => html`<button class="ink tap" style="background:${c}" aria-label=${name} aria-pressed=${String(!this._erase && !this._stamp && this._ink === c)} @click=${() => { this._ink = c; this._erase = false; this._stamp = ''; if (!PENS.find((p) => p[0] === this._pen)![2]) this._pen = 'marker'; }}></button>`)}</div>
+        <div class="pad ${dark ? 'dark' : ''} ${this._paper !== 'paper' && this._paper !== 'chalk' ? 'busy' : ''}" style="background:${base}">
+          <canvas class="bg" aria-hidden="true"></canvas>
+          <canvas class="paint ${this._fill ? 'pot' : ''}" aria-label="Drawing paper: ${paperName}" @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up} @pointercancel=${this._up} @pointerleave=${this._up}></canvas>
           <canvas class="lines" aria-hidden="true"></canvas>
-          ${this._mirror ? html`<i class="mline" aria-hidden="true"></i>` : nothing}
-          ${this._blank && !this._picture ? html`<div class="hint">Draw something brilliant</div>` : nothing}
+          ${m === 1 ? html`<i class="mline" aria-hidden="true"></i>` : m === 2 ? [0, 30, 60, 90, 120, 150].map((a) => html`<i class="kline" aria-hidden="true" style="transform:rotate(${a}deg) translateX(-50%)"></i>`) : nothing}
+          ${this._blank && !this._picture ? html`<div class="hint">${m === 2 ? 'Draw anywhere: it spins round six times' : 'Draw something brilliant'}</div>` : nothing}
           ${this._replay ? html`<div class="watching" aria-live="polite">Watch it…</div>` : nothing}
         </div>
         <div class="acts">
-          <button class="pill tap" @click=${() => this._undoOne()}>${icon('left', 18)}Undo</button>
-          <button class="pill tap" @click=${() => this._clear()}>${icon('close', 18)}Clear</button>
-          <button class="pill tap" @click=${() => { this._chalk = !this._chalk; if (this._chalk && this._ink === INKS[0]) this._ink = '#ffffff'; else if (!this._chalk && this._ink === '#ffffff') this._ink = INKS[0]; this._drawLines(); }}>${this._chalk ? paperIcon : boardIcon}${this._chalk ? 'Paper' : 'Chalkboard'}</button>
-          <button class="pill tap" aria-pressed=${String(this._mirror)} aria-label="Mirror: draw on one side, it appears on both" @click=${() => { this._mirror = !this._mirror; sfx(this._mirror ? 'on' : 'off'); }}>${mirrorIcon}Mirror</button>
-          <button class="pill tap" aria-label="Colour in a picture" @click=${() => { this._pickPage = true; }}>${pageIcon}Colour in</button>
-          <button class="pill tap" aria-pressed=${String(this._replay)} aria-label=${this._replay ? 'Stop watching' : 'Watch it draw again'} @click=${() => this._watch()}>${playIcon}${this._replay ? 'Stop' : 'Watch it'}</button>
+          <button class="pill tap tool" @click=${() => this._undoOne()}>${icon('left', 20)}Undo</button>
+          <button class="pill tap tool" @click=${() => this._clear()}>${icon('close', 20)}Clear</button>
+          <button class="pill tap tool" aria-label="Choose the paper" @click=${() => { this._pickPaper = true; }}>${paperIcon}Paper</button>
+          <button class="pill tap tool" aria-pressed=${String(m > 0)} aria-label=${m === 2 ? 'Kaleidoscope: draw once, it spins round six times' : 'Mirror: draw on one side, it appears on both'} @click=${() => this._cycleMirror()}>${m === 2 ? kaleidoIcon : mirrorIcon}${m === 2 ? 'Kaleido' : 'Mirror'}</button>
+          <button class="pill tap tool" aria-label="Colour in a picture" @click=${() => { this._pickPage = true; }}>${pageIcon}Colour in</button>
+          <button class="pill tap tool" aria-pressed=${String(this._replay)} aria-label=${this._replay ? 'Stop watching' : 'Watch it draw again'} @click=${() => this._watch()}>${playIcon}${this._replay ? 'Stop' : 'Watch it'}</button>
           <div class="sign">
-          ${this.artists.length ? html`<div class="artists" role="group" aria-label="Who drew it"><span class="muted">Artist</span>${this.artists.map((a) => html`<button class="artist tap" aria-pressed=${String(this._artist === a)} @click=${() => { this._artist = this._artist === a ? '' : a; }}>${this._face(a)}<span>${a}</span></button>`)}</div>` : ''}
+          ${this.artists.length ? html`<div class="artists" role="group" aria-label="Who drew it">${this.artists.map((a) => html`<button class="artist tap" aria-pressed=${String(this._artist === a)} @click=${() => { this._artist = this._artist === a ? '' : a; }}>${this._face(a)}<span>${a}</span></button>`)}</div>` : ''}
           <button class="lead stickup tap" aria-label="Stick it up on the fridge" @click=${() => this._toFridge()}>${magnetIcon}Stick it up</button>
           </div>
         </div>
@@ -564,6 +608,14 @@ export class FhDoodle extends LitElement {
           <button class="pagepick tap blankpick" aria-pressed=${String(!this._picture)} @click=${() => this._choosePage('')}><span class="blankpaper" aria-hidden="true"></span><span>Blank paper</span></button>
         </div>
         <div style="display:flex;justify-content:center"><button class="pill tap" style="height:52px;padding:0 22px" @click=${() => { this._pickPage = false; }}>Not now</button></div></section></div>` : nothing}
+      ${this._pickPaper ? html`<div class="view" @click=${(e: Event) => { if (e.target === e.currentTarget) this._pickPaper = false; }}><section class="glass sheet paperbox" role="dialog" aria-modal="true" aria-label="Pick your paper">
+        <h2 class="t-head">Pick your paper</h2><span class="muted" style="font-size:var(--fs-2);margin-top:-8px">Your drawing stays on: only the paper changes.</span>
+        <div class="papers">${PAPERS.map(([id, name]) => html`<button class="paperpick tap" aria-pressed=${String(this._paper === id)} @click=${() => this._choosePaper(id)}><canvas data-paper=${id} aria-hidden="true"></canvas><span>${name}</span></button>`)}</div>
+        <div style="display:flex;justify-content:center"><button class="pill tap" style="height:52px;padding:0 22px" @click=${() => { this._pickPaper = false; }}>Not now</button></div></section></div>` : nothing}
+      ${this._stampTray ? html`<div class="view" @click=${(e: Event) => { if (e.target === e.currentTarget) this._stampTray = false; }}><section class="glass sheet stampbox" role="dialog" aria-modal="true" aria-label="Pick a stamp">
+        <h2 class="t-head">Pick a stamp</h2>
+        <div class="stamps">${STAMPS.map(([st, name]) => html`<button class="stamppick tap" aria-label=${name} aria-pressed=${String(this._stamp === st)} @click=${() => this._pickStamp(st)}>${stampFace(st, 34)}</button>`)}</div>
+        <div style="display:flex;justify-content:center"><button class="pill tap" style="height:52px;padding:0 22px" @click=${() => { this._stampTray = false; }}>Not now</button></div></section></div>` : nothing}
       ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} @ok=${() => { this._askPin = false; this._tidy = true; }} @cancel=${() => { this._askPin = false; }}></fh-pin>` : nothing}
       ${this._askWho ? html`<div class="view" @click=${(e: Event) => { if (e.target === e.currentTarget) this._askWho = false; }}><section class="glass sheet whobox" role="dialog" aria-modal="true" aria-label="Who drew it?">
         <h2 class="t-head">Who drew it?</h2>
