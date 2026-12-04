@@ -30,7 +30,7 @@ await HOME(page); await page.getByRole('button', { name: 'Planner' }).click(); a
 console.log('month label:', await page.locator('family-hub-card .cell.today').getAttribute('aria-label'));
 console.log('presence:', await page.locator('family-hub-card .presence .avatar').evaluateAll((els) => els.map((e) => e.textContent.trim() + ':' + e.getAttribute('aria-label')).join(' | ')));
 await HOME(page); await page.getByRole('button', { name: 'Groceries' }).click(); await shown(page.locator('fh-groceries .row'));
-console.log('scroll cue on groceries:', await page.locator('fh-groceries .items').evaluate((e) => e.hasAttribute('data-more') + ' (' + e.scrollHeight + '>' + e.clientHeight + ')'));
+console.log('scroll cue on groceries:', await page.locator('fh-groceries .items:not(.done)').evaluate((e) => e.hasAttribute('data-more') + ' (' + e.scrollHeight + '>' + e.clientHeight + ')'));
 await page.close();
 });
 await section('polish pass, looks: one grammar per look (every line below should end ', async () => {

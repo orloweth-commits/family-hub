@@ -34,7 +34,7 @@ const typeKeys = async (root, word) => { for (const k of word) await root.locato
   const box = (sel) => G.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, b: b.bottom, r: b.right }; });
   const L0 = await box('.list'), A0 = await box('.add'), chips = await G.locator('.usuals .quick').evaluateAll((n) => n.map((x) => x.getBoundingClientRect().height));
   ok('the list has the room: well over half the page, the panel beside it narrow', L0.w > 2 * A0.w && L0.w > 1100, [Math.round(L0.w), Math.round(A0.w)]);
-  ok('the list is laid out in three columns or more, and goes down the page, not sideways', await G.locator('.items').evaluate((e) => new Set([...e.querySelectorAll('button.item')].map((b) => Math.round(b.getBoundingClientRect().x))).size >= 3 && e.scrollWidth <= e.clientWidth + 1));
+  ok('the list is laid out in three columns or more, and goes down the page, not sideways', await G.locator('.items:not(.done)').evaluate((e) => new Set([...e.querySelectorAll('button.item')].map((b) => Math.round(b.getBoundingClientRect().x))).size >= 3 && e.scrollWidth <= e.clientWidth + 1));
   ok('the usuals are large chips', chips.length >= 6 && chips.every((h) => h >= 85), chips.map(Math.round));
   await G.locator('.entry .field').dispatchEvent('pointerdown'); await page.waitForTimeout(600);
   ok('touching the box brings the keys up', await G.locator('.keys').count() === 1 && await G.locator('[data-keyhint]').count() === 0);

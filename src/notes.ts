@@ -68,6 +68,7 @@ export const parseNote = (r: RawItem): Note | null => {
   const d = r.description ?? '', at = d.lastIndexOf(MARK);
   let m: Record<string, unknown> = {};
   if (at >= 0) { try { m = JSON.parse(d.slice(at + MARK.length)); } catch { m = {}; } }
+  if (m.kind === 'holiday') return null; // (0.38.56) a family holiday kept on the same list: not a note
   // a note written in the Home Assistant app (no record): its title and words as they are
   const text = at >= 0 ? String(m.text ?? '') : d;
   const items = Array.isArray(m.items) ? (m.items as NoteItem[]).filter((i) => i && typeof i.t === 'string').map((i) => ({ t: i.t, d: !!i.d })) : [];

@@ -227,6 +227,8 @@ export interface FamilyHubConfig {
   approve?: import('./approve').ApproveConfig;
   /** (0.38.52) the Notes page: its to-do list (default todo.family_notes) and the phones its reminders go to (default the approval phones) */
   notes?: { list?: string; notify?: string[] } | false;
+  /** (0.38.56) family holidays written into the card (the panel keeps the ones made on it in the notes list): first and last day yyyy-mm-dd */
+  holidays?: { title: string; start: string; end: string; theme?: string }[];
   /** whose bedroom a room on the Home page is, when its name does not say: area id or name -> children's names. A child's bedroom needs a hold from anyone else, and the PIN after his bedtime */
   home_bedrooms?: Record<string, string[]>;
   /** spoken cues (cues.ts): the script that speaks them and how loud. Which child gets them is kids[].cues */
