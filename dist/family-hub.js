@@ -13820,35 +13820,35 @@ const O1 = async (a) => {
   /* ---------------- render ---------------- */
   render() {
     if (!this.hass) return g;
-    const [t, e] = De(this, "msg", this._msg ? { m: this._msg, undo: !!this._undo } : null), i = this._cur, s = Va(this.hass), o = [["rooms", "Rooms", "home"], ...s ? [["next", "Up next", "queue"], ["shelves", "Shelves", "sleeve"], ["juke", "Jukebox", "jukebox"]] : [], ["radio", "Radio", "radio"], ["call", "Call a room", "megaphone"]], r = (u) => {
-      u === "search" && this._tab !== "search" && (this._prev = this._tab, this._keys = !0), this._tab = u, this._adding = !1, u === "radio" && this._loadRadio(), u === "shelves" && this._loadShelves();
-    }, n = this._tab === "search", l = this._carry, p = this._full, h = this._one, c = this._tab === "rooms";
+    const [t, e] = De(this, "msg", this._msg ? { m: this._msg, undo: !!this._undo } : null), i = this._cur, s = Va(this.hass), o = this._one, r = [["rooms", "Rooms", "home"], ...s ? [...o ? [] : [["next", "Up next", "queue"]], ["shelves", "Shelves", "sleeve"], ["juke", "Jukebox", "jukebox"]] : [], ["radio", "Radio", "radio"], ["call", "Call a room", "megaphone"]], n = (w) => {
+      w === "search" && this._tab !== "search" && (this._prev = this._tab, this._keys = !0), this._tab = w, this._adding = !1, w === "radio" && this._loadRadio(), w === "shelves" && this._loadShelves();
+    }, l = this._tab === "search", p = this._carry, h = this._full, c = this._one, f = this._tab === "rooms";
     this._tab === "rooms" && !this._viewAsk && this._coachFor !== this._mode && ck(this._mode, this._openDay) && (this._coachFor = this._mode, fk(this._mode, this._openDay), window.setTimeout(() => this._showCoach(), 0));
-    const f = d`<div class="tabs ${p ? "inline" : ""}" role="tablist">${o.map(([u, w, k]) => d`<button class="tap" role="tab" aria-label=${w} aria-selected=${String(this._tab === u)} @click=${() => r(u)}>${U(k, 26)}<span>${w}</span></button>`)}</div>`, m = l && s ? d`<div class="pinstrip" role="group" aria-label="Pin to a shelf"><span class="pinlbl">📌 Pin to</span>${this._shelfNames.map((u) => d`<span class="pinto" data-pin=${u} ?data-hot=${l.over === `pin:${u}`} style="--c:${this._shelfColour(u)}"><i aria-hidden="true">${u === "Family" ? U("home", 22) : this._face(u, 44)}</i><b>${u}</b></span>`)}</div>` : g;
+    const m = d`<div class="tabs ${h ? "inline" : ""}" role="tablist">${r.map(([w, k, b]) => d`<button class="tap" role="tab" aria-label=${k} aria-selected=${String(this._tab === w)} @click=${() => n(w)}>${U(b, 26)}<span>${k}</span></button>`)}</div>`, u = p && s ? d`<div class="pinstrip" role="group" aria-label="Pin to a shelf"><span class="pinlbl">📌 Pin to</span>${this._shelfNames.map((w) => d`<span class="pinto" data-pin=${w} ?data-hot=${p.over === `pin:${w}`} style="--c:${this._shelfColour(w)}"><i aria-hidden="true">${w === "Family" ? U("home", 22) : this._face(w, 44)}</i><b>${w}</b></span>`)}</div>` : g;
     return d`${i ? this._hero(i) : d`<section class="glass stage"><div class="deck">No speakers found</div></section>`}
-      <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${h} data-teach=${c && this._teach || g} ?data-picking=${this._jpick && this._tab === "juke"} @pointerdown=${{ capture: !0, handleEvent: (u) => {
-      this._coach && !u.target.closest(".helpb") && (clearTimeout(this._coachT), this._coach = !1), this._roomAsk && !u.target.closest(".roompop, .roomb") && (this._roomAsk = !1);
+      <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${c} data-teach=${f && this._teach || g} ?data-picking=${this._jpick && this._tab === "juke"} @pointerdown=${{ capture: !0, handleEvent: (w) => {
+      this._coach && !w.target.closest(".helpb") && (clearTimeout(this._coachT), this._coach = !1), this._roomAsk && !w.target.closest(".roompop, .roomb") && (this._roomAsk = !1);
     } }}>
-        <div class="mhead" ?data-one=${h} ?data-hinting=${h && c && this._coach} ?data-carrying=${h && !!l && s}><h1 class="t-title">Music</h1>${h && !n ? f : g}${h && c ? this._tools() : g}
-          ${n ? this._searchBar() : s ? d`<button class="finder tap" aria-label="Search for music" @click=${() => r("search")}>${U("search", 24)}<span>${h ? "Search…" : "Search songs, stories…"}</span></button>` : d`<span style="flex:1"></span>`}${h ? this._oneNow() : g}${p && !h && !n ? f : g}${h ? m : g}</div>
-        ${n || p ? g : f}
+        <div class="mhead" ?data-one=${c} ?data-hinting=${c && f && this._coach} ?data-carrying=${c && !!p && s}><h1 class="t-title">Music</h1>${c && !l ? m : g}${c && f ? this._tools() : g}
+          ${l ? this._searchBar() : s ? d`<button class="finder tap" aria-label="Search for music" @click=${() => n("search")}>${U("search", 24)}<span>${c ? "Search…" : "Search songs, stories…"}</span></button>` : d`<span style="flex:1"></span>`}${c && s && !l ? d`<button class="round tap upq" aria-label="Up next" aria-pressed=${String(this._tab === "next")} @click=${() => n("next")}>${U("queue", 24)}</button>` : g}${c ? this._oneNow() : g}${h && !c && !l ? m : g}${c ? u : g}</div>
+        ${l || h ? g : m}
         ${Re(this._tab, d`<div class="body">${this._tab === "rooms" ? this._rooms() : this._tab === "search" ? this._searchTab() : this._tab === "shelves" ? this._shelves() : this._tab === "juke" ? this._jukeTab() : this._tab === "radio" ? this._radio() : this._tab === "next" ? this._nextTab() : this._callTab()}</div>`)}
-        ${l ? d`<span class="puck fly" style="left:${l.x}%;top:${l.y}%;${l.art ? `--art:url(${l.art})` : ""}"></span>` : g}
-        ${h ? g : m}
+        ${p ? d`<span class="puck fly" style="left:${p.x}%;top:${p.y}%;${p.art ? `--art:url(${p.art})` : ""}"></span>` : g}
+        ${c ? g : u}
       </section>
       ${this._pinTo ? this._pinSheet() : g}
-      ${this._peek && h ? d`<div class="pscrim" @click=${() => {
+      ${this._peek && c ? d`<div class="pscrim" @click=${() => {
       this._peek = !1;
     }}></div>` : g}
       ${this._pinAsk ? d`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} @ok=${() => {
-      const u = this._pinAsk.run;
-      this._pinAsk = null, u();
+      const w = this._pinAsk.run;
+      this._pinAsk = null, w();
     }} @cancel=${() => {
       this._pinAsk = null;
     }}></fh-pin>` : g}
       <div class="toast" role="status" ?data-closing=${e}>${t?.m || g}${t?.undo ? d` <button class="pill tap" style="height:44px;margin-left:12px;background:#fff;color:#111" @click=${() => {
-      const u = this._undo;
-      this._msg = "", this._undo = null, S("undo"), u?.();
+      const w = this._undo;
+      this._msg = "", this._undo = null, S("undo"), w?.();
     }}>${this._undoLabel}</button>` : g}</div>`;
   }
   _hero(t) {
@@ -14715,6 +14715,8 @@ Fr.styles = [te, Oi, nt`${Qt(Di)}`, lk, nt`
     .crate .chiprow .pill { font-size: var(--fs-2); }
     /* Radio: a few stations stand together in the middle, larger, low on the page */
     .rhead { display: flex; align-items: center; }
+    .upq { width: 52px; height: 52px; flex-shrink: 0; }
+    .upq[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     /* (0.38.51) Up next: the song playing large on the left, what comes after it as a numbered list on the right */
     .upwrap { flex: 1; min-height: 0; width: 100%; align-self: stretch; text-align: left; display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; }
     .upnow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; }

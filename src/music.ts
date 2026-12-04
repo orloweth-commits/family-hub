@@ -554,6 +554,8 @@ export class FhMusic extends LitElement {
     .crate .chiprow .pill { font-size: var(--fs-2); }
     /* Radio: a few stations stand together in the middle, larger, low on the page */
     .rhead { display: flex; align-items: center; }
+    .upq { width: 52px; height: 52px; flex-shrink: 0; }
+    .upq[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     /* (0.38.51) Up next: the song playing large on the left, what comes after it as a numbered list on the right */
     .upwrap { flex: 1; min-height: 0; width: 100%; align-self: stretch; text-align: left; display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; }
     .upnow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; }
@@ -1438,7 +1440,10 @@ export class FhMusic extends LitElement {
     if (!this.hass) return nothing;
     const [msg, msgOut] = linger(this, 'msg', this._msg ? { m: this._msg, undo: !!this._undo } : null);
     const p = this._cur, ma = hasMa(this.hass);
-    const tabs: [Tab, string, string][] = [['rooms', 'Rooms', 'home'], ...(ma ? [['next', 'Up next', 'queue'], ['shelves', 'Shelves', 'sleeve'], ['juke', 'Jukebox', 'jukebox']] as [Tab, string, string][] : []), ['radio', 'Radio', 'radio'], ['call', 'Call a room', 'megaphone']];
+    const oneRow = this._one;
+    // Up next is a tab where the tabs have a row of their own; in the one-row header (the wide screen) it is a round button beside the
+    // small player instead, so the tabs keep their words there (the row has no room for a seventh word)
+    const tabs: [Tab, string, string][] = [['rooms', 'Rooms', 'home'], ...(ma ? [...(oneRow ? [] : [['next', 'Up next', 'queue']]), ['shelves', 'Shelves', 'sleeve'], ['juke', 'Jukebox', 'jukebox']] as [Tab, string, string][] : []), ['radio', 'Radio', 'radio'], ['call', 'Call a room', 'megaphone']];
     const open = (id: Tab): void => { if (id === 'search' && this._tab !== 'search') { this._prev = this._tab; this._keys = true; } this._tab = id; this._adding = false; if (id === 'radio') this._loadRadio(); if (id === 'shelves') this._loadShelves(); };
     const searching = this._tab === 'search', c = this._carry, full = this._full, one = this._one, rooms = this._tab === 'rooms';
     // the coach marks show by themselves the first time each view is opened on this screen each day (and again from "?"). The day is the one Music was opened on:
@@ -1451,7 +1456,7 @@ export class FhMusic extends LitElement {
     return html`${p ? this._hero(p) : html`<section class="glass stage"><div class="deck">No speakers found</div></section>`}
       <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${one} data-teach=${(rooms && this._teach) || nothing} ?data-picking=${this._jpick && this._tab === 'juke'} @pointerdown=${{ capture: true, handleEvent: (e: PointerEvent) => { if (this._coach && !(e.target as HTMLElement).closest('.helpb')) { clearTimeout(this._coachT); this._coach = false; } if (this._roomAsk && !(e.target as HTMLElement).closest('.roompop, .roomb')) this._roomAsk = false; } }}>
         <div class="mhead" ?data-one=${one} ?data-hinting=${one && rooms && this._coach} ?data-carrying=${one && !!c && ma}><h1 class="t-title">Music</h1>${one && !searching ? tabrow : nothing}${one && rooms ? this._tools() : nothing}
-          ${searching ? this._searchBar() : ma ? html`<button class="finder tap" aria-label="Search for music" @click=${() => open('search')}>${icon('search', 24)}<span>${one ? 'Search…' : 'Search songs, stories…'}</span></button>` : html`<span style="flex:1"></span>`}${one ? this._oneNow() : nothing}${full && !one && !searching ? tabrow : nothing}${one ? strip : nothing}</div>
+          ${searching ? this._searchBar() : ma ? html`<button class="finder tap" aria-label="Search for music" @click=${() => open('search')}>${icon('search', 24)}<span>${one ? 'Search…' : 'Search songs, stories…'}</span></button>` : html`<span style="flex:1"></span>`}${one && ma && !searching ? html`<button class="round tap upq" aria-label="Up next" aria-pressed=${String(this._tab === 'next')} @click=${() => open('next')}>${icon('queue', 24)}</button>` : nothing}${one ? this._oneNow() : nothing}${full && !one && !searching ? tabrow : nothing}${one ? strip : nothing}</div>
         ${searching || full ? nothing : tabrow}
         ${keyed(this._tab, html`<div class="body">${this._tab === 'rooms' ? this._rooms() : this._tab === 'search' ? this._searchTab() : this._tab === 'shelves' ? this._shelves() : this._tab === 'juke' ? this._jukeTab() : this._tab === 'radio' ? this._radio() : this._tab === 'next' ? this._nextTab() : this._callTab()}</div>`)}
         ${c ? html`<span class="puck fly" style="left:${c.x}%;top:${c.y}%;${c.art ? `--art:url(${c.art})` : ''}"></span>` : nothing}

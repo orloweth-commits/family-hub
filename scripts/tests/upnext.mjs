@@ -32,8 +32,16 @@ const playing = async (page, { shuffle = false } = {}) => {
 for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
   const page = await open(`look=${look}&page=music`);
   const tabs = await page.locator('fh-music .tabs [role=tab]').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  ok(`0.38.51 ${look}: an Up next tab, second in the row`, tabs[1] === 'Up next', tabs);
+  const btn = await page.locator('fh-music .upq').count();
+  ok(`0.38.51 ${look}: Up next is a round button by the small player in the wide one-row header (the tabs keep their words)`, btn === 1 && !tabs.includes('Up next'), [btn, tabs]);
+  await M(page, (m) => { m._coach = false; }); await page.waitForTimeout(300); await page.locator('fh-music .upq').click(); await page.waitForTimeout(400);
+  ok(`0.38.51 ${look}: it opens Up next`, await M(page, (m) => m._tab === 'next'));
   await shut(page); }
+
+// 1b. where the tabs have their own row (an upright screen), Up next is a tab, second in the row
+{ const page = await open('page=music', { w: 1024, h: 1366 });
+  const tabs = await page.locator('fh-music .tabs [role=tab]').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
+  ok('0.38.51 upright: an Up next tab, second in the row', tabs[1] === 'Up next', tabs); await shut(page); }
 
 // 2. a playlist started from the card is remembered for its room; a single song forgets it
 { const page = await open('page=music'); await playing(page);
