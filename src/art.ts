@@ -20,6 +20,8 @@ export interface ArtData {
   playing?: boolean; cover?: string;
   /** groceries: things still on the list */
   count?: number;
+  /** notes: notes on the board (0.38.52) */
+  notes?: number;
   /** home, all on, all off: lights that are on */
   lit?: number;
   /** morning: how far the morning has got, 0 to 1 */
@@ -69,6 +71,12 @@ const DRAW: Record<string, (d: ArtData) => string> = {
     <path d="M5.500 17.500h29l-2.700 14.200a4 4 0 0 1-3.900 3.300H12.100a4 4 0 0 1-3.900-3.300z" fill="#e9a23b"/><path d="M5.500 17.500h29l-.7 3.700H6.200z" fill="#f6c36d"/>
     <path d="M13 23.500v8M20 23.500v8M27 23.500v8" stroke="#b8731c" stroke-width="1.800" stroke-linecap="round" opacity=".75"/>
     <rect x="3.500" y="15.500" width="33" height="4.200" rx="2.100" fill="#c8811f"/>${d.count && d.count > 0 ? badge(d.count, '#14592c') : ''}`; },
+  /** notes (0.38.52): a yellow post-it, a red pin, two lines and a tick, a pink one tucked behind; a badge with the notes on the board */
+  notes: (d) => `<rect x="12.500" y="6.500" width="21" height="21" rx="2.500" fill="#ff9cc2" transform="rotate(9 23 17)"/>
+    <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#0b1f44" opacity=".14" transform="translate(.6 1.400)"/>
+    <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#ffd84d"/><path d="M23.200 34v-5.300a2 2 0 0 1 2-2h5.300z" fill="#e0b52c"/>
+    <path class="p-lines" d="M10.500 18h11M10.500 23h7" stroke="#8a6d12" stroke-width="2" stroke-linecap="round"/><path class="p-tick" d="M10.500 28.200l2 2 4-4" fill="none" stroke="#2f8a4a" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="18.200" cy="10.800" r="3.300" fill="#e5484d"/><circle cx="17.200" cy="9.800" r="1.100" fill="#fff" opacity=".6"/>${d.notes && d.notes > 0 ? badge(d.notes, '#8a5a00') : ''}`,
   doodle: () => `<path class="p-squiggle" pathLength="1" d="M17 33.500c2.500-3.200 4.600 2.400 7.300 0s4.700 2.400 7.400 0 3.300-1.300 4.300-.2" fill="none" stroke="#7c5cff" stroke-width="2.800" stroke-linecap="round"/>
     <g transform="rotate(45 20 20)"><g class="p-pencil"><rect x="15" y="-1" width="10" height="27" rx="2.500" fill="#ff5fa2"/><rect x="15" y="-1" width="3.600" height="27" rx="1.800" fill="#fff" opacity=".28"/><rect x="15" y="7" width="10" height="9" fill="#ffd0e3"/><path d="M15 9.500h10M15 13.500h10" stroke="#ff5fa2" stroke-width="1.200"/><path d="M15 26h10l-5 9z" fill="#f6c98e"/><path d="M17.800 31h4.400L20 35z" fill="#ff5fa2"/></g></g>`,
   music: (d) => `<circle cx="20" cy="21.200" r="16" fill="#0b1020" opacity=".18"/><g class="p-disc"><circle cx="20" cy="20" r="16" fill="#1c2130"/>
@@ -138,7 +146,7 @@ DRAW.unlock = () => `<path d="M12.500 18V9a7.500 7.500 0 0 1 15 0v1.500" fill="n
 const PLAIN: Record<string, string> = { more: 'more', uv: 'sun', stopwatch: 'timer', lock: 'lock', bell: 'bell', unlock: 'lock' };
 
 /** Which drawing stands for an outline icon's name (the names the dock and header already use). */
-const FOR: Record<string, string> = { sun: 'morning', calendar: 'planner', cart: 'groceries', pencil: 'doodle', music: 'music', cloud: 'weather', home: 'home', bulbOff: 'alloff', megaphone: 'dinner', ask: 'ask', palette: 'looks', pill: 'medicine', info: 'info', moon: 'night' };
+const FOR: Record<string, string> = { sun: 'morning', calendar: 'planner', cart: 'groceries', note: 'notes', pencil: 'doodle', music: 'music', cloud: 'weather', home: 'home', bulbOff: 'alloff', megaphone: 'dinner', ask: 'ask', palette: 'looks', pill: 'medicine', info: 'info', moon: 'night' };
 /** The inside of a drawing as SVG markup (the contact sheet uses this). */
 export const drawing = (name: string, data: ArtData = {}): string => (DRAW[FOR[name] ?? name] ?? (() => ''))(data);
 export const hasArt = (name: string): boolean => !!DRAW[FOR[name] ?? name];
