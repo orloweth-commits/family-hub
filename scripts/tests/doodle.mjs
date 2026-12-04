@@ -1,4 +1,5 @@
 // The Doodle page's magic tools (0.38.50): the glow and sparkle pens, the paint pot, the mirror, colouring-in pictures and Watch it.
+// (0.38.53) Laid out for the wall panel with nothing to scroll; twelve pens, twenty colours, a stamp tray, twelve papers, the kaleidoscope.
 // Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4831] node scripts/tests/doodle.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
@@ -56,8 +57,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
 
 // 4. glow and sparkle draw and come back the same after undo's replay
 { const page = await open('look=glass&page=doodle'); const b = await pad(page);
-  await D(page, (d) => { d._ink = 'glow'; d._size = 10; }); await line(page, b.x + 100, b.y + 100, b.x + 500, b.y + 160);
-  await D(page, (d) => { d._ink = 'sparkle'; d._size = 22; }); await line(page, b.x + 100, b.y + 300, b.x + 600, b.y + 330);
+  await D(page, (d) => { d._pen = 'glow'; d._size = 10; }); await line(page, b.x + 100, b.y + 100, b.x + 500, b.y + 160);
+  await D(page, (d) => { d._pen = 'sparkle'; d._size = 22; }); await line(page, b.x + 100, b.y + 300, b.x + 600, b.y + 330);
   const a = await D(page, (d) => d._canvas.toDataURL()); await D(page, (d) => d._redraw()); const c = await D(page, (d) => d._canvas.toDataURL());
   ok('0.38.50: the glow and sparkle pens draw', a.length > 5000);
   ok('0.38.50: redrawn (as undo does), the sparkles land exactly where they were', a === c);
@@ -90,6 +91,75 @@ for (const [w, h] of [[1920, 1080], [1180, 820], [1024, 1366]]) {
   const page = await open('look=fridge&page=doodle', { w, h });
   const out = await D(page, (d) => { const e = d.shadowRoot.querySelector('.easel').getBoundingClientRect(); return [...d.shadowRoot.querySelectorAll('.acts .pill')].filter((p) => { const r = p.getBoundingClientRect(); return r.right > e.right + 1 || r.left < e.left - 1 || r.bottom > e.bottom + 1; }).map((p) => p.textContent.trim()); });
   ok(`0.38.50 ${w} x ${h}: every button under the easel sits inside it`, !out.length, out);
+  await shut(page); }
+
+// 7. (0.38.53) at the wall panel's size nothing on the page scrolls or runs out of its box, in every look and theme
+for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'obsidian']) {
+  const page = await open(`look=${look}&page=doodle`);
+  const r = await D(page, (d) => { const R = d.shadowRoot, b = R.querySelector('.brushes'), bb = b.getBoundingClientRect();
+    const out = [...b.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().bottom > bb.bottom + 1).map((x) => x.getAttribute('aria-label'));
+    const sc = [...R.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return /(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 3; }).map((e) => e.className);
+    const rows = new Set([...R.querySelectorAll('.colours .ink')].map((e) => e.offsetTop)).size;
+    return { out, sc, rows, fit: b.getAttribute('data-fit'), pens: R.querySelectorAll('.pen').length, inks: R.querySelectorAll('.colours .ink').length, labels: getComputedStyle(R.querySelector('.brushes .lab')).display, pad: Math.round(R.querySelector('.pad').getBoundingClientRect().height) }; });
+  ok(`0.38.53 ${look} at 1920 x 1080: the rail holds every pen, stamp and size with its words, nothing scrolls`, !r.out.length && !r.sc.length && !r.fit && r.labels !== 'none', r);
+  ok(`0.38.53 ${look}: twelve pens, and twenty colours in one row across the top of the easel`, r.pens === 12 && r.inks === 20 && r.rows === 1, r);
+  ok(`0.38.53 ${look}: the paper keeps a good height (over 500 px)`, r.pad > 500, r.pad);
+  await shut(page); }
+
+// 8. every pen draws, and a stroke redrawn (as undo does) lands exactly where it was, mirrored and in the kaleidoscope too
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  const pens = await D(page, (d) => [...d.shadowRoot.querySelectorAll('.pen')].map((x) => x.getAttribute('aria-label')));
+  ok('0.38.53: the pens are named for a screen reader', pens.join(',') === 'Felt pen,Crayon,Paintbrush,Spray can,Ribbon pen,Dotty pen,Bubble pen,Fluffy pen,Confetti pen,Rainbow,Glow pen,Sparkle pen', pens);
+  const blank = [];
+  for (const [i, name] of pens.entries()) {
+    await page.getByRole('button', { name, exact: true }).click(); await D(page, (d) => { d._size = 22; d._ink = '#118ab2'; });
+    const before = await D(page, (d) => d._canvas.toDataURL()); const y = b.y + 40 + i * (b.h - 80) / 12;
+    await line(page, b.x + 60, y, b.x + b.w * 0.4, y + 10);
+    if ((await D(page, (d) => d._canvas.toDataURL())) === before) blank.push(name); }
+  ok('0.38.53: every pen puts something on the paper', !blank.length, blank);
+  await D(page, (d) => { d._mirror = 2; d._pen = 'bubbles'; }); await line(page, b.x + b.w * 0.6, b.y + b.h * 0.3, b.x + b.w * 0.7, b.y + b.h * 0.35);
+  const a = await D(page, (d) => d._canvas.toDataURL()); await D(page, (d) => d._redraw()); const c = await D(page, (d) => d._canvas.toDataURL());
+  ok('0.38.53: redrawn, every pen\'s marks (spray, bubbles, confetti, fur…) land exactly where they were', a === c);
+  ok('0.38.53: the kaleidoscope shows its six guide lines', await D(page, (d) => d.shadowRoot.querySelectorAll('.kline').length === 6));
+  await shut(page); }
+
+// 9. the kaleidoscope: one dot becomes twelve, around the middle
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  await D(page, (d) => { d._mirror = 2; d._pen = 'marker'; d._ink = '#e63946'; d._size = 22; });
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.h * 0.3; await page.mouse.click(cx + r, cy);
+  const hits = []; for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; hits.push((await px(page, cx + Math.cos(a) * r, cy + Math.sin(a) * r))[3]); }
+  ok('0.38.53: a dot in the kaleidoscope appears at all six turns', hits.every((v) => v > 200), hits);
+  // the Mirror button goes Mirror, Kaleido, off
+  const steps = []; for (let i = 0; i < 3; i++) { await page.locator('fh-doodle .acts .tool').nth(3).click(); steps.push(await D(page, (d) => d._mirror)); }
+  ok('0.38.53: from the kaleidoscope the Mirror button goes off, mirror, kaleidoscope', steps.join(',') === '0,1,2' /* it started in the kaleidoscope */, steps);
+  await shut(page); }
+
+// 10. the papers: twelve to choose from; a new paper keeps the drawing, swaps black chalk for white on a dark one, and goes onto the fridge with it
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  await line(page, b.x + 100, b.y + 100, b.x + 300, b.y + 140);
+  await page.getByRole('button', { name: 'Choose the paper', exact: true }).click(); await page.waitForTimeout(300);
+  ok('0.38.53: Paper offers twelve papers, each drawn', await page.locator('fh-doodle .paperpick').count() === 12 && await D(page, (d) => [...d.shadowRoot.querySelectorAll('.paperpick canvas')].every((c) => c.width > 50)));
+  await page.locator('fh-doodle .paperpick', { hasText: 'Night sky' }).click(); await page.waitForTimeout(300);
+  const st = await D(page, (d) => ({ paper: d._paper, ink: d._ink, n: d._strokes.length, sheet: d._pickPaper }));
+  ok('0.38.53: Night sky chosen, the drawing kept, the chalk now white, the sheet closed', st.paper === 'night' && st.ink === '#ffffff' && st.n === 1 && !st.sheet, st);
+  const dark = await D(page, async (d) => { const bl = await d._png(); const im = await createImageBitmap(bl); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); const v = x.getImageData(0, 0, im.width, im.height).data; let n = 0; for (let i = 0; i < v.length; i += 4) if (v[i + 2] > v[i] + 30 && v[i] < 80) n++; return n / (v.length / 4); });
+  ok('0.38.53: the picture for the fridge carries the night sky', dark > 0.5, dark);
+  await shut(page); }
+
+// 11. the stamp tray: every stamp, and the one chosen joins the rail
+{ const page = await open('look=glass&page=doodle'); await page.evaluate(() => localStorage.removeItem('fh-doodle-stamps'));
+  await page.getByRole('button', { name: 'All the stamps', exact: true }).click(); await page.waitForTimeout(300);
+  const n = await page.locator('fh-doodle .stamppick').count();
+  await page.locator('fh-doodle .stamppick[aria-label="Koala"]').click(); await page.waitForTimeout(200);
+  const r = await D(page, (d) => ({ stamp: d._stamp, tray: d._stampTray, rail: [...d.shadowRoot.querySelectorAll('.stampbtn')].map((x) => x.getAttribute('aria-label')) }));
+  ok('0.38.53: the tray has fifty stamps or more; the koala is chosen, the tray shut, and the koala first on the rail', n >= 50 && r.stamp === '🐨' && !r.tray && r.rail[0] === 'Koala stamp' && r.rail.length === 7, { n, ...r });
+  await shut(page); }
+
+// 12. Notes on the wall: the sample board fits with nothing scrolling, and its notes spread across it
+{ const page = await open('look=glass&page=notes');
+  const r = await page.evaluate(() => { const n = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-notes').shadowRoot, b = n.querySelector('.board');
+    return { over: b.scrollHeight - b.clientHeight, cols: new Set([...n.querySelectorAll('.ncell')].map((e) => Math.round(e.getBoundingClientRect().left))).size, cells: n.querySelectorAll('.ncell').length }; });
+  ok('0.38.53: Notes at 1920 x 1080: the board does not scroll and each note has its own column', r.over <= 2 && r.cols === r.cells, r);
   await shut(page); }
 
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
