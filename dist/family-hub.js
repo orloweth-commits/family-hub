@@ -1598,16 +1598,16 @@ class Le {
   }
   run() {
     const t = this.host.renderRoot;
-    t?.querySelectorAll && (t.querySelectorAll("[data-fits]").forEach((e) => c2(e)), t.querySelectorAll(".scrolly").forEach(zt));
+    t?.querySelectorAll && (t.querySelectorAll("[data-fits]").forEach((e) => c2(e)), t.querySelectorAll(".scrolly").forEach(jt));
   }
 }
-const zt = (a) => {
+const jt = (a) => {
   const t = a instanceof Event ? a.currentTarget : a;
   t && t.toggleAttribute("data-more", t.scrollHeight - t.scrollTop - t.clientHeight > 6);
-}, Ct = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, Hh = (a, t = [], e = []) => {
+}, Tt = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, Hh = (a, t = [], e = []) => {
   const i = a.getDay();
   if (i === 0 || i === 6) return !1;
-  const s = Ct(a);
+  const s = Tt(a);
   return e.includes(s) ? !1 : !t.length || t.some(([o, r]) => s >= o && s <= r);
 }, Jo = (a = /* @__PURE__ */ new Date(), t = "19:30", e = "07:00") => {
   const i = se(a), s = bt(t), o = bt(e);
@@ -5330,7 +5330,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
       <path d="M12 21l-2 4M16 22l0 4M21 21l2 4" stroke="#17171a" stroke-width=".9" stroke-linecap="round"/><ellipse cx="12" cy="16" rx="8.5" ry="5.8" fill="#17171a"/><path d="M6.5 11.500q-1.2 4.5 0 9M10.3 10.400q-1.2 5.6 0 11.200M14.3 10.600q-1 5.4 0 10.800M17.8 12q-.7 4 0 8" stroke="#7fd0f0" stroke-width="1.7" fill="none"/>
       <circle cx="22.5" cy="14.5" r="5.6" fill="#c98a2a"/><path d="M19 11.500q3.5-2.5 7 0" stroke="#f0c060" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="29" cy="15" r="3.7" fill="#2a2a22"/><ellipse cx="30" cy="14.3" rx="1.9" ry="2.5" fill="#9ac04a"/><path d="M31 12q3-3 4-2M30.5 18l1.5 4" stroke="#17171a" stroke-width=".7" fill="none" stroke-linecap="round"/></svg>` }
   ]
-}, jt = "#26272b", ia = "#24408e", Ze = "#c62a22", cc = "#17703d", fc = "#e39a45", ld = "#b96f24", V = (a, t = 3) => `fill:none;stroke:${a};stroke-width:${t};stroke-linecap:round;stroke-linejoin:round`, sa = (a, t = g, e = !1, i = "") => x`<g transform="translate(${a} 12)">
+}, Wt = "#26272b", ia = "#24408e", Ze = "#c62a22", cc = "#17703d", fc = "#e39a45", ld = "#b96f24", V = (a, t = 3) => `fill:none;stroke:${a};stroke-width:${t};stroke-linecap:round;stroke-linejoin:round`, sa = (a, t = g, e = !1, i = "") => x`<g transform="translate(${a} 12)">
   <ellipse cx="15" cy="17.6" rx="13" ry="1.5" fill="#000" opacity=".14"/>
   <g class="fr-tri ${e ? "fr-tri2" : ""}" style=${V("#5b3a2a", 0.9)}><path d="M20 10.5l3 3 1 4M17 10.5l1 3.5-1 3.5M15 10.5l-4 2.5-2 4.5"/></g>
   <g class="fr-tri ${e ? "" : "fr-tri2"}" style=${V("#2a1a14", 1.1)}><path d="M19.5 10.5l3.5 2.5 2 4.5M17.5 10.5l0 3.5-2 3.5M15.5 10.5l-3 2-4 5"/></g>
@@ -5352,7 +5352,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   <g class="fr-gh"><path d="M25 78q-4 10-1 20 3 9 8 10.5 5-1.5 8-10.5 3-10-1-20z" fill="#ab9e8a"/><path d="M27 82q4-3 10 0-5 4-10 0z" fill="#6d6254"/><path d="M26 86q-2 8 1 14" style=${V("#cdc2ad", 1.3)}/><path d="M30 105h.1M34 105h.1" style=${V("#5c5246", 1.2)}/>
     <ellipse cx="25.3" cy="94" rx="2.9" ry="3.5" fill="#17130f" stroke="#c9a65a" stroke-width=".9"/><ellipse cx="38.7" cy="94" rx="2.9" ry="3.5" fill="#17130f" stroke="#c9a65a" stroke-width=".9"/><circle cx="26" cy="92.6" r=".9" fill="#fff"/><circle cx="39.4" cy="92.6" r=".9" fill="#fff"/></g></svg>`, uc = d`<svg class="fr-sway" viewBox="0 0 60 104" width="54" style="overflow:visible"><path d="M33 104Q28 70 32 52" style=${V("#00000022", 17)} transform="translate(5 2)"/>
   <path d="M30 104Q25 70 29 50" style=${V(fc, 16)}/><path d="M25 100Q21 72 25 52" style=${V("#f0b566", 4)}/><path d="M22 90l15-2M21 76l15-1M22 62l14 1" style=${V(ld, 4.5)}/>
-  <g class="fr-tip"><path d="M29 52Q32 30 20 16" style=${V(fc, 15)}/><path d="M25 50Q27 32 17 20" style=${V("#f0b566", 4)}/><path d="M23 44l13 3M24 31l11 6" style=${V(ld, 4.5)}/><path d="M21 17l-3-3" style=${V("#f7ead2", 14)}/></g></svg>`, bc = x`<path d="M0 13a3.6 3 0 1 0 5 2.6V5l8-2.4v7.6a3.6 3 0 1 0 2 2.8V0L3 3v10z"/>`, wc = "M18 2l4.7 10.4 11.3 1.2-8.4 7.7 2.3 11.2L18 26.8 8.1 32.5l2.3-11.2L2 13.6l11.3-1.2z", xc = (a = 0, t = 0) => x`<g transform="translate(${a} ${t})"><path d=${wc} fill="#000" opacity=".16" transform="translate(1.5 2.5)"/><path d=${wc} fill="#f3b61b" stroke="#fff8e0" stroke-width="2" stroke-linejoin="round"/><path d="M18 2l4.7 10.4L18 18zM34 13.6l-8.4 7.7L18 18zM27.9 32.5L18 26.8V18zM8.1 32.5l2.3-11.2L18 18zM2 13.6l11.3-1.2L18 18z" fill="#ffe588" opacity=".85"/><path d="M18 2l-4.7 10.4L18 18z" fill="#d99a06" opacity=".55"/></g>`, kc = (a, t = g) => x`<g style=${V(a)}><circle cx="30" cy="16" r="9"/><path d="M30 25v33M30 58l-9 26h-6M30 58l9 26h6"/></g><circle cx="33" cy="14" r="1.6" fill=${a}/>${t}`, $n = (a, t, e, i = "") => x`<g transform="translate(${a} ${(46 * (1 - t)).toFixed(1)}) scale(${t})"><g class="fr-rock ${i}"><ellipse cx="16" cy="43.5" rx="13" ry="2.5" fill="#000" opacity=".2"/><path d="M8 43v-3h16v3z" fill="#3b3f46"/><path d="M11 40v-9h4v9zM17 40v-9h4v9z" fill="#7d8591"/><path d="M8 33V21q8-5 16 0v12z" fill=${e}/><path d="M9 20v-8q7-9 14 0v8z" fill="#b9c1cc"/><path d="M11 18v-6q2-4 5-5" style=${V("#e6ebf2", 1.6)}/><path d="M12 14h9" style=${V(jt, 2.2)}/><path d="M16 5q5-7 9-1-5-1-8 3z" fill=${Ze}/><g class="fr-arm ${i}"><path d="M24 25l5 2" style=${V("#b9c1cc", 3)}/><path d="M29 36V3" style=${V("#8a6d3b", 2)}/><path d="M29 3l-3 5h6z" fill="#cfd6df"/><path d="M29 9l8 2-8 3z" fill=${e}/></g><path d="M1 23h9v8q-4.5 5-9 0z" fill="#e9c46a" stroke="#8a6d1d"/></g></g>`, fs = (a, t) => `@keyframes ${a}{${t.map(([e, i]) => `${e}%{transform:${i}}`).join("")}}`, vc = (a) => a.map(([t, e, i]) => [t, `translateY(${e}%) rotate(${i}deg)`]), yc = [[0, -105, 0], [5, -92, 5], [10, -80, -5], [15, -68, 5], [20, -58, -3], [30, -58, -3], [34, -48, 4], [38, -40, -4], [42, -34, 0]], Kc = [[86, -34, 0], [90, -58, 5], [94, -82, -5], [100, -105, 0]], ib = [
+  <g class="fr-tip"><path d="M29 52Q32 30 20 16" style=${V(fc, 15)}/><path d="M25 50Q27 32 17 20" style=${V("#f0b566", 4)}/><path d="M23 44l13 3M24 31l11 6" style=${V(ld, 4.5)}/><path d="M21 17l-3-3" style=${V("#f7ead2", 14)}/></g></svg>`, bc = x`<path d="M0 13a3.6 3 0 1 0 5 2.6V5l8-2.4v7.6a3.6 3 0 1 0 2 2.8V0L3 3v10z"/>`, wc = "M18 2l4.7 10.4 11.3 1.2-8.4 7.7 2.3 11.2L18 26.8 8.1 32.5l2.3-11.2L2 13.6l11.3-1.2z", xc = (a = 0, t = 0) => x`<g transform="translate(${a} ${t})"><path d=${wc} fill="#000" opacity=".16" transform="translate(1.5 2.5)"/><path d=${wc} fill="#f3b61b" stroke="#fff8e0" stroke-width="2" stroke-linejoin="round"/><path d="M18 2l4.7 10.4L18 18zM34 13.6l-8.4 7.7L18 18zM27.9 32.5L18 26.8V18zM8.1 32.5l2.3-11.2L18 18zM2 13.6l11.3-1.2L18 18z" fill="#ffe588" opacity=".85"/><path d="M18 2l-4.7 10.4L18 18z" fill="#d99a06" opacity=".55"/></g>`, kc = (a, t = g) => x`<g style=${V(a)}><circle cx="30" cy="16" r="9"/><path d="M30 25v33M30 58l-9 26h-6M30 58l9 26h6"/></g><circle cx="33" cy="14" r="1.6" fill=${a}/>${t}`, $n = (a, t, e, i = "") => x`<g transform="translate(${a} ${(46 * (1 - t)).toFixed(1)}) scale(${t})"><g class="fr-rock ${i}"><ellipse cx="16" cy="43.5" rx="13" ry="2.5" fill="#000" opacity=".2"/><path d="M8 43v-3h16v3z" fill="#3b3f46"/><path d="M11 40v-9h4v9zM17 40v-9h4v9z" fill="#7d8591"/><path d="M8 33V21q8-5 16 0v12z" fill=${e}/><path d="M9 20v-8q7-9 14 0v8z" fill="#b9c1cc"/><path d="M11 18v-6q2-4 5-5" style=${V("#e6ebf2", 1.6)}/><path d="M12 14h9" style=${V(Wt, 2.2)}/><path d="M16 5q5-7 9-1-5-1-8 3z" fill=${Ze}/><g class="fr-arm ${i}"><path d="M24 25l5 2" style=${V("#b9c1cc", 3)}/><path d="M29 36V3" style=${V("#8a6d3b", 2)}/><path d="M29 3l-3 5h6z" fill="#cfd6df"/><path d="M29 9l8 2-8 3z" fill=${e}/></g><path d="M1 23h9v8q-4.5 5-9 0z" fill="#e9c46a" stroke="#8a6d1d"/></g></g>`, fs = (a, t) => `@keyframes ${a}{${t.map(([e, i]) => `${e}%{transform:${i}}`).join("")}}`, vc = (a) => a.map(([t, e, i]) => [t, `translateY(${e}%) rotate(${i}deg)`]), yc = [[0, -105, 0], [5, -92, 5], [10, -80, -5], [15, -68, 5], [20, -58, -3], [30, -58, -3], [34, -48, 4], [38, -40, -4], [42, -34, 0]], Kc = [[86, -34, 0], [90, -58, 5], [94, -82, -5], [100, -105, 0]], ib = [
   fs("fr-gk", vc([...yc, ...Kc])),
   fs("fr-gk2", vc([...yc, [50, -34, 0], [51.5, -29, 0], [53, -34, 0], [60, -34, 0], [62, -33, 0], [64, -34, 0], ...Kc])),
   fs("fr-gla", [0, 10, 20, 30, 38, 42, 86, 94, 100].map((a) => [a, "translateY(0)"]).concat([5, 15, 34, 90].map((a) => [a, "translateY(3.5px)"])).sort((a, t) => a[0] - t[0])),
@@ -5619,12 +5619,12 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
         <path d="M60 39q10-3 16 2 2 6-4 8-10 2-14-3-2-5 2-7zM62 49q10-2 15 3 1 6-5 7-9 1-12-4-1-4 2-6zM68 58q8-1 12 3 0 5-6 5-7 0-8-4 0-3 2-4z" fill="#dba27c"/><path d="M60 40q8-2 14 1M63 50q7-1 12 2M69 59q6-1 9 2" style=${V("#f0c8a8", 1.6)}/>
         <path d="M84 62q-12 12-24 6-5-4 0-8 12 2 18-8z" fill="#e6b490"/><path d="M60 68q-5-4 0-8l4 .5q-4 3 0 6z" fill="#f4d9c6"/></svg></i>` },
     { id: "trumpet", ms: 1e4, move: "fr-st", weight: 2, art: d`
-      ${[2.9, 4.1, 5.4].map((a, t) => d`<i class="fr-a fr-n" style="animation-delay:${a}s;margin-bottom:${t * 9}px"><svg viewBox="0 0 16 19" width=${19 + t * 5} fill=${jt}>${bc}</svg></i>`)}
-      <i class="fr-a fr-pop"><svg viewBox="0 0 96 96" width="92">${kc(jt, x`<path d="M20 9h20l-2-13H22z" fill=${Ze} stroke=${jt} stroke-width="2" stroke-linejoin="round"/><path d="M30-4q2-9 9-8" style=${V("#f2b824", 3.4)}/>`)}<path d="M30 34l14-8 8-6M30 38l22-12" style=${V(jt)}/><path d="M39 17h34l14-9v24l-14-9H39z" fill="#f2b824" stroke="#8a6d1d" stroke-width="1.8" stroke-linejoin="round"/><path d="M52 11v8M59 11v8M66 11v8" style=${V("#8a6d1d", 3)}/></svg></i>` },
+      ${[2.9, 4.1, 5.4].map((a, t) => d`<i class="fr-a fr-n" style="animation-delay:${a}s;margin-bottom:${t * 9}px"><svg viewBox="0 0 16 19" width=${19 + t * 5} fill=${Wt}>${bc}</svg></i>`)}
+      <i class="fr-a fr-pop"><svg viewBox="0 0 96 96" width="92">${kc(Wt, x`<path d="M20 9h20l-2-13H22z" fill=${Ze} stroke=${Wt} stroke-width="2" stroke-linejoin="round"/><path d="M30-4q2-9 9-8" style=${V("#f2b824", 3.4)}/>`)}<path d="M30 34l14-8 8-6M30 38l22-12" style=${V(Wt)}/><path d="M39 17h34l14-9v24l-14-9H39z" fill="#f2b824" stroke="#8a6d1d" stroke-width="1.8" stroke-linejoin="round"/><path d="M52 11v8M59 11v8M66 11v8" style=${V("#8a6d1d", 3)}/></svg></i>` },
     { id: "clarinet", ms: 11e3, move: "fr-st", weight: 2, art: d`
       ${[3.4, 5, 6.6].map((a, t) => d`<i class="fr-a fr-n" style="animation-delay:${a}s;left:104px;bottom:${30 + t * 8}px"><svg viewBox="0 0 16 19" width=${15 + t * 4} fill=${ia}>${bc}</svg></i>`)}
       <i class="fr-a fr-pop"><svg viewBox="0 0 96 96" width="92">${kc(ia)}<path d="M38 20l32 42" style=${V("#1d1d22", 6.5)}/><path d="M67 58l9 12-12-2z" fill="#1d1d22" stroke="#1d1d22" stroke-width="3" stroke-linejoin="round"/><path d="M46 31h.1M52 39h.1M58 47h.1" style=${V("#d8dde5", 3.4)}/><path d="M30 34l18 2M30 40l26 6" style=${V(ia)}/></svg></i>
-      <i class="fr-a fr-bird"><svg viewBox="0 0 32 24" width="30"><path d="M4 12q2-9 11-8t9 9q-1 8-11 8-8 0-9-9z" fill="#f4f1e6" stroke=${jt} stroke-width="2.2"/><path d="M4 11l-4 2 4 2" fill="#f2b824" stroke=${jt} stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.5" fill=${jt}/><path d="M14 12q5 5 9 0M24 14l7 4M15 21v3M19 21v3" style=${V(jt, 2)}/></svg></i>` },
+      <i class="fr-a fr-bird"><svg viewBox="0 0 32 24" width="30"><path d="M4 12q2-9 11-8t9 9q-1 8-11 8-8 0-9-9z" fill="#f4f1e6" stroke=${Wt} stroke-width="2.2"/><path d="M4 11l-4 2 4 2" fill="#f2b824" stroke=${Wt} stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="9.5" r="1.5" fill=${Wt}/><path d="M14 12q5 5 9 0M24 14l7 4M15 21v3M19 21v3" style=${V(Wt, 2)}/></svg></i>` },
     // ── the header band ──
     { id: "fly", ms: 1e4, move: "fr-st fr-fly", weight: 5, flip: !1, art: d`<i class="fr-a fr-flyp">${mc}</i>` },
     { id: "gecko", ms: 11e3, move: "fr-st", weight: 4, flip: !1, art: d`<i class="fr-a fr-top fr-gk">${gc}</i>` },
@@ -5643,7 +5643,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
       <path d="M24 12q-8-3-9 5t7 10q2 1 4 0 8-3 6-11-2-6-8-4z" fill="#d43a2f"/><path d="M17 16q1-3 4-3" style=${V("#f08a7a", 1.6)}/><path d="M24 12q0-4 3-5" style=${V("#6b4a2a", 1.4)}/><path d="M26 9q5-4 8 0-5 3-8 0z" fill="#4e9a3e"/>
       <path class="fr-peel" d="M33 31q8-3 11-9l-10-1z" fill="#d9d3c2"/></svg></i>` },
     { id: "dragon", ms: 12e3, move: "fr-st", weight: 2, flip: !1, art: d`<i class="fr-a fr-dg"><svg viewBox="0 0 122 72" width="112" style="overflow:visible"><path class="fr-wing" d="M56 40L44 6l17 13 10-15 3 24" style=${V(Ze)} fill="#c62a22" fill-opacity=".22"/><path d="M12 52q12-16 26-6t22-6q10-8 18-20" style=${V(Ze, 9)}/><path d="M14 51L2 44l3 13z" fill=${Ze}/><path d="M76 17q6-11 18-7l18 6q3 4-2 6l-18 4q-10 2-16-9z" fill="#e8574f" stroke=${Ze} stroke-width="3" stroke-linejoin="round"/><path d="M44 48v9M62 42v10M82 11l-5-9M89 9l-1-8M24 42l3-7 4 6M35 42l4-7 3 7M94 21l14-2" style=${V(Ze)}/><circle cx="90" cy="14.5" r="2.2" fill="#fff"/><path class="fr-puff" d="M116 20q3-9 9-4 6-7 10 1 7 1 4 8 2 7-6 6-5 6-10 1-8 2-7-12z" fill="#fff" fill-opacity=".7" stroke="#5c5f66" stroke-width="2.4" stroke-linejoin="round"/></svg></i>` },
-    { id: "swimmer", ms: 15e3, move: "across", weight: 2, y: [4, 6], art: d`<svg viewBox="0 0 156 46" width="156"><path d="M2 32q9-9 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0" style=${V(ia)}/><path class="fr-splash" d="M44 24l-5-7M52 22l-1-9M60 24l4-7" style=${V(ia, 2.2)}/><path d="M66 31l36-3" style=${V(jt)}/><path class="fr-crawl" d="M102 28h19" style=${V(jt)}/><circle cx="114" cy="24" r="8" fill="#fff7ea" stroke=${jt} stroke-width="2.6"/><path d="M106.5 21q7-9 15 0z" fill=${Ze} stroke=${jt} stroke-width="2"/><path d="M111 25h9" style=${V(ia, 4)}/></svg>` },
+    { id: "swimmer", ms: 15e3, move: "across", weight: 2, y: [4, 6], art: d`<svg viewBox="0 0 156 46" width="156"><path d="M2 32q9-9 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0" style=${V(ia)}/><path class="fr-splash" d="M44 24l-5-7M52 22l-1-9M60 24l4-7" style=${V(ia, 2.2)}/><path d="M66 31l36-3" style=${V(Wt)}/><path class="fr-crawl" d="M102 28h19" style=${V(Wt)}/><circle cx="114" cy="24" r="8" fill="#fff7ea" stroke=${Wt} stroke-width="2.6"/><path d="M106.5 21q7-9 15 0z" fill=${Ze} stroke=${Wt} stroke-width="2"/><path d="M111 25h9" style=${V(ia, 4)}/></svg>` },
     { id: "steam", ms: 17e3, move: "fr-st", weight: 3, flip: !1, when: (a) => a.mins >= 345 && a.mins <= 570, art: d`${[0, 1, 2].map((a) => d`<i class="fr-a fr-wisp" style="left:${30 + a * 4.5}vw;animation-delay:${a * 1.9}s"><svg viewBox="0 0 40 110" width=${34 + a * 6}><path d="M20 110q-20-22-4-44t-4-44q-4-12 8-22 14 12 8 24 16 22 0 42t-4 44z" fill="#5f7885" fill-opacity=".3"/><path d="M20 104q-12-20 0-40t-2-42q-2-10 2-16 6 8 3 18 12 22 0 40t-3 40z" fill="#fff" fill-opacity=".85"/></svg></i>`)}` },
     { id: "balloon", ms: 22e3, move: "across bobbing", weight: 3, y: [3, 4], when: (a) => a.month === 12, art: d`<svg viewBox="0 0 56 112" width="54"><defs><radialGradient id="fr-bal" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8f84"/><stop offset=".45" stop-color="#d9342f"/><stop offset="1" stop-color="#8f1b1c"/></radialGradient></defs><ellipse cx="32" cy="34" rx="21" ry="26" fill="#000" opacity=".1"/>
       <path class="fr-str" d="M27 60q-8 12 0 24t-3 26" style=${V("#f4f1e6", 1.3)}/><ellipse cx="27" cy="29" rx="22" ry="27" fill="url(#fr-bal)"/><path d="M23 54h8l-2 5h-4z" fill="#a52222"/><path d="M13 20q2-9 9-12" style=${V("#ffd0c9", 3)}/></svg>` },
@@ -5664,12 +5664,12 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     { id: "dino", ms: 11e3, move: "fr-st", weight: 2, front: !0, art: d`<i class="fr-a fr-low fr-run"><svg class="fr-stomp" viewBox="0 0 96 64" width="72"><g style=${V(cc)}><path d="M3 32q15 0 27-8 10-8 20-8l2-8q10-5 22-2 6 3 4 9l-16 2"/><path class="fr-jaw" d="M62 17l12 6-16 3"/><path d="M58 26q-2 9-10 15-10 6-20 0Q16 36 3 32M50 30l8 3-1 5M13 29l3-6 4 5 3-7 4 5 4-7"/><path class="fr-leg" d="M38 43l2 14h8"/><path class="fr-leg fr-leg2" d="M28 42l-2 15h8"/><path class="fr-roar" d="M84 8l8-5M86 16h9M84 24l8 5"/></g><circle cx="66" cy="11" r="2" fill=${cc}/></svg></i>` },
     { id: "truck", ms: 9e3, move: "fr-st", weight: 2, front: !0, art: d`<i class="fr-a fr-trk"><i></i></i>
       <i class="fr-a fr-low fr-run"><svg class="fr-stomp" style="animation-duration:.19s" viewBox="0 0 88 52" width="70"><path d="M12 12q6-9 12-1 6-8 12 0 5-6 10 0" style=${V("#8a5a2b")}/><g style=${V(ia)}><path d="M4 32L8 12h42v20zM54 16h14l12 11v9H2M58 20h8l7 7H58z"/><g class="fr-spin"><circle cx="20" cy="41" r="8"/><path d="M12 41h16M20 33v16"/></g><g class="fr-spin"><circle cx="66" cy="41" r="8"/><path d="M58 41h16M66 33v16"/></g></g></svg></i>` },
-    { id: "scooter", ms: 8e3, move: "fr-st", weight: 2, front: !0, art: d`<i class="fr-a fr-low fr-run"><svg class="fr-hop fr-blk" viewBox="0 0 64 72" width="62"><path d="M2 20h11M0 30h9M3 40h8" style=${V("#66625b", 2)}/><g style=${V(jt)}><circle cx="12" cy="65" r="4.5"/><circle cx="50" cy="65" r="4.5"/><path d="M12 62h34l5-33M46 29h10"/><circle cx="31" cy="16" r="8"/><path d="M31 24l-2 20 4 17M30 30l19 1"/><path class="fr-kick" d="M29 44L18 59"/></g><path d="M22.5 14q1-10 9-10t9 10z" fill=${Ze} stroke=${jt} stroke-width="2"/><circle cx="35" cy="17" r="1.4" fill=${jt}/></svg></i>` },
+    { id: "scooter", ms: 8e3, move: "fr-st", weight: 2, front: !0, art: d`<i class="fr-a fr-low fr-run"><svg class="fr-hop fr-blk" viewBox="0 0 64 72" width="62"><path d="M2 20h11M0 30h9M3 40h8" style=${V("#66625b", 2)}/><g style=${V(Wt)}><circle cx="12" cy="65" r="4.5"/><circle cx="50" cy="65" r="4.5"/><path d="M12 62h34l5-33M46 29h10"/><circle cx="31" cy="16" r="8"/><path d="M31 24l-2 20 4 17M30 30l19 1"/><path class="fr-kick" d="M29 44L18 59"/></g><path d="M22.5 14q1-10 9-10t9 10z" fill=${Ze} stroke=${Wt} stroke-width="2"/><circle cx="35" cy="17" r="1.4" fill=${Wt}/></svg></i>` },
     { id: "moth", ms: 9e3, move: "flit", weight: 4, front: !0, y: [16, 50], when: (a) => a.tod !== "day", art: d`<svg viewBox="0 0 48 36" width="40"><g class="fr-mw"><path d="M24 15Q14 2 3 4q-3 8 2 15 8 6 19 2z" fill="#8a7458"/><path d="M24 15Q14 2 3 4q8 2 12 8z" fill="#a8916f"/><path d="M24 21q-8 2-13 9 7 5 13-2z" fill="#cdbb9b"/><path d="M8 9q5 0 9 5M6 14q5 1 8 4" style=${V("#5c4a35", 1.3)}/><circle cx="13" cy="12" r="1.8" fill="#e2d2b3"/></g>
       <g class="fr-mw fr-mw2"><path d="M24 15Q34 2 45 4q3 8-2 15-8 6-19 2z" fill="#8a7458"/><path d="M24 15Q34 2 45 4q-8 2-12 8z" fill="#a8916f"/><path d="M24 21q8 2 13 9-7 5-13-2z" fill="#cdbb9b"/><path d="M40 9q-5 0-9 5M42 14q-5 1-8 4" style=${V("#5c4a35", 1.3)}/><circle cx="35" cy="12" r="1.8" fill="#e2d2b3"/></g>
       <ellipse cx="24" cy="19" rx="3.6" ry="10" fill="#6a563f"/><ellipse cx="24" cy="13" rx="4.4" ry="4.6" fill="#93805f"/><path d="M22.5 9.5q1.5-1.5 3 0" style=${V("#c9b792", 1)}/><path d="M23 8Q20 3 15 2M25 8q3-5 8-6" style=${V("#6a563f", 1)}/></svg>` }
   ]
-}, I = (a, t, e, i = 0, s = 1, o = "") => x`<linearGradient id=${a} x2=${i} y2=${s}><stop stop-color=${t}/>${o ? x`<stop offset=".5" stop-color=${o}/>` : g}<stop offset="1" stop-color=${e}/></linearGradient>`, Lt = (a, t, e, i = 0.5, s = 0.4, o = 0.7) => x`<radialGradient id=${a} cx=${i} cy=${s} r=${o}><stop stop-color=${t}/><stop offset="1" stop-color=${e}/></radialGradient>`, Qt = (a, t, e = 2, i = "#c9b27a") => x`<circle cx=${a} cy=${t} r=${e} fill="#16181b" stroke=${i} stroke-width=${e * 0.36}/><circle cx=${a - e * 0.3} cy=${t - e * 0.36} r=${e * 0.3} fill="#fff" opacity=".85"/>`, ct = (a, t, e, i, s = 1) => x`<g transform="translate(${a} ${t}) scale(${e * s} ${e})">${i}</g>`, Wt = (a, t, e, i, s = {}) => x`${I(a, t, e)}
+}, I = (a, t, e, i = 0, s = 1, o = "") => x`<linearGradient id=${a} x2=${i} y2=${s}><stop stop-color=${t}/>${o ? x`<stop offset=".5" stop-color=${o}/>` : g}<stop offset="1" stop-color=${e}/></linearGradient>`, Lt = (a, t, e, i = 0.5, s = 0.4, o = 0.7) => x`<radialGradient id=${a} cx=${i} cy=${s} r=${o}><stop stop-color=${t}/><stop offset="1" stop-color=${e}/></radialGradient>`, Qt = (a, t, e = 2, i = "#c9b27a") => x`<circle cx=${a} cy=${t} r=${e} fill="#16181b" stroke=${i} stroke-width=${e * 0.36}/><circle cx=${a - e * 0.3} cy=${t - e * 0.36} r=${e * 0.3} fill="#fff" opacity=".85"/>`, ct = (a, t, e, i, s = 1) => x`<g transform="translate(${a} ${t}) scale(${e * s} ${e})">${i}</g>`, Ct = (a, t, e, i, s = {}) => x`${I(a, t, e)}
   <path class=${s.d === "" ? "" : "reef-wa"} style="transform-origin:100% 50%;--r:17deg;--d:${s.d ?? ".33s"}" d="M11 10L1 2Q4.5 10 1 18Z" fill=${s.tail ?? i}/>
   <path d="M30 3.2Q24-2.6 15 5.5ZM25 17Q21 22.6 15 15.5Z" fill=${i} opacity=".9"/>
   <path d="M40 10C36 4 28 1.6 22 2.6C16 3.6 12 7 9.5 9L9.5 11C12 13 16 16.4 22 17.4C28 18.4 36 16 40 10Z" fill="url(#${a})"/>
@@ -5691,7 +5691,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   <path class="reef-br" d="M14 36C6 16 24 2 44 8C58 12 62 26 56 38C48 48 24 48 14 36Z" fill="url(#${a})"/>
   <path d="M46 30Q58 20 70 27Q79 36 75 48Q66 57 52 53Q44 44 46 30Z" fill=${t}/><path d="M48 44Q60 54 74 46Q66 56 52 53Z" fill=${e} opacity=".7"/>
   <path d="M20 22h.1M30 14h.1M40 20h.1M26 32h.1M38 34h.1M48 24h.1M56 40h.1M64 44h.1M34 26h.1M18 34h.1" stroke=${i} stroke-width="3.4" stroke-linecap="round" opacity=".55"/>
-  <path d="M22 16Q32 8 44 12" stroke="#fff" stroke-width="2.4" fill="none" opacity=".28" stroke-linecap="round"/>`, Fc = (a) => x`${I(a, "#f2bd2c", "#fbf8ee", 1, 0, "#fbf8ee")}<path class="reef-wa" style="transform-origin:100% 50%;--r:15deg;--d:.36s" d="M10 17L1 10Q3.5 17 1 24Z" fill="#f2bd2c"/><path d="M38 17C34 6 22 2 13 7C7 11 6 22 12 27C21 33 34 28 38 19L45 18Z" fill="url(#${a})"/><path d="M12 7C16 2 24 1 30 5L26 8Q20 5 12 9ZM12 27C17 32 24 33 30 30L26 27Q20 30 13 26Z" fill="#f2bd2c"/><path d="M34 6Q31 17 34 28L31 29Q27.5 17 31 5Z" fill="#1c1c1c"/><path d="M27 8l-9 9 9 9M22 7l-8 9 7 10M17 9l-5 7 4 8" stroke="#6b6b6b" stroke-width=".7" fill="none" opacity=".7"/><path d="M14 9q4-4 9-3" stroke="#1c1c1c" stroke-width="1.6" fill="none"/><path d="M36 21Q26 28 14 24Q24 31 36 21Z" fill="#000" opacity=".1"/>${Qt(32.4, 15, 1.5, "#e8e8e8")}`, Rc = (a) => Wt(a, "#d9b62a", "#f8eeb0", "#e6c84a", { extra: x`<path d="M30 3.4v13.6M24 2.8v14.6M18 4v12" stroke="#33312a" stroke-width="1.6" opacity=".7"/>` }), xo = (a, t) => Wt(a, "#2f7fc4", "#dfeef4", "#f2c230", { stripe: "#f2c230", d: t }), dd = [
+  <path d="M22 16Q32 8 44 12" stroke="#fff" stroke-width="2.4" fill="none" opacity=".28" stroke-linecap="round"/>`, Fc = (a) => x`${I(a, "#f2bd2c", "#fbf8ee", 1, 0, "#fbf8ee")}<path class="reef-wa" style="transform-origin:100% 50%;--r:15deg;--d:.36s" d="M10 17L1 10Q3.5 17 1 24Z" fill="#f2bd2c"/><path d="M38 17C34 6 22 2 13 7C7 11 6 22 12 27C21 33 34 28 38 19L45 18Z" fill="url(#${a})"/><path d="M12 7C16 2 24 1 30 5L26 8Q20 5 12 9ZM12 27C17 32 24 33 30 30L26 27Q20 30 13 26Z" fill="#f2bd2c"/><path d="M34 6Q31 17 34 28L31 29Q27.5 17 31 5Z" fill="#1c1c1c"/><path d="M27 8l-9 9 9 9M22 7l-8 9 7 10M17 9l-5 7 4 8" stroke="#6b6b6b" stroke-width=".7" fill="none" opacity=".7"/><path d="M14 9q4-4 9-3" stroke="#1c1c1c" stroke-width="1.6" fill="none"/><path d="M36 21Q26 28 14 24Q24 31 36 21Z" fill="#000" opacity=".1"/>${Qt(32.4, 15, 1.5, "#e8e8e8")}`, Rc = (a) => Ct(a, "#d9b62a", "#f8eeb0", "#e6c84a", { extra: x`<path d="M30 3.4v13.6M24 2.8v14.6M18 4v12" stroke="#33312a" stroke-width="1.6" opacity=".7"/>` }), xo = (a, t) => Ct(a, "#2f7fc4", "#dfeef4", "#f2c230", { stripe: "#f2c230", d: t }), dd = [
   // a green turtle strokes in on its long fore-flippers, hangs in the open water, turns its head to look at you, blinks twice and rows on
   { id: "turtle", ms: 32e3, move: "reef-go", weight: 3, y: [0, 1], art: d`<svg class="reef-s" viewBox="0 0 152 94" width="124"><g class="reef-pit">${I("rtA", "#8f8552", "#4a4829")}${I("rtB", "#7a8254", "#414b2c")}${I("rtC", "#ddd3a2", "#a39760")}
     <path class="reef-stk" style="animation-delay:-.22s" d="M100 50C104 62 96 78 80 89C76 89 76 85 78 82C86 72 88 60 90 50Z" fill="#3c4729"/>
@@ -5721,7 +5721,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
       <path d="M30 31l-3 .6M37 28l-3 0M45 27l-3-.6M54 28l-2-1.6M62 31l-1.4-2M33 45l-3 .8M44 48l-3 .8M56 47l-2 1.6M64 42l1 2" stroke="#f3ebd0" stroke-width="1" stroke-linecap="round"/><path d="M32 30Q46 23 62 30" stroke="#fff" stroke-width="2" fill="none" opacity=".22" stroke-linecap="round"/></g>
     <path class="reef-wa" style="transform-origin:100% 40%;--r:17deg;--d:.29s" d="M53 40q-9 0-11 7q8 1 12-3z" fill="#cdb983" opacity=".92"/>
     <g class="reef-pe"><circle cx="63" cy="34" r="4.3" fill="#17191b" stroke="#d6b05a" stroke-width="1.5"/><circle cx="61.6" cy="32.4" r="1.2" fill="#fff" opacity=".85"/><path d="M72.4 38.4q1.6 1.4 0 3.2" stroke="#6b5530" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>
-    <g class="reef-bp">${ct(104, 31, 0.62, Wt("rpB", "#3f8fb0", "#cfe9e6", "#5aa7c4"), -1)}</g></svg>` },
+    <g class="reef-bp">${ct(104, 31, 0.62, Ct("rpB", "#3f8fb0", "#cfe9e6", "#5aa7c4"), -1)}</g></svg>` },
   // a day octopus flows out of the corner, flushes pale and spotty, then tries to vanish altogether (the eye gives it away), thinks better of it and flows off
   { id: "octopus", ms: 25e3, move: "reef-co", weight: 2, art: d`<svg class="reef-s" viewBox="0 0 122 86" width="106"><ellipse cx="60" cy="80" rx="46" ry="4" fill="#000" opacity=".16"/><g class="reef-sq"><g class="reef-o3">${$c("roA", "#b5583a", "#7e3422", "#f1c9a0")}<g class="reef-o2">${$c("roB", "#e9dcc0", "#b9a67e", "#6b4a2a")}</g></g>
     <ellipse cx="63" cy="29" rx="6" ry="4.6" fill="#8a4028" opacity=".6"/><ellipse cx="64" cy="29.4" rx="3.6" ry="2.7" fill="#e6d49a"/><path class="reef-lk" d="M61.6 29.4h4.8" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></g></svg>` },
@@ -5732,7 +5732,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <g class="reef-fpw" style="transform-origin:50% 0"><path d="M124 64Q100 72 88 93Q82 105 74 109Q73 88 60 74Q52 66 42 60L124 58Z" fill="url(#rmA)"/><path d="M124 64Q100 72 88 93Q82 105 74 109" stroke="#2f4257" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M74 109Q73 88 60 74Q52 66 42 60" stroke="#5d7389" stroke-width="1.6" fill="none"/></g>
     <ellipse cx="86" cy="56" rx="44" ry="11" fill="#f1f6f9"/><path d="M106 48v-6M100 48v-7M94 48v-7M88 48v-6M82 48v-5M106 64v6M100 64v7M94 64v7M88 64v6M82 64v5" stroke="#8fa3b6" stroke-width="1.5" stroke-linecap="round"/>
     <path d="M70 52q5-2 8 1q-4 3-8-1zM62 59q4-2 7 0q-3 3-7 0zM74 61q3-2 6 0q-3 2-6 0z" fill="#5d7389" opacity=".8"/><path d="M123 47q14-6 19 2q-10 0-13 7zM123 65q14 6 19-2q-10 0-13-7z" fill="#2f4257"/><path d="M127 51v10" stroke="#5d7389" stroke-width="1.6"/>
-    <g class="reef-rm">${ct(56, 58, 0.5, Wt("rmB", "#4d5a66", "#aab6c0", "#59656f", { stripe: "#e9eef2" }))}</g></g></svg>` },
+    <g class="reef-rm">${ct(56, 58, 0.5, Ct("rmB", "#4d5a66", "#aab6c0", "#59656f", { stripe: "#e9eef2" }))}</g></g></svg>` },
   // rare: a whale shark, far off and enormous, with its pilot fish; a tiny snorkeller keeps a respectful distance behind
   { id: "whaleshark", ms: 6e4, move: "across", weight: 0.3, y: [0, 1], art: d`<svg class="reef-s reef-dr" style="--dd:9s" viewBox="0 0 268 100" width="252" opacity=".66">${I("rwA", "#35586f", "#6d93a8")}
     <g class="reef-wa" style="transform-origin:100% 50%;--r:7deg;--d:2.4s"><path d="M70 40L50 47L70 58Z" fill="#3f647c"/><path d="M56 48L26 8Q16 0 16 12Q24 34 20 48Q18 62 10 78Q12 86 22 78Z" fill="#3a5d74"/></g>
@@ -5742,7 +5742,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M70 46Q150 34 244 40M80 40Q150 30 236 35" stroke="#2c4a5e" stroke-width="1" fill="none" opacity=".6"/>
     <path d="M74 45h166M86 38h150M96 53h122M112 31h100M140 59h70" stroke="#eef8ff" stroke-width="2.6" stroke-dasharray=".1 8" stroke-linecap="round"/><path d="M100 30v30M124 27v34M148 26v36M172 26v36M196 27v34M220 30v28" stroke="#eef8ff" stroke-width=".8" opacity=".35"/>
     ${Qt(241, 43, 1.9, "#3a5d74")}<path d="M255 40q3 6 0 13" stroke="#213a4a" stroke-width="1.8" fill="none"/><path d="M226 36q-2 8 0 16M221 36q-2 8 0 16M216 37q-2 7 0 14" stroke="#2c4a5e" stroke-width=".9" fill="none"/>
-    <g class="reef-bo" style="--d:1.3s;--b:2px">${ct(188, 72, 0.42, Wt("rwB", "#394b57", "#d9c66a", "#394b57", { stripe: "#222" }))}${ct(206, 78, 0.36, Wt("rwC", "#394b57", "#d9c66a", "#394b57"))}</g>
+    <g class="reef-bo" style="--d:1.3s;--b:2px">${ct(188, 72, 0.42, Ct("rwB", "#394b57", "#d9c66a", "#394b57", { stripe: "#222" }))}${ct(206, 78, 0.36, Ct("rwC", "#394b57", "#d9c66a", "#394b57"))}</g>
     <g class="reef-bo" style="--d:1.7s;--b:2px" fill="#1d3a4c"><g class="reef-wa" style="transform-origin:100% 50%;--r:10deg;--d:.6s"><path d="M-40 10l-12-5 1 4zM-40 11l-12 5 1-4z"/></g><path d="M-42 8h18q3 0 4 2q-1 3-4 3h-18z"/><circle cx="-18" cy="8.5" r="3.6"/><path d="M-22 12l6 7" stroke="#1d3a4c" stroke-width="2.4" stroke-linecap="round"/><path d="M-18 5v-5" stroke="#1d3a4c" stroke-width="1.4"/></g></svg>` },
   // a seahorse father bobs by with his young; he stops and turns to count them, and the pink one who was dawdling catches up
   { id: "seahorse", ms: 3e4, move: "reef-go", weight: 2, y: [0, 1], art: d`<svg class="reef-s reef-dr" style="--dd:2.6s" viewBox="0 0 126 62" width="122"><g class="reef-lb">${bo("rhA", 90, 5, 1, "#c98a2a", "#f0c060", "#8a5a14")}</g><g class="reef-bo" style="--d:.9s">${bo("rhB", 64, 30, 0.42, "#d9a84a", "#f6dc98", "#a67a24")}</g><g class="reef-bo" style="--d:.9s;--dl:-.5s">${bo("rhC", 44, 27, 0.42, "#d9a84a", "#f6dc98", "#a67a24")}</g><g class="reef-lag"><g class="reef-wa" style="--r:9deg;--d:.3s">${bo("rhD", 22, 31, 0.42, "#d8848f", "#f6c6c6", "#a8525e")}</g></g></svg>` },
@@ -5778,11 +5778,11 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <ellipse cx="110" cy="5" rx="10.5" ry="10" fill="url(#rlA)"/><path d="M100 2q10-13 21-1q-10-4-21 1z" fill="#f4d35e"/><path d="M101 7h18" stroke="#22262b" stroke-width="4.6" stroke-linecap="round"/><path d="M112 7h6" stroke="#58b8e0" stroke-width="2.8" stroke-linecap="round"/>
     <g class="reef-ar" style="transform-origin:0 0"><path d="M93 9Q98 20 100 33" stroke="#d9a074" stroke-width="6.4" stroke-linecap="round" fill="none"/><ellipse cx="100.6" cy="35" rx="3.2" ry="4.4" fill="#e9b48a"/></g>
     ${ne(6, 12, 2.6, "--bx:-12px;--by:-7px;--d:.9s")}${ne(10, 18, 1.8, "--bx:-16px;--by:-3px;--d:.9s;--dl:-.4s")}
-    <g class="reef-nb">${ct(-26, 9, 0.6, Wt("rlB", "#c9972a", "#f6e7a8", "#d9a520", { d: ".2s" }))}</g></svg>` },
+    <g class="reef-nb">${ct(-26, 9, 0.6, Ct("rlB", "#c9972a", "#f6e7a8", "#d9a520", { d: ".2s" }))}</g></svg>` },
   // the little research submarine hums through, sweeping its searchlight; the beam finds one very surprised fish
   { id: "sub", ms: 32e3, move: "reef-go", weight: 1, y: [0, 0], art: d`<svg class="reef-s reef-dr" viewBox="0 0 170 96" width="124" style="--dd:4.7s;margin-top:-9px">${I("rbA", "#fbf7ec", "#bcb49e", 0, 1, "#efe9d8")}${I("rbB", "#ea6a3c", "#a8381a")}${Lt("rbD", "#e6f6fb", "#8cc3d6", 0.35, 0.3)}
     <linearGradient id="rbE" gradientUnits="userSpaceOnUse" x1="124" y1="62" x2="196" y2="98"><stop stop-color="#fff6b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></linearGradient>
-    <g class="reef-bm" style="transform-origin:0 0"><path d="M124 62l84 20-22 36z" fill="url(#rbE)"/></g><g class="reef-in">${ct(162, 82, 0.6, Wt("rbF", "#c46a80", "#f6d0d6", "#d98a9c"))}</g>
+    <g class="reef-bm" style="transform-origin:0 0"><path d="M124 62l84 20-22 36z" fill="url(#rbE)"/></g><g class="reef-in">${ct(162, 82, 0.6, Ct("rbF", "#c46a80", "#f6d0d6", "#d98a9c"))}</g>
     <path class="reef-pr" d="M5 34q9 18 0 36q-9-18 0-36z" fill="#3a444d"/><path d="M4 52h10" stroke="#3a444d" stroke-width="5" stroke-linecap="round"/>
     <path d="M74 20V6h10" stroke="#3a444d" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M56 31V19h28v12z" fill="url(#rbB)"/><path d="M58 21h24" stroke="#fff" stroke-width="1.4" opacity=".4"/>
     <path d="M34 29h70a24.5 24.5 0 0 1 0 49H34a24.5 24.5 0 0 1 0-49z" fill="url(#rbA)"/><path d="M11 64q8 14 23 14h70q16 0 23-14z" fill="url(#rbB)"/><path d="M14 64h110" stroke="#7a2a12" stroke-width="1" opacity=".6"/>
@@ -5801,7 +5801,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <circle class="reef-cb" cx="30" cy="22" r="4" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="1.4"/><circle class="reef-cb" style="animation-delay:calc(var(--t)*.27)" cx="48" cy="24" r="2.8" fill="none" stroke="#fff" stroke-width="1.3"/><circle class="reef-cb" style="animation-delay:calc(var(--t)*.31)" cx="38" cy="20" r="2" fill="none" stroke="#fff" stroke-width="1.2"/></svg>` },
   // a leafy sea dragon drifts through, all frond and no hurry, pretending to be weed; a small fish who was sheltering behind it pops out and back
   { id: "seadragon", ms: 38e3, move: "across", weight: 1, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:4.3s" viewBox="0 0 156 92" width="140">${I("rsdL", "#c4b84a", "#7f8a2a")}${I("rsdB", "#e2bd4a", "#a8801e")}
-    <g class="reef-in2">${ct(64, 26, 0.5, Wt("rsdF", "#3f8fb0", "#cfe9e6", "#5aa7c4"))}</g>
+    <g class="reef-in2">${ct(64, 26, 0.5, Ct("rsdF", "#3f8fb0", "#cfe9e6", "#5aa7c4"))}</g>
     <g class="reef-wa" style="--r:4deg;--d:2.3s">${me(118, 32, 8, 0.8)}${me(98, 44, -16)}${me(72, 56, 4, 1.1)}${me(46, 66, -14)}${me(22, 70, 6, 0.8)}</g>
     <g class="reef-wa" style="--r:4.5deg;--d:3.1s;--dl:-1s">${me(110, 42, 168, 0.9)}${me(86, 52, 190, 1.1)}${me(58, 64, 164)}${me(34, 70, 196, 0.9)}${me(12, 73, 240, 0.7)}</g>
     <g class="reef-wa" style="transform-origin:100% 50%;--r:3deg;--d:2.7s">${me(126, 26, 44, 0.7)}${me(124, 34, 140, 0.6)}</g>
@@ -5817,15 +5817,15 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   // the reef marching band: a blue swimmer crab conducts with a sea-urchin spine, one fish blows a trumpet shell, one plays an auger-shell clarinet, and a scallop keeps time
   { id: "band", ms: 3e4, move: "across", weight: 0.7, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:5.1s" viewBox="0 0 236 78" width="212">${I("rbdA", "#6d93d8", "#3a5ca8")}${I("rbdB", "#f6dfb0", "#c98f4a", 1, 0)}${Lt("rbdC", "#e9a07a", "#b9684a", 0.5, 0.2, 0.9)}
     <g transform="translate(38 28)"><path d="M2 14Q16 20 32 14L30 10L4 10Z" fill="#3a1f18"/><path d="M0 14Q0 32 17 32Q34 32 34 14Q30 18 25.5 14Q21 18 17 14Q13 18 8.5 14Q4 18 0 14Z" fill="#b9684a"/><path d="M17 31L5 17M17 31L13 17M17 31L21 17M17 31L29 17" stroke="#8a4630" stroke-width="1"/><path d="M4 12.6h.1M10 13.4h.1M17 13.6h.1M24 13.4h.1M30 12.6h.1" stroke="#4ab0f0" stroke-width="2.2" stroke-linecap="round"/><g class="reef-cp"><path d="M0 10Q0-9 17-9Q34-9 34 10Q30 6 25.5 10Q21 6 17 10Q13 6 8.5 10Q4 6 0 10Z" fill="url(#rbdC)"/><path d="M17-8L5 7M17-8L13 7M17-8L21 7M17-8L29 7" stroke="#a8523a" stroke-width="1"/><path d="M6-2Q16-8 28-2" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/></g></g>
-    <g class="reef-bo" style="--d:.6s"><path d="M123 41l15 21" stroke="#c98f4a" stroke-width="5.4" stroke-linecap="round"/><path d="M124 43l13 18" stroke="#f6dfb0" stroke-width="5" stroke-dasharray="1.6 3" fill="none" opacity=".8"/>${ct(84, 26, 1, Wt("rbdD", "#3f9a72", "#e6efc8", "#5ab48a", { stripe: "#f2e6a0" }))}</g>
-    <g class="reef-bo" style="--d:.6s;--dl:-.6s">${ct(138, 22, 1, Wt("rbdE", "#c9603a", "#f6dcc0", "#d9805a"))}<path d="M176 33.6L196 23Q201 33 197 44Z" fill="url(#rbdB)"/><path d="M196 23Q201 33 197 44" stroke="#a8703a" stroke-width="1.6" fill="none"/><path d="M182 31v6M187 28.6v10M192 26v14" stroke="#a8703a" stroke-width=".9" opacity=".8"/><path d="M178 33l-4 1" stroke="#c98f4a" stroke-width="2.4" stroke-linecap="round"/>${ne(202, 29, 3.2, "--bx:10px;--by:-20px;--d:1.2s")}${ne(203, 37, 2, "--bx:14px;--by:-12px;--d:1.2s;--dl:-.6s")}</g>
+    <g class="reef-bo" style="--d:.6s"><path d="M123 41l15 21" stroke="#c98f4a" stroke-width="5.4" stroke-linecap="round"/><path d="M124 43l13 18" stroke="#f6dfb0" stroke-width="5" stroke-dasharray="1.6 3" fill="none" opacity=".8"/>${ct(84, 26, 1, Ct("rbdD", "#3f9a72", "#e6efc8", "#5ab48a", { stripe: "#f2e6a0" }))}</g>
+    <g class="reef-bo" style="--d:.6s;--dl:-.6s">${ct(138, 22, 1, Ct("rbdE", "#c9603a", "#f6dcc0", "#d9805a"))}<path d="M176 33.6L196 23Q201 33 197 44Z" fill="url(#rbdB)"/><path d="M196 23Q201 33 197 44" stroke="#a8703a" stroke-width="1.6" fill="none"/><path d="M182 31v6M187 28.6v10M192 26v14" stroke="#a8703a" stroke-width=".9" opacity=".8"/><path d="M178 33l-4 1" stroke="#c98f4a" stroke-width="2.4" stroke-linecap="round"/>${ne(202, 29, 3.2, "--bx:10px;--by:-20px;--d:1.2s")}${ne(203, 37, 2, "--bx:14px;--by:-12px;--d:1.2s;--dl:-.6s")}</g>
     <g class="reef-bo" style="--d:1.2s;--b:2px"><path d="M199 49l-7 6-2 7M205 51l-2 7 1 6M213 51l3 7-1 6" stroke="#4a6fbe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g class="reef-wa" style="transform-origin:0 0;--r:16deg;--d:.4s"><path d="M219 48l7 5" stroke="#4a6fbe" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="229" cy="55.5" rx="4.4" ry="2.8" fill="#6d93d8" transform="rotate(35 229 55.5)"/></g>
       <path d="M189 42L181 44L189 47ZM223 42L231 44L223 47Z" fill="#3a5ca8"/><path d="M190 46Q190 35 206 35Q222 35 222 46Q214 52 206 52Q198 52 190 46Z" fill="url(#rbdA)"/><path d="M196 40q10-5 20 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/><path d="M198 45h.1M204 47h.1M210 46h.1M214 43h.1M201 41h.1" stroke="#e6eefc" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
       <path d="M202 36v-5M210 36v-5" stroke="#4a6fbe" stroke-width="1.6"/><circle cx="202" cy="30" r="1.6" fill="#15171a"/><circle cx="210" cy="30" r="1.6" fill="#15171a"/><path d="M218 40Q226 36 228 26" stroke="#4a6fbe" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M228 26l4-7M228 26l-2-8" stroke="#3a5ca8" stroke-width="2.2" stroke-linecap="round"/>
       <g class="reef-bt2" style="transform-origin:100% 100%"><path d="M194 40Q186 36 182 28" stroke="#4a6fbe" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M182 28l-3-6M182 28l3-6" stroke="#3a5ca8" stroke-width="2.2" stroke-linecap="round"/><path d="M181 24L170 6" stroke="#3b2a4a" stroke-width="1.8" stroke-linecap="round"/></g></g></svg>` },
   // two fish have found a tennis ball: one heads it, the other whacks it back with its tail, until it gets away from them and bobs up to the surface
   { id: "tennis", ms: 26e3, move: "across", weight: 1, y: [3, 4], when: (a) => a.tod !== "night", art: d`<svg class="reef-s" viewBox="0 0 210 64" width="188">${Lt("rtnA", "#eaf45a", "#a9c21e", 0.4, 0.35)}
-    <g class="reef-hb">${ct(6, 26, 1.25, Wt("rtnB", "#3f8fb0", "#e3f0ea", "#5aa7c4", { stripe: "#f2e27a" }))}</g><g class="reef-ta">${ct(150, 26, 1.25, Wt("rtnC", "#c97a2a", "#f6e4c0", "#d99a4a", { d: ".42s" }))}</g>
+    <g class="reef-hb">${ct(6, 26, 1.25, Ct("rtnB", "#3f8fb0", "#e3f0ea", "#5aa7c4", { stripe: "#f2e27a" }))}</g><g class="reef-ta">${ct(150, 26, 1.25, Ct("rtnC", "#c97a2a", "#f6e4c0", "#d99a4a", { d: ".42s" }))}</g>
     <g class="reef-bx"><g class="reef-by"><g class="reef-spin"><circle cx="64" cy="40" r="7" fill="url(#rtnA)"/><path d="M58.4 36q5.6 4 4.6 10.4M69.6 44q-5.6-4-4.6-10.4" stroke="#f8fbe6" stroke-width="1.3" fill="none"/></g></g></g></svg>` },
   // a platoon of soldier crabs marches out behind its pennant, halts, does two smart little hops, about-turns and marches off again
   { id: "soldiers", ms: 24e3, move: "reef-co", weight: 0.8, art: d`<svg class="reef-s" viewBox="0 0 138 62" width="122">${Lt("rscA", "#bfe3f6", "#6fa6d0", 0.4, 0.3)}<g class="reef-hop"><g class="reef-tn"><g class="reef-bo" style="--d:.3s;--b:1.5px">${[20, 48, 76].map((a) => Fn(a, 26))}</g><g class="reef-bo" style="--d:.3s;--b:1.5px;--dl:-.3s">${[34, 62, 90].map((a) => Fn(a, 42))}<path d="M123 38V5" stroke="#6b5744" stroke-width="1.8" stroke-linecap="round"/><path class="reef-wa" style="transform-origin:100% 50%;--r:6deg;--d:.5s" d="M123 6Q114 4 106 9Q114 12 123 16Z" fill="#c9484f"/>${Fn(116, 40)}</g></g></g></svg>` },
@@ -5835,7 +5835,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   { id: "sleeper", ms: 44e3, move: "across", weight: 2.5, y: [0, 2], when: (a) => a.tod !== "day", art: d`<svg class="reef-s reef-dr" style="--dd:5.9s" viewBox="0 0 130 82" width="116">${I("rzA", "#2fa7a0", "#7fd6c0", 0, 1, "#3fc0b0")}${Lt("rzB", "rgba(255,255,255,.05)", "rgba(255,255,255,.3)", 0.5, 0.5, 0.5)}
     <g class="reef-jig"><circle cx="50" cy="42" r="35" fill="url(#rzB)" stroke="rgba(255,255,255,.8)" stroke-width="1.3"/><path d="M26 22q10-13 24-14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".65"/><path d="M70 66q8-6 11-16" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".35"/>
       <g transform="rotate(8 50 42)"><g class="reef-br"><path d="M30 44L17 32Q20 44 17 56Z" fill="#3a8fb8"/><path d="M40 30Q52 20 68 27L60 31Q50 27 40 33ZM44 56Q52 62 62 57L58 53Q50 56 44 53Z" fill="#3a8fb8"/><path d="M26 44C34 26 56 24 70 32C78 36 81 41 81 44C80 50 74 54 66 57C50 62 34 58 26 44Z" fill="url(#rzA)"/><path d="M34 50Q52 60 76 48Q62 60 46 59Q38 56 34 50Z" fill="#f29ab0"/><path d="M38 36q4 4 0 8M46 34q4 5 0 10M54 33q4 5 0 11M62 34q3 4 0 9M42 44q4 4 0 8M50 45q4 4 0 8M58 45q3 4 0 7" stroke="#e77f9a" stroke-width="1" fill="none" opacity=".8"/><path d="M36 34Q52 26 68 32" stroke="#fff" stroke-width="2" fill="none" opacity=".3" stroke-linecap="round"/><path d="M76 39Q83 40 82 45Q80 49 75 48Z" fill="#e9f3e0"/><path d="M76 43.6h6" stroke="#6f9a8a" stroke-width=".8"/><path d="M62 44q-6 0-8 6q6 1 9-2z" fill="#3a8fb8" opacity=".8"/><circle cx="68" cy="39" r="2.4" fill="#16181b" stroke="#f2c86a" stroke-width=".9"/><path d="M65.4 38.6q2.6-2 5.2 0" stroke="#2fa7a0" stroke-width="1.8" fill="none"/></g></g></g>
-    ${ne(86, 38, 3, "--bx:8px;--by:-22px;--d:3.3s")}${ne(88, 36, 2, "--bx:14px;--by:-28px;--d:3.3s;--dl:-1.6s")}<g class="reef-pok">${ct(110, 36, 0.5, Wt("rzC", "#c9972a", "#f6e7a8", "#d9a520", { d: ".22s" }), -1)}</g></svg>` },
+    ${ne(86, 38, 3, "--bx:8px;--by:-22px;--d:3.3s")}${ne(88, 36, 2, "--bx:14px;--by:-28px;--d:3.3s;--dl:-1.6s")}<g class="reef-pok">${ct(110, 36, 0.5, Ct("rzC", "#c9972a", "#f6e7a8", "#d9a520", { d: ".22s" }), -1)}</g></svg>` },
   // a dugong ambles by, a strand of seagrass trailing from its mouth and two golden trevally riding its bow wave; it stops for a good chew
   { id: "dugong", ms: 4e4, move: "reef-go", weight: 1.2, y: [0, 0], art: d`<svg class="reef-s reef-dr" style="--dd:5.3s" viewBox="0 0 212 90" width="186">${I("rduA", "#8a8474", "#cfc8b6", 0, 1, "#a39c8a")}
     <g class="reef-wa" style="transform-origin:100% 45%;--r:9deg;--d:1.9s"><path d="M56 34L36 40L56 50Z" fill="#8f8978"/><path d="M40 42C30 30 18 25 4 27C11 33 14 38 14 43C12 50 7 57 2 62C16 61 30 54 40 46Z" fill="#7f796a"/><path d="M14 43q12-3 26 0" stroke="#fff" stroke-opacity=".15" stroke-width="2" fill="none"/></g>
@@ -5878,7 +5878,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M22 24v-5M30 24v-5" stroke="#c9542f" stroke-width="1.6"/><ellipse cx="22" cy="18" rx="1.5" ry="1.9" fill="#15171a"/><ellipse cx="30" cy="18" rx="1.5" ry="1.9" fill="#15171a"/>
     <path d="M15 27Q15 14 26 14Q37 14 37 27Q26 23 15 27Z" fill="url(#rsoB)"/><path d="M19 20q6-5 13-2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".5" stroke-linecap="round"/><path d="M20 25.6l-1 4M32 25.6l1 4" stroke="#22262b" stroke-width="1"/></g></svg>` },
   // in front: two small chromis playing chase zigzag across the page
-  { id: "zip", ms: 8500, move: "flit", front: !0, flip: !1, y: [22, 66], when: (a) => a.mins % 4 === 2, art: d`<svg class="reef-s" viewBox="0 0 90 36" width="68"><g class="reef-bo" style="--d:.4s;--b:2px">${ct(2, 12, 0.85, Wt("rzpA", "#3f9a8a", "#d6f0d8", "#5ab4a0", { d: ".18s" }))}</g><g class="reef-bo" style="--d:.33s;--b:2px;--dl:-.2s">${ct(54, 2, 0.8, Wt("rzpB", "#3a8fc4", "#d6ecf6", "#5aa7d6", { d: ".15s" }))}</g></svg>` },
+  { id: "zip", ms: 8500, move: "flit", front: !0, flip: !1, y: [22, 66], when: (a) => a.mins % 4 === 2, art: d`<svg class="reef-s" viewBox="0 0 90 36" width="68"><g class="reef-bo" style="--d:.4s;--b:2px">${ct(2, 12, 0.85, Ct("rzpA", "#3f9a8a", "#d6f0d8", "#5ab4a0", { d: ".18s" }))}</g><g class="reef-bo" style="--d:.33s;--b:2px;--dl:-.2s">${ct(54, 2, 0.8, Ct("rzpB", "#3a8fc4", "#d6ecf6", "#5aa7d6", { d: ".15s" }))}</g></svg>` },
   // in front, in turtle season (November to March): three hatchlings row up to the surface as fast as their flippers will go
   { id: "hatchlings", ms: 11e3, move: "up", front: !0, flip: !1, when: (a) => (a.month >= 11 || a.month <= 3) && a.mins % 5 === 1, art: d`<svg class="reef-s" viewBox="0 0 70 74" width="56">${Lt("rhtA", "#55666f", "#2a343a", 0.4, 0.35)}${Rn(22, 22, 0)}${Rn(50, 38, -0.2)}${Rn(20, 58, -0.35)}</svg>` }
 ];
@@ -6947,7 +6947,7 @@ Br.styles = [it`
   `, ...Object.values({ sea: pd, reef: Y1, bush: B1, space: md, fridge: G1, sports: I1, obsidian: P1 }).map((t) => t.css)], Br.properties = { look: { reflect: !0 }, theme: { reflect: !0 }, tod: {}, calm: { type: Boolean }, hold: { type: Boolean }, demo: {}, front: { type: Boolean, reflect: !0 }, dark: { type: Boolean, reflect: !0 }, _guest: { state: !0 }, _lay: { state: !0 } };
 let ud = Br;
 customElements.get("fh-ambient") || customElements.define("fh-ambient", ud);
-const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)", Tt = "cubic-bezier(.4,0,1,1)", bd = "#f6b90f", rw = `
+const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)", Vt = "cubic-bezier(.4,0,1,1)", bd = "#f6b90f", rw = `
 .spk-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;contain:layout style}
 .spk-fx{position:absolute;transform-origin:0 0;pointer-events:none}
 .spk-fx *{pointer-events:none}
@@ -7028,7 +7028,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       const o = s ? 3 : 5, r = s ? 24 : fe(e * 0.36, 26, 36);
       for (let n = 0; n < o; n++) {
         const l = J(-20, 20), p = P(a, t * (n + 1) / (o + 1) - r / 2 + J(-5, 5), e / 2 - r / 2 + (n % 2 ? 1 : -1) * Math.min(7, e * 0.08), r, r, Zc(a)), h = (c, f) => `rotate(${l + c}deg) scale(${f})`;
-        p.firstElementChild.setAttribute("viewBox", "-2 -2 24 25"), a.calm ? M(a, p, W([[h(0, "1"), 0], [h(0, "1"), 1, 0.25], [h(0, "1"), 1, 0.7], [h(0, "1"), 0]]), 800) : M(a, p, W([[h(14, "2.3"), 0], [h(10, "2.1"), 1, 0.07, Tt], [h(0, ".86,.9"), 1, 0.17, "ease-out"], [h(-2, "1.06"), 1, 0.25, "ease-in-out"], [h(0, "1"), 1, 0.33], [h(0, "1"), 1, 0.82], [h(0, "1"), 0]]), 1e3 - n * 105, n * 105 + J(0, 20));
+        p.firstElementChild.setAttribute("viewBox", "-2 -2 24 25"), a.calm ? M(a, p, W([[h(0, "1"), 0], [h(0, "1"), 1, 0.25], [h(0, "1"), 1, 0.7], [h(0, "1"), 0]]), 800) : M(a, p, W([[h(14, "2.3"), 0], [h(10, "2.1"), 1, 0.07, Vt], [h(0, ".86,.9"), 1, 0.17, "ease-out"], [h(-2, "1.06"), 1, 0.25, "ease-in-out"], [h(0, "1"), 1, 0.33], [h(0, "1"), 1, 0.82], [h(0, "1"), 0]]), 1e3 - n * 105, n * 105 + J(0, 20));
       }
     } else if (i === "orbit") {
       const o = e - 8, r = H(a, `left:${t * 0.06}px;top:${o - 0.75}px;width:${t * 0.88}px;height:1.5px;background:var(--ok);transform-origin:0 50%`);
@@ -7059,7 +7059,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
         M(a, s, at(), 600);
         return;
       }
-      M(a, s, W([["translateY(-18px)", 0], ["translateY(-14px)", 1, 0.12, Tt], ["translateY(0)", 1, 0.36, "ease-out"], ["translateY(-5px)", 1, 0.52, "ease-in"], ["translateY(0)", 1, 0.66], ["translateY(0)", 1, 0.85], ["translateY(0)", 0]]), 720), [-1, 1].forEach((o) => M(a, H(a, `left:${t + o * 11 - 3.5}px;top:1px;width:7px;height:2.5px;border-radius:2px;background:var(--ink)`), W([[`rotate(${o * 25}deg) scaleX(.2)`, 0], [`rotate(${o * 25}deg) translateX(${o * 3}px) scaleX(1)`, 1, 0.4], [`rotate(${o * 25}deg) translateX(${o * 6}px) scaleX(.4)`, 0]]), 300, 250)), Fs(a, [0, 1.6, -1.1, 0.5, 0], 440, 260);
+      M(a, s, W([["translateY(-18px)", 0], ["translateY(-14px)", 1, 0.12, Vt], ["translateY(0)", 1, 0.36, "ease-out"], ["translateY(-5px)", 1, 0.52, "ease-in"], ["translateY(0)", 1, 0.66], ["translateY(0)", 1, 0.85], ["translateY(0)", 0]]), 720), [-1, 1].forEach((o) => M(a, H(a, `left:${t + o * 11 - 3.5}px;top:1px;width:7px;height:2.5px;border-radius:2px;background:var(--ink)`), W([[`rotate(${o * 25}deg) scaleX(.2)`, 0], [`rotate(${o * 25}deg) translateX(${o * 3}px) scaleX(1)`, 1, 0.4], [`rotate(${o * 25}deg) translateX(${o * 6}px) scaleX(.4)`, 0]]), 300, 250)), Fs(a, [0, 1.6, -1.1, 0.5, 0], 440, 260);
     } else {
       const s = fe(Math.min(a.W, a.H) * 1.2, 38, 66), o = i === "orbit", r = o ? "border:1.5px solid var(--ac)" : "border:2px solid #fff;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent)";
       if (a.calm) {
@@ -7075,7 +7075,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       M(a, s, at(), 520);
       return;
     }
-    M(a, s, W([["translateY(-23px) scale(.6)", 0, 0, ft], ["translateY(-21px) scale(1)", 1, 0.14, Tt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, o, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Fs(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
+    M(a, s, W([["translateY(-23px) scale(.6)", 0, 0, ft], ["translateY(-21px) scale(1)", 1, 0.14, Vt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, o, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Fs(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
   },
   ring(a) {
     const { W: t, H: e, look: i } = a, s = t / 2, o = e / 2, r = `width:${t}px;height:${e}px;border-radius:${a.rad};box-sizing:border-box;`;
@@ -7088,7 +7088,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       Fs(a, [0, -8, 8, -8, 8, -7, 6, 0], 860), [-1, 1].forEach((n) => M(a, P(a, n < 0 ? -13 : t + 4, o - 7, 9, 14, Ic, n > 0 ? "scale:-1 1" : ""), W([["translateX(0)", 0], [`translateX(${n * 3}px)`, 1, 0.2], [`translateX(${n * 3}px)`, 1, 0.75], [`translateX(${n * 6}px)`, 0]]), 860));
     else {
       const n = Math.max(e, 34) + 10;
-      M(a, nt(a, s, o, n, "border:1.5px solid var(--ac)"), W([["scale(1)", 0], ["scale(1)", 1, 0.14, Tt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), M(a, nt(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), M(a, nt(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), W([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
+      M(a, nt(a, s, o, n, "border:1.5px solid var(--ac)"), W([["scale(1)", 0], ["scale(1)", 1, 0.14, Vt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), M(a, nt(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), M(a, nt(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), W([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
     }
   },
   sweep(a) {
@@ -7130,7 +7130,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
     const { W: t, H: e } = a, i = a.o.soft ? 3 : 5, s = t * 0.1, o = t * 0.9, r = e * 0.7, n = e * 0.36, l = Math.atan2(n - r, (o - s) * a.dir) * 180 / Math.PI + 90, p = a.look === "glass" ? `color-mix(in srgb,${a.kid} 70%,transparent)` : a.look === "fridge" ? "#9a6a3a" : "var(--ok)";
     for (let h = 0; h < i; h++) {
       const c = i > 1 ? h / (i - 1) : 0.5, f = h % 2 ? 1 : -1, m = l + f * 9, u = (a.dir > 0 ? s + (o - s) * c : o - (o - s) * c) - 10, w = r + (n - r) * c - 11 + f * 7, k = P(a, u - 2, w - 3, 24, 26, nw, `--c:${p};transform-origin:50% 70%`);
-      a.look === "glass" && k.querySelectorAll(".spk-f").forEach((b) => b.setAttribute("style", "stroke:none")), a.calm ? M(a, k, W([[`rotate(${m}deg)`, 0], [`rotate(${m}deg)`, 0.9, 0.25], [`rotate(${m}deg)`, 0.9, 0.7], [`rotate(${m}deg)`, 0]]), 800) : M(a, k, W([[`rotate(${m}deg) scale(1.7)`, 0], [`rotate(${m}deg) scale(.92)`, 0.95, 0.2, Tt], [`rotate(${m}deg) scale(1)`, 0.9, 0.3], [`rotate(${m}deg) scale(1)`, 0.85, 0.7], [`rotate(${m}deg) scale(1)`, 0]]), 700, h * 115);
+      a.look === "glass" && k.querySelectorAll(".spk-f").forEach((b) => b.setAttribute("style", "stroke:none")), a.calm ? M(a, k, W([[`rotate(${m}deg)`, 0], [`rotate(${m}deg)`, 0.9, 0.25], [`rotate(${m}deg)`, 0.9, 0.7], [`rotate(${m}deg)`, 0]]), 800) : M(a, k, W([[`rotate(${m}deg) scale(1.7)`, 0], [`rotate(${m}deg) scale(.92)`, 0.95, 0.2, Vt], [`rotate(${m}deg) scale(1)`, 0.9, 0.3], [`rotate(${m}deg) scale(1)`, 0.85, 0.7], [`rotate(${m}deg) scale(1)`, 0]]), 700, h * 115);
     }
   },
   puff(a) {
@@ -7139,7 +7139,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       M(a, s, at(), 900);
       return;
     }
-    M(a, s, W([["translateY(27px)", 1], ["translateY(0)", 1, 0.22, "ease-out"], ["translateY(3px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, Tt], ["translateY(27px)", 1]]), 1150, 0, be);
+    M(a, s, W([["translateY(27px)", 1], ["translateY(0)", 1, 0.22, "ease-out"], ["translateY(3px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, Vt], ["translateY(27px)", 1]]), 1150, 0, be);
     const o = t > 0 ? 30 : a.W - 30, r = i === "glass" ? "background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.08)" : i === "fridge" ? "background:var(--pp);border:1.5px solid var(--ink)" : "border:1.3px solid var(--ok);background:var(--gd)";
     [[9, 16, -3], [12, 30, -9], [15, 46, -5]].forEach(([n, l, p], h) => M(a, nt(a, o, -15, n, r), W([["translate(0,0) scale(.2)", 0], [`translate(${t * l * 0.5}px,${p * 0.5}px) scale(.9)`, 0.95, 0.35], [`translate(${t * l}px,${p}px) scale(1.25)`, 0]]), 520, 400 + h * 110, ft)), [[14, -12], [22, 2]].forEach(([n, l], p) => M(a, nt(a, o, -15, 4, "background:var(--ac)"), W([["translate(0,0) scale(.4)", 0], [`translate(${t * n * 0.5}px,${l * 0.5}px) scale(1)`, 1, 0.4], [`translate(${t * n}px,${l}px) scale(.3)`, 0]]), 380, 420 + p * 150, ft));
   },
@@ -7151,14 +7151,14 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       return;
     }
     const w = 0.36, k = 0.56;
-    M(a, h, [{ transform: p(-50), opacity: 1, easing: ft }, { transform: p(s), opacity: 1, offset: w }, { transform: p(s), opacity: 1, offset: k, easing: Tt }, { transform: p(o), opacity: 1 }], n), M(a, u, [
+    M(a, h, [{ transform: p(-50), opacity: 1, easing: ft }, { transform: p(s), opacity: 1, offset: w }, { transform: p(s), opacity: 1, offset: k, easing: Vt }, { transform: p(o), opacity: 1 }], n), M(a, u, [
       { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
       { transform: "translate(0,0) rotate(0deg)", offset: w, easing: "ease-out" },
       { transform: "translate(-9px,-8px) rotate(-50deg)", offset: (w + k) / 2, easing: "ease-in" },
-      { transform: "translate(-17px,9px) rotate(-90deg)", offset: k, easing: Tt },
+      { transform: "translate(-17px,9px) rotate(-90deg)", offset: k, easing: Vt },
       { opacity: 1, offset: 0.86 },
       { transform: `translate(${-17 - (o - s)}px,9px) rotate(-90deg)`, opacity: 0 }
-    ], n), m.forEach((b) => M(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: ft }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: k, easing: Tt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), M(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, v) => M(a, nt(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + v * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * k + b, ft));
+    ], n), m.forEach((b) => M(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: ft }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: k, easing: Vt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), M(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, v) => M(a, nt(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + v * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * k + b, ft));
   },
   tada(a) {
     const t = a.o.variant === "clarinet", e = a.dir, i = t ? 40 : 37, s = t ? 11 : 20, o = e > 0 ? a.W * 0.6 - i / 2 : a.W * 0.4 - i / 2, r = -s / 2 - 2, n = t ? -22 : -14, l = H(a, `left:${o}px;top:${r}px;width:${i}px;height:${s}px;transform-origin:${e > 0 ? 0 : 100}% 50%`);
@@ -7213,7 +7213,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       s.style.rotate = "-200deg", M(a, i, at(), 1e3);
       return;
     }
-    M(a, i, W([["translateY(32px)", 1], ["translateY(0)", 1, 0.24, "ease-out"], ["translateY(2px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, Tt], ["translateY(32px)", 1]]), 1180, 0, be), M(a, s, [{ transform: "rotate(0deg)" }, { transform: "rotate(0deg)", offset: 0.32, easing: be }, { transform: "rotate(-200deg)", offset: 0.46 }, { transform: "rotate(-200deg)", offset: 0.72, easing: "ease-in" }, { transform: "rotate(0deg)", offset: 0.82 }, { transform: "rotate(0deg)" }], 1180, 0, "linear", { fill: "none" });
+    M(a, i, W([["translateY(32px)", 1], ["translateY(0)", 1, 0.24, "ease-out"], ["translateY(2px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, Vt], ["translateY(32px)", 1]]), 1180, 0, be), M(a, s, [{ transform: "rotate(0deg)" }, { transform: "rotate(0deg)", offset: 0.32, easing: be }, { transform: "rotate(-200deg)", offset: 0.46 }, { transform: "rotate(-200deg)", offset: 0.72, easing: "ease-in" }, { transform: "rotate(0deg)", offset: 0.82 }, { transform: "rotate(0deg)" }], 1180, 0, "linear", { fill: "none" });
   },
   rocket(a) {
     const t = a.W / 2, e = H(a, `left:${t - 9}px;top:-25px;width:18px;height:25px;transform-origin:50% 100%`), i = P(a, 4, 21.5, 10, 10, fw, "transform-origin:50% 0", e, !1);
@@ -7239,7 +7239,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       M(a, i, at(), 1e3);
       return;
     }
-    M(a, i, W([["translateY(27px)", 1, 0, "ease-out"], ["translateY(-2px) scale(.96,1.06)", 1, 0.2, "ease-in-out"], ["translateY(1px) scale(1.03,.97)", 1, 0.28], ["translateY(0) rotate(0deg)", 1, 0.34, "ease-in-out"], [`translateY(0) rotate(${-9 * t}deg)`, 1, 0.48, "ease-in-out"], [`translateY(0) rotate(${9 * t}deg)`, 1, 0.68, "ease-in-out"], ["translateY(-1px) rotate(0deg)", 1, 0.8, Tt], ["translateY(27px)", 1]]), 1180);
+    M(a, i, W([["translateY(27px)", 1, 0, "ease-out"], ["translateY(-2px) scale(.96,1.06)", 1, 0.2, "ease-in-out"], ["translateY(1px) scale(1.03,.97)", 1, 0.28], ["translateY(0) rotate(0deg)", 1, 0.34, "ease-in-out"], [`translateY(0) rotate(${-9 * t}deg)`, 1, 0.48, "ease-in-out"], [`translateY(0) rotate(${9 * t}deg)`, 1, 0.68, "ease-in-out"], ["translateY(-1px) rotate(0deg)", 1, 0.8, Vt], ["translateY(27px)", 1]]), 1180);
   },
   paint(a) {
     const { W: t, H: e } = a, i = a.dir, s = Math.max(30, t - 8), o = [a.pal[1 % a.pal.length], bd, a.pal[0]], r = "cubic-bezier(.45,0,.3,1)", n = o.map((h, c) => H(a, `left:4px;top:${e - 3 + c * 3}px;width:${s}px;height:${a.look === "orbit" ? 1.5 : 3.4}px;border-radius:2px;background:${h};transform-origin:${i > 0 ? 0 : 100}% 50%`));
@@ -7367,7 +7367,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       M(a, t, at(), 520);
       return;
     }
-    M(a, t, W([["translateY(-23px) scale(.6)", 0, 0, ft], ["translateY(-21px) scale(1)", 1, 0.14, Tt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, e, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Fs(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
+    M(a, t, W([["translateY(-23px) scale(.6)", 0, 0, ft], ["translateY(-21px) scale(1)", 1, 0.14, Vt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, e, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Fs(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
   },
   /* two whistle pips */
   ring(a) {
@@ -7408,7 +7408,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       e.style.translate = "0 -12px", M(a, e, at(), 900);
       return;
     }
-    M(a, e, W([["translateY(4px) scale(.6)", 0, 0, ft], ["translateY(-30px) rotate(0deg)", 1, 0.22, qe], ["translateY(-25px) rotate(14deg)", 1, 0.36, qe], ["translateY(-31px) rotate(-10deg)", 1, 0.5, qe], ["translateY(-26px) rotate(12deg)", 1, 0.64, qe], ["translateY(-30px) rotate(0deg)", 1, 0.78, Tt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => M(a, nt(a, t - 6 + i * 6, -6, 9, `background:${xd};box-shadow:0 0 0 1px ${Bs}`), W([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
+    M(a, e, W([["translateY(4px) scale(.6)", 0, 0, ft], ["translateY(-30px) rotate(0deg)", 1, 0.22, qe], ["translateY(-25px) rotate(14deg)", 1, 0.36, qe], ["translateY(-31px) rotate(-10deg)", 1, 0.5, qe], ["translateY(-26px) rotate(12deg)", 1, 0.64, qe], ["translateY(-30px) rotate(0deg)", 1, 0.78, Vt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => M(a, nt(a, t - 6 + i * 6, -6, 9, `background:${xd};box-shadow:0 0 0 1px ${Bs}`), W([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
   },
   /* streamers unroll over the jar */
   salute(a) {
@@ -7422,7 +7422,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       const p = l % 2 ? -1 : 1;
       M(a, n, W([["scaleY(0) rotate(0deg)", 1, 0, be], ["scaleY(1) rotate(0deg)", 1, (400 + l * 60) / o, qe], [`scaleY(1) rotate(${6 * p}deg)`, 1, 800 / o, qe], [`scaleY(1) rotate(${-5 * p}deg)`, 1, 1200 / o, qe], [`scaleY(1) rotate(${3 * p}deg)`, 1, 1600 / o, qe], ["scaleY(1) rotate(0deg)", 1, 1900 / o], ["scaleY(1) rotate(0deg)", 0]]), o);
     });
-    for (let n = 0; n < 6; n++) M(a, H(a, `left:${t * (0.12 + 0.15 * n)}px;width:6px;height:11px;border-radius:2px;background:${[...s, "var(--ink)"][n % 4]}`), W([["translateY(-14px) rotate(0deg)", 1, 0, Tt], [`translateY(${e + 12}px) rotate(${n % 2 ? 300 : -260}deg)`, 1, 0.92], [`translateY(${e + 12}px) rotate(0deg)`, 0]]), 1450, 150 + n * 90);
+    for (let n = 0; n < 6; n++) M(a, H(a, `left:${t * (0.12 + 0.15 * n)}px;width:6px;height:11px;border-radius:2px;background:${[...s, "var(--ink)"][n % 4]}`), W([["translateY(-14px) rotate(0deg)", 1, 0, Vt], [`translateY(${e + 12}px) rotate(${n % 2 ? 300 : -260}deg)`, 1, 0.92], [`translateY(${e + 12}px) rotate(0deg)`, 0]]), 1450, 150 + n * 90);
   },
   /* the timer is on: a tennis ball lands on the card's top edge, bounces twice and rolls off the end */
   rocket(a) {
@@ -7431,7 +7431,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
       s.style.translate = `${t + e * 0.5}px ${i}px`, M(a, s, at(), 800);
       return;
     }
-    M(a, s, W([[ot(t, i - 70), 0, 0, Tt], [ot(t + 1, i - 66), 1, 0.03, Tt], [ot(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [ot(t + 26, i - 22), 1, 0.285, "ease-in"], [ot(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [ot(t + 49, i - 7), 1, 0.41, "ease-in"], [ot(t + 56, i), 1, 0.455, ft], [ot(t + e, i), 1, 0.773, Tt], [ot(t + e + 8, i + 60), 0, 0.977], [ot(t + e + 8, i + 60), 0]]), 2200), M(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
+    M(a, s, W([[ot(t, i - 70), 0, 0, Vt], [ot(t + 1, i - 66), 1, 0.03, Vt], [ot(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [ot(t + 26, i - 22), 1, 0.285, "ease-in"], [ot(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [ot(t + 49, i - 7), 1, 0.41, "ease-in"], [ot(t + 56, i), 1, 0.455, ft], [ot(t + e, i), 1, 0.773, Vt], [ot(t + e + 8, i + 60), 0, 0.977], [ot(t + e + 8, i + 60), 0]]), 2200), M(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
   },
   /* everyone is ready on time: the dog trots along the top of the card with the ball */
   quokka(a) {
@@ -7480,7 +7480,7 @@ const ow = 40, ft = "cubic-bezier(.2,.8,.2,1)", be = "cubic-bezier(.2,1.4,.4,1)"
   const e = document.createElement("style");
   return e.textContent = rw, t.appendChild(e), a.appendChild(t), Yc.set(a, t), _r.add(t), t;
 };
-function Vt(a, t, e = {}) {
+function zt(a, t, e = {}) {
   try {
     const i = Sw[a];
     if (!i || !t || typeof document > "u" || !("animate" in Element.prototype)) return null;
@@ -7535,7 +7535,7 @@ function Vt(a, t, e = {}) {
   }
 }
 try {
-  globalThis.fhSpark ??= Vt, globalThis.fhSparkCount ??= H1;
+  globalThis.fhSpark ??= zt, globalThis.fhSparkCount ??= H1;
 } catch {
 }
 const J1 = {
@@ -8427,7 +8427,7 @@ const nx = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       const e = this.renderRoot.querySelector(".entry .field");
       this._keys ? e?.focus({ preventScroll: !0 }) : e?.blur();
     }
-    this.renderRoot.querySelectorAll(".scrolly").forEach(zt), this._places && (this._places.size <= 40 && x2(this.renderRoot, ".row[data-key]", this._places), this._places = null), this._measureCont(), this._fitHint();
+    this.renderRoot.querySelectorAll(".scrolly").forEach(jt), this._places && (this._places.size <= 40 && x2(this.renderRoot, ".row[data-key]", this._places), this._places = null), this._measureCont(), this._fitHint();
   }
   /**
    * A long aisle that the columns break carries on at the top of the next column under its own heading ("Fruit & veg, more").
@@ -8501,12 +8501,12 @@ const nx = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     const e = this._shown(t) === "completed" ? "needs_action" : "completed";
     if (A(e === "completed" ? "tick" : "untick"), e === "completed") {
       const n = [...this.renderRoot.querySelectorAll("button.item")].find((p) => p.querySelector(".strike")?.textContent === t.summary), l = this.renderRoot.querySelector(".items");
-      if (n && Vt("tick", n.querySelector(".check") ?? n), l && this._items.every((p) => p.uid === t.uid || this._shown(p) === "completed") && localStorage.getItem("fh-truck") !== (/* @__PURE__ */ new Date()).toDateString()) {
+      if (n && zt("tick", n.querySelector(".check") ?? n), l && this._items.every((p) => p.uid === t.uid || this._shown(p) === "completed") && localStorage.getItem("fh-truck") !== (/* @__PURE__ */ new Date()).toDateString()) {
         try {
           localStorage.setItem("fh-truck", (/* @__PURE__ */ new Date()).toDateString());
         } catch {
         }
-        Vt("truck", l);
+        zt("truck", l);
       }
     }
     clearTimeout(this._tk[t.uid]?.t);
@@ -8632,7 +8632,7 @@ const nx = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
           <button class="retry tap" @click=${() => {
       this._subFor = "", this._subscribe();
     }}>Try again</button></div>` : d`
-        <div class="scroll scrolly" @scroll=${zt}><div class="items">
+        <div class="scroll scrolly" @scroll=${jt}><div class="items">
           ${i.map((f) => d`<div class="item row pending" role="status" aria-busy="true" data-busy><span class="box check"></span><span class="txt content"><span class="strike">${f}</span></span><span class="tag">Adding…</span></div>`)}
           ${n ? cx(r).map(([f, m, u]) => d`<div class="grp" data-g=${f} ?data-whole=${u.length <= hx}>
               <div class="aisle label" role="heading" aria-level="2" data-aisle=${f}><i style="background:var(${m})" aria-hidden="true"></i>${f}</div>
@@ -9660,7 +9660,7 @@ const Ex = async (a, t, e) => {
 }, Zr = class Zr extends qt {
   constructor() {
     super(...arguments), this.lookCtl = new oe(this), this.fitCtl = new Le(this), this.life = 0, this.grow = 0, this._tab = "", this._shake = "", this._msg = "", this._jump = 0, this._confetti = 0, this.art = {}, this._files = null, this._wet = "", this._tickN = 0, this._cue = (t) => {
-      zt(t);
+      jt(t);
       const e = t instanceof Event ? t.currentTarget : t;
       e && (e.toggleAttribute("data-fwd", e.scrollWidth - e.scrollLeft - e.clientWidth > 6), e.toggleAttribute("data-back", e.scrollLeft > 6));
     };
@@ -10569,7 +10569,7 @@ const Wd = 15, $m = (a) => {
       };
       "requestIdleCallback" in window ? window.requestIdleCallback(i, { timeout: 200 }) : requestAnimationFrame(() => requestAnimationFrame(i));
     }
-    t.has("hass") && this._checkUnlocks(), this.renderRoot.querySelectorAll(".scrolly").forEach(zt);
+    t.has("hass") && this._checkUnlocks(), this.renderRoot.querySelectorAll(".scrolly").forEach(jt);
   }
   willUpdate(t) {
     t.has("kid") && t.get("kid") && t.get("kid").name !== this.kid?.name && (this._drawn = !1);
@@ -10624,13 +10624,13 @@ const Wd = 15, $m = (a) => {
     if (!e || !i) return;
     const s = Js(this, "--m-5");
     if (!s.travel || !s.ms) {
-      Vt("marble", e);
+      zt("marble", e);
       return;
     }
     const o = i.getBoundingClientRect(), r = e.getBoundingClientRect(), n = document.createElement("i");
     n.className = "marble fly", n.setAttribute("aria-hidden", "true"), this.renderRoot.appendChild(n);
     const l = n.getBoundingClientRect(), p = l.width / (n.offsetWidth || 16) || 1, h = (o.left + o.width / 2 - l.left) / p - 8, c = (o.top + o.height / 2 - l.top) / p - 8, f = (r.left + r.width / 2 - l.left) / p - 8, m = (r.top + 6 - l.top) / p - 8, u = Math.min(c, m) - 46, w = n.animate([{ transform: `translate(${h}px, ${c}px) scale(1)`, opacity: 1 }, { transform: `translate(${(h + f) / 2}px, ${u}px) scale(1.25)`, opacity: 1, offset: 0.5 }, { transform: `translate(${f}px, ${m}px) scale(.9)`, opacity: 1 }], { duration: s.ms * 0.8, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }), k = () => {
-      n.remove(), e.isConnected && Vt("marble", e);
+      n.remove(), e.isConnected && zt("marble", e);
     };
     w.onfinish = k, w.oncancel = k;
   }
@@ -10680,9 +10680,9 @@ const Wd = 15, $m = (a) => {
     if (this._pending.set(t.uid, r), this._chores = this._chores.map((n) => n.uid === t.uid ? { ...n, status: r } : n), !e) {
       const n = this.renderRoot.querySelector(`[data-uid="${CSS.escape(t.uid)}"]`), l = n?.querySelector(".check") ?? n;
       if (l) {
-        Vt("tick", l);
+        zt("tick", l);
         const p = t.summary.toLowerCase();
-        t.pts && !this._picMode && !this._wind && Vt("points", l, { text: `+${t.pts}` }), n && /trumpet|clarinet|piano|practice|music/.test(p) ? Vt("tada", n, { variant: /clarinet/.test(p) ? "clarinet" : void 0 }) : n && /read|book|library/.test(p) && Vt("book", n);
+        t.pts && !this._picMode && !this._wind && zt("points", l, { text: `+${t.pts}` }), n && /trumpet|clarinet|piano|practice|music/.test(p) ? zt("tada", n, { variant: /clarinet/.test(p) ? "clarinet" : void 0 }) : n && /read|book|library/.test(p) && zt("book", n);
       }
       t.lane === "job" && this._flyMarble(n);
     }
@@ -10712,7 +10712,7 @@ const Wd = 15, $m = (a) => {
     if (Me(o, !1)) return;
     de(o, !0);
     const r = this.kid.name, n = this.renderRoot.querySelector(".jobs");
-    this._wind || (n ? (Vt("done", n), window.setTimeout(() => Vt(t === "bed" ? "moon" : "stomp", n), 700)) : this._confetti++, this._sound(this.kid.sound ?? "done"), setTimeout(() => this._sound("done"), 700)), this._picMode && D(t === "am" ? `You did your whole morning, ${r}!` : t === "bed" ? `All ready for bed, ${r}. Sleep well!` : `All done, ${r}!`), this._say(t === "bed" ? `All set for bed, ${r}. Sleep well.` : [`All done, ${r}. You stuck with it today.`, `That’s everything, ${r}. Nice and steady.`, `Legend effort, ${r}.`][Math.floor(Math.random() * 3)]);
+    this._wind || (n ? (zt("done", n), window.setTimeout(() => zt(t === "bed" ? "moon" : "stomp", n), 700)) : this._confetti++, this._sound(this.kid.sound ?? "done"), setTimeout(() => this._sound("done"), 700)), this._picMode && D(t === "am" ? `You did your whole morning, ${r}!` : t === "bed" ? `All ready for bed, ${r}. Sleep well!` : `All done, ${r}!`), this._say(t === "bed" ? `All set for bed, ${r}. Sleep well.` : [`All done, ${r}. You stuck with it today.`, `That’s everything, ${r}. Nice and steady.`, `Legend effort, ${r}.`][Math.floor(Math.random() * 3)]);
   }
   /* ---------------- practice timer ---------------- */
   _startPractice(t) {
@@ -10879,7 +10879,7 @@ const Wd = 15, $m = (a) => {
       ${this._hero()}
       ${o ? d`<section class="glass jobs"><div class="empty"><h2 class="t-sub">Set up ${this.kid.name}’s page</h2>
         <span>Create <b>${i.chores}</b> and <b>${i.points}</b> in Home Assistant.</span></div></section>` : this._jobs()}
-      <div class="side scrolly ${this._picMode && !this._wind ? "low" : ""}" ?data-fits=${this._wind} @scroll=${zt}>${this._wind ? d`${this._windCard()}<section class="glass card">${this._weekBody()}</section>${this._windChat()}${this._jar()}` : this._picMode ? d`${this._jar()}${this._feelCard()}${this._tabs()}` : d`${this._tabs()}${this._jar()}${this.kid.older ? this._chatCard() : this._feelCard()}`}</div>
+      <div class="side scrolly ${this._picMode && !this._wind ? "low" : ""}" ?data-fits=${this._wind} @scroll=${jt}>${this._wind ? d`${this._windCard()}<section class="glass card">${this._weekBody()}</section>${this._windChat()}${this._jar()}` : this._picMode ? d`${this._jar()}${this._feelCard()}${this._tabs()}` : d`${this._tabs()}${this._jar()}${this.kid.older ? this._chatCard() : this._feelCard()}`}</div>
       ${this._bursts.map((r) => d`<span class="burst" style="left:150px;top:260px">${r.text}</span>`)}
       ${this._confetti && !this._wind ? Te(this._confetti, oh(this._confetti)) : g}
       ${this._celebrate ? this._celebration() : this._notes.length ? this._noticedCard() : g}
@@ -10951,7 +10951,7 @@ const Wd = 15, $m = (a) => {
           <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${f} stroke-dashoffset=${f * (1 - m)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${p}/${h}</b></div>`}
       </div>
       ${ce(Jt(), "steps", { done: p, total: h })}
-      ${w ? this._focusList(l, p, r.length) : d`<div class="list scrolly" data-fits @scroll=${zt}>
+      ${w ? this._focusList(l, p, r.length) : d`<div class="list scrolly" data-fits @scroll=${jt}>
         ${this._picMode ? d`<div class="pics">${i.map((v) => this._pic(v))}</div>${i.length ? d`<div class="readrow">${this._reader()}</div>` : g}` : d`
             ${i.length ? d`<div class="sec"><h2>${q0[e]} routine</h2>${k ? g : d`<span>just what we do</span>`}</div>${i.map((v) => this._row(v))}` : g}
             ${s.length ? d`<div class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></div>${s.map((v) => this._row(v))}` : g}
@@ -11057,7 +11057,7 @@ const Wd = 15, $m = (a) => {
     }}>${l}</button>`, o = s("rewards", this._picMode ? "⭐ My stars" : t ? "Rewards" : "🎁 Rewards"), r = s("week", this._picMode ? "📅 Coming up" : t ? "My week" : "📅 My week");
     return d`<section class="glass card tabcard" aria-label=${i === "rewards" ? "Rewards" : "Week"}>
       <div class="tabs">${r}${o}</div>
-      <div class="tabbody scrolly" @scroll=${zt}>${i === "rewards" ? this._rewards() : this._weekBody()}</div></section>`;
+      <div class="tabbody scrolly" @scroll=${jt}>${i === "rewards" ? this._rewards() : this._weekBody()}</div></section>`;
   }
   _windCard() {
     return d`<section class="glass card"><span class="label">Rewards</span><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">The shop opens again in the morning 🌙</span>
@@ -11066,7 +11066,7 @@ const Wd = 15, $m = (a) => {
   _jar() {
     const t = De(this.hass, Ii), e = this.jarTarget || 120;
     if (!this.hass?.states[Ii]) return d``;
-    const i = vm(t, km(this.hass, Ct(this._now), () => {
+    const i = vm(t, km(this.hass, Tt(this._now), () => {
       this._jarBase++;
     })), s = t >= e ? `Full! Time for ${this.jarReward}` : `${e - t} marble${e - t === 1 ? "" : "s"} to ${this.jarReward}`, o = `${this.kid.older ? "Routines and practice" : "Routines and growing"} add none.`, r = i > 0 && !this._wind ? `${i} added today.` : "", n = this._jarOpen;
     return d`<section class="glass card jarcard" aria-label="Family jar" ?data-open=${n}>
@@ -13245,7 +13245,7 @@ const zm = async (a) => {
     const e = this._mode;
     this._view = t, js("fh-music-view", t), this._viewAsk = !1, t !== e && (clearTimeout(this._coachT), this._coach = !1, this.updateComplete.then(() => {
       const i = this.renderRoot.querySelector(".viewbtn");
-      i && Vt("party", i, { burst: !0 }), A("done"), this.renderRoot.querySelector(".panel > .body")?.animate([{ opacity: I0 }, { opacity: 1 }], { duration: Js(this, "--m-3").ms || 240, easing: "ease-out" });
+      i && zt("party", i, { burst: !0 }), A("done"), this.renderRoot.querySelector(".panel > .body")?.animate([{ opacity: I0 }, { opacity: 1 }], { duration: Js(this, "--m-3").ms || 240, easing: "ease-out" });
     }));
   }
   /** The view button: with two views one tap swaps them; with more it opens the picker. */
@@ -13990,7 +13990,7 @@ const zm = async (a) => {
         ${this._tools()}
         ${o === "house" && t ? this._nowbar(t) : o !== "list" && t ? this._oneNow() : g}
       </div>`}
-      ${o === "house" ? this._house() : o === "dial" ? Ok(this._vctx()) : o === "desk" ? Zk(this._vctx()) : o === "cables" ? Dk(this._vctx()) : o === "scene" ? tv(this._vctx()) : d`<div class="grid scrolly" data-fits @scroll=${zt}>${this._list.map((r) => {
+      ${o === "house" ? this._house() : o === "dial" ? Ok(this._vctx()) : o === "desk" ? Zk(this._vctx()) : o === "cables" ? Dk(this._vctx()) : o === "scene" ? tv(this._vctx()) : d`<div class="grid scrolly" data-fits @scroll=${jt}>${this._list.map((r) => {
       const n = r.attributes, l = r.entity_id, p = this._leader(r), h = r.state === "playing", c = l === t?.entity_id, f = i.includes(l) && l !== e?.entity_id, m = this._volOf(r), u = this._name(r), w = this._off(r), k = !!p && this._group(p).length > 1, b = w ? "Offline" : f ? `With ${this._name(e)}` : p ? p.state === "playing" ? String(p.attributes.media_title ?? "Playing") : "Paused" : this._asleep(l) ? "Asleep" : "Quiet";
       return d`<div class="spk ${c ? "focus" : f ? "inmix" : ""}" data-zone=${l} ?data-offline=${w}>
         <div class="top"><button class="rsel tap" aria-pressed=${String(c)} @click=${() => {
@@ -14033,7 +14033,7 @@ const zm = async (a) => {
     }, this._caps, () => {
       this._caps = !this._caps;
     }, !0)}</div>` : g}
-      ${t && !this._keys ? t.length ? d`<div class="hits scrolly" data-fits @scroll=${zt}>${t.map((i) => d`<button class="hit tap" aria-pressed=${String(i.uri === this._sel)} ?data-lifted=${this._carry?.item === this._hitItems.get(i)} @pointerdown=${(s) => {
+      ${t && !this._keys ? t.length ? d`<div class="hits scrolly" data-fits @scroll=${jt}>${t.map((i) => d`<button class="hit tap" aria-pressed=${String(i.uri === this._sel)} ?data-lifted=${this._carry?.item === this._hitItems.get(i)} @pointerdown=${(s) => {
       this._adding || this._carryDown(s, { item: this._asItem(i) });
     }} @click=${() => {
       Date.now() - this._carried > 400 && (this._sel = i.uri);
@@ -14099,7 +14099,7 @@ const zm = async (a) => {
     }}>${this._edit ? "Done" : "Edit"}</button>` : g}
 </div>
       ${e ? d`<div class="banner">🌙 Wind-down: calm picks only, fading out after ${this.sleepMinutes} minutes.</div>` : g}
-      ${s.length ? d`<div class="covers scrolly" data-fits @scroll=${zt}>${s.map((l) => d`<button class="st tap" ?data-lifted=${this._carry?.item === l} @pointerdown=${(p) => {
+      ${s.length ? d`<div class="covers scrolly" data-fits @scroll=${jt}>${s.map((l) => d`<button class="st tap" ?data-lifted=${this._carry?.item === l} @pointerdown=${(p) => {
       this._edit || this._carryDown(p, { item: l });
     }} @click=${() => {
       !this._edit && Date.now() - this._carried > 400 && this._shelfPlay(l);
@@ -14131,7 +14131,7 @@ const zm = async (a) => {
         this._jpick = !1, this._prev === "rooms" && (this._tab = "rooms");
       }}>Back</button></div>`;
       return d`${k ? g : b}
-        ${w.length ? d`<div class="covers scrolly jcovers ${k ? "low" : ""}" data-fits @scroll=${zt}>${w.map((v) => d`<button class="st tap" aria-label="Add ${v.name}" @click=${() => this._addPick(v)}>
+        ${w.length ? d`<div class="covers scrolly jcovers ${k ? "low" : ""}" data-fits @scroll=${jt}>${w.map((v) => d`<button class="st tap" aria-label="Add ${v.name}" @click=${() => this._addPick(v)}>
           <i class="disc"></i><span class="img" style=${v.img ? `--art:url(${v.img})` : ""}>${v.img ? "" : v.name[0]}</span><span class="lbl">${v.name}</span></button>`)}</div>` : d`<div class="empty"><span style="font-size:var(--fs-d1)">📚</span><h2 class="t-sub">Nothing pinned to choose from yet</h2><span>A parent can pin music from Search. Until then, use Search instead.</span></div>`}${k ? b : g}`;
     }
     const l = t.picks.filter((u) => !u.done).sort((u, w) => +(w === i) - +(u === i) || u.t - w.t), p = t.picks.filter((u) => u.done).sort((u, w) => w.t - u.t), h = (u) => u.done ? this._q?.next?.name === u.name ? d`<i aria-hidden="true">${_t("next", 14)}</i>Up next` : d`<i aria-hidden="true">✓</i>Played` : u === i ? d`<i aria-hidden="true">${_t("play", 14)}</i>Next` : d`<i aria-hidden="true">⏳</i>Waiting`, c = (u) => d`<div class="pickrow ${u.done ? "played" : ""}" ?data-next=${u === i}>
@@ -14158,7 +14158,7 @@ const zm = async (a) => {
       const u = t.picks;
       this._saveJuke({ picks: [] }), this._say("Jukebox cleared", () => this._saveJuke({ picks: u }));
     }}>Clear</button>` : g}</div>
-      ${t.picks.length ? d`<div class="picks scrolly ${m}" data-fits @scroll=${zt}>${l.map(c)}${p.map(c)}</div>` : d`<div class="empty"><span style="color:var(--ink2)">${_("jukebox", 48)}</span><h2 class="t-sub">The jukebox is empty</h2><span>Pick who’s choosing, then add a song.</span></div>`}`;
+      ${t.picks.length ? d`<div class="picks scrolly ${m}" data-fits @scroll=${jt}>${l.map(c)}${p.map(c)}</div>` : d`<div class="empty"><span style="color:var(--ink2)">${_("jukebox", 48)}</span><h2 class="t-sub">The jukebox is empty</h2><span>Pick who’s choosing, then add a song.</span></div>`}`;
   }
   _radio() {
     const t = this._cur, e = t && t.state === "playing" ? To[t.entity_id] : "";
@@ -17331,7 +17331,7 @@ const ty = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], sg = (a, t) => {
     }
     this._busy.add(e.uid);
     const n = o ? "needs_action" : "completed", l = X(t);
-    this._pending.set(e.uid, n), this._setStatus(t, e.uid, n), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), ey), Vt("tick", s.querySelector(".check") ?? s)), A(o ? "untick" : "tick");
+    this._pending.set(e.uid, n), this._setStatus(t, e.uid, n), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), ey), zt("tick", s.querySelector(".check") ?? s)), A(o ? "untick" : "tick");
     const p = window.setTimeout(() => {
       s.setAttribute("aria-busy", "true");
     }, 250);
@@ -18084,10 +18084,10 @@ class ky {
   constructor() {
     this.day = "", this.c = {}, this.dirty = !1, this.written = "", this.busy = !1, this.screen = dg();
     const t = vh("fh-use", {});
-    t.day === Ct(/* @__PURE__ */ new Date()) && t.c && (this.day = t.day, this.c = t.c, this.dirty = !0);
+    t.day === Tt(/* @__PURE__ */ new Date()) && t.c && (this.day = t.day, this.c = t.c, this.dirty = !0);
   }
   _roll() {
-    const t = Ct(/* @__PURE__ */ new Date());
+    const t = Tt(/* @__PURE__ */ new Date());
     t !== this.day && (this.day = t, this.c = {}, this.written = "");
   }
   _bump(t, e) {
@@ -18140,7 +18140,7 @@ const kf = 10 * 6e4, vy = (a, t) => {
 }, vf = (a, t) => {
   const e = a.states[t]?.state;
   return e === void 0 || e === "unknown" || e === "unavailable" ? "" : String(e);
-}, yy = (a, t, e = [], i = Ct(/* @__PURE__ */ new Date())) => ({
+}, yy = (a, t, e = [], i = Tt(/* @__PURE__ */ new Date())) => ({
   v: 1,
   d: i,
   jar: Ks(a, ao),
@@ -22252,7 +22252,7 @@ fh:`, J5 = (a) => {
     const i = e.composedPath(), s = (c) => i.find((f) => f instanceof Element && f.matches(c));
     if (s("canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum, .artm, [data-nofx]")) return;
     const o = s('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a, .tap'), r = this._lk, n = this._kidOn, l = r === "obsidian" ? "obsidian" : r === "fridge" || r === "orbit" || r === "sports" ? r : `glass:${aa(n?.theme ?? this._theme).id}`;
-    Vt("touch", { x: e.clientX, y: e.clientY }, { variant: l, soft: !o });
+    zt("touch", { x: e.clientX, y: e.clientY }, { variant: l, soft: !o });
     const p = s("nav.dock .item"), h = p?.querySelector("svg");
     if (h && parseFloat(getComputedStyle(p).getPropertyValue("--m-d") || "1") !== 0 && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
       try {
@@ -22383,7 +22383,7 @@ fh:`, J5 = (a) => {
       })), r?.use_log && n - this._useAt >= kf && (this._useAt = n, this._use.flush(this.hass, r.use_log)), t.getSeconds() === 0 && this._calTick++;
     }
     k1(this._config?.quiet?.mute === !0 && Jo(t, this._config?.quiet?.start ?? "20:00", this._config?.quiet?.end ?? "06:30")), !this._idle && i > 6e4 && (this._idle = !0);
-    const o = Ct(t);
+    const o = Tt(t);
     o !== this._dayKey && (this._dayKey = o, i > s && (this._anchor = /* @__PURE__ */ new Date()), this._fetchedKey = "", this._refresh(), this._loadSoon());
   }
   /** Pass fresh hass to the open page without re-rendering the whole card. */
@@ -22429,7 +22429,7 @@ fh:`, J5 = (a) => {
     (t.has("hass") || t.has("_view") || t.has("_anchor") || this._span !== this._spanWas) && (this._spanWas = this._span, this._refresh()), t.has("hass") && this._checkAlarm();
     const e = this.renderRoot.querySelector(".fh");
     if (e) for (const i of Nt(this._lk).options ?? []) e.toggleAttribute(`data-opt-${i.id}`, this._optOn(i));
-    this._page === "planner" && this._view === "week" && this._measureWeek(), this._fitFrame(), this.renderRoot.querySelectorAll(".scrolly").forEach(zt);
+    this._page === "planner" && this._view === "week" && this._measureWeek(), this._fitFrame(), this.renderRoot.querySelectorAll(".scrolly").forEach(jt);
     {
       const i = this.renderRoot.querySelector("nav.dock");
       i?.toggleAttribute("data-more", i.scrollWidth - i.scrollLeft - i.clientWidth > 6);
@@ -22668,10 +22668,10 @@ fh:`, J5 = (a) => {
     if (!(!t || !this.hass?.states[t]))
       try {
         const i = (await this.hass.callWS({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: "daily" }, target: { entity_id: t }, return_response: !0 }))?.response?.[t]?.forecast?.[0];
-        this._wx = { max: i?.temperature, min: i?.templow, uv: i?.uv_index, rain: i?.precipitation }, mi("wx-top", { day: Ct(/* @__PURE__ */ new Date()), wx: this._wx });
+        this._wx = { max: i?.temperature, min: i?.templow, uv: i?.uv_index, rain: i?.precipitation }, mi("wx-top", { day: Tt(/* @__PURE__ */ new Date()), wx: this._wx });
       } catch {
         const e = Fa("wx-top");
-        this._wx = e && e.v.day === Ct(/* @__PURE__ */ new Date()) ? e.v.wx : {}, e && e.v.day === Ct(/* @__PURE__ */ new Date()) && Zi(e.at);
+        this._wx = e && e.v.day === Tt(/* @__PURE__ */ new Date()) ? e.v.wx : {}, e && e.v.day === Tt(/* @__PURE__ */ new Date()) && Zi(e.at);
       }
   }
   /** Ticking a reminder completes it in its to-do list straight away. It stays, struck through, for four seconds; tapping it again in that time puts it back. */
@@ -22696,7 +22696,7 @@ fh:`, J5 = (a) => {
     const r = [...this.renderRoot.querySelectorAll("button.rem")].find((l) => l.textContent?.trim() === t.summary);
     if (!i) {
       const l = r?.querySelector(".check");
-      l && Vt("tick", l);
+      l && zt("tick", l);
     }
     this._remJust = t.uid, window.setTimeout(() => {
       this._remJust === t.uid && (this._remJust = "");
@@ -22797,7 +22797,7 @@ fh:`, J5 = (a) => {
         ${r(_("timer", 22), d`${Mx(e)}${/^(Day|until|continues)/.test(s) ? d`<span class="muted evpart"> · ${s === "continues" ? "continues all day" : s.replace(/^Day/, "day")}</span>` : g}`, "evwhen")}
         ${r(this._chip(e.who, e.colour), e.who, "evwho2")}
         ${e.location ? r(_("pin", 22), e.location, "evplace") : g}
-        ${o ? d`<div class="evnotebox"><span class="label" id="evnl">Notes</span><p class="evnotes scrolly" aria-labelledby="evnl" tabindex="0" @scroll=${zt}>${o}</p></div>` : g}
+        ${o ? d`<div class="evnotebox"><span class="label" id="evnl">Notes</span><p class="evnotes scrolly" aria-labelledby="evnl" tabindex="0" @scroll=${jt}>${o}</p></div>` : g}
         ${this._notesOn ? d`<div class="evlists" role="group" aria-label="Lists and notes for this"><span class="label">Lists and notes</span>
           ${this._evNotes.map((n) => {
       const l = n.items.filter((p) => !p.d).length;
@@ -22806,7 +22806,7 @@ fh:`, J5 = (a) => {
       }}>${_("note", 18)}${Ka(n)}${n.items.length ? d`<span class="muted"> · ${l ? `${l} to go` : "all done"}</span>` : g}</button>`;
     })}
           <button class="pill tap evlist" data-act="ev-pack" @click=${() => {
-      this._notesDraft = { kind: "list", title: `Pack for ${e.title}`, event: { title: e.title, day: Ct(e.start) } }, this._sheet = "", this._page = "notes";
+      this._notesDraft = { kind: "list", title: `Pack for ${e.title}`, event: { title: e.title, day: Tt(e.start) } }, this._sheet = "", this._page = "notes";
     }}>${_("plus", 18)}Add a packing list</button></div>` : g}
         ${this._holRow(e)}
       </div>
@@ -22847,14 +22847,14 @@ fh:`, J5 = (a) => {
   }
   /** the trip's own event (shown as the holiday strip on its days, not as a card on each) */
   _isHolEvent(t, e) {
-    return t.title === (e.event?.title ?? e.title) && (t.end.getTime() - t.start.getTime()) / 864e5 >= 1.5;
+    return t.title === (e.event?.title ?? e.title) && ((t.end.getTime() - t.start.getTime()) / 864e5 >= 1.5 || Tt(t.start) === (e.event?.day ?? e.start));
   }
   _holShow(t) {
     A("open"), this._holOpen = t, this._sheet = "holiday";
   }
   /** the strip under a holiday day's date: the trip's name on its first day, which day it is on the others, home on the last */
   _holStrip(t, e) {
-    const i = Ht(t.theme), s = Ct(e), o = Oe(t, e), r = Oe(t, this._now), n = s === t.start ? t.title : s === t.end ? "Home day" : `Day ${o.day}`, l = s === t.start && r.phase === "before" ? `${r.sleeps} ${r.sleeps === 1 ? "sleep" : "sleeps"}!` : "";
+    const i = Ht(t.theme), s = Tt(e), o = Oe(t, e), r = Oe(t, this._now), n = s === t.start ? t.title : s === t.end ? "Home day" : `Day ${o.day}`, l = s === t.start && r.phase === "before" ? `${r.sleeps} ${r.sleeps === 1 ? "sleep" : "sleeps"}!` : "";
     return d`<button class="holstrip tap ${s === t.start ? "first" : ""} ${s === t.end ? "last" : ""}" data-act="hol-strip" aria-label=${`${t.title}, a family holiday: ${As(t, r)}`} @click=${() => this._holShow(t)}>
       <span class="hse" aria-hidden="true">${s === t.end ? "🏠" : i.emoji}</span><span class="hsw ell">${n}</span>${l ? d`<span class="hss">${l}</span>` : g}</button>`;
   }
@@ -22884,8 +22884,8 @@ fh:`, J5 = (a) => {
   }
   /** in a trip's sheet (more than a day long): make it a family holiday, or see that it is one */
   _holRow(t) {
-    if ((t.end.getTime() - t.start.getTime()) / 864e5 < 1.5) return g;
-    const e = Ct(t.start), i = this._hols.find((r) => r.event && r.event.title === t.title && r.event.day === e || r.title === t.title && r.start === e);
+    const e = Tt(t.start), i = this._hols.find((r) => r.event && r.event.title === t.title && r.event.day === e || r.title === t.title && r.start === e);
+    if (!i && (t.end.getTime() - t.start.getTime()) / 864e5 < 1.5) return g;
     if (i) {
       const r = Oe(i, this._now), n = Ht(i.theme);
       return d`<div class="holrow is" style=${this._holVars(i)}><span class="holbg" aria-hidden="true">${Ss(i.theme, "card")}</span>
@@ -22899,7 +22899,7 @@ fh:`, J5 = (a) => {
     const s = t.allDay ? new Date(t.end.getTime() - 864e5) : t.end, o = async () => {
       if (!this.hass || this._holBusy) return;
       this._holBusy = !0;
-      const r = { title: t.title.replace(/\s*\((family )?holiday\)\s*$/i, "").slice(0, 60), start: e, end: Ct(s < t.start ? t.start : s), theme: this._holPick || "beach", event: { title: t.title, day: e } };
+      const r = { title: t.title.replace(/\s*\((family )?holiday\)\s*$/i, "").slice(0, 60), start: e, end: Tt(s < t.start ? t.start : s), theme: this._holPick || "beach", event: { title: t.title, day: e } };
       try {
         await et(Gf(this.hass, this._notesList, r), 15e3), A("done"), this._holPick = "", this._holKey = "";
         const n = await zl(this.hass, this._notesList);
@@ -22970,7 +22970,7 @@ fh:`, J5 = (a) => {
     return this._morningWindow(t);
   }
   _termLabel(t = /* @__PURE__ */ new Date()) {
-    const e = Ct(t), i = this._config.school_terms ?? [], s = i.findIndex(([l, p]) => e >= l && e <= p);
+    const e = Tt(t), i = this._config.school_terms ?? [], s = i.findIndex(([l, p]) => e >= l && e <= p);
     if (s < 0) return Hh(t, i, this._config.public_holidays) ? "School day" : "Holidays";
     const o = /* @__PURE__ */ new Date(`${i[s][0]}T00:00:00`), r = Math.floor((Ts(t).getTime() - Ts(o).getTime()) / (7 * 864e5)) + 1, n = o.getMonth();
     return `Term ${n <= 2 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4}, week ${r}`;
@@ -23001,7 +23001,7 @@ fh:`, J5 = (a) => {
     if (Number.isFinite(t)) {
       if (this._jarWas !== null && t > this._jarWas) {
         const e = this.renderRoot.querySelector(".jarpic");
-        e && (Vt("marble", e), A("jar"));
+        e && (zt("marble", e), A("jar"));
       }
       this._jarWas = t;
     }
@@ -23026,7 +23026,7 @@ fh:`, J5 = (a) => {
     const e = this._timerLeft() !== null;
     A(e ? "tap" : "timer"), this._call("script", "fh_timer_add", { minutes: t }).then((i) => {
       const s = this.renderRoot.querySelector(".timerrow");
-      if (i && s && Vt(e ? "add" : "rocket", s), i) {
+      if (i && s && zt(e ? "add" : "rocket", s), i) {
         const o = Date.now();
         this._bump = o, window.setTimeout(() => {
           this._bump === o && (this._bump = 0);
@@ -23696,7 +23696,7 @@ fh:`, J5 = (a) => {
     const e = /* @__PURE__ */ new Date(), i = Array.from({ length: this._span }, (n, l) => mt(t, l)), s = this._idle && i.some((n) => dt(n, e)) && !this._sheet, o = i.map((n) => dt(n, e) ? s ? "2.3fr" : "1.4fr" : "1fr").join(" "), r = this._evKey === this._fetchedKey && !this._events.length;
     return d`<div class="weekwrap"><div class="week" ?data-rest=${s} style="grid-template-columns:${o}">
       ${i.map((n) => {
-      const l = this._eventsOn(n), p = dt(n, e), h = l.filter((v) => !this._private(v.title)), c = l.filter((v) => this._private(v.title)), f = Ct(n), m = this._clip[f] ?? 0, u = this._bins(n), w = !!u && dt(u.night, n) && u.bins.length > 0, k = Tl(this._hols, n), b = k ? h.filter((v) => !this._isHolEvent(v, k)) : h;
+      const l = this._eventsOn(n), p = dt(n, e), h = l.filter((v) => !this._private(v.title)), c = l.filter((v) => this._private(v.title)), f = Tt(n), m = this._clip[f] ?? 0, u = this._bins(n), w = !!u && dt(u.night, n) && u.bins.length > 0, k = Tl(this._hols, n), b = k ? h.filter((v) => !this._isHolEvent(v, k)) : h;
       return d`<div class="col ${p ? "today" : ""} ${k ? "holi" : ""}" style=${k ? this._holVars(k) : ""}>
           ${k ? d`<div class="holfloor" aria-hidden="true">${Ss(k.theme, "col", Oe(k, n).day - 1)}</div>` : g}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${Pa(n)}</span><span class="num">${n.getDate()}</span>${ce(this._lk, "day", { now: n, arcs: this._arcs(h) })}${c.length ? d`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${Kt("lock", 17)}</span>` : g}${w ? d`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${u.bins.join(" and ")} bin${u.bins.length > 1 ? "s go" : " goes"} out`} title="Bin night">${_("bin", 16)}${this._binDots(u.bins)}</span>` : g}</div>
@@ -23710,7 +23710,7 @@ fh:`, J5 = (a) => {
     </div>${r ? d`<div class="quiet"><span>${this._span < 7 ? "Nothing planned" : "Nothing planned this week"}</span></div>` : g}</div>`;
   }
   _day(t) {
-    const e = Tl(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = dt(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${zt}>
+    const e = Tl(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = dt(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${jt}>
       ${e ? this._holBanner(e, t) : g}
       ${i.length ? i.map((n) => this._private(n.title) ? d`<div class="dayrow"><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${Ne(n, t).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${Kt("lock", 20)}Private</span></div>` : d`
         <button class="dayrow tap ${this._evState(n)}" style="--c:${Z(n.colour)}" aria-label=${this._evName(n, t)} @click=${() => this._openEvent(n, t)}>
@@ -23793,7 +23793,7 @@ fh:`, J5 = (a) => {
    * in a passing message, so the rail keeps its rows for Reminders.
    */
   _jarCard(t, e) {
-    const i = vm(t, km(this.hass, Ct(this._now), () => this.requestUpdate())), s = t >= e, o = e - t, r = this._config.jar?.reward, n = s ? `Full! Time for ${r ?? "the treat"} 🎉` : `${o} marble${o === 1 ? "" : "s"} to go`, l = `${i ? `${i} added today. ` : ""}${Fd} Routines and practice add none.${r && !s ? ` When it is full: ${r}.` : ""}`;
+    const i = vm(t, km(this.hass, Tt(this._now), () => this.requestUpdate())), s = t >= e, o = e - t, r = this._config.jar?.reward, n = s ? `Full! Time for ${r ?? "the treat"} 🎉` : `${o} marble${o === 1 ? "" : "s"} to go`, l = `${i ? `${i} added today. ` : ""}${Fd} Routines and practice add none.${r && !s ? ` When it is full: ${r}.` : ""}`;
     return d`<button class="glass card jar tap" data-act="jar-open" aria-label=${`Family jar: ${s ? "full" : `${o} marble${o === 1 ? "" : "s"} to go, ${t} of ${e}`}. How it fills`} @click=${() => {
       A("tap"), this._say(l);
     }}>
@@ -23995,7 +23995,7 @@ fh:`, J5 = (a) => {
       o.target === o.currentTarget && i();
     }}>
       <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: "Dinners this week", noticed: "Leave a note", waiting: "Waiting for a parent", more: "More", wall: "The wall panel", themes: "Pick a look", kidprefs: "Settings", meds: "Medicine", timer: "Kitchen timer", sitter: "House info", event: this._evOpen ? `${this._evOpen.ev.title}, details` : "Event" }[t] ?? "Panel"}
-        data-sheet=${t} data-w=${t === "themes" || t === "sitter" ? "l" : t === "timer" || t === "event" || t === "more" || t === "wall" ? "s" : "m"} @scroll=${zt}>${s}</section></div>`;
+        data-sheet=${t} data-w=${t === "themes" || t === "sitter" ? "l" : t === "timer" || t === "event" || t === "more" || t === "wall" ? "s" : "m"} @scroll=${jt}>${s}</section></div>`;
   }
   _wallDown(t) {
     !$a() || !t.isPrimary || (clearTimeout(this._wallHoldT), this._wallAt = { x: t.clientX, y: t.clientY }, this._wallHoldT = window.setTimeout(() => {

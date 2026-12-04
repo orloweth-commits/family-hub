@@ -1159,7 +1159,7 @@ export class FamilyHubCard extends LitElement {
   /* ---------------- (0.38.56) family holidays ---------------- */
   private _holVars(h: Holiday): string { const t = themeOf(h.theme); return `--h1:${t.c1};--h2:${t.c2};--hink:${t.ink}`; }
   /** the trip's own event (shown as the holiday strip on its days, not as a card on each) */
-  private _isHolEvent(e: CalEvent, h: Holiday): boolean { return e.title === (h.event?.title ?? h.title) && (e.end.getTime() - e.start.getTime()) / 86_400_000 >= 1.5; }
+  private _isHolEvent(e: CalEvent, h: Holiday): boolean { return e.title === (h.event?.title ?? h.title) && ((e.end.getTime() - e.start.getTime()) / 86_400_000 >= 1.5 || ymd(e.start) === (h.event?.day ?? h.start)); }
   private _holShow(h: Holiday): void { sfx('open'); this._holOpen = h; this._sheet = 'holiday'; }
   /** the strip under a holiday day's date: the trip's name on its first day, which day it is on the others, home on the last */
   private _holStrip(h: Holiday, d: Date): TemplateResult {
@@ -1193,8 +1193,9 @@ export class FamilyHubCard extends LitElement {
   }
   /** in a trip's sheet (more than a day long): make it a family holiday, or see that it is one */
   private _holRow(ev: CalEvent): TemplateResult | typeof nothing {
-    if ((ev.end.getTime() - ev.start.getTime()) / 86_400_000 < 1.5) return nothing;
+    // a holiday made from this event (its first day's event, even a one-day one standing for the whole trip), or a trip of more than a day that could be one
     const start = ymd(ev.start), have = this._hols.find((h) => (h.event && h.event.title === ev.title && h.event.day === start) || (h.title === ev.title && h.start === start));
+    if (!have && (ev.end.getTime() - ev.start.getTime()) / 86_400_000 < 1.5) return nothing;
     if (have) { const n = holNow(have, this._now), t = themeOf(have.theme);
       return html`<div class="holrow is" style=${this._holVars(have)}><span class="holbg" aria-hidden="true">${holScene(have.theme, 'card')}</span>
         <span class="holfg"><b>${t.emoji} A family holiday!</b><span>${holWords(have, n)}</span></span>
