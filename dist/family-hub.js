@@ -13830,7 +13830,7 @@ const O1 = async (a) => {
       this._coach && !w.target.closest(".helpb") && (clearTimeout(this._coachT), this._coach = !1), this._roomAsk && !w.target.closest(".roompop, .roomb") && (this._roomAsk = !1);
     } }}>
         <div class="mhead" ?data-one=${c} ?data-hinting=${c && f && this._coach} ?data-carrying=${c && !!p && s}><h1 class="t-title">Music</h1>${c && !l ? m : g}${c && f ? this._tools() : g}
-          ${l ? this._searchBar() : s ? d`<button class="finder tap" aria-label="Search for music" @click=${() => n("search")}>${U("search", 24)}<span>${c ? "Search…" : "Search songs, stories…"}</span></button>` : d`<span style="flex:1"></span>`}${c && s && !l ? d`<button class="round tap upq" aria-label="Up next" aria-pressed=${String(this._tab === "next")} @click=${() => n("next")}>${U("queue", 24)}</button>` : g}${c ? this._oneNow() : g}${h && !c && !l ? m : g}${c ? u : g}</div>
+          ${l ? this._searchBar() : s ? d`<button class="finder tap" aria-label="Search for music" @click=${() => n("search")}>${U("search", 24)}<span>${c ? "Search…" : "Search songs, stories…"}</span></button>` : d`<span style="flex:1"></span>`}${c ? this._oneNow() : g}${h && !c && !l ? m : g}${c ? u : g}</div>
         ${l || h ? g : m}
         ${Re(this._tab, d`<div class="body">${this._tab === "rooms" ? this._rooms() : this._tab === "search" ? this._searchTab() : this._tab === "shelves" ? this._shelves() : this._tab === "juke" ? this._jukeTab() : this._tab === "radio" ? this._radio() : this._tab === "next" ? this._nextTab() : this._callTab()}</div>`)}
         ${p ? d`<span class="puck fly" style="left:${p.x}%;top:${p.y}%;${p.art ? `--art:url(${p.art})` : ""}"></span>` : g}
@@ -13873,7 +13873,9 @@ const O1 = async (a) => {
         <button class="tap" aria-label="Next" @click=${() => this._svc("media_next_track")}>${Kt("next", 28)}</button>
         <button class="tap" aria-label="Save this song to favourites" @click=${() => this._heart()}>♥</button>
       </div>
-      <div class="upnext">${n?.next ? d`<span>Up next</span><b style="overflow:hidden;text-overflow:ellipsis">${n.next.name}</b>${n.items > 2 ? d`<span>+${n.items - 2} more</span>` : g}` : this._juke.on ? d`<span>🎶 Jukebox is on · ${this._juke.picks.filter((m) => !m.done).length} waiting</span>` : g}</div>
+      <button class="upnext tap" aria-label=${n?.next ? `Up next: ${n.next.name}. See what comes after it` : "See what comes next"} @click=${() => {
+      this._peek = !1, this._tab = "next";
+    }}>${n?.next ? d`<span>Up next</span><b style="overflow:hidden;text-overflow:ellipsis">${n.next.name}</b>${n.items > 2 ? d`<span>+${n.items - 2} more</span>` : g}` : this._juke.on ? d`<span>🎶 Jukebox is on · ${this._juke.picks.filter((m) => !m.done).length} waiting</span>` : g}</button>
       <div class="mini">
         <button class="tog tap" aria-pressed=${String(this._keep)} title="When the music runs out, carry on with similar songs" @click=${() => {
       this._keep = !this._keep, ys("fh-keep", this._keep), this._say(this._keep ? "When the music runs out, I’ll keep it going" : "The music will stop at the end");
@@ -14236,7 +14238,7 @@ Fr.styles = [te, Oi, nt`${Qt(Di)}`, lk, nt`
     .ctl button { color: #fff; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--fs-4); }
     .ctl button[aria-pressed='true'] { background: rgba(255,255,255,.22); }
     .ctl .go { width: 66px; height: 66px; background: #fff; color: #111; }
-    .upnext { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: nowrap; overflow: hidden; }
+    .upnext { display: flex; color: inherit; text-align: left; border-radius: 10px; padding: 0 6px; min-height: 44px; align-items: center; gap: 8px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: nowrap; overflow: hidden; }
     .mini { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
     .mini .tog { height: 44px; padding: 0 12px; border-radius: 999px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); color: #fff; font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; }
     .mini .tog[aria-pressed='true'] { background: #fff; color: #111; }
@@ -14715,8 +14717,6 @@ Fr.styles = [te, Oi, nt`${Qt(Di)}`, lk, nt`
     .crate .chiprow .pill { font-size: var(--fs-2); }
     /* Radio: a few stations stand together in the middle, larger, low on the page */
     .rhead { display: flex; align-items: center; }
-    .upq { width: 52px; height: 52px; flex-shrink: 0; }
-    .upq[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     /* (0.38.51) Up next: the song playing large on the left, what comes after it as a numbered list on the right */
     .upwrap { flex: 1; min-height: 0; width: 100%; align-self: stretch; text-align: left; display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; }
     .upnow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; }

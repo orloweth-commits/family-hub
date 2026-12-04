@@ -32,9 +32,12 @@ const playing = async (page, { shuffle = false } = {}) => {
 for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
   const page = await open(`look=${look}&page=music`);
   const tabs = await page.locator('fh-music .tabs [role=tab]').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  const btn = await page.locator('fh-music .upq').count();
-  ok(`0.38.51 ${look}: Up next is a round button by the small player in the wide one-row header (the tabs keep their words)`, btn === 1 && !tabs.includes('Up next'), [btn, tabs]);
-  await M(page, (m) => { m._coach = false; }); await page.waitForTimeout(300); await page.locator('fh-music .upq').click(); await page.waitForTimeout(400);
+  ok(`0.38.51 ${look}: in the wide one-row header the tabs keep their words (no seventh tab)`, !tabs.includes('Up next') && tabs.length === 5, tabs);
+  // the way in there: the player's own "Up next" line
+  await M(page, (m) => { m._coach = false; m._peek = true; }); await page.waitForTimeout(400);
+  const line = page.locator('fh-music button.upnext');
+  ok(`0.38.51 ${look}: the full player's Up next line is a button`, await line.count() >= 1);
+  await line.first().click(); await page.waitForTimeout(400);
   ok(`0.38.51 ${look}: it opens Up next`, await M(page, (m) => m._tab === 'next'));
   await shut(page); }
 
