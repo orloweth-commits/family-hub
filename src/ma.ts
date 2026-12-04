@@ -7,7 +7,7 @@ import type { Hass, HassEntity, KidConfig } from './types';
  * ------------------------------------------------------------------ */
 
 export interface MediaHit { name: string; uri: string; type: string; img?: string; sub?: string }
-export interface QueueInfo { items: number; shuffle: boolean; repeat: string; current?: MediaHit; next?: MediaHit }
+export interface QueueInfo { items: number; shuffle: boolean; repeat: string; current?: MediaHit; next?: MediaHit; index?: number }
 export interface ShelfItem extends MediaHit { uid: string; calm: boolean }
 
 const platform = (h: Hass, id: string): string => ((h.entities?.[id] as { platform?: string } | undefined)?.platform ?? '');
@@ -79,17 +79,47 @@ export const findOne = async (h: Hass, text: string, kind = 'playlist'): Promise
 };
 
 export type Enqueue = 'play' | 'next' | 'add' | 'replace_next';
+/**
+ * (0.38.51) What each room was last started from: a playlist, album or artist played from the card replaces the queue, so its tracks
+ * in order are what comes up next (unless shuffled). Kept in the screen's own storage; a single song or a radio clears it.
+ * Music Assistant's Home Assistant service gives only the queue's current and next item, so this is how Up next can show more.
+ */
+const SRC_KEY = 'fh-music-src';
+const readSrc = (): Record<string, { uri: string; at: number }> => { try { return JSON.parse(localStorage.getItem(SRC_KEY) ?? '{}'); } catch { return {}; } };
+export const sourceOf = (player: string): string => { const x = readSrc()[player]; return x && Date.now() - x.at < 24 * 3600_000 ? x.uri : ''; };
+const noteSource = (player: string, uri: string, enqueue: Enqueue, radio: boolean): void => {
+  if (enqueue !== 'play') return;
+  const all = readSrc();
+  if (!radio && /:\/\/(playlist|album|artist|audiobook|podcast)\//.test(uri)) all[player] = { uri, at: Date.now() }; else delete all[player];
+  try { localStorage.setItem(SRC_KEY, JSON.stringify(all)); } catch { /* storage full or refused: Up next shows the queue's next song only */ }
+};
+const TRACKS: Record<string, { at: number; list: MediaHit[] }> = {};
+/** A playlist's (album's) tracks in order, through Home Assistant's media browser; ten minutes' cache. Its titles read "Artist - Song". */
+export const tracksOf = async (h: Hass, player: string, uri: string): Promise<MediaHit[]> => {
+  const c = TRACKS[uri]; if (c && Date.now() - c.at < 600_000) return c.list;
+  const r = await h.callWS<{ children?: { title: string; media_content_id: string; thumbnail?: string; can_expand?: boolean }[] }>({ type: 'media_player/browse_media', entity_id: player, media_content_id: uri, media_content_type: 'music' });
+  const list = (r.children ?? []).filter((x) => !x.can_expand).map((x) => { const at = x.title.indexOf(' - '); return { name: at > 0 ? x.title.slice(at + 3) : x.title, sub: at > 0 ? x.title.slice(0, at) : undefined, uri: x.media_content_id, type: 'track', img: x.thumbnail }; });
+  TRACKS[uri] = { at: Date.now(), list };
+  return list;
+};
+/** Whether two songs are the same, by name (and artist where both have one): a queue's uri and a playlist's can name the same song differently. */
+export const sameSong = (a?: MediaHit, b?: MediaHit): boolean => {
+  if (!a || !b) return false;
+  const n = (x: string): string => x.toLowerCase().replace(/\s*[([].*?[)\]]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  if (n(a.name) !== n(b.name)) return false;
+  return !a.sub || !b.sub || n(b.sub).includes(n(a.sub).split(' ')[0]) || n(a.sub).includes(n(b.sub).split(' ')[0]);
+};
 export const play = (h: Hass, player: string, uri: string, enqueue: Enqueue = 'play', radio = false): Promise<unknown> =>
-  h.services?.music_assistant && platform(h, player) === 'music_assistant'
+  (noteSource(player, uri, enqueue, radio), h.services?.music_assistant && platform(h, player) === 'music_assistant'
     ? h.callService('music_assistant', 'play_media', { media_id: uri, enqueue, ...(radio ? { radio_mode: true } : {}) }, { entity_id: player })
-    : h.callService('media_player', 'play_media', { media_content_id: uri, media_content_type: 'music', ...(enqueue === 'play' ? {} : { enqueue }) }, { entity_id: player });
+    : h.callService('media_player', 'play_media', { media_content_id: uri, media_content_type: 'music', ...(enqueue === 'play' ? {} : { enqueue }) }, { entity_id: player }));
 
 export const queue = async (h: Hass, player: string): Promise<QueueInfo | null> => {
   if (platform(h, player) !== 'music_assistant') return null;
   try {
     const q = Object.values(await respond<Record<string, any>>(h, 'music_assistant', 'get_queue', {}, { entity_id: player }))[0];
     const item = (x: any): MediaHit | undefined => (x ? hit({ ...(x.media_item ?? {}), name: x.media_item?.name ?? x.name, image: x.media_item?.image ?? x.image }, 'track') : undefined);
-    return q ? { items: q.items ?? 0, shuffle: !!q.shuffle_enabled, repeat: q.repeat_mode ?? 'off', current: item(q.current_item), next: item(q.next_item) } : null;
+    return q ? { items: q.items ?? 0, shuffle: !!q.shuffle_enabled, repeat: q.repeat_mode ?? 'off', current: item(q.current_item), next: item(q.next_item), index: typeof q.current_index === 'number' ? q.current_index : undefined } : null;
   } catch { return null; }
 };
 
