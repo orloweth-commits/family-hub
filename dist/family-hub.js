@@ -16386,7 +16386,7 @@ fh:`, Xp = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
     }}>
       <section class="glass sheet nsheet ${o ? "typing" : ""}" role="dialog" aria-modal="true" aria-label=${t.uid ? "Change the note" : t.kind === "list" ? "A new list" : "A new note"} style="--paper:${V0(t.colour)}">
         <div class="nshead">
-          <div class="seg" role="radiogroup" aria-label="Kind">${["note", "list"].map((n) => d`<button class="pill tap" role="radio" aria-checked=${String(t.kind === n)} @click=${() => r(() => {
+          <div class="seg" role="group" aria-label="Kind">${["note", "list"].map((n) => d`<button class="pill tap" aria-pressed=${String(t.kind === n)} @click=${() => r(() => {
       t.kind = n;
     })}>${n === "note" ? "Note" : "List"}</button>`)}</div>
           <div class="ncols" role="radiogroup" aria-label="Colour">${Xp.map(([n, l, p]) => d`<button class="ncol tap" role="radio" aria-checked=${String(t.colour === n)} aria-label=${p} style="background:${l}" @click=${() => r(() => {
@@ -16543,7 +16543,7 @@ Cr.properties = {
     .nshead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--chip); }
     .seg .pill { height: 44px; padding: 0 18px; font-size: var(--fs-2); }
-    .seg .pill[aria-checked='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+    .seg .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .ncols { display: flex; gap: 8px; }
     .ncol { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
     .ncol[aria-checked='true'] { box-shadow: 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--ink); }

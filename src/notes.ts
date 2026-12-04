@@ -328,7 +328,7 @@ export class FhNotes extends LitElement {
     return html`<div class="nview" @click=${(e: Event) => { if (e.target === e.currentTarget) this._close(); }}>
       <section class="glass sheet nsheet ${keys ? 'typing' : ''}" role="dialog" aria-modal="true" aria-label=${n.uid ? 'Change the note' : n.kind === 'list' ? 'A new list' : 'A new note'} style="--paper:${paper(n.colour)}">
         <div class="nshead">
-          <div class="seg" role="radiogroup" aria-label="Kind">${(['note', 'list'] as const).map((k) => html`<button class="pill tap" role="radio" aria-checked=${String(n.kind === k)} @click=${() => set(() => { n.kind = k; })}>${k === 'note' ? 'Note' : 'List'}</button>`)}</div>
+          <div class="seg" role="group" aria-label="Kind">${(['note', 'list'] as const).map((k) => html`<button class="pill tap" aria-pressed=${String(n.kind === k)} @click=${() => set(() => { n.kind = k; })}>${k === 'note' ? 'Note' : 'List'}</button>`)}</div>
           <div class="ncols" role="radiogroup" aria-label="Colour">${COLOURS.map(([c, hex, name]) => html`<button class="ncol tap" role="radio" aria-checked=${String(n.colour === c)} aria-label=${name} style="background:${hex}" @click=${() => set(() => { n.colour = c; })}></button>`)}</div>
           <span style="flex:1"></span>
           <button class="round tap" aria-label="Close without saving" @click=${() => this._close()}>${icon('close', 22)}</button>
@@ -431,7 +431,7 @@ export class FhNotes extends LitElement {
     .nshead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--chip); }
     .seg .pill { height: 44px; padding: 0 18px; font-size: var(--fs-2); }
-    .seg .pill[aria-checked='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+    .seg .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .ncols { display: flex; gap: 8px; }
     .ncol { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
     .ncol[aria-checked='true'] { box-shadow: 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--ink); }
