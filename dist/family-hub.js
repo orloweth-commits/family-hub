@@ -4354,7 +4354,8 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   .xpbar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
   .xpbar > div { height: 100%; background: linear-gradient(90deg, var(--mark, var(--primary)), var(--mark, var(--accent))); border-radius: 4px; transition: width var(--mt-5); }
 
-  .daylist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  /* (0.38.55) room round the rows, so the first one's edge and a look's lean or shadow are not cut by the scrolling box */
+  .daylist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; margin: -4px; }
   .daylist[data-fit] { gap: 6px; }
   .daylist[data-fit] .dayrow { padding: 8px 14px; }
   .daylist[data-fit='2'], .daylist[data-fit='3'] { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
@@ -8322,6 +8323,12 @@ Tr.styles = [Zt, fi, rt`
       :host([kb]:not([data-phone])) .thread { min-height: 90px; }
       :host([kb]:not([data-phone])) .keys { flex-shrink: 0; }
     }
+    /* (0.38.55) a Mac-sized window with the keys open: the keys a little lower and closer, so the conversation keeps a whole first bubble (it was cut to 85 px) */
+    @media (max-height: 900px) {
+      :host([kb]:not([data-phone])) .thread { min-height: 112px; padding: 10px 12px; }
+      :host([kb]:not([data-phone])) .keys, :host([kb]:not([data-phone])) .keys .krow { gap: 6px; }
+      :host([kb]:not([data-phone])) .keys .key { height: 44px; }
+    }
     /* the three options share a row wherever their words fit; when the column is too narrow even for the bare words, they wrap rather than spill out of their buttons */
     :host(:not([data-phone])) .opts { flex-wrap: wrap; } :host([data-look]:not([data-phone])) .opts .pill { min-width: max-content; padding: 0 4px; }
   `], Tr.properties = {
@@ -8629,13 +8636,13 @@ const Gw = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
           ${i.map((f) => d`<div class="item row pending" role="status" aria-busy="true" data-busy><span class="box check"></span><span class="txt content"><span class="strike">${f}</span></span><span class="tag">Adding…</span></div>`)}
           ${n ? Iw(r).map(([f, m, u]) => d`<div class="grp" data-g=${f} ?data-whole=${u.length <= Dw}>
               <div class="aisle label" role="heading" aria-level="2" data-aisle=${f}><i style="background:var(${m})" aria-hidden="true"></i>${f}</div>
-              ${u.map((b) => d`${this._cont[b.uid] === f ? d`<div class="aisle label cont" data-cont=${f} data-for=${b.uid} aria-hidden="true"><i style="background:var(${m})"></i>${f}, more</div>` : g}${this._row(b)}`)}</div>`) : r.map((f) => this._row(f))}
+              ${u.map((b) => d`${this._cont[b.uid] === f ? d`<div class="aisle label cont" data-cont=${f} data-for=${b.uid} aria-hidden="true"><i style="background:var(${m})"></i>${f}, more</div>` : g}${this._row(b)}`)}</div>`) : r.map((f) => this._row(f))}</div>
           ${o.length ? d`<div class="trolley">
             <span class="label">In the trolley</span>
             <button class="clear tap" @click=${() => this._clearDone()}>Clear ticked (${o.filter((f) => this._shown(f) === "completed").length})</button></div>
-            ${o.map((f) => this._row(f))}` : g}
+            <div class="items done">${o.map((f) => this._row(f))}</div>` : g}
           ${!s.length && !o.length && !i.length ? d`<div class="empty" data-empty style="padding:clamp(24px, 10vh, 120px) 0"><span style="color:var(--ink2)">${_("cart", 64)}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Nothing on the list yet</span><span style="font-size:var(--fs-3)">Type an item, or tap one of the usuals.</span></div>` : g}
-        </div></div>`}
+        </div>`}
         <span class="muted note">Also live in the Home Assistant app – tick things off in the shop.</span>
       </section>
 
@@ -8691,7 +8698,8 @@ Vr.styles = [Zt, fi, rt`
     .items > .grp[data-whole] { break-inside: avoid; }
     .grp > .aisle { break-after: avoid; }
     .grp > .cont { break-before: column; }
-    .items > .trolley, .items > .empty { column-span: all; }
+    /* (0.38.55) the trolley is its own block and its own columns: a heading spanning the columns (column-span) made Safari draw the ticked things twice */
+
     /* while the keys are over the lower part of the page, the list can still be scrolled clear of them */
     :host([data-shape='wide']:not([data-n3])[data-keys]) .scroll { padding-bottom: 308px; }
     .item { display: flex; align-items: center; gap: 10px; min-height: 44px; /* token */ padding: 7px 10px; border-radius: 14px; background: var(--chip); width: 100%; min-width: 0; text-align: left; }
@@ -8732,7 +8740,7 @@ Vr.styles = [Zt, fi, rt`
     :host([data-shape='tall']) .tray .key.wide { width: 96px; }
     .keyhint { font-size: var(--fs-2); }
     .note { font-size: var(--fs-1); }
-    .trolley { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .trolley { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
     .clear { height: 44px; /* token */ padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; }
     .failed { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: var(--fs-3); font-weight: var(--w-semi, 600); padding: 16px; }
     .failed .retry { height: 52px; padding: 0 22px; border-radius: 999px; background: var(--chip-strong); box-shadow: inset 0 0 0 2px var(--ink2); font-size: var(--fs-3); font-weight: var(--w-bold, 700); }
@@ -9888,6 +9896,8 @@ jr.styles = [Zt, rt`
     .tabs button { height: 44px; /* token */ padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 999px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); }
     .pill { font-size: var(--fs-2); }
     .sfoot { display: flex; gap: 10px; width: 100%; margin-top: auto; z-index: 1; }
+    /* (0.38.55) a short screen (a laptop with Home Assistant's own bars): the drawn look is smaller, so Undo all and Save stay inside the panel */
+    @media (max-height: 720px) { :host(:not([data-phone]):not([data-shape='tall'])) .mirror { gap: 10px; } :host(:not([data-phone]):not([data-shape='tall'])) .mirror > [data-avpop] { zoom: .55; } }
     /* a sheet's footer stacks and sticks on a phone; the studio's two buttons stay side by side under the picture */
     :host([data-phone]) .mirror > .sfoot { position: static; flex-direction: row; align-items: stretch; margin: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: 1 1 100%; gap: 10px; }
     /* four tabs across a phone: the picture sits over the word, so no word is cut */
@@ -11315,6 +11325,8 @@ Cr.styles = [Zt, rt`
     /* the older boys' column reaches the bottom of the page: the tab card takes the spare height */
     :host(:not([data-phone]):not([data-shape='tall'])) .side:not(.low) > .tabcard { flex-grow: 1; }
     .side > .tabcard { flex: 0 1 auto; min-height: 180px; overflow-y: auto; scrollbar-width: none; gap: 8px; }
+    /* (0.38.55) upright: the side column has the height (the jobs card below has room to spare), so Coming up shows its pictures whole rather than cut at the card's foot */
+    :host([data-shape='tall']:not([data-phone])) .side > .tabcard { flex-shrink: 0; }
     /* the list under the tabs scrolls inside its own box (from its first row, with the fade that says there is more), so the two tabs never leave the card */
     .tabcard > .tabs { flex-shrink: 0; }
     .tabbody { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px; margin: -6px; }
@@ -14303,7 +14315,7 @@ Lr.styles = [Zt, fi, rt`${Bt(ts)}`, Wk, rt`
     .hpad span { font-size: var(--fs-4); line-height: 1; } .hpad b { font-weight: inherit; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
     .hpad:active, .hpad[data-busy] { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
     .hpad[data-on] { box-shadow: 0 4px 0 rgba(0,0,0,.22), 0 0 0 3px var(--chip-strong), 0 0 0 6px var(--c); }
-    .tabs.inline { flex: 0 0 auto; } .tabs.inline button { flex: 0 0 52px; height: 48px; padding: 0; } .tabs.inline button span { display: none; }
+    .tabs.inline { flex: 0 0 auto; } .tabs.inline button { flex: 0 0 52px; width: 52px; min-width: 52px; height: 48px; padding: 0; } /* (0.38.55) the width too: Safari sized the row from the icons alone, and the tabs ran under Switcheroo */ .tabs.inline button span { display: none; }
     .nowbar { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 46%; padding: 4px 6px 4px 4px; border-radius: 999px; background: var(--chip); }
     .nthumb { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: var(--art, var(--art-none, linear-gradient(135deg, var(--accent), var(--primary)))) center / cover; box-shadow: 0 0 0 2px var(--chip-strong); }
     .nthumb[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--mark, var(--primary)); }
@@ -14330,6 +14342,11 @@ Lr.styles = [Zt, fi, rt`${Bt(ts)}`, Wk, rt`
     /* calling: speech bubbles and a house to tap */
     .callrow { flex: 1; min-height: 0; display: flex; gap: 16px; }
     .callside { flex: 0 0 50%; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    /* (0.38.55) upright: "Everyone" sits beside "Tap the rooms to call" rather than under the rooms, where it ran over the message box */
+    :host([data-shape='tall']:not([data-phone])) .callside { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; }
+    :host([data-shape='tall']:not([data-phone])) .callside > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    :host([data-shape='tall']:not([data-phone])) .callside > :last-child { grid-column: 2; grid-row: 1; }
+    :host([data-shape='tall']:not([data-phone])) .callside .map.snug .floor { height: 80px; }
     .bubbles { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-content: start; }
     .bubble { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 8px 14px; border-radius: 22px 22px 22px 6px; background: var(--chip); font-size: var(--fs-3); font-weight: var(--w-semi, 600); text-align: left; line-height: 1.2; transition: transform var(--mt-2, 160ms) cubic-bezier(.2,1.4,.4,1), background var(--m-2, 160ms); }
     .bubble:nth-child(even) { border-radius: 22px 22px 6px 22px; }
@@ -14369,7 +14386,8 @@ Lr.styles = [Zt, fi, rt`${Bt(ts)}`, Wk, rt`
       background: radial-gradient(circle, #f4efe3 0 3%, var(--accent) 3.5% 16%, #17140f 16.5% 100%); }
     .crate .st:active .disc, .crate .st[data-lifted] .disc { transform: translateX(26%) scale(.94) rotate(40deg); }
     .crate .st[data-lifted] .img { transform: scale(.94); }
-    .presets { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); padding: 6px; margin: -6px; }
+    /* (0.38.55) .grid.presets: the general .grid rule below came later and won, so off the wall two stations were 370 px circles running out of their card */
+    .grid.presets { grid-template-columns: repeat(auto-fill, minmax(132px, 180px)); justify-content: center; padding: 6px; margin: -6px; }
     /* a full page: bigger stations, standing low like the records on Shelves (in reach of the smallest), in a row that does not stretch two stations across the wall */
     .panel[data-one] .presets { grid-template-columns: repeat(auto-fill, minmax(168px, 190px)); gap: 20px 18px; align-content: safe end; }
     .panel[data-one] .presets .st { font-size: var(--fs-3); gap: 10px; }
@@ -14686,10 +14704,13 @@ Lr.styles = [Zt, fi, rt`${Bt(ts)}`, Wk, rt`
     :host([data-shape='tall']) .panel { min-height: 0; }
     :host([data-shape='tall']) .deck { flex: 0 0 140px; height: 140px; min-height: 0; }
     :host([data-shape='tall']) .stage .titles { flex: 1 1 0; min-width: 0; }
+    /* (0.38.55) the cover and the titles share a row on an upright screen, as meant: the catch-all 100% above outranked them, so the player took half the screen and squeezed the tabs below */
+    :host([data-shape='tall']:not([data-phone])) .stage > .deck { flex: 0 0 120px; width: 120px; height: 120px; }
+    :host([data-shape='tall']:not([data-phone])) .stage > .titles { flex: 1 1 0; min-width: 0; }
     /* ---- polish pass ---- */
     /* the tab pictures in the title row get their words when the page is wide enough */
     .panel { container: panel / inline-size; }
-    .tabs.inline[data-words] button { flex: 0 0 auto; padding: 0 12px; gap: 6px; } :host([data-phone]) .tabs.inline[data-words] button { padding: 0 8px; gap: 4px; } .tabs.inline[data-words] button span { display: inline; }
+    .tabs.inline[data-words] button { flex: 0 0 auto; width: auto; padding: 0 12px; gap: 6px; } :host([data-phone]) .tabs.inline[data-words] button { padding: 0 8px; gap: 4px; } .tabs.inline[data-words] button span { display: inline; }
     /* Whole house is a plain button: play is the one filled key in the toolbar */
     .wholeb { background: var(--chip-strong); box-shadow: inset 0 0 0 2px var(--track); font-size: var(--fs-2); font-weight: var(--w-bold, 700); flex-shrink: 0; }
     .acts .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
@@ -16721,10 +16742,6 @@ fh:`, rh = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   constructor() {
     super(...arguments), this.lookCtl = new ie(this), this.fitCtl = new Ce(this), this.entity = Wm, this.people = [], this.pin = "", this.events = [], this.notify = [], this.draft = null, this._notes = null, this._edit = null, this._field = "", this._caps = !0, this._item = "", this._when = !1, this._showDone = !1, this._askPin = null, this._msg = "", this._busy = !1, this._missing = !1, this._stateWas = "", this._autoDone = !1, this._draftSeen = null;
   }
-  updated() {
-    if (!this._edit || !this._field || this._phone) return;
-    this.renderRoot.querySelector(".nfield[data-on]")?.scrollIntoView({ block: "nearest" });
-  }
   _say(t) {
     this._msg = t, clearTimeout(this._t), this._t = window.setTimeout(() => {
       this._msg = "";
@@ -16732,6 +16749,14 @@ fh:`, rh = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   }
   get _phone() {
     return ut() === "phone";
+  }
+  /** (0.38.55) the field being typed in stays in view, ring and all, inside the paper's scrolling box */
+  updated() {
+    if (!this._edit || !this._field || this._phone) return;
+    const t = this.renderRoot.querySelector(".nbody"), e = this.renderRoot.querySelector(".nfield[data-on]");
+    if (!t || !e) return;
+    const i = t.getBoundingClientRect(), s = e.getBoundingClientRect(), o = t.offsetHeight ? i.height / t.offsetHeight : 1, r = 10 * o;
+    s.bottom + r > i.bottom ? t.scrollTop += (s.bottom + r - i.bottom) / o : s.top - r < i.top && (t.scrollTop -= (i.top - s.top + r) / o);
   }
   willUpdate(t) {
     if (t.has("draft") && this.draft && this.draft !== this._draftSeen && (this._draftSeen = this.draft, this._new(this.draft.kind ?? "list", this.draft), this.dispatchEvent(new CustomEvent("draft-taken"))), !this.hass) return;
@@ -16974,11 +16999,12 @@ fh:`, rh = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
         </div>
         ${o ? d`<div class="nkeys">${je((n) => this._type(n), this._caps, () => {
       this._caps = !this._caps;
-    }, !0, !0, !0)}<div class="nkrow"><button class="pill tap" @click=${() => this._type("enter")}>${this._field === "item" ? "Add to the list" : this._field === "title" ? "Next" : "New line"}</button><button class="pill tap" @click=${() => {
-      this._field = "";
-    }}>Hide the keyboard</button></div></div>` : g}
+    }, !0, !0, !0)}</div>` : g}
         <div class="nfoot">
-          ${t.uid ? d`<button class="pill tap ndel" @click=${() => this._guard(() => void this._delete([t.uid]))}>${_("close", 18)}Delete</button><button class="pill tap" @click=${() => void this._setDone(t, !t.done)}>${_("check", 18)}${t.done ? "Put it back" : "Done with it"}</button>` : g}
+          ${o ? d`<button class="pill tap" @click=${() => this._type("enter")}>${this._field === "item" ? "Add to the list" : this._field === "title" ? "Next" : "New line"}</button><button class="pill tap" @click=${() => {
+      this._field = "";
+    }}>Hide the keyboard</button>` : g}
+          ${t.uid && !o ? d`<button class="pill tap ndel" @click=${() => this._guard(() => void this._delete([t.uid]))}>${_("close", 18)}Delete</button><button class="pill tap" @click=${() => void this._setDone(t, !t.done)}>${_("check", 18)}${t.done ? "Put it back" : "Done with it"}</button>` : g}
           <span style="flex:1"></span>
           <button class="pill tap" @click=${() => this._close()}>Cancel</button>
           <button class="lead tap nsave" ?disabled=${this._busy} @click=${() => void this._save()}>${t.uid ? "Save" : t.kind === "list" ? "Put the list up" : "Stick it up"}</button>
@@ -17103,14 +17129,17 @@ Yr.properties = {
     .ewhen .echip[aria-pressed='true'] { background: var(--sel-bg); }
     .ehint { font-size: var(--fs-1); display: inline-flex; align-items: center; gap: 4px; }
     .nkeys { display: flex; flex-direction: column; gap: 8px; }
-    .nkrow { display: flex; gap: 8px; justify-content: center; }
-    .nkrow .pill { height: 48px; padding: 0 18px; font-size: var(--fs-2); }
     .nfoot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .nfoot .pill { height: 52px; padding: 0 18px; font-size: var(--fs-2); }
     .nsave { height: 56px; padding: 0 26px; font-size: var(--fs-3); }
     /* typing on the panel's own keys: the options make room for them */
     .nsheet.typing .eopts { display: none; }
     .nsheet.typing .nbody { grid-template-columns: 1fr; }
+    /* (0.38.55) the paper keeps room for the field being typed in (it shrank to the field's own height, cutting its lower edge and ring off,
+       4 Dec in Safari); the keys' Next and Hide sit in the foot, and on a short screen the keys are a little lower */
+    .nsheet.typing .nbody { min-height: 112px; flex: 1 1 112px; }
+    .nsheet.typing .nkeys { flex-shrink: 0; }
+    @media (max-height: 780px) { .nsheet.typing .keys.compact .key { height: 42px; } }
     .toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; }
     /* each look's own board */
     :host([data-look='fridge']) .note { border-radius: 2px; box-shadow: 0 14px 18px -12px rgba(0,0,0,.4); }
@@ -21551,7 +21580,7 @@ const R5 = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], O5 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Z5 = 5e3, bp = "0.38.54", Sf = "family-hub-theme", Mf = "family-hub-sounds", Al = {
+], O5 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Z5 = 5e3, bp = "0.38.55", Sf = "family-hub-theme", Mf = "family-hub-sounds", Al = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",

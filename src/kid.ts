@@ -253,6 +253,8 @@ export class FhKid extends LitElement {
     /* the older boys' column reaches the bottom of the page: the tab card takes the spare height */
     :host(:not([data-phone]):not([data-shape='tall'])) .side:not(.low) > .tabcard { flex-grow: 1; }
     .side > .tabcard { flex: 0 1 auto; min-height: 180px; overflow-y: auto; scrollbar-width: none; gap: 8px; }
+    /* (0.38.55) upright: the side column has the height (the jobs card below has room to spare), so Coming up shows its pictures whole rather than cut at the card's foot */
+    :host([data-shape='tall']:not([data-phone])) .side > .tabcard { flex-shrink: 0; }
     /* the list under the tabs scrolls inside its own box (from its first row, with the fade that says there is more), so the two tabs never leave the card */
     .tabcard > .tabs { flex-shrink: 0; }
     .tabbody { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px; margin: -6px; }

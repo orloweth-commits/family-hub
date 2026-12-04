@@ -303,7 +303,8 @@ export const styles = css`
   .xpbar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
   .xpbar > div { height: 100%; background: linear-gradient(90deg, var(--mark, var(--primary)), var(--mark, var(--accent))); border-radius: 4px; transition: width var(--mt-5); }
 
-  .daylist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  /* (0.38.55) room round the rows, so the first one's edge and a look's lean or shadow are not cut by the scrolling box */
+  .daylist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; margin: -4px; }
   .daylist[data-fit] { gap: 6px; }
   .daylist[data-fit] .dayrow { padding: 8px 14px; }
   .daylist[data-fit='2'], .daylist[data-fit='3'] { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }

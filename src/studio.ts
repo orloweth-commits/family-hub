@@ -57,6 +57,8 @@ export class FhStudio extends LitElement {
     .tabs button { height: 44px; /* token */ padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 999px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); }
     .pill { font-size: var(--fs-2); }
     .sfoot { display: flex; gap: 10px; width: 100%; margin-top: auto; z-index: 1; }
+    /* (0.38.55) a short screen (a laptop with Home Assistant's own bars): the drawn look is smaller, so Undo all and Save stay inside the panel */
+    @media (max-height: 720px) { :host(:not([data-phone]):not([data-shape='tall'])) .mirror { gap: 10px; } :host(:not([data-phone]):not([data-shape='tall'])) .mirror > [data-avpop] { zoom: .55; } }
     /* a sheet's footer stacks and sticks on a phone; the studio's two buttons stay side by side under the picture */
     :host([data-phone]) .mirror > .sfoot { position: static; flex-direction: row; align-items: stretch; margin: 0; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: 1 1 100%; gap: 10px; }
     /* four tabs across a phone: the picture sits over the word, so no word is cut */
