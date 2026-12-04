@@ -78,7 +78,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.57';
+const VERSION = '0.38.58';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -168,10 +168,10 @@ export class FamilyHubCard extends LitElement {
     // remember what opened a sheet, so focus can go back to it when the sheet closes
     // (a sheet that opens after the PIN pad goes back to whatever opened the pad)
     // the PIN pad never opens over a sheet that did not ask for it
-    if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { this._pinAsk = null; this._say('Close this first, then try again.'); }
+    if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
     if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
     if (ch.has('_sheet') && this._sheet && !ch.get('_sheet')) { const f = this._focused(), inPad = !!f && ((f.getRootNode() as ShadowRoot).host?.localName === 'fh-pin'); this._opener = f && !inPad ? f : this._pinFrom; }
-    if (this._sheet !== 'meds') this._medOpen = false;
+    if (this._sheet !== 'meds') this._medPass = 0;
     if (!this._config) return;
     if (this._lk !== getLook()) setLook(this._lk);
     if (ch.has('hass') || ch.has('_dkMode')) this._dkEval();
@@ -389,7 +389,8 @@ export class FamilyHubCard extends LitElement {
   private _dinnerCooldown = 0;
   private _alarm = 0;
   private _alarmSeen = 0;
-  private _pinAsk: { reason: string; run: () => void; sheet?: string } | null = null;
+  /** What the PIN pad is asked for. `strict` pads always show and open no unlock window (pin.ts); `cancel` hears a pad that was dismissed. */
+  private _pinAsk: { reason: string; run: () => void; sheet?: string; strict?: boolean; cancel?: () => void } | null = null;
   /** who the open Ask sheet is for: a child's name; '' for a parent (or anyone, when Ask is not set by child); null while it is still asking who */
   private _asker: string | null = '';
   private _tick?: number;
@@ -1350,11 +1351,13 @@ export class FamilyHubCard extends LitElement {
     return { given, by, due: !given && n >= t - 60, late: !given && n > t + 45, soon: !given && n >= t - 60 && n < t, warm: !given && n >= t && n < t + MED_WARM,
       quiet: !given && n >= t + MED_WARM && n < off, missing: !st || st.state === 'unavailable' };
   }
-  /** Recording or removing a dose is a parent's job: ask for the PIN once each time the sheet is opened (meds_pin: false turns this off). */
-  private _medOpen = false;
+  /** Recording or taking back a dose, adding to or removing from the record, and "Later" are a parent's job, and always ask: the strict pad,
+   *  which the unlock window does not pass and whose PIN opens no window (meds_pin: false turns this off). One PIN covers the action it was
+   *  asked for and that dose's own Undo; anything else on the sheet passes for 30 seconds after the PIN, and never once the sheet has closed. */
+  private _medPass = 0;
   private _medGuard(reason: string, run: () => void): void {
-    if (this._medOpen || !this._config.parent_pin || this._config.meds_pin === false) { run(); return; }
-    this._pinAsk = { reason, sheet: 'meds', run: () => { this._medOpen = true; run(); } };
+    if (Date.now() < this._medPass || !this._config.parent_pin || this._config.meds_pin === false) { run(); return; }
+    this._pinAsk = { reason, sheet: 'meds', strict: true, run: () => { this._medPass = Date.now() + 30_000; run(); } };
   }
   /** "Later": the header chip is put away until this time (this screen only). The sheet and the round pill button stay. */
   private _medLater = ((): number => { try { return Number(localStorage.getItem('family-hub-med-later')) || 0; } catch { return 0; } })();
@@ -1379,7 +1382,7 @@ export class FamilyHubCard extends LitElement {
       h.callService('persistent_notification', 'dismiss', { notification_id: `fh_meds_${id.split('_').pop()}` }).catch(() => undefined);
       sfx('tick');
       const d = (this._config.meds ?? []).find((m) => m.id === id);
-      this._say(`Recorded${d?.who ? ` for ${d.who}` : ''}: ${d?.label ?? 'dose'}, given by ${by}`, 10_000, { label: 'Undo', run: () => this._medGuard('Take this record back?', () => void this._ungiveMed(id, was)) });
+      this._say(`Recorded${d?.who ? ` for ${d.who}` : ''}: ${d?.label ?? 'dose'}, given by ${by}`, 10_000, { label: 'Undo', run: () => void this._ungiveMed(id, was) }); // covered by the PIN that recorded it
     } catch (e) {
       // half a record is no record: whatever was written is put back, so the row is not left ticked or under the wrong name
       h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined);
@@ -1654,7 +1657,7 @@ export class FamilyHubCard extends LitElement {
         <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" ?data-closing=${toastOut}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${() => { const a = this._toastAct; this._toast = ''; this._toastAct = null; clearTimeout(this._toastTimer); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
-        ${this._pinAsk ? html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${this._pinAsk.reason} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
+        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
       </div>`;
   }
 
@@ -2140,7 +2143,8 @@ export class FamilyHubCard extends LitElement {
   private _sheetView(s: Sheet, out: boolean): TemplateResult | typeof nothing {
     if (!s) return nothing;
     const close = () => { this._sheet = ''; };
-    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}></fh-settings>`;
+    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
+      @pin=${(e: CustomEvent<{ reason: string; run: () => void; cancel?: () => void; strict?: boolean; sheet?: string }>) => { this._pinAsk = { ...e.detail }; }}></fh-settings>`;
     if (s === 'add') return html`<fh-add-event .hass=${this.hass} .calendars=${this._config.calendars ?? []} .defaultCal=${this._config.add_calendar ?? ''} .edit=${this._editEv} .scope=${this._editEv ? this._editScope : ''} .places=${this._config.address_search !== false}
       ?data-closing=${out} @click=${close} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
       @failed=${(e: CustomEvent<string>) => this._say(`${e.detail} was not ${this._editEv ? 'changed' : 'added'}: Home Assistant did not answer`, 8000)}></fh-add-event>`;

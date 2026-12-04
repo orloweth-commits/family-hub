@@ -426,11 +426,32 @@ export class FhSettings extends LitElement {
     const errs = draftErrors(next); if (errs.length) { const e = errs.find((x) => x.pane === this._pane) ?? errs[0]; return e.pane === this._pane ? e.msg : `${e.msg} (Fix this under ${PANES.find((x) => x.id === e.pane)?.name ?? 'Advanced'}.)`; }
     return next;
   }
+  /** The PIN section's own settings: the PIN, the minutes unlocked, the moving keys, the PIN for medicine and for Ask after bedtime. */
+  private static _pinKeys = (c: Cfg): unknown[] => [String(c.parent_pin ?? ''), c.pin_minutes ?? 5, c.pin_shuffle !== false, c.meds_pin !== false, c.chat?.pin_after_bedtime !== false];
+  private _gating = false;
+  /** A write that changes the PIN section asks for the PIN as it stands, every time, whichever button or section it comes from (the strict
+   *  pad: the unlock window does not pass it, and its PIN opens none). Resolves false if the pad is cancelled. A new PIN typed with the right
+   *  Current PIN is not asked for twice. */
+  private _pinGate(from: Cfg, next: Cfg, typed = false): Promise<boolean> {
+    const a = FhSettings._pinKeys(from), b = FhSettings._pinKeys(next), moved = a.map((x, i) => x !== b[i]);
+    if (!from.parent_pin || !moved.some(Boolean) || (typed && moved.every((m, i) => !m || i === 0))) return Promise.resolve(true);
+    return this._strict('Change the PIN settings?');
+  }
+  /** Asks the card for its strict pad over Settings: true once the right PIN is typed, false if the pad is cancelled. */
+  private _strict(reason: string): Promise<boolean> {
+    if (!this.config.parent_pin) return Promise.resolve(true);
+    if (this._gating) return Promise.resolve(false); // one pad at a time
+    this._gating = true;
+    return new Promise<boolean>((res) => this.dispatchEvent(new CustomEvent('pin', { detail: { reason, sheet: 'settings', strict: true, run: () => res(true), cancel: () => res(false) } })))
+      .finally(() => { this._gating = false; });
+  }
   private async _save(then?: () => void): Promise<void> {
-    if (this._busy || this._ro || !this.hass) return;
+    if (this._busy || this._ro || !this.hass || this._gating) return;
     const next = this._next();
     if (typeof next === 'string') { this._err = next; this._ask = null; sfx('error'); return; }
     const from = this.config, what = PANES.find((p) => p.id === this._pane)?.name ?? 'Settings';
+    if (!(await this._pinGate(from, next, this._pinDirty))) return; // cancelled: the draft stays, unsaved, on its section
+    if (this._busy) return;
     this._busy = 'save'; this._err = '';
     try {
       await saveCard(this.hass, from, next, what);
@@ -595,8 +616,10 @@ export class FhSettings extends LitElement {
       </div>`;
   }
   private async _put(back: Cfg, said: string): Promise<void> {
-    if (this._busy || !this.hass) return;
+    if (this._busy || !this.hass || this._gating) return;
     const from = this.config;
+    if (!(await this._pinGate(from, back))) return;
+    if (this._busy) return;
     this._busy = 'undo';
     try { await saveCard(this.hass, from, back, 'Before an undo'); this._adopt(from, back); this._say(said); }
     catch (e) { this._failed(e, 'Nothing was changed.'); this._say(this._err, { bad: true }); }
@@ -966,11 +989,11 @@ export class FhSettings extends LitElement {
         <span class="shint">Kept in the card’s configuration: anyone who can edit the dashboard can read it.</span>
       </div>
       ${has ? html`<div class="scard"><h3>What the PIN guards</h3>
-        ${this._row('Stays unlocked after the PIN', (d.pin_minutes ?? 5) ? `One right PIN unlocks every parent control on that screen for ${d.pin_minutes ?? 5} minute${(d.pin_minutes ?? 5) === 1 ? '' : 's'}. An open padlock in the header shows the minutes left; a tap on it locks again, and so does the screensaver.` : 'Off: the PIN is asked for every time.', this._step('Minutes the panel stays unlocked after the PIN', d.pin_minutes ?? 5, (v) => this._edit((x) => { if (v === 5) delete x.pin_minutes; else x.pin_minutes = v; }), { min: 0, max: 15, step: 1, unit: 'min', say: (v) => (v ? `${v} min` : 'Every time') }))}
+        ${this._row('Stays unlocked after the PIN', (d.pin_minutes ?? 5) ? `One right PIN unlocks the parent controls on that screen for ${d.pin_minutes ?? 5} minute${(d.pin_minutes ?? 5) === 1 ? '' : 's'}. ${d.meds_pin !== false ? 'Medicine, the settings on this page' : 'The settings on this page'} and the “This screen only” switches in Settings, Screen ask every time, except on a parent’s own phone or tablet. An open padlock in the header shows the minutes left; a tap on it locks again, and so does the screensaver.` : 'Off: the PIN is asked for every time.', this._step('Minutes the panel stays unlocked after the PIN', d.pin_minutes ?? 5, (v) => this._edit((x) => { if (v === 5) delete x.pin_minutes; else x.pin_minutes = v; }), { min: 0, max: 15, step: 1, unit: 'min', say: (v) => (v ? `${v} min` : 'Every time') }))}
         ${this._row('Numbers move on the PIN pad', 'A new order each time, so nobody can learn the PIN by watching.', this._sw('Numbers move on the PIN pad', d.pin_shuffle !== false, () => this._edit((x) => { if (x.pin_shuffle === false) delete x.pin_shuffle; else x.pin_shuffle = false; })))}
-        ${this._row('Recording medicine', 'Ask for the PIN before a medicine is recorded or a record is removed.', this._sw('PIN for recording medicine', d.meds_pin !== false, () => this._edit((x) => { if (x.meds_pin === false) delete x.meds_pin; else x.meds_pin = false; })))}
+        ${this._row('Recording medicine', 'Ask for the PIN before a medicine is recorded or a record is removed, even while unlocked.', this._sw('PIN for recording medicine', d.meds_pin !== false, () => this._edit((x) => { if (x.meds_pin === false) delete x.meds_pin; else x.meds_pin = false; })))}
         ${d.chat?.agent ? this._row(`${d.chat.name || 'Ask'} after bedtime`, 'After any child’s bedtime and in quiet hours, the helper opens only with the PIN.', this._sw('PIN for Ask after bedtime', d.chat.pin_after_bedtime !== false, () => this._edit((x) => { if (x.chat!.pin_after_bedtime === false) delete x.chat!.pin_after_bedtime; else x.chat!.pin_after_bedtime = false; }))) : nothing}
-        <span class="shint">Always behind the PIN: Settings, the look, a child’s settings, doors and garage, unticking an old job, and rewards marked “Needs PIN”.</span>
+        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, doors and garage, unticking an old job, and rewards marked “Needs PIN”.</span>
       </div>` : nothing}`;
   }
 
@@ -1029,8 +1052,8 @@ export class FhSettings extends LitElement {
       </div>` : nothing}
       ${part === 'screen' ? html`<div class="scard" data-screen><h3>${icon('dial', 20)}This screen only <span class="muted">kept on this screen, not saved for the others</span></h3>
         ${this._row('Light and dark', 'For the Glass look. Auto follows sunset and sunrise, and a dim room.', this._seg<DarkMode>('Light and dark', getDarkMode(), DARK_MODES, (v) => { setDarkMode(v); sfx('set'); this.requestUpdate(); }))}
-        ${this.config.parent_pin && !isWall() ? this._row('A parent’s own phone or tablet', 'No PIN here: the phone’s own lock keeps children out. Never for the wall or a children’s tablet.', this._sw('This screen is a parent’s own: no PIN here', ownDevice(), () => { setOwnDevice(!ownDevice()); sfx('set'); this.requestUpdate(); })) : nothing}
-        ${!hc?.heartbeat ? nothing : this._row('This is the wall panel', 'The wall panel tells Home Assistant it is running, and is the only screen that uses its camera.', this._sw('This screen is the wall panel', isWall(), () => { setWall(!isWall()); sfx('set'); this.requestUpdate(); }))}
+        ${this.config.parent_pin && !isWall() ? this._row('A parent’s own phone or tablet', 'No PIN here: the phone’s own lock keeps children out. Never for the wall or a children’s tablet.', this._sw('This screen is a parent’s own: no PIN here', ownDevice(), () => void this._strict('Change this screen?').then((y) => { if (!y) return; setOwnDevice(!ownDevice()); sfx('set'); this.requestUpdate(); }))) : nothing}
+        ${!hc?.heartbeat ? nothing : this._row('This is the wall panel', 'The wall panel tells Home Assistant it is running, and is the only screen that uses its camera.', this._sw('This screen is the wall panel', isWall(), () => void this._strict('Change this screen?').then((y) => { if (!y) return; setWall(!isWall()); sfx('set'); this.requestUpdate(); })))}
       </div>` : nothing}
       ${part === 'home' ? html`<div class="scard"><h3>${icon('list', 20)}Words and lists</h3>
         ${this._row('The family is called', 'Used in the greeting, as in “Good morning, everyone”.', this._txt('fam', 'What the family is called', d.family_name ?? '', (v) => this._edit((x) => { if (v) x.family_name = v; else delete x.family_name; }), { ph: 'everyone' }), true)}

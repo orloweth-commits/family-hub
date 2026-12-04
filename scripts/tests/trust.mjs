@@ -78,7 +78,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
 { const page = await open('look=glass&page=planner&trust=1&sheet=settings&pane=screen'); const S = page.locator('fh-settings');
   const sw = S.getByRole('switch', { name: 'This screen is the wall panel' });
   ok('Settings, Screen: one switch says which screen is the wall panel, off to begin with', await sw.count() === 1 && await sw.getAttribute('aria-checked') === 'false');
-  await sw.click(); await page.waitForTimeout(200);
+  await sw.click(); await page.waitForTimeout(200); await pin(page); // the switch asks for the PIN (batch 1 of the full review)
   ok('switching it on is kept on this screen (not in the saved configuration)', await sw.getAttribute('aria-checked') === 'true' && await page.evaluate(() => localStorage.getItem('fh-wall')) === 'true' && await page.evaluate(() => !JSON.stringify(document.querySelector('family-hub-card')._config).includes('wall')));
   await page.context().close();
   const plain = await open('look=glass&page=planner&sheet=settings&pane=screen');
