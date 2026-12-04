@@ -108,7 +108,7 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
   const artUp = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._lastTouch = Date.now() - 200_000; }); for (let i = 0; i < 8; i++) { await page.clock.runFor(5000); await page.waitForTimeout(100); } return page.evaluate(() => !!document.querySelector('family-hub-card')._art.on); };
   let page = await open('look=glass&page=morning&art=1&artn=3&timer=0', '07:10');
   let d = await dockOf(page);
-  ok('6 7:10 on a school day: Morning stands where Planner does (no Planner, nothing inserted)', d.join(',') === 'sun,cart,pencil,music,cloud,home,dinner', d);
+  ok('6 7:10 on a school day: Morning stands where Planner does (no Planner, nothing inserted)', d.join(',') === 'sun,cart,note,pencil,music,cloud,home,dinner' /* 0.38.52: Notes after Groceries */, d);
   ok('6 7:10: no Ask in the header', !(await askOf(page)));
   ok('6 7:10: left untouched past three minutes, the screensaver does not come up', !(await artUp(page)));
   await page.context().close();
@@ -125,7 +125,7 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
   ok('6 8:46: the screensaver comes up as usual', await artUp(page));
   await page.context().close();
   page = await open('look=glass&page=planner&timer=0');
-  d = await dockOf(page); ok('6 4:20 pm: Planner and no Morning; neither All on nor All off in the dock', d.join(',') === 'calendar,cart,pencil,music,cloud,home,dinner', d);
+  d = await dockOf(page); ok('6 4:20 pm: Planner and no Morning; neither All on nor All off in the dock', d.join(',') === 'calendar,cart,note,pencil,music,cloud,home,dinner', d);
   await page.context().close();
   page = await open('look=glass&page=home&offwait=0'); await page.evaluate(() => { window.__calls = []; });
   await C(page).locator('fh-home [data-act="alloff"]').click(); await page.waitForTimeout(600);
