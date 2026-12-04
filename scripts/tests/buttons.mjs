@@ -119,5 +119,13 @@ for (const look of ['glass', 'fridge', 'orbit']) for (const [w, h] of [[1180, 82
   ok('4e at 1920: the calendar keeps its weekday', await q(page, () => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.dock [data-nav=calendar] .p-dow')).opacity === '1')); await page.context().close(); }
 ok('the bundle carries its version', /0\.3\d\.\d/.test(fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.js'), 'utf8')));
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
+// (0.38.54) Notes in the dock is a button like its neighbours: its own tint, and its drawing answers a press and an arrival
+{ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=planner`);
+    const tint = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('nav.dock [data-nav="note"]')).getPropertyValue('--bt').trim());
+    await page.locator('family-hub-card nav.dock [data-nav="note"]').click(); await page.waitForTimeout(120);
+    const moving = await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('nav.dock [data-nav="note"] [class^="p-"]')].filter((e) => e.getAnimations().length).map((e) => e.getAttribute('class')).sort().join(','));
+    ok(`0.38.54 ${look}: Notes has its own tint and its pin and tick move when it opens`, tint === '#fff1b8' && moving === 'p-pin,p-tick', [tint, moving]);
+    await page.context().close(); } }
+
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

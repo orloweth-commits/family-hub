@@ -400,11 +400,13 @@ export const styles = css`
   .dock .item:is([data-nav='calendar'], [data-nav='cloud']) { --bt: #d6e4ff; --bl: #1d3f8f; --bo: #a9c1ff; }
   .dock .item:is([data-nav='cart'], [data-nav='music']) { --bt: #d3efdb; --bl: #14592c; --bo: #9be3b1; }
   .dock .item[data-nav='pencil'] { --bt: #e6dbff; --bl: #4a2a99; --bo: #c9b6ff; }
+  /* (0.38.54) Notes: post-it yellow, as its own drawing (it had the plain tint, the only place without its own) */
+  .dock .item[data-nav='note'] { --bt: #fff1b8; --bl: #6b4f00; --bo: #ffd84d; }
   .dock .item[data-nav='dinner'] { --bt: #c62828; --bl: #ffffff; --bo: #ff8a7a; }
   .right > .hb[data-act='ask'] { --bt: #d9f2ef; --bl: #0c5a52; --bo: #6ee7c0; }
   /* the parts of a drawing turn and grow about their own middle, unless they hang from an edge */
   svg.pic2 [class^='p-'], svg.pic2 [class*=' p-'] { transform-box: fill-box; transform-origin: center; }
-  svg.pic2 .p-band { transform-origin: center top; } svg.pic2 .p-fork, svg.pic2 .p-knife { transform-origin: center bottom; } svg.pic2 .p-door { transform-origin: left center; } svg.pic2 .p-pencil { transform-origin: center bottom; }
+  svg.pic2 .p-band { transform-origin: center top; } svg.pic2 .p-fork, svg.pic2 .p-knife { transform-origin: center bottom; } svg.pic2 .p-door { transform-origin: left center; } svg.pic2 .p-pencil { transform-origin: center bottom; } svg.pic2 .p-note { transform-origin: 18.2px 10.8px; transform-box: view-box; }
   svg.pic2 .p-ray { transform-box: view-box; transform-origin: 20px 18px; } svg.pic2[data-ic='weather'] .p-ray { transform-box: fill-box; transform-origin: center; }
   @keyframes bPop { 45% { transform: scale(calc(1 + .22 * var(--m-d, 1))); } }
   @keyframes bTwinkle { 45% { transform: scale(calc(1 + .3 * var(--m-d, 1))) rotate(calc(20deg * var(--m-d, 1))); } }
@@ -424,6 +426,10 @@ export const styles = css`
   .item[data-just] [data-ic='planner'] .p-day { animation: bPop var(--mt-3) var(--e-spring); }
   .item:is([data-just], [data-arrive]) [data-ic='groceries'] .p-item { animation: bDropIn var(--mt-4) var(--e-out); }
   .item[data-just] [data-ic='doodle'] .p-pencil { animation: bWig var(--mt-4) var(--e-out); }
+  /* (0.38.54) Notes: a press flutters the post-it on its pin; arriving, the pin pushes in and the tick draws itself */
+  .item[data-just] [data-ic='notes'] .p-note { animation: bWig var(--mt-4) var(--e-out); }
+  .item[data-arrive] [data-ic='notes'] .p-pin { animation: bDropIn var(--mt-3) var(--e-spring); }
+  .item[data-arrive] [data-ic='notes'] .p-tick { stroke-dasharray: 1; animation: bDraw var(--mt-4) var(--e-out); }
   .item:is([data-just], [data-arrive]) [data-ic='music'] .p-disc { animation: bTurn var(--mt-5) var(--e-out); }
   .item:is([data-just], [data-arrive]) [data-ic='weather'] .p-cloud { animation: bDrift var(--mt-4) var(--e-out); }
   .item[data-just] [data-ic='home'] .p-door { animation: bDoor var(--mt-4) var(--e-out); }

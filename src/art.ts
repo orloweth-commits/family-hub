@@ -74,9 +74,9 @@ const DRAW: Record<string, (d: ArtData) => string> = {
   /** notes (0.38.52): a yellow post-it, a red pin, two lines and a tick, a pink one tucked behind; a badge with the notes on the board */
   notes: (d) => `<rect x="12.500" y="6.500" width="21" height="21" rx="2.500" fill="#ff9cc2" transform="rotate(9 23 17)"/>
     <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#0b1f44" opacity=".14" transform="translate(.6 1.400)"/>
-    <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#ffd84d"/><path d="M23.200 34v-5.300a2 2 0 0 1 2-2h5.300z" fill="#e0b52c"/>
-    <path class="p-lines" d="M10.500 18h11M10.500 23h7" stroke="#8a6d12" stroke-width="2" stroke-linecap="round"/><path class="p-tick" d="M10.500 28.200l2 2 4-4" fill="none" stroke="#2f8a4a" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="18.200" cy="10.800" r="3.300" fill="#e5484d"/><circle cx="17.200" cy="9.800" r="1.100" fill="#fff" opacity=".6"/>${d.notes && d.notes > 0 ? badge(d.notes, '#8a5a00') : ''}`,
+    <g class="p-note"><path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#ffd84d"/><path d="M23.200 34v-5.300a2 2 0 0 1 2-2h5.300z" fill="#e0b52c"/>
+    <path class="p-lines" d="M10.500 18h11M10.500 23h7" stroke="#8a6d12" stroke-width="2" stroke-linecap="round"/><path class="p-tick" d="M10.500 28.200l2 2 4-4" fill="none" stroke="#2f8a4a" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
+    <g class="p-pin"><circle cx="18.200" cy="10.800" r="3.300" fill="#e5484d"/><circle cx="17.200" cy="9.800" r="1.100" fill="#fff" opacity=".6"/></g>${d.notes && d.notes > 0 ? badge(d.notes, '#8a5a00') : ''}`,
   doodle: () => `<path class="p-squiggle" pathLength="1" d="M17 33.500c2.500-3.200 4.600 2.400 7.300 0s4.700 2.400 7.400 0 3.300-1.300 4.300-.2" fill="none" stroke="#7c5cff" stroke-width="2.800" stroke-linecap="round"/>
     <g transform="rotate(45 20 20)"><g class="p-pencil"><rect x="15" y="-1" width="10" height="27" rx="2.500" fill="#ff5fa2"/><rect x="15" y="-1" width="3.600" height="27" rx="1.800" fill="#fff" opacity=".28"/><rect x="15" y="7" width="10" height="9" fill="#ffd0e3"/><path d="M15 9.500h10M15 13.500h10" stroke="#ff5fa2" stroke-width="1.200"/><path d="M15 26h10l-5 9z" fill="#f6c98e"/><path d="M17.800 31h4.400L20 35z" fill="#ff5fa2"/></g></g>`,
   music: (d) => `<circle cx="20" cy="21.200" r="16" fill="#0b1020" opacity=".18"/><g class="p-disc"><circle cx="20" cy="20" r="16" fill="#1c2130"/>
