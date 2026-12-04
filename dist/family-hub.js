@@ -4451,11 +4451,13 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   .dock .item:is([data-nav='calendar'], [data-nav='cloud']) { --bt: #d6e4ff; --bl: #1d3f8f; --bo: #a9c1ff; }
   .dock .item:is([data-nav='cart'], [data-nav='music']) { --bt: #d3efdb; --bl: #14592c; --bo: #9be3b1; }
   .dock .item[data-nav='pencil'] { --bt: #e6dbff; --bl: #4a2a99; --bo: #c9b6ff; }
+  /* (0.38.54) Notes: post-it yellow, as its own drawing (it had the plain tint, the only place without its own) */
+  .dock .item[data-nav='note'] { --bt: #fff1b8; --bl: #6b4f00; --bo: #ffd84d; }
   .dock .item[data-nav='dinner'] { --bt: #c62828; --bl: #ffffff; --bo: #ff8a7a; }
   .right > .hb[data-act='ask'] { --bt: #d9f2ef; --bl: #0c5a52; --bo: #6ee7c0; }
   /* the parts of a drawing turn and grow about their own middle, unless they hang from an edge */
   svg.pic2 [class^='p-'], svg.pic2 [class*=' p-'] { transform-box: fill-box; transform-origin: center; }
-  svg.pic2 .p-band { transform-origin: center top; } svg.pic2 .p-fork, svg.pic2 .p-knife { transform-origin: center bottom; } svg.pic2 .p-door { transform-origin: left center; } svg.pic2 .p-pencil { transform-origin: center bottom; }
+  svg.pic2 .p-band { transform-origin: center top; } svg.pic2 .p-fork, svg.pic2 .p-knife { transform-origin: center bottom; } svg.pic2 .p-door { transform-origin: left center; } svg.pic2 .p-pencil { transform-origin: center bottom; } svg.pic2 .p-note { transform-origin: 18.2px 10.8px; transform-box: view-box; }
   svg.pic2 .p-ray { transform-box: view-box; transform-origin: 20px 18px; } svg.pic2[data-ic='weather'] .p-ray { transform-box: fill-box; transform-origin: center; }
   @keyframes bPop { 45% { transform: scale(calc(1 + .22 * var(--m-d, 1))); } }
   @keyframes bTwinkle { 45% { transform: scale(calc(1 + .3 * var(--m-d, 1))) rotate(calc(20deg * var(--m-d, 1))); } }
@@ -4475,6 +4477,10 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   .item[data-just] [data-ic='planner'] .p-day { animation: bPop var(--mt-3) var(--e-spring); }
   .item:is([data-just], [data-arrive]) [data-ic='groceries'] .p-item { animation: bDropIn var(--mt-4) var(--e-out); }
   .item[data-just] [data-ic='doodle'] .p-pencil { animation: bWig var(--mt-4) var(--e-out); }
+  /* (0.38.54) Notes: a press flutters the post-it on its pin; arriving, the pin pushes in and the tick draws itself */
+  .item[data-just] [data-ic='notes'] .p-note { animation: bWig var(--mt-4) var(--e-out); }
+  .item[data-arrive] [data-ic='notes'] .p-pin { animation: bDropIn var(--mt-3) var(--e-spring); }
+  .item[data-arrive] [data-ic='notes'] .p-tick { stroke-dasharray: 1; animation: bDraw var(--mt-4) var(--e-out); }
   .item:is([data-just], [data-arrive]) [data-ic='music'] .p-disc { animation: bTurn var(--mt-5) var(--e-out); }
   .item:is([data-just], [data-arrive]) [data-ic='weather'] .p-cloud { animation: bDrift var(--mt-4) var(--e-out); }
   .item[data-just] [data-ic='home'] .p-door { animation: bDoor var(--mt-4) var(--e-out); }
@@ -11501,9 +11507,9 @@ const nk = jf(Rd), x0 = (a) => String(a ?? "").replace(/[&<>"']/g, (t) => ({ "&"
   /** notes (0.38.52): a yellow post-it, a red pin, two lines and a tick, a pink one tucked behind; a badge with the notes on the board */
   notes: (a) => `<rect x="12.500" y="6.500" width="21" height="21" rx="2.500" fill="#ff9cc2" transform="rotate(9 23 17)"/>
     <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#0b1f44" opacity=".14" transform="translate(.6 1.400)"/>
-    <path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#ffd84d"/><path d="M23.200 34v-5.300a2 2 0 0 1 2-2h5.300z" fill="#e0b52c"/>
-    <path class="p-lines" d="M10.500 18h11M10.500 23h7" stroke="#8a6d12" stroke-width="2" stroke-linecap="round"/><path class="p-tick" d="M10.500 28.200l2 2 4-4" fill="none" stroke="#2f8a4a" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="18.200" cy="10.800" r="3.300" fill="#e5484d"/><circle cx="17.200" cy="9.800" r="1.100" fill="#fff" opacity=".6"/>${a.notes && a.notes > 0 ? Dn(a.notes, "#8a5a00") : ""}`,
+    <g class="p-note"><path d="M6 10.500h22.500a2 2 0 0 1 2 2v14.200l-7.300 7.300H8a2 2 0 0 1-2-2z" fill="#ffd84d"/><path d="M23.200 34v-5.300a2 2 0 0 1 2-2h5.300z" fill="#e0b52c"/>
+    <path class="p-lines" d="M10.500 18h11M10.500 23h7" stroke="#8a6d12" stroke-width="2" stroke-linecap="round"/><path class="p-tick" d="M10.500 28.200l2 2 4-4" fill="none" stroke="#2f8a4a" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
+    <g class="p-pin"><circle cx="18.200" cy="10.800" r="3.300" fill="#e5484d"/><circle cx="17.200" cy="9.800" r="1.100" fill="#fff" opacity=".6"/></g>${a.notes && a.notes > 0 ? Dn(a.notes, "#8a5a00") : ""}`,
   doodle: () => `<path class="p-squiggle" pathLength="1" d="M17 33.500c2.500-3.200 4.600 2.400 7.300 0s4.700 2.400 7.400 0 3.300-1.300 4.300-.2" fill="none" stroke="#7c5cff" stroke-width="2.800" stroke-linecap="round"/>
     <g transform="rotate(45 20 20)"><g class="p-pencil"><rect x="15" y="-1" width="10" height="27" rx="2.500" fill="#ff5fa2"/><rect x="15" y="-1" width="3.600" height="27" rx="1.800" fill="#fff" opacity=".28"/><rect x="15" y="7" width="10" height="9" fill="#ffd0e3"/><path d="M15 9.500h10M15 13.500h10" stroke="#ff5fa2" stroke-width="1.200"/><path d="M15 26h10l-5 9z" fill="#f6c98e"/><path d="M17.800 31h4.400L20 35z" fill="#ff5fa2"/></g></g>`,
   music: (a) => `<circle cx="20" cy="21.200" r="16" fill="#0b1020" opacity=".18"/><g class="p-disc"><circle cx="20" cy="20" r="16" fill="#1c2130"/>
@@ -21545,7 +21551,7 @@ const R5 = (a, t) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], O5 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Z5 = 5e3, bp = "0.38.53", Sf = "family-hub-theme", Mf = "family-hub-sounds", Al = {
+], O5 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, Z5 = 5e3, bp = "0.38.54", Sf = "family-hub-theme", Mf = "family-hub-sounds", Al = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
