@@ -7,13 +7,13 @@ import { kidEntities, slotVar, type ColourSlot, type Hass, type HassEntity, type
 import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, sfx, shortNames, windDown, inTime, SlowError, SLOW_SAY } from './util';
 import { spark } from './sparks';
 import { keyboard, keysCss, typeKey } from './keys';
-import { findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, search, shelfEntity, sibling, sleepIn, sleepOff, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
+import { findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, sameSong, search, shelfEntity, sibling, sleepIn, sleepOff, sourceOf, tracksOf, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
 import { VIEWS, crateView, deskView, dialView, miniKeys, sceneView, stepBtn, blank, viewMarks, viewPicker, viewsCss, volCtl, volKey, TAP_SLOP, type Ctx, type Mark, type Room, type ViewId } from './musicviews';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { LINES, houseVoice, lineReady, voiceReady, speechReady } from './voice';
 import './pin';
 
-type Tab = 'rooms' | 'search' | 'shelves' | 'juke' | 'radio' | 'call';
+type Tab = 'rooms' | 'search' | 'shelves' | 'juke' | 'radio' | 'call' | 'next';
 interface Pick extends MediaHit { who: string; t: number; done?: boolean }
 interface Juke { day: string; on: boolean; who: string; picks: Pick[] }
 interface MapZone { name: string; p: HassEntity }
@@ -75,7 +75,7 @@ export class FhMusic extends LitElement {
     .ctl button { color: #fff; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--fs-4); }
     .ctl button[aria-pressed='true'] { background: rgba(255,255,255,.22); }
     .ctl .go { width: 66px; height: 66px; background: #fff; color: #111; }
-    .upnext { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: nowrap; overflow: hidden; }
+    .upnext { display: flex; color: inherit; text-align: left; border-radius: 10px; padding: 0 6px; min-height: 44px; align-items: center; gap: 8px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: nowrap; overflow: hidden; }
     .mini { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
     .mini .tog { height: 44px; padding: 0 12px; border-radius: 999px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); color: #fff; font-size: var(--fs-2); font-weight: var(--w-bold, 700); white-space: nowrap; }
     .mini .tog[aria-pressed='true'] { background: #fff; color: #111; }
@@ -554,6 +554,37 @@ export class FhMusic extends LitElement {
     .crate .chiprow .pill { font-size: var(--fs-2); }
     /* Radio: a few stations stand together in the middle, larger, low on the page */
     .rhead { display: flex; align-items: center; }
+    /* (0.38.51) Up next: the song playing large on the left, what comes after it as a numbered list on the right */
+    .upwrap { flex: 1; min-height: 0; width: 100%; align-self: stretch; text-align: left; display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; }
+    .upnow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; }
+    .upnow > :not(.upbig) { flex-shrink: 0; }
+    .upbig { flex: 0 1 300px; min-height: 120px; height: 300px; width: auto; max-width: 100%; aspect-ratio: 1; flex-shrink: 1; border-radius: 22px; background: var(--chip) var(--art, none) center / cover; display: flex; align-items: center; justify-content: center; color: var(--ink2); box-shadow: 0 14px 30px -14px rgba(0,0,0,.45); }
+    .upk { font-size: var(--fs-2); }
+    .upt { font-size: var(--fs-5); line-height: 1.15; overflow-wrap: anywhere; }
+    .upctl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .upctl .pill { height: 52px; padding: 0 18px; font-size: var(--fs-2); }
+    .upctl .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
+    .uplater { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 0 6px 12px 0; scrollbar-width: thin; }
+    .uplater > .label, .uplater > .soft { align-self: flex-start; text-align: left; }
+    .uplater > .label { margin-top: 4px; }
+    .uplist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .uprow { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; min-height: 64px; border-radius: 16px; background: var(--chip); text-align: left; }
+    .uprow:disabled { opacity: 1; }
+    .upn { width: 26px; text-align: center; font-weight: var(--w-heavy, 800); color: var(--ink2); font-size: var(--fs-2); flex-shrink: 0; }
+    .upart { width: 48px; height: 48px; border-radius: 10px; background: var(--chip-strong, rgba(0,0,0,.08)) var(--art, none) center / cover; display: flex; align-items: center; justify-content: center; color: var(--ink2); flex-shrink: 0; }
+    .uptxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .uptxt b { font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .uptxt .soft { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upgo { display: flex; align-items: center; gap: 4px; font-size: var(--fs-2); font-weight: var(--w-bold, 700); color: var(--ink2); flex-shrink: 0; }
+    .upon { padding: 10px 12px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--accent); font-weight: var(--w-bold, 700); }
+    .upempty { flex: 1; text-align: center; gap: 10px; }
+    /* upright and phone: the song playing as a row (picture, words, buttons), the list under it; the page scrolls */
+    :host([data-shape='tall']) .upwrap, :host([data-phone]) .upwrap { grid-template-columns: 1fr; grid-template-rows: auto auto; overflow-y: auto; gap: 14px; }
+    :host([data-shape='tall']) .upnow, :host([data-phone]) .upnow { display: grid; grid-template-columns: 104px 1fr; column-gap: 14px; align-items: center; }
+    :host([data-shape='tall']) .upbig, :host([data-phone]) .upbig { width: 104px; height: 104px; grid-row: 1 / span 4; }
+    :host([data-shape='tall']) .upnow, :host([data-phone]) .upnow { overflow: visible; }
+    :host([data-shape='tall']) .upctl, :host([data-phone]) .upctl { grid-column: 2; }
+    :host([data-shape='tall']) .uplater, :host([data-phone]) .uplater { overflow: visible; }
     .panel[data-one] .presets { grid-template-columns: repeat(auto-fit, minmax(168px, 190px)); justify-content: center; }
     .panel[data-one] .presets[data-few] { grid-template-columns: repeat(auto-fit, minmax(214px, 236px)); gap: 24px 40px; }
     /* the Jukebox on a full page: the night's picks are records as big as the shelves', and where the coins are under them they stand just above the coins */
@@ -572,7 +603,7 @@ export class FhMusic extends LitElement {
   `];
 
   static properties = { hass: { attribute: false }, players: { attribute: false }, stations: { attribute: false }, source: {}, preferred: {}, kids: { attribute: false }, people: { attribute: false }, pin: {}, quiet: { attribute: false }, sleepMinutes: { type: Number }, map: { attribute: false }, hide: { attribute: false }, lock: { type: Boolean }, views: { attribute: false }, moments: { attribute: false }, callVolume: { type: Number }, callLanguage: {}, callVoice: {}, _jog: { state: true }, _sleepAt: { state: true }, _momentOn: { state: true }, _padSet: { state: true }, _momentBusy: { state: true }, theme: { reflect: true, attribute: 'data-theme' }, _view: { state: true }, _dv: { state: true }, _held: { state: true }, _viewAsk: { state: true }, _sd: { state: true }, _peek: { state: true }, _carry: { state: true }, _shelfTo: { state: true }, _crateAt: { state: true },
-    _tab: { state: true }, _focus: { state: true }, _thumbs: { state: true }, _resolved: { state: true }, _msg: { state: true }, _q: { state: true }, _text: { state: true }, _caps: { state: true }, _hits: { state: true }, _busy: { state: true }, _keys: { state: true },
+    _tab: { state: true }, _upList: { state: true }, _focus: { state: true }, _thumbs: { state: true }, _resolved: { state: true }, _msg: { state: true }, _q: { state: true }, _text: { state: true }, _caps: { state: true }, _hits: { state: true }, _busy: { state: true }, _keys: { state: true },
     _sel: { state: true }, _shelf: { state: true }, _items: { state: true }, _edit: { state: true }, _juke: { state: true }, _keep: { state: true }, _callTo: { state: true }, _calling: { state: true }, _callMsg: { state: true }, _pinAsk: { state: true }, _pinTo: { state: true }, _adding: { state: true }, _jpick: { state: true }, _now: { state: true }, _ckeys: { state: true }, _coach: { state: true }, _coachAt: { state: true }, _roomAsk: { state: true } };
   hass?: Hass;
   players: string[] = [];
@@ -628,6 +659,9 @@ export class FhMusic extends LitElement {
   private _prev: Tab = 'rooms';
   private _shelfTo = '';
   private _tab: Tab = 'rooms';
+  /** (0.38.51) Up next: the tracks of the playlist the room was started from, and which playlist that was */
+  private _upList: MediaHit[] | null = null;
+  private _upSrc = '';
   private _focus = '';
   /** The little house is up on Shelves or Radio, to choose where a tap plays. */
   private _roomAsk = false;
@@ -816,6 +850,12 @@ export class FhMusic extends LitElement {
     // refresh "up next" when the track or the room changes
     const key = `${p.entity_id}|${p.attributes.media_content_id ?? ''}|${p.state === 'playing'}`;
     if (key !== this._qKey) { this._qKey = key; queue(this.hass, p.entity_id).then((q) => { this._q = q; this._feed(); }); }
+    // Up next's playlist: loaded when the tab is open and the room's source has changed
+    const src = this._tab === 'next' ? sourceOf(p.entity_id) : '';
+    if (this._tab === 'next' && `${p.entity_id}|${src}` !== this._upSrc) {
+      this._upSrc = `${p.entity_id}|${src}`; this._upList = null;
+      if (src) tracksOf(this.hass, p.entity_id, src).then((l) => { if (this._upSrc === `${p.entity_id}|${src}`) this._upList = l; }, () => { this._upList = []; });
+    }
     if (ch.has('hass')) {
       // the music ran out: the jukebox plays the next pick, otherwise "keep it going" starts a radio from the last thing played
       const state = `${p.entity_id}:${p.state}`;
@@ -1398,7 +1438,10 @@ export class FhMusic extends LitElement {
     if (!this.hass) return nothing;
     const [msg, msgOut] = linger(this, 'msg', this._msg ? { m: this._msg, undo: !!this._undo } : null);
     const p = this._cur, ma = hasMa(this.hass);
-    const tabs: [Tab, string, string][] = [['rooms', 'Rooms', 'home'], ...(ma ? [['shelves', 'Shelves', 'sleeve'], ['juke', 'Jukebox', 'jukebox']] as [Tab, string, string][] : []), ['radio', 'Radio', 'radio'], ['call', 'Call a room', 'megaphone']];
+    const oneRow = this._one;
+    // Up next is a tab where the tabs have a row of their own; in the one-row header (the wide screen) the row has no room for a seventh
+    // word, so there the player's own "Up next" line opens it (the small player's picture, then that line)
+    const tabs: [Tab, string, string][] = [['rooms', 'Rooms', 'home'], ...(ma ? [...(oneRow ? [] : [['next', 'Up next', 'queue']]), ['shelves', 'Shelves', 'sleeve'], ['juke', 'Jukebox', 'jukebox']] as [Tab, string, string][] : []), ['radio', 'Radio', 'radio'], ['call', 'Call a room', 'megaphone']];
     const open = (id: Tab): void => { if (id === 'search' && this._tab !== 'search') { this._prev = this._tab; this._keys = true; } this._tab = id; this._adding = false; if (id === 'radio') this._loadRadio(); if (id === 'shelves') this._loadShelves(); };
     const searching = this._tab === 'search', c = this._carry, full = this._full, one = this._one, rooms = this._tab === 'rooms';
     // the coach marks show by themselves the first time each view is opened on this screen each day (and again from "?"). The day is the one Music was opened on:
@@ -1413,7 +1456,7 @@ export class FhMusic extends LitElement {
         <div class="mhead" ?data-one=${one} ?data-hinting=${one && rooms && this._coach} ?data-carrying=${one && !!c && ma}><h1 class="t-title">Music</h1>${one && !searching ? tabrow : nothing}${one && rooms ? this._tools() : nothing}
           ${searching ? this._searchBar() : ma ? html`<button class="finder tap" aria-label="Search for music" @click=${() => open('search')}>${icon('search', 24)}<span>${one ? 'Search…' : 'Search songs, stories…'}</span></button>` : html`<span style="flex:1"></span>`}${one ? this._oneNow() : nothing}${full && !one && !searching ? tabrow : nothing}${one ? strip : nothing}</div>
         ${searching || full ? nothing : tabrow}
-        ${keyed(this._tab, html`<div class="body">${this._tab === 'rooms' ? this._rooms() : this._tab === 'search' ? this._searchTab() : this._tab === 'shelves' ? this._shelves() : this._tab === 'juke' ? this._jukeTab() : this._tab === 'radio' ? this._radio() : this._callTab()}</div>`)}
+        ${keyed(this._tab, html`<div class="body">${this._tab === 'rooms' ? this._rooms() : this._tab === 'search' ? this._searchTab() : this._tab === 'shelves' ? this._shelves() : this._tab === 'juke' ? this._jukeTab() : this._tab === 'radio' ? this._radio() : this._tab === 'next' ? this._nextTab() : this._callTab()}</div>`)}
         ${c ? html`<span class="puck fly" style="left:${c.x}%;top:${c.y}%;${c.art ? `--art:url(${c.art})` : ''}"></span>` : nothing}
         ${one ? nothing : strip}
       </section>
@@ -1447,7 +1490,7 @@ export class FhMusic extends LitElement {
         <button class="tap" aria-label="Next" @click=${() => this._svc('media_next_track')}>${solid('next', 28)}</button>
         <button class="tap" aria-label="Save this song to favourites" @click=${() => this._heart()}>♥</button>
       </div>
-      <div class="upnext">${q?.next ? html`<span>Up next</span><b style="overflow:hidden;text-overflow:ellipsis">${q.next.name}</b>${q.items > 2 ? html`<span>+${q.items - 2} more</span>` : nothing}` : this._juke.on ? html`<span>🎶 Jukebox is on · ${this._juke.picks.filter((x) => !x.done).length} waiting</span>` : nothing}</div>
+      <button class="upnext tap" aria-label=${q?.next ? `Up next: ${q.next.name}. See what comes after it` : 'See what comes next'} @click=${() => { this._peek = false; this._tab = 'next'; }}>${q?.next ? html`<span>Up next</span><b style="overflow:hidden;text-overflow:ellipsis">${q.next.name}</b>${q.items > 2 ? html`<span>+${q.items - 2} more</span>` : nothing}` : this._juke.on ? html`<span>🎶 Jukebox is on · ${this._juke.picks.filter((x) => !x.done).length} waiting</span>` : nothing}</button>
       <div class="mini">
         <button class="tog tap" aria-pressed=${String(this._keep)} title="When the music runs out, carry on with similar songs" @click=${() => { this._keep = !this._keep; lsSet('fh-keep', this._keep); this._say(this._keep ? 'When the music runs out, I’ll keep it going' : 'The music will stop at the end'); }}>∞ Keep going</button>
         ${this._off(p) ? nothing : html`<button class="tog tap" aria-pressed=${String(this._sleepLeft(p) !== null)} @click=${() => this._sleep()}>🌙 ${this._sleepLeft(p) !== null ? `${this._name(p)}: ${this._sleepLeft(p)} min left · Cancel` : `Sleep ${this.sleepMinutes}`}</button>`}
@@ -1660,6 +1703,54 @@ export class FhMusic extends LitElement {
         return html`<button class="st tap ${on ? 'on' : ''}" @click=${() => this._play(s)}>
           <span class="img" style=${th ? `--art:url(${th})` : plainLook() ? 'background:linear-gradient(160deg, #23272e, #0b0e13);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--glass-line)' : `background:linear-gradient(135deg, color-mix(in srgb, var(--p-${(s.name.length % 5) + 1}) 72%, #000), color-mix(in srgb, var(--p-${(s.name.length % 5) + 1}) 46%, #000));color:#fff`}>${th ? '' : stationInitials(s.name)}</span>${s.name}</button>`;
       })}</div>`;
+  }
+
+  /**
+   * (0.38.51) Up next: what is playing in the room and what comes after it. Tonight's jukebox picks first (in the order they will be
+   * taken), then the queue's next song, then the rest of the playlist or album the room was started from (when it was started here
+   * and is not shuffled; shuffled, the whole playlist with the song playing marked). A tap on a song plays it next. Skip and Shuffle
+   * are beside it. Music Assistant's Home Assistant service shares only the queue's next song, so a queue started elsewhere shows that.
+   */
+  private _nextTab(): TemplateResult {
+    const cur = this._cur, q = this._q, a = cur?.attributes ?? {};
+    const head = html`<div class="rhead rnote">${this._playsIn(cur, 'Coming up in')}</div>${this._roomPop((id) => id === cur?.entity_id, (id) => { this._focus = id; }, 'left', false, 'Tap a room to see what plays next there.')}`;
+    if (!cur || (cur.state !== 'playing' && cur.state !== 'paused')) {
+      return html`${head}<div class="empty upempty"><span style="color:var(--ink2)">${icon('queue', 44)}</span><span>Nothing is playing in ${this._name(cur)}.</span><span class="soft">Start something from Shelves, the Jukebox or Search, and what comes next shows here.</span></div>`;
+    }
+    const now: MediaHit = q?.current ? { ...q.current, sub: q.current.sub ?? ([a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || undefined), img: q.current.img ?? ((a.entity_picture as string) || undefined) } : { name: String(a.media_title ?? 'Something'), sub: [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || undefined, uri: String(a.media_content_id ?? ''), type: 'track', img: (a.entity_picture as string) || undefined };
+    const j = this._juke, turns = (w: string): number => j.picks.filter((x) => x.done && x.who === w).length;
+    const picks = j.on ? j.picks.filter((x) => !x.done).sort((p1, p2) => Number(p2.who === this._dj) - Number(p1.who === this._dj) || turns(p1.who) - turns(p2.who) || p1.t - p2.t) : [];
+    const list = this._upList ?? [], shuffled = !!q?.shuffle;
+    let at = list.findIndex((t) => sameSong(now, t));
+    if (at < 0 && typeof q?.index === 'number' && q.index < list.length && !shuffled) at = q.index;
+    const later = !shuffled && at >= 0 ? list.slice(at + 1) : [];
+    const next = q?.next && !sameSong(q.next, later[0]) ? [q.next] : [];
+    const rows = [...next, ...later].slice(0, 30);
+    const src = sourceOf(cur.entity_id), loading = !!src && this._upList === null;
+    const row = (t: MediaHit, sub: string, i: number, tap = true): TemplateResult => html`<li><button class="uprow tap" ?disabled=${!tap} aria-label=${tap ? `${t.name}${t.sub ? `, ${t.sub}` : ''}. Play it next` : `${t.name}, ${sub}`} @click=${() => { if (!tap || !t.uri) return; play(this._h, cur.entity_id, t.uri, 'next').then(() => { sfx('set'); this._say(`${t.name} plays next`); }, (e: unknown) => this._oops(`Couldn’t move ${t.name}`, e)); }}>
+      <span class="upn" aria-hidden="true">${i + 1}</span><span class="upart" style=${t.img ? `--art:url(${t.img})` : ''} aria-hidden="true">${t.img ? '' : icon('music', 22)}</span>
+      <span class="uptxt"><b>${t.name}</b><span class="soft">${sub}</span></span>${tap ? html`<span class="upgo" aria-hidden="true">${icon('plus', 18)} Next</span>` : nothing}</button></li>`;
+    return html`${head}
+      <div class="upwrap">
+        <section class="upnow" aria-label="Playing now">
+          <span class="upbig" style=${now.img ? `--art:url(${now.img})` : ''} aria-hidden="true">${now.img ? '' : icon('music', 48)}</span>
+          <span class="soft upk">${cur.state === 'paused' ? 'Paused' : 'Playing now'}${q?.items && typeof q.index === 'number' ? html` · song ${q.index + 1} of ${q.items}` : nothing}</span>
+          <b class="upt">${now.name}</b>${now.sub ? html`<span class="soft">${now.sub}</span>` : nothing}
+          <div class="upctl">
+            <button class="pill tap" aria-label="Skip to the next song" @click=${() => this._svc('media_next_track')}>${icon('right', 20)} Skip</button>
+            <button class="pill tap" aria-pressed=${String(shuffled)} aria-label="Shuffle" @click=${() => { this._svc('shuffle_set', { shuffle: !shuffled }); window.setTimeout(() => { this._qKey = ''; this.requestUpdate(); }, 900); }}>${icon('shuffle', 20)} Shuffle</button>
+          </div>
+        </section>
+        <section class="uplater" aria-label="Up next">
+          ${picks.length ? html`<span class="label">Jukebox picks</span><ol class="uplist">${picks.slice(0, 6).map((x, i) => row({ name: x.name, uri: '', type: 'track', img: x.img }, `${x.who}’s pick`, i, false))}</ol>` : nothing}
+          <span class="label">${picks.length ? 'Then' : 'Up next'}${shuffled && list.length ? ' · shuffle is on, so the order is a surprise' : ''}</span>
+          ${rows.length ? html`<ol class="uplist">${rows.map((t, i) => row(t, t.sub ?? 'From the queue', i + picks.length))}</ol>`
+            : loading ? html`<span class="soft">Looking at the playlist…</span>`
+            : shuffled && list.length ? nothing
+            : html`<span class="soft">${q?.items && q.items > 1 ? 'Only the next song is known for music started from another app.' : 'Nothing else is queued. Add a song from Search with “Queue”, or let the jukebox take turns.'}</span>`}
+          ${shuffled && list.length ? html`<span class="label">In this playlist</span><ol class="uplist">${list.slice(0, 40).map((t, i) => html`${i === at ? html`<li class="upon"><span class="soft">${icon('music', 16)} Playing now: ${t.name}</span></li>` : row(t, t.sub ?? '', i)}`)}</ol>` : nothing}
+        </section>
+      </div>`;
   }
 
   /** Call a room. The rooms and the ready messages are always in reach: as a little house and speech bubbles, or, while the keyboard is up, as a row of room chips and a row of pictures. */
