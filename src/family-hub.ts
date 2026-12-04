@@ -168,6 +168,8 @@ export class FamilyHubCard extends LitElement {
     // remember what opened a sheet, so focus can go back to it when the sheet closes
     // (a sheet that opens after the PIN pad goes back to whatever opened the pad)
     // the PIN pad never opens over a sheet that did not ask for it
+    // a request that is replaced before it was answered hears a cancel, so whatever waits on it (Settings) is never left waiting
+    if (ch.has('_pinAsk')) { const was = ch.get('_pinAsk') as typeof this._pinAsk; if (was && was !== this._pinAsk) was.cancel?.(); }
     if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
     if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
     if (ch.has('_sheet') && this._sheet && !ch.get('_sheet')) { const f = this._focused(), inPad = !!f && ((f.getRootNode() as ShadowRoot).host?.localName === 'fh-pin'); this._opener = f && !inPad ? f : this._pinFrom; }

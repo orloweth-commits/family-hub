@@ -510,10 +510,18 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   ok('a PIN-section save asks even when unlocked: the medicine switch off and Save show one visible pad, and the medicine PIN stays on', open1 && await seen(page) === 1 && await meds(page) === true, { open1, pads: await seen(page), on: await meds(page) });
   await cancel(page);
   ok('a PIN-section save asks even when unlocked: Cancel leaves Settings on the PIN section, the switch off in the draft and Save still waiting', open1 && await seen(page) === 0 && await paneIs(page) === 'pin' && await sw(page, 'PIN for recording medicine').getAttribute('aria-checked') === 'false' && await S(page).locator('.sft [data-act="save"]').isEnabled() && await meds(page) === true, { pane: await paneIs(page), state: await state(page), on: await meds(page) });
+  // Escape on the pad is the pad's: Settings stays open, on its section, with the draft (Settings' own Escape would close it or ask to discard)
+  await saveB(page); const escPad = await seen(page); if (escPad) { await page.keyboard.press('Escape'); await page.waitForTimeout(450); }
+  ok('Escape on the pad over Settings cancels the pad only: Settings stays open on the PIN section, the draft unsaved and no question about it', open1 && escPad === 1 && await seen(page) === 0 && await S(page).count() === 1 && await paneIs(page) === 'pin' && await sw(page, 'PIN for recording medicine').getAttribute('aria-checked') === 'false' && await S(page).getByRole('alertdialog').count() === 0 && await meds(page) === true, { escPad, settings: await S(page).count(), on: await meds(page) });
   await saveB(page); await pinB(page);
   const off = await meds(page) === false;
-  if (await S(page).locator('.toast [data-act="undo"]').count()) { await S(page).locator('.toast [data-act="undo"]').click(); await page.waitForTimeout(450); }
+  const undo = S(page).locator('.toast [data-act="undo"]');
+  if (await undo.count()) { await undo.click(); await page.waitForTimeout(450); }
   ok('Undo of a PIN-section save asks: one visible pad, and the medicine PIN stays off until the PIN', open1 && off && await seen(page) === 1 && await meds(page) === false, { off, pads: await seen(page), on: await meds(page) });
+  await cancel(page);
+  const kept = await undo.count();
+  ok('a cancelled Undo keeps its Undo: the toast still offers it, and nothing changed', open1 && kept === 1 && await meds(page) === false, { kept, on: await meds(page) });
+  if (kept) { await undo.click(); await page.waitForTimeout(450); }
   await pinB(page);
   const back = await meds(page) === true;
   const more = S(page).getByRole('button', { name: 'Minutes the panel stays unlocked after the PIN: more' });

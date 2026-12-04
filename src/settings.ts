@@ -615,22 +615,24 @@ export class FhSettings extends LitElement {
                 <button class="pill tap" data-act="dg-now" ?disabled=${!!this._dgBusy} @click=${() => void this._digestNow(ent)}>${this._dgBusy === 'now' ? 'Sending…' : 'Send one now'}</button>`)}`}
       </div>`;
   }
-  private async _put(back: Cfg, said: string): Promise<void> {
+  private async _put(back: Cfg, said: string, asked?: () => void): Promise<void> {
     if (this._busy || !this.hass || this._gating) return;
     const from = this.config;
-    if (!(await this._pinGate(from, back))) return;
+    if (!(await this._pinGate(from, back))) return; // cancelled: nothing changes, and the toast's Undo is still there
     if (this._busy) return;
+    asked?.();
     this._busy = 'undo';
     try { await saveCard(this.hass, from, back, 'Before an undo'); this._adopt(from, back); this._say(said); }
     catch (e) { this._failed(e, 'Nothing was changed.'); this._say(this._err, { bad: true }); }
     this._busy = '';
   }
-  private _undo(): void { const n = getNote(); if (!n?.undo) return; const { back } = n.undo; setNote(null); sfx('undo'); void this._put(back, 'Put back as it was.'); }
+  private _undo(): void { const n = getNote(); if (!n?.undo) return; const { back } = n.undo; void this._put(back, 'Put back as it was.', () => { setNote(null); sfx('undo'); }); }
   /** An earlier version comes back whole, except the PIN: earlier versions are kept without it, so the PIN stays as it is now. */
   private _restore(v: Version): void { const back = { ...clone(v.config), ...(this.config.parent_pin !== undefined ? { parent_pin: this.config.parent_pin } : {}) } as Cfg; this._sure = ''; this._guard(() => void this._put(back, `Restored the version from ${when(v.t)}.`)); }
   private _loadLatest(): void { const l = this._access?.latest; if (!l) return; this._from = null; this._access = { ...this._access!, latest: undefined }; this._err = ''; this._pin = { cur: '', next: '', again: '' }; this.dispatchEvent(new CustomEvent('fh-config', { detail: l, bubbles: true, composed: true })); this._draft = clone(l); this._say('Loaded what the dashboard has now.'); }
 
   private _keys = (e: KeyboardEvent): void => {
+    if (this._gating) return; // the card's PIN pad is up over Settings: its keys (Escape too) are the pad's
     if (!e.ctrlKey && !e.metaKey && !e.altKey) this._awake();
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();

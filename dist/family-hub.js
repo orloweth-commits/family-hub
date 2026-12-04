@@ -19465,12 +19465,13 @@ const p1 = () => qr && Date.now() < qr.until ? qr : null, El = (a) => {
 }, si = class si extends Mt {
   constructor() {
     super(...arguments), this.lookCtl = new de(this), this.forceKeys = !1, this.cals = { seen: {}, since: Date.now() }, this.version = "", this._hreads = null, this._hbusy = !1, this._pane = "children", this._access = null, this._busy = "", this._err = "", this._ask = null, this._jobAsk = null, this._kid = 0, this._ktab = "about", this._rwLive = -1, this._time = null, this._kb = "", this._caps = !0, this._lists = {}, this._job = null, this._pin = { cur: "", next: "", again: "" }, this._find = "", this._tick = 0, this._sure = "", this._hist = [], this._open = -1, this._fields = /* @__PURE__ */ new Map(), this._spin = {}, this._closed = !1, this._noteT = 0, this._from = null, this._checking = !1, this._gating = !1, this._cuBusy = !1, this._dgBusy = "", this._apBusy = !1, this._keys = (t) => {
-      if (!t.ctrlKey && !t.metaKey && !t.altKey && this._awake(), t.key === "Escape")
-        t.preventDefault(), t.stopPropagation(), this._time ? this._time = null : this._kb ? this._kb = "" : this._ask ? this._ask = null : this._job ? this._job = null : this._close();
-      else if (t.key === "Tab") {
-        const i = [...(this._time ? this.renderRoot.querySelector(".sdial") : this.renderRoot)?.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]') ?? []].filter((o) => o.offsetParent !== null && !o.closest(".skeys") && !o.closest("fieldset[disabled]")), s = i.indexOf(this.renderRoot.activeElement);
-        i.length && (s < 0 || (t.shiftKey ? s === 0 : s === i.length - 1)) && (t.preventDefault(), i[t.shiftKey ? i.length - 1 : 0].focus());
-      } else t.key === "s" && (t.ctrlKey || t.metaKey) && (t.preventDefault(), this._save());
+      if (!this._gating)
+        if (!t.ctrlKey && !t.metaKey && !t.altKey && this._awake(), t.key === "Escape")
+          t.preventDefault(), t.stopPropagation(), this._time ? this._time = null : this._kb ? this._kb = "" : this._ask ? this._ask = null : this._job ? this._job = null : this._close();
+        else if (t.key === "Tab") {
+          const i = [...(this._time ? this.renderRoot.querySelector(".sdial") : this.renderRoot)?.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]') ?? []].filter((o) => o.offsetParent !== null && !o.closest(".skeys") && !o.closest("fieldset[disabled]")), s = i.indexOf(this.renderRoot.activeElement);
+          i.length && (s < 0 || (t.shiftKey ? s === 0 : s === i.length - 1)) && (t.preventDefault(), i[t.shiftKey ? i.length - 1 : 0].focus());
+        } else t.key === "s" && (t.ctrlKey || t.metaKey) && (t.preventDefault(), this._save());
     }, this._want = {}, this._listFor = "", this._jobUndo = null, this._jobUndoId = "", this._libBusy = "", this._zap = "", this._libShow = "art", this._cam = null, this._camTick = 0, this._camSeen = 0, this._night = null, this._camFault = "";
   }
   /* ---------------- life ---------------- */
@@ -19823,15 +19824,15 @@ const p1 = () => qr && Date.now() < qr.until ? qr : null, El = (a) => {
     )}` : this._stat("warn", "Not set up in Home Assistant yet", "This makes one automation, “Family Hub: evening digest”.", d`<button class="pill tap" data-act="dg-sync" ?disabled=${!!this._dgBusy} @click=${() => void this._digestSync(this.config)}>Set it up</button>`) : o && s[o]?.state === "on" ? this._stat("warn", "No phone is chosen, but Home Assistant is still set to send it", "", d`<button class="pill tap" data-act="dg-sync" ?disabled=${!!this._dgBusy} @click=${() => void this._digestSync(this.config)}>Switch it off</button>`) : g}
       </div>`;
   }
-  async _put(t, e) {
+  async _put(t, e, i) {
     if (this._busy || !this.hass || this._gating) return;
-    const i = this.config;
-    if (await this._pinGate(i, t) && !this._busy) {
-      this._busy = "undo";
+    const s = this.config;
+    if (await this._pinGate(s, t) && !this._busy) {
+      i?.(), this._busy = "undo";
       try {
-        await r1(this.hass, i, t, "Before an undo"), this._adopt(i, t), this._say(e);
-      } catch (s) {
-        this._failed(s, "Nothing was changed."), this._say(this._err, { bad: !0 });
+        await r1(this.hass, s, t, "Before an undo"), this._adopt(s, t), this._say(e);
+      } catch (o) {
+        this._failed(o, "Nothing was changed."), this._say(this._err, { bad: !0 });
       }
       this._busy = "";
     }
@@ -19840,7 +19841,9 @@ const p1 = () => qr && Date.now() < qr.until ? qr : null, El = (a) => {
     const t = p1();
     if (!t?.undo) return;
     const { back: e } = t.undo;
-    El(null), q("undo"), this._put(e, "Put back as it was.");
+    this._put(e, "Put back as it was.", () => {
+      El(null), q("undo");
+    });
   }
   /** An earlier version comes back whole, except the PIN: earlier versions are kept without it, so the PIN stays as it is now. */
   _restore(t) {
@@ -22109,7 +22112,11 @@ fh:`, L4 = (a) => {
       const e = It(this._config), i = this.hass.states[e], s = `${!!i}|${i?.state ?? ""}|${i?.last_updated ?? ""}|${Hi(this._now)}`;
       s !== this._dnSeen && (this._dnSeen = s, this._loadDinners());
     }
-    if (t.has("_page") && (t.get("_page") === "kid" && (this._leftKid = this._config?.kids?.[this._kid]?.name ?? "", this._leftKidAt = Date.now()), this._page !== "home" ? this._homeKid = "" : this._homeKid = Date.now() - this._leftKidAt < 12e4 ? this._leftKid : ""), t.has("_page") && (this._page !== "music" ? this._musicKid = "" : t.get("_page") === "kid" && (this._musicKid = this._config?.kids?.[this._kid]?.name ?? "")), t.has("_page") && (t.get("_page") === "kid" && this._config?.kids?.[this._kid]?.mode === "picture" ? (this._leftPicKid = Date.now(), this._picHops = 0) : this._picHops++), t.has("_page") && this._page === "doodle" && (this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 12e4), t.has("_pinAsk") && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) {
+    if (t.has("_page") && (t.get("_page") === "kid" && (this._leftKid = this._config?.kids?.[this._kid]?.name ?? "", this._leftKidAt = Date.now()), this._page !== "home" ? this._homeKid = "" : this._homeKid = Date.now() - this._leftKidAt < 12e4 ? this._leftKid : ""), t.has("_page") && (this._page !== "music" ? this._musicKid = "" : t.get("_page") === "kid" && (this._musicKid = this._config?.kids?.[this._kid]?.name ?? "")), t.has("_page") && (t.get("_page") === "kid" && this._config?.kids?.[this._kid]?.mode === "picture" ? (this._leftPicKid = Date.now(), this._picHops = 0) : this._picHops++), t.has("_page") && this._page === "doodle" && (this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 12e4), t.has("_pinAsk")) {
+      const e = t.get("_pinAsk");
+      e && e !== this._pinAsk && e.cancel?.();
+    }
+    if (t.has("_pinAsk") && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) {
       const e = this._pinAsk.cancel;
       this._pinAsk = null, e?.(), this._say("Close this first, then try again.");
     }
