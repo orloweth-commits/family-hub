@@ -165,6 +165,29 @@ for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const 
   await card(page, (c) => { c._page = 'weather'; c._lastTouch = Date.now(); }); await set('playing', 'TV'); await ahead(page, '00:33');
   ok('0.38.49: the TV playing through a speaker is not music: the planner', await card(page, (c) => c._page) === 'planner', await card(page, (c) => c._page));
   await shut(page); }
+// 11b2. (4 Dec, 0.38.57) only the chosen speakers (`music_home`: the kitchen's and the lounge room's on the wall) bring the panel to Music, after 15 seconds;
+//       a bedroom's sleep sounds leave it to the planner's own 30 seconds
+{ const page = await open('page=weather&home=30');
+  await card(page, (c) => { c._config = { ...c._config, music_home: ['media_player.kitchen', 'media_player.lounge_room_sonos'] }; });
+  const only = (id) => page.evaluate((id) => { const c = document.querySelector('family-hub-card'); for (const [k, x] of Object.entries(c.hass.states)) if (k.startsWith('media_player.')) x.state = k === id ? 'playing' : 'paused'; for (const k of Object.keys(c.hass.states)) if (k === id) c.hass.states[k].attributes = { ...c.hass.states[k].attributes, source: '' }; }, id);
+  await only('media_player.charlies_homepod'); await card(page, (c) => { c._lastTouch = Date.now(); }); await ahead(page, '00:33');
+  ok('0.38.57: music in a bedroom does not bring the panel to Music: the planner after 30 seconds', await card(page, (c) => c._page) === 'planner', await card(page, (c) => c._page));
+  await card(page, (c) => { c._page = 'weather'; c._lastTouch = Date.now(); }); await only('media_player.kitchen'); await ahead(page, '00:10');
+  ok('0.38.57: with the kitchen playing, still on its page at 10 seconds', await card(page, (c) => c._page) === 'weather', await card(page, (c) => c._page));
+  await ahead(page, '00:07');
+  ok('0.38.57: and on the Music page after 15 seconds', await card(page, (c) => c._page) === 'music', await card(page, (c) => c._page));
+  await card(page, (c) => { c._page = 'groceries'; c._lastTouch = Date.now(); }); await only('media_player.lounge_room_sonos'); await ahead(page, '00:17');
+  ok('0.38.57: the lounge room’s Sonos does the same', await card(page, (c) => c._page) === 'music', await card(page, (c) => c._page));
+  await card(page, (c) => { c._config = { ...c._config, music_home_seconds: 45 }; c._page = 'groceries'; c._lastTouch = Date.now(); }); await ahead(page, '00:33');
+  ok('0.38.57: the wait can be set (45 s: not yet at 33 s)', await card(page, (c) => c._page) === 'groceries', await card(page, (c) => c._page));
+  await shut(page); }
+// the Settings card that chooses them
+{ const page = await open('sheet=settings&pane=music&unlock=1');
+  const S = page.locator('fh-settings');
+  ok('0.38.57: Settings, Sound and music, has “Back to Music while it plays” with a chip per speaker', await S.locator('[data-musichome] .schips button').count() >= 2, await S.locator('[data-musichome] .schips button').count());
+  await S.locator('[data-musichome] .schips button').first().click(); await page.waitForTimeout(200);
+  ok('0.38.57: choosing one narrows it, and says so', /Music anywhere else/.test(await S.locator('[data-musichome] .shint').first().innerText()) && await S.evaluate((el) => (el._draft.music_home ?? []).length) === 1);
+  await shut(page); }
 // 11c. (3 Dec, 0.38.49) on a school morning the leaving clock is in the header of every page but the morning board, and a tap opens the board
 { const page = await open('page=planner', { time: '07:20' });
   const chip = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; const b = r.querySelector('.capsule [data-kind="leave"]'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });

@@ -31,6 +31,8 @@ export interface ArtConfig {
   list?: string; painter?: string;
   /** the AI Task entity that checks each nightly picture's likeness against the boys' portraits (ai_task.evaluate; default: one that can, preferring one named for evaluation); `likeness: false` paints without the check */
   judge?: string; likeness?: boolean;
+  /** the AI Task entity that finds each boy's face in a new picture for the check (ai_task.generate_data with the picture attached; default: the painter). It needs a model that can see well: a small one puts the boxes in the wrong place */
+  locator?: string;
   /** stop painting when this month's estimated spend reaches this many US dollars (default 40); what one picture is reckoned to cost (default 0.30) */
   cap?: number; cost?: number;
   /** new looks each child may have painted in a day (default 3; 0 = none) */
@@ -54,15 +56,22 @@ export interface ArtItem {
   theme?: string; event?: string; look?: string; fav?: boolean;
   /** the words it was painted from */
   p?: string;
+  /** (0.38.57) a new picture waiting for the likeness check on a screen ('wait'), or being checked ('busy@<ms>'): not shown, not adopted */
+  chk?: string;
+  /** checks that could not be finished (the AI did not answer): after three the picture is hidden, not lost */
+  tries?: number;
+  /** how sure the check was of each boy once kept, 0 to 1 */
+  lk?: Record<string, number>;
 }
 type Raw = { uid: string; summary: string; status?: string; description?: string | null };
 const parse = (r: Raw): ArtItem => {
   let m: Partial<ArtItem> = {};
   try { const j = JSON.parse(r.description || '{}') as Partial<ArtItem>; if (j && typeof j === 'object') m = j; } catch { /* a line someone typed by hand */ }
   const d = typeof m.d === 'string' ? m.d : (/(20\d\d)-?(\d\d)-?(\d\d)/.exec(r.summary)?.slice(1).join('-') ?? '');
-  return { uid: r.uid, file: r.summary, hidden: r.status === 'completed', d, kind: m.kind === 'look' || /^fhlook-/.test(r.summary) ? 'look' : 'art', who: Array.isArray(m.who) ? m.who.map(String) : [], theme: m.theme, event: m.event, look: m.look, fav: !!m.fav, p: m.p };
+  return { uid: r.uid, file: r.summary, hidden: r.status === 'completed', d, kind: m.kind === 'look' || /^fhlook-/.test(r.summary) ? 'look' : 'art', who: Array.isArray(m.who) ? m.who.map(String) : [], theme: m.theme, event: m.event, look: m.look, fav: !!m.fav, p: m.p,
+    ...(typeof m.chk === 'string' && m.chk ? { chk: m.chk } : {}), ...(typeof m.tries === 'number' ? { tries: m.tries } : {}), ...(m.lk && typeof m.lk === 'object' ? { lk: m.lk } : {}) };
 };
-const meta = (i: Partial<ArtItem>): string => JSON.stringify({ d: i.d, kind: i.kind, who: i.who, theme: i.theme, event: i.event, look: i.look, fav: i.fav || undefined, p: i.p });
+export const meta = (i: Partial<ArtItem>): string => JSON.stringify({ d: i.d, kind: i.kind, who: i.who, theme: i.theme, event: i.event, look: i.look, fav: i.fav || undefined, p: i.p, chk: i.chk || undefined, tries: i.tries || undefined, lk: i.lk });
 export const ymdOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** The record. Null when the list does not exist (nothing has been set up yet) or cannot be read. */
@@ -95,7 +104,7 @@ export const monthSpend = (items: ArtItem[], cost = ART_DEFAULTS.cost, now = new
 export const looksToday = (items: ArtItem[], who: string, now = new Date()): number => items.filter((i) => i.kind === 'look' && i.d === ymdOf(now) && i.who.includes(who)).length;
 
 /** The pictures the screensaver may show: the artwork (not the children's looks), none hidden. */
-export const showableArt = (items: ArtItem[]): ArtItem[] => items.filter((i) => i.kind === 'art' && !i.hidden);
+export const showableArt = (items: ArtItem[]): ArtItem[] => items.filter((i) => i.kind === 'art' && !i.hidden && !i.chk);
 /**
  * (2 Dec, Oliver: "ensure screensaver artwork is always presented in a random order") the next picture, drawn at random each time:
  * never the one on the screen, and none twice until every picture has had its turn. `seen` holds this round's pictures and is
@@ -117,7 +126,8 @@ export const adoptArt = async (hass: Hass | undefined, list: string, items: ArtI
   if (!hass?.user?.is_admin || adopting) return 0;
   adopting = true; let n = 0;
   try {
-    for (const it of items.filter((i) => i.kind === 'art' && i.file.startsWith('media-source://ai_task/')).slice(0, 6)) {
+    // a picture still waiting for its likeness check is the check's to finish (0.38.57)
+    for (const it of items.filter((i) => i.kind === 'art' && !i.chk && i.file.startsWith('media-source://ai_task/')).slice(0, 6)) {
       const url = await mediaUrl(it.file, hass); if (!url) continue;
       // trimmed mostly from the bottom (0.38.44): a painted head sits high, and trimming 45 % from the top cut hair on three of 30 Nov's nine
       const jpg = await cropJpeg(await (await fetch(url)).blob(), 1920, 16 / 9, 0.2);

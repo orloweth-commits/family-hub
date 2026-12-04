@@ -150,8 +150,20 @@ const hass = {
   callService: async (domain, service, data = {}, target = {}) => {
     target = target ?? {};
     const id = target.entity_id ?? data.entity_id;
+    // (0.38.57) the screen's likeness check: finding the faces, asking who each is, and repainting one face's square
+    if (domain === 'ai_task' && service === 'generate_data' && data.task_name === 'Family Hub find the faces') { (window.__calls ??= []).push(`ai_task.find_faces ${data.entity_id}`);
+      if (window.__faces) return { response: { data: window.__faces } };
+      const names = [...new Set(Object.keys(data.structure).map((k) => k.replace(/_(left|top|right|bottom)$/, '')))], out = {};
+      names.forEach((n, i) => { const x = 12 + i * (76 / names.length); Object.assign(out, { [`${n}_left`]: x, [`${n}_top`]: 14, [`${n}_right`]: x + 16, [`${n}_bottom`]: 46 }); });
+      return { response: { data: out } }; }
+    if (domain === 'ai_task' && service === 'evaluate') { (window.__calls ??= []).push(`ai_task.evaluate ${data.task_name}`); window.__evals = (window.__evals ?? 0) + 1;
+      const face = String(data.attachments?.at(-1)?.media_content_id ?? ''), who = /fhchk-[^-]+-([a-z]+)-/.exec(face)?.[1] ?? '';
+      const answers = {}; for (const k of Object.keys(data.questions)) answers[k] = { noul: k === who ? 0.9 : 0.1 };
+      return { response: { answers: window.__who ? window.__who(who, answers, face) : answers } }; }
     if (domain === 'ai_task' && service === 'generate_image') { (window.__calls ??= []).push(`ai_task.generate_image ${JSON.stringify(data).slice(0, 4000)}`); await new Promise((r) => setTimeout(r, Number(q.get('paint') || 1500))); if (window.__paintFail) throw new Error('The painter is busy');
-      return { response: { url: paintCard('painted', `hsl(${hue(data.instructions)} 60% 45%)`, `hsl(${(hue(data.instructions) + 120) % 360} 70% 70%)`, 1024, 1536), width: 1024, height: 1536, model: 'demo' } }; }
+      const sq = /^Family Hub face/.test(data.task_name ?? ''), w = sq ? 1024 : 1024, h = sq ? 1024 : 1536, url = paintCard('painted', `hsl(${hue(data.instructions)} 60% 45%)`, `hsl(${(hue(data.instructions) + 120) % 360} 70% 70%)`, w, h);
+      const name = `demo_${(window.__painted = (window.__painted ?? 0) + 1)}_${sq ? 'face' : 'art'}.png`; MEDIA[name] = url;
+      return { response: { url, width: w, height: h, model: 'demo', media_source_id: `media-source://ai_task/image/${name}` } }; }
     (window.__calls ??= []).push(`${domain}.${service} ${id ?? ''} ${JSON.stringify(data).slice(0, 140)}`);
     if (domain === 'notify' && window.__notifyFail) throw new Error('no such phone');
     if (domain === 'todo' && service === 'add_item' && window.__todoFail === id) throw new Error('list not there'); // (a test: that list refuses a new line)

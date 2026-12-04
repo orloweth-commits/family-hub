@@ -88,7 +88,7 @@ const RULES = [
   { suite: 'cues', when: src('cues|kid|settings|voice|validate|digest') },
   { suite: 'f5', when: src('groceries|weather|home|dinner|term|chat|morning|settings') },
   { suite: 'settings', when: src('settings|settings-store|validate|types') },
-  { suite: 'art', when: src('artmode|artlib|nightly|presence|studio|avatar') },
+  { suite: 'art', when: src('artmode|artlib|artcheck|nightly|presence|studio|avatar') },
   // (screensaver and watchdog follow the shell only where its change touches what they test: the screensaver's layer, touches, the morning
   // hold, the house link, reloads. Until 23 Nov they ran on any change to family-hub.ts, 17 minutes, and 5 of the 6 pieces before touched none of it)
   { suite: 'upnext', when: src(`music|ma|icons|${LOOKS}`) },
