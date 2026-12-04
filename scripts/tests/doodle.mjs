@@ -1,0 +1,97 @@
+// The Doodle page's magic tools (0.38.50): the glow and sparkle pens, the paint pot, the mirror, colouring-in pictures and Watch it.
+// Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4831] node scripts/tests/doodle.mjs
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
+const ROOT = new URL('../..', import.meta.url).pathname, PREV = path.join(ROOT, 'preview');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const PORT = Number(process.env.PORT || 4831);
+const srv = http.createServer((req, res) => { const u = new URL(req.url, 'http://x'); const p = u.pathname === '/' ? path.join(PREV, 'index.html') : path.join(ROOT, u.pathname.replace(/^\/preview\/\.\./, ''));
+  fs.readFile(p, (e, b) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': types[path.extname(p)] ?? 'application/octet-stream' }); res.end(b); }); }).listen(PORT);
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
+const errs = []; let pass = 0; const fails = [];
+const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
+const open = async (qs, { time = '16:20', w = 1920, h = 1080 } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); const page = await ctx.newPage();
+  page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
+  await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(400); return page; };
+const card = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card'))`);
+const up = (page) => page.locator('family-hub-card .artm:not([data-closing])').count();
+const ahead = async (page, t) => { await page.clock.fastForward(t); await page.waitForTimeout(1250); };
+const calls = (page, re) => page.evaluate((src) => (window.__calls ?? []).filter((c) => new RegExp(src).test(c)), re);
+const shut = (page) => page.context().close();
+const D = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'))`);
+const pad = (page) => D(page, (d) => { const r = d.shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+const px = (page, x, y) => page.evaluate(([x, y]) => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'), c = d.shadowRoot.querySelector('canvas.paint'), r = c.getBoundingClientRect(); const v = c.getContext('2d').getImageData(Math.round((x - r.x) * c.width / r.width), Math.round((y - r.y) * c.height / r.height), 1, 1).data; return [...v]; }, [x, y]);
+const line = async (page, x0, y0, x1, y1) => { await page.mouse.move(x0, y0); await page.mouse.down(); for (let i = 1; i <= 12; i++) await page.mouse.move(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12); await page.mouse.up(); };
+
+// 1. (0.38.50) the new tools are there, each with a name a screen reader says, in every look
+for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
+  const page = await open(`look=${look}&page=doodle`);
+  const names = ['Glow pen', 'Sparkle pen', 'Paint pot: tap a shape to fill it', 'Mirror: draw on one side, it appears on both', 'Colour in a picture', 'Watch it draw again'];
+  const got = []; for (const n of names) got.push(await page.getByRole('button', { name: n, exact: true }).count());
+  ok(`0.38.50 ${look}: the glow and sparkle pens, the paint pot, Mirror, Colour in and Watch it are all there`, got.every((n) => n === 1), got);
+  await shut(page); }
+
+// 2. the paint pot fills inside a line and stops at it
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  const L = b.x + b.w * 0.3, R = b.x + b.w * 0.5, T = b.y + b.h * 0.3, B = b.y + b.h * 0.7;
+  await D(page, (d) => { d._ink = '#1d1d1f'; d._size = 10; });
+  await line(page, L, T, R, T); await line(page, R, T, R, B); await line(page, R, B, L, B); await line(page, L, B, L, T);
+  await D(page, (d) => { d._fill = true; d._ink = '#e63946'; });
+  await page.mouse.click((L + R) / 2, (T + B) / 2); await page.waitForTimeout(100);
+  const inside = await px(page, (L + R) / 2, (T + B) / 2), outside = await px(page, b.x + b.w * 0.8, b.y + b.h * 0.5);
+  ok('0.38.50: the paint pot fills the shape tapped', inside[0] > 200 && inside[1] < 90 && inside[3] === 255, inside);
+  ok('0.38.50: and stops at its line (outside stays paper)', outside[3] === 0, outside);
+  await D(page, (d) => d._undoOne()); await page.waitForTimeout(100);
+  ok('0.38.50: undo takes the fill away again', (await px(page, (L + R) / 2, (T + B) / 2))[3] === 0);
+  await shut(page); }
+
+// 3. the mirror draws the stroke on the other half too
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  await D(page, (d) => { d._mirror = true; d._ink = '#118ab2'; d._size = 22; });
+  const y = b.y + b.h * 0.4; await line(page, b.x + b.w * 0.1, y, b.x + b.w * 0.25, y);
+  const left = await px(page, b.x + b.w * 0.18, y), right = await px(page, b.x + b.w * 0.82, y);
+  ok('0.38.50: Mirror: the stroke on the left appears on the right', left[3] > 200 && right[3] > 200 && Math.abs(left[2] - right[2]) < 10, [left, right]);
+  ok('0.38.50: the mirror shows its middle line', await D(page, (d) => !!d.shadowRoot.querySelector('.mline')));
+  await shut(page); }
+
+// 4. glow and sparkle draw and come back the same after undo's replay
+{ const page = await open('look=glass&page=doodle'); const b = await pad(page);
+  await D(page, (d) => { d._ink = 'glow'; d._size = 10; }); await line(page, b.x + 100, b.y + 100, b.x + 500, b.y + 160);
+  await D(page, (d) => { d._ink = 'sparkle'; d._size = 22; }); await line(page, b.x + 100, b.y + 300, b.x + 600, b.y + 330);
+  const a = await D(page, (d) => d._canvas.toDataURL()); await D(page, (d) => d._redraw()); const c = await D(page, (d) => d._canvas.toDataURL());
+  ok('0.38.50: the glow and sparkle pens draw', a.length > 5000);
+  ok('0.38.50: redrawn (as undo does), the sparkles land exactly where they were', a === c);
+  // Watch it: replays from blank to the same picture, and blocks drawing meanwhile
+  await D(page, (d) => d._watch()); const during = await D(page, (d) => d._replay);
+  await page.mouse.click(b.x + 900, b.y + 500); await page.clock.runFor(6000); await page.waitForTimeout(300);
+  const after = await D(page, (d) => ({ replay: d._replay, n: d._strokes.length, url: d._canvas.toDataURL() }));
+  ok('0.38.50: Watch it plays the drawing again and a tap meanwhile draws nothing', during && !after.replay && after.n === 2, [during, after.replay, after.n]);
+  ok('0.38.50: and ends on the same picture', after.url === a);
+  await shut(page); }
+
+// 5. colour in: pick a picture, its outline is on its own layer, the pot fills inside it, and it goes onto the fridge picture
+{ const page = await open('look=glass&page=doodle'); await page.getByRole('button', { name: 'Colour in a picture', exact: true }).click(); await page.waitForTimeout(300);
+  ok('0.38.50: Colour in offers six pictures and blank paper', await page.locator('fh-doodle .pagepick').count() === 7);
+  await page.locator('fh-doodle .pagepick', { hasText: 'Fish' }).click(); await page.waitForTimeout(200);
+  const st = await D(page, (d) => ({ pic: d._picture, fill: d._fill, sheet: d._pickPage, lines: (() => { const l = d.shadowRoot.querySelector('canvas.lines'), x = l.getContext('2d').getImageData(0, 0, l.width, l.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 90) n++; return n; })() }));
+  ok('0.38.50: the fish is on the line layer, the paint pot chosen, the sheet closed', st.pic === 'fish' && st.fill && !st.sheet && st.lines > 2000, st);
+  const b = await pad(page), k = Math.min(b.w / 400, b.h / 300) * 0.92, ox = b.x + (b.w - 400 * k) / 2, oy = b.y + (b.h - 300 * k) / 2;
+  await page.mouse.click(ox + 110 * k, oy + 150 * k); await page.waitForTimeout(100);
+  const head = await px(page, ox + 110 * k, oy + 150 * k), sea = await px(page, ox + 30 * k, oy + 250 * k);
+  ok('0.38.50: the pot fills the fish\'s head and not the sea around it', head[3] === 255 && sea[3] === 0, [head, sea]);
+  const fridge = await D(page, async (d) => { const bl = await d._png(); const im = await createImageBitmap(bl); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); const v = x.getImageData(0, 0, im.width, im.height).data; let dark = 0; for (let i = 0; i < v.length; i += 4) if (v[i] < 60 && v[i + 1] < 60 && v[i + 2] < 60) dark++; return dark; });
+  ok('0.38.50: the picture stuck on the fridge carries the outline', fridge > 2000, fridge);
+  await D(page, (d) => d._clear()); await page.waitForTimeout(100);
+  ok('0.38.50: Clear wipes the colouring and keeps the picture to colour again', await D(page, (d) => d._picture === 'fish' && d._blank));
+  await shut(page); }
+
+// 6. the pages hold at the panel's sizes: nothing runs off the easel at 1920, the iPad and upright
+for (const [w, h] of [[1920, 1080], [1180, 820], [1024, 1366]]) {
+  const page = await open('look=fridge&page=doodle', { w, h });
+  const out = await D(page, (d) => { const e = d.shadowRoot.querySelector('.easel').getBoundingClientRect(); return [...d.shadowRoot.querySelectorAll('.acts .pill')].filter((p) => { const r = p.getBoundingClientRect(); return r.right > e.right + 1 || r.left < e.left - 1 || r.bottom > e.bottom + 1; }).map((p) => p.textContent.trim()); });
+  ok(`0.38.50 ${w} x ${h}: every button under the easel sits inside it`, !out.length, out);
+  await shut(page); }
+
+console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
+console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
+await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);
