@@ -72,9 +72,13 @@ export class FhPin extends LitElement {
     .grid button[disabled] { opacity: .4; }
     @keyframes shake { 20%, 60% { transform: translateX(calc(-10px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(10px * var(--m-d, 1))); } }
   `];
-  static properties = { pin: {}, reason: {}, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
+  static properties = { pin: {}, reason: {}, strict: { type: Boolean }, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
   pin = '';
   reason = 'Parents only';
+  /** A strict pad (batch 1 of the full review): it always shows, even inside the unlock window, and a right PIN opens no window
+   *  (one already open is left as it is). It still passes on a parent's own phone or tablet, which has its own lock. For medicine,
+   *  the PIN's own settings and the "This screen only" switches, so none of them is ever a tap away for whoever holds the open window. */
+  strict = false;
   private _typed = '';
   private _bad = false;
   private _note = '';
@@ -86,7 +90,7 @@ export class FhPin extends LitElement {
   private _pass = false;
   connectedCallback(): void {
     super.connectedCallback();
-    if (parentUnlocked()) { this._pass = true; this.setAttribute('data-pass', ''); window.setTimeout(() => { if (this.isConnected) this.dispatchEvent(new CustomEvent('ok')); }, 0); return; }
+    if (this.strict ? ownDevice() : parentUnlocked()) { this._pass = true; this.setAttribute('data-pass', ''); window.setTimeout(() => { if (this.isConnected) this.dispatchEvent(new CustomEvent('ok')); }, 0); return; }
     // remember what had focus, so it can go back there when the pad closes
     let a: Element | null = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
     this._from = a as HTMLElement | null;
@@ -106,7 +110,7 @@ export class FhPin extends LitElement {
     // every digit sounds the same, so the PIN cannot be learnt by ear
     this._typed += k; this._note = ''; if (this._typed.length < this.pin.length) sfx('pin');
     if (this._typed.length >= this.pin.length) {
-      if (this._typed === this.pin) { LOCK.misses = 0; sfx('pinok'); unlockNow(); this._leave('ok'); }
+      if (this._typed === this.pin) { LOCK.misses = 0; sfx('pinok'); if (!this.strict) unlockNow(); this._leave('ok'); }
       else {
         LOCK.misses += 1; this._bad = true; sfx('pinno');
         // three wrong tries: the pad rests for a minute, so it cannot be guessed by mashing

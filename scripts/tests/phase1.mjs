@@ -294,6 +294,79 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   await page.evaluate(() => { localStorage.removeItem('fh-parent-device'); localStorage.removeItem('fh-wall'); });
   await page.context().close(); }
 
+// 11. medicine always asks (the full review's batch 1): inside the unlock window its pad still shows (the strict pad), and its PIN opens no
+//     window; one PIN covers the action it was asked for, and anything else on the sheet for 30 seconds; a parent's own screen passes.
+//     A window is opened, never assumed: &unlock=5 only sets the minutes, so each "inside the window" line types one right PIN for Looks first
+//     and reads the open padlock. The record ("Something else given") is kept in this browser in the preview, so its lines read the storage
+{ const seen = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
+  const padHead = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-pin')?.shadowRoot.querySelector('h2')?.textContent.trim() ?? '');
+  const sheetIs = (page) => page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+  const more = async (page, act) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator(`.sheet[data-sheet="more"] [data-act="${act}"]`); await b.waitFor(); await b.click(); await page.waitForTimeout(400); };
+  const unlocked = async (page) => { await more(page, 'looks'); await pin(page); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
+    return /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? ''); };
+  const medCalls = (page) => calls(page, 'fh_med_');
+  const cancelPad = async (page) => { if (await seen(page)) { await C(page).locator('fh-pin button[aria-label="Cancel"]').click(); await page.waitForTimeout(400); } };
+  const log = (page) => page.evaluate(() => localStorage.getItem('family-hub-med-log'));
+  const awake = (page) => page.keyboard.press('Shift');
+
+  // inside the window: "Given by" shows the pad, and nothing is sent before the PIN
+  let page = await open('look=glass&page=planner&timer=0&unlock=5');
+  const open1 = await unlocked(page);
+  await more(page, 'meds'); await page.evaluate(() => { window.__calls = []; });
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(400);
+  ok('medicine asks inside the unlock window: "Given by" shows one visible pad', open1 && await seen(page) === 1, { open1, pads: await seen(page) });
+  ok('medicine asks inside the unlock window: no medicine call before the PIN', open1 && (await medCalls(page)).length === 0, await medCalls(page));
+  await cancelPad(page);
+  // "Add to the record" with nothing chosen: the pad comes first, before "Choose the medicine first." (the wall check leans on that order)
+  await C(page).locator('.sheet [data-act="log"]').click(); await page.waitForTimeout(400);
+  ok('medicine asks inside the unlock window: "Add to the record" with nothing chosen shows one visible pad, "Add to the medicine record?"', open1 && await seen(page) === 1 && await padHead(page) === 'Add to the medicine record?', { pads: await seen(page), head: await padHead(page), said: await toast(page) });
+  await page.context().close();
+
+  // a parent's own screen: the record is written at once (a guard: it passes on 0.38.57 too)
+  page = await open('look=glass&page=planner&timer=0&unlock=5');
+  await page.evaluate(() => localStorage.setItem('fh-parent-device', '1')); await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(600);
+  await more(page, 'meds'); await page.evaluate(() => { window.__calls = []; });
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(600);
+  ok('medicine asks inside the unlock window: a parent’s own screen records at once (guard)', await seen(page) === 0 && (await medCalls(page)).length >= 2, await medCalls(page));
+  await page.evaluate(() => localStorage.removeItem('fh-parent-device'));
+  await page.context().close();
+
+  // no window open: after the strict PIN the dose is recorded, and the look still asks (the PIN opened no window)
+  page = await open('look=glass&page=planner&timer=0&unlock=5');
+  await more(page, 'meds'); await page.evaluate(() => { window.__calls = []; });
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(400);
+  const rec = (await medCalls(page)).length;
+  await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300); await more(page, 'looks');
+  ok('a strict PIN opens no window: the dose is recorded, and Looks still asks for the PIN', rec >= 2 && await seen(page) === 1 && await sheetIs(page) !== 'themes', { rec, pads: await seen(page), sheet: await sheetIs(page) });
+  await page.context().close();
+
+  // one PIN: the second dose ten seconds on passes (a guard: 0.38.57's pass lasted while the sheet was open); a line removed at 31 seconds asks
+  page = await open('look=glass&page=planner&timer=0&unlock=5');
+  await more(page, 'meds'); await page.evaluate(() => { window.__calls = []; });
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(400);
+  await page.clock.runFor(10_000); await page.waitForTimeout(200); await page.evaluate(() => { window.__calls = []; });
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(500);
+  ok('the medicine pass ends after 30 seconds: a second child’s dose ten seconds on passes with no pad (guard)', await seen(page) === 0 && (await medCalls(page)).length >= 2, { pads: await seen(page), calls: await medCalls(page) });
+  // the record starts empty: a line is added inside the pass, then removed at 31 seconds
+  await C(page).locator('.sheet .mrow .mchip', { hasText: 'Paracetamol' }).click(); await C(page).locator('.sheet .mrow .mchip', { hasText: 'Riley' }).click();
+  await C(page).locator('.sheet [data-act="log"]').click(); await page.waitForTimeout(500);
+  const before = await log(page), rows = await C(page).locator('.sheet .irow[data-at]').count();
+  await page.clock.runFor(10_000); await awake(page); await page.clock.runFor(11_000); await page.waitForTimeout(300);
+  await C(page).locator('.sheet .irow[data-at] button').first().click(); await page.waitForTimeout(400);
+  ok('the medicine pass ends after 30 seconds: removing a record line at 31 seconds shows one visible pad, and the row and the record stay', rows === 1 && await seen(page) === 1 && await C(page).locator('.sheet .irow[data-at]').count() === 1 && await log(page) === before && !!before, { rows, pads: await seen(page), now: await C(page).locator('.sheet .irow[data-at]').count(), same: await log(page) === before });
+  await page.evaluate(() => localStorage.removeItem('family-hub-med-log'));
+  await page.context().close();
+
+  // "Later" at 31 seconds (its own flow: it is not drawn once both doses are recorded)
+  page = await open('look=glass&page=planner&timer=0&unlock=5');
+  await more(page, 'meds');
+  await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(400);
+  await page.clock.runFor(15_000); await awake(page); await page.clock.runFor(16_000); await page.waitForTimeout(300);
+  await C(page).locator('.sheet [data-act="med-later"]').click(); await page.waitForTimeout(400);
+  ok('the medicine pass ends after 30 seconds: "Later" at 31 seconds shows one visible pad, the sheet stays and nothing is put away', await seen(page) === 1 && await sheetIs(page) === 'meds' && await page.evaluate(() => localStorage.getItem('family-hub-med-later')) === null, { pads: await seen(page), sheet: await sheetIs(page), later: await page.evaluate(() => localStorage.getItem('family-hub-med-later')) });
+  await page.evaluate(() => localStorage.removeItem('family-hub-med-later'));
+  await page.context().close(); }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

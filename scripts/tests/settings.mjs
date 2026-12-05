@@ -197,6 +197,7 @@ await S(page).getByLabel('Current PIN').fill('1234'); await save(page);
 ok('PIN changed', await cfg(page, '(c) => c.parent_pin') === '4321' && (await state(page)) === 'All saved' && await S(page).getByLabel('New PIN', { exact: true }).inputValue() === '');
 ok('the PIN is in no earlier version', await page.evaluate(() => !localStorage.getItem('family-hub-settings-history').includes('1234') && !JSON.stringify(window.__dash.family_hub_previous).includes('1234')));
 await S(page).getByRole('switch', { name: 'PIN for recording medicine' }).click(); await S(page).getByRole('switch', { name: 'PIN for Ask after bedtime' }).click(); await save(page);
+await pin(page, '4321'); // since batch 1 of the full review a change to the PIN section asks for the PIN as it stands
 ok('PIN switches saved', await cfg(page, '(c) => `${c.meds_pin} ${c.chat.pin_after_bedtime}`') === 'false false');
 await S(page).getByRole('button', { name: 'Close settings' }).click(); await page.waitForTimeout(400); await page.clock.fastForward(61_000);
 await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300);
@@ -460,22 +461,143 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   const step = S(page).getByRole('button', { name: 'Minutes the panel stays unlocked after the PIN: more' });
   ok('the PIN pane offers the minutes, the preview at 0 ("Every time")', (await step.count()) === 1 && /Off: the PIN is asked for every time/.test(await S(page).locator('.srow', { hasText: 'Stays unlocked after the PIN' }).innerText()));
   for (let i = 0; i < 5; i++) await step.click();
-  await save(page);
+  await save(page); await pin(page, '1234'); // the PIN section's own settings ask for the PIN (batch 1 of the full review)
   ok('five more and Save: pin_minutes leaves the config (5 is the default)', await cfg(page, '(c) => c.pin_minutes') === undefined && await dashCard(page, '(c) => c.pin_minutes') === undefined, await cfg(page, '(c) => c.pin_minutes'));
-  await step.click(); await save(page);
+  await step.click(); await save(page); await pin(page, '1234');
   ok('six saves pin_minutes: 6', await cfg(page, '(c) => c.pin_minutes') === 6);
   await page.close();
   page = await open('look=glass&sheet=settings&pane=screen');
   const own = S(page).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' });
   ok('This screen offers "A parent’s own phone or tablet", off', (await own.count()) === 1 && (await own.getAttribute('aria-checked')) === 'false');
-  await own.click(); await page.waitForTimeout(200);
+  await own.click(); await page.waitForTimeout(200); await pin(page, '1234'); // the switch asks (batch 1 of the full review)
   ok('switched on, it is kept in this browser, not in the config', await page.evaluate(() => localStorage.getItem('fh-parent-device')) === '1' && await cfg(page, '(c) => JSON.stringify(c).includes("parent-device")') === false && (await own.getAttribute('aria-checked')) === 'true');
-  await own.click(); await page.waitForTimeout(200);
+  await own.click(); await page.waitForTimeout(200); // a parent's own screen: its strict pads pass
   ok('and off again', await page.evaluate(() => localStorage.getItem('fh-parent-device')) === null);
   await page.evaluate(() => localStorage.setItem('fh-wall', 'true')); await page.close();
   page = await open('look=glass&sheet=settings&pane=screen');
   ok('on the wall panel the switch is not offered', await S(page).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' }).count() === 0);
   await page.evaluate(() => localStorage.removeItem('fh-wall')); await page.close(); }
+
+// 26. the PIN's own settings and the "This screen only" switches always ask (the full review's batch 1): inside the unlock window a write
+// that changes the PIN section shows the strict pad, from whichever button it comes (Save, the unsaved-changes bar, the toast's Undo,
+// "Restore an earlier version"), and so do the two switches. A window is opened, never assumed (&unlock=5 only sets the minutes): each line
+// opens Settings through the cog and one right PIN and reads the open padlock first. Its own browser context, so earlier sections' versions
+// and marks are not in its storage
+{ const bctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+  const openB = async (qs, time = '16:20') => { const page = await bctx.newPage(); page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(500); return page; };
+  const viaCog = async (qs = '') => { const page = await openB(`look=glass&unlock=5${qs}`);
+    await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300);
+    await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
+  const lockOpen = (page) => page.evaluate(() => /^Unlocked for parents/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('header [data-act="lock"]')?.getAttribute('aria-label') ?? ''));
+  const seen = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
+  const head = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-pin')?.shadowRoot.querySelector('h2')?.textContent.trim() ?? '');
+  // tolerant steps, so that every line still runs and reports on a build that shows no pad (the fail-first run on main)
+  const saveB = async (page) => { const b = S(page).locator('.sft [data-act="save"]'); if (await b.isEnabled()) { await b.click(); await page.waitForTimeout(450); } };
+  const pinB = async (page) => { if (await seen(page)) await pin(page, '1234'); };
+  const cancel = async (page) => { if (await seen(page)) { await page.locator('fh-pin button[aria-label="Cancel"]').click(); await page.waitForTimeout(400); } };
+  const sw = (page, name) => S(page).getByRole('switch', { name });
+  const paneIs = (page) => S(page).locator('.snav [aria-current="page"]').getAttribute('data-pane');
+  const meds = (page) => cfg(page, '(c) => c.meds_pin !== false');
+  const heads = {};
+
+  // the medicine switch, the minutes, Cancel, the toast's Undo, every PIN-section key, "Restore an earlier version", the unsaved-changes bar
+  let page = await viaCog();
+  const open1 = await lockOpen(page);
+  await go(page, 'pin');
+  await sw(page, 'PIN for recording medicine').click(); await saveB(page);
+  heads.settings = await head(page);
+  ok('a PIN-section save asks even when unlocked: the medicine switch off and Save show one visible pad, and the medicine PIN stays on', open1 && await seen(page) === 1 && await meds(page) === true, { open1, pads: await seen(page), on: await meds(page) });
+  await cancel(page);
+  ok('a PIN-section save asks even when unlocked: Cancel leaves Settings on the PIN section, the switch off in the draft and Save still waiting', open1 && await seen(page) === 0 && await paneIs(page) === 'pin' && await sw(page, 'PIN for recording medicine').getAttribute('aria-checked') === 'false' && await S(page).locator('.sft [data-act="save"]').isEnabled() && await meds(page) === true, { pane: await paneIs(page), state: await state(page), on: await meds(page) });
+  // Escape on the pad is the pad's: Settings stays open, on its section, with the draft (Settings' own Escape would close it or ask to discard)
+  await saveB(page); const escPad = await seen(page); if (escPad) { await page.keyboard.press('Escape'); await page.waitForTimeout(450); }
+  ok('Escape on the pad over Settings cancels the pad only: Settings stays open on the PIN section, the draft unsaved and no question about it', open1 && escPad === 1 && await seen(page) === 0 && await S(page).count() === 1 && await paneIs(page) === 'pin' && await sw(page, 'PIN for recording medicine').getAttribute('aria-checked') === 'false' && await S(page).getByRole('alertdialog').count() === 0 && await meds(page) === true, { escPad, settings: await S(page).count(), on: await meds(page) });
+  await saveB(page); await pinB(page);
+  const off = await meds(page) === false;
+  const undo = S(page).locator('.toast [data-act="undo"]');
+  if (await undo.count()) { await undo.click(); await page.waitForTimeout(450); }
+  ok('Undo of a PIN-section save asks: one visible pad, and the medicine PIN stays off until the PIN', open1 && off && await seen(page) === 1 && await meds(page) === false, { off, pads: await seen(page), on: await meds(page) });
+  await cancel(page);
+  const kept = await undo.count();
+  ok('a cancelled Undo keeps its Undo: the toast still offers it, and nothing changed', open1 && kept === 1 && await meds(page) === false, { kept, on: await meds(page) });
+  if (kept) { await undo.click(); await page.waitForTimeout(450); }
+  await pinB(page);
+  const back = await meds(page) === true;
+  const more = S(page).getByRole('button', { name: 'Minutes the panel stays unlocked after the PIN: more' });
+  for (let i = 0; i < 10; i++) await more.click();
+  await saveB(page);
+  ok('a PIN-section save asks even when unlocked: the minutes raised from 5 to 15 show one visible pad, and stay 5 until the PIN', open1 && back && await seen(page) === 1 && await cfg(page, '(c) => c.pin_minutes') === 5, { back, pads: await seen(page), mins: await cfg(page, '(c) => c.pin_minutes') });
+  await pinB(page);
+  const fifteen = await cfg(page, '(c) => c.pin_minutes') === 15;
+  // the table: the moving keys and Ask's PIN after bedtime, each flipped and saved; then an earlier version whose medicine switch differs
+  const table = [];
+  for (const [name, read] of [['Numbers move on the PIN pad', '(c) => c.pin_shuffle !== false'], ['PIN for Ask after bedtime', '(c) => c.chat?.pin_after_bedtime !== false']]) {
+    const was = await cfg(page, read);
+    await sw(page, name).click(); await saveB(page);
+    const r = { name, pads: await seen(page), same: await cfg(page, read) === was };
+    await pinB(page); r.after = await cfg(page, read) !== was; table.push(r);
+  }
+  await go(page, 'advanced');
+  const undoV = S(page).locator('[data-version]', { hasText: /undo/i }).first();
+  await undoV.locator('[data-act="restore"]').click(); await page.waitForTimeout(150); await undoV.locator('[data-act="restore-yes"]').click(); await page.waitForTimeout(450);
+  table.push({ name: 'Restore an earlier version', pads: await seen(page), same: await meds(page) === true, after: true });
+  await cancel(page);
+  ok('every PIN-section key asks: the moving keys, Ask after bedtime and an earlier version with the medicine PIN off each show one visible pad, nothing changed until the PIN', open1 && fifteen && table.length === 3 && table.every((r) => r.pads === 1 && r.same && r.after), table);
+  // the unsaved-changes bar's Save
+  await go(page, 'pin'); await sw(page, 'PIN for recording medicine').click(); await go(page, 'house');
+  const bar = await S(page).getByRole('alertdialog', { name: 'Unsaved changes' }).count();
+  await S(page).locator('.sft [data-act="save"]').click(); await page.waitForTimeout(450);
+  ok('the unsaved-changes Save asks: one visible pad, and the medicine PIN stays on until the PIN', open1 && bar === 1 && await seen(page) === 1 && await meds(page) === true, { bar, pads: await seen(page), on: await meds(page) });
+  await pinB(page);
+  // guards (they pass on 0.38.57 too): another section's save; a new PIN typed with the right Current PIN
+  await page.waitForTimeout(300); await go(page, 'house'); await S(page).getByLabel('What the family is called').fill('team'); await saveB(page);
+  ok('another section’s save shows no visible pad (guard)', await seen(page) === 0 && await cfg(page, '(c) => c.family_name') === 'team', { pads: await seen(page) });
+  await go(page, 'pin'); await S(page).getByLabel('Current PIN').fill('1234'); await S(page).getByLabel('New PIN', { exact: true }).fill('4321'); await S(page).getByLabel('New PIN again').fill('4321'); await saveB(page);
+  ok('a new PIN typed with the right Current PIN shows no visible pad, and parent_pin is the new PIN (guard)', await seen(page) === 0 && await cfg(page, '(c) => c.parent_pin') === '4321', { pads: await seen(page) });
+  await page.close();
+
+  // a parent's own screen (question 1b's default): the PIN section saves with no pad, and no padlock shows (it has no window)
+  page = await openB('look=glass'); await page.evaluate(() => localStorage.setItem('fh-parent-device', '1')); await page.close();
+  page = await viaCog();
+  await go(page, 'pin'); await sw(page, 'PIN for recording medicine').click(); await saveB(page);
+  ok('a parent’s own screen saves the PIN section with no pad (guard)', await seen(page) === 0 && await meds(page) === false && !(await lockOpen(page)), { pads: await seen(page), on: await meds(page) });
+  await page.evaluate(() => localStorage.removeItem('fh-parent-device')); await page.close();
+
+  // the two "This screen only" switches
+  page = await viaCog();
+  const open2 = await lockOpen(page);
+  await go(page, 'screen'); await sw(page, 'This screen is a parent’s own: no PIN here').click(); await page.waitForTimeout(300);
+  heads.screen = await head(page);
+  const ownBefore = await page.evaluate(() => localStorage.getItem('fh-parent-device')), pads2 = await seen(page);
+  await pinB(page);
+  const ownAfter = await page.evaluate(() => localStorage.getItem('fh-parent-device'));
+  ok('the parent’s-own switch asks even when unlocked: one visible pad, the mark not set until the PIN, and set after it', open2 && pads2 === 1 && ownBefore === null && ownAfter === '1', { open2, pads2, ownBefore, ownAfter });
+  await page.evaluate(() => localStorage.removeItem('fh-parent-device')); await page.close();
+  page = await openB('look=glass'); await page.evaluate(() => localStorage.setItem('fh-wall', 'true')); await page.close();
+  page = await viaCog('&trust=1');
+  const open3 = await lockOpen(page);
+  await go(page, 'screen'); await sw(page, 'This screen is the wall panel').click(); await page.waitForTimeout(300);
+  const marks = await page.evaluate(() => [localStorage.getItem('fh-wall'), localStorage.getItem('fh-parent-device')]), pads3 = await seen(page);
+  await pinB(page);
+  const wallAfter = JSON.parse(await page.evaluate(() => localStorage.getItem('fh-wall') ?? 'false'));
+  ok('the wall switch asks even when unlocked: one visible pad, the wall and parent’s-own marks unchanged until the PIN, and the wall mark off after it', open3 && pads3 === 1 && marks[0] === 'true' && marks[1] === null && wallAfter === false, { open3, pads3, marks, wallAfter });
+  await page.evaluate(() => { localStorage.removeItem('fh-wall'); localStorage.removeItem('fh-parent-device'); }); await page.close();
+
+  // the words (exact): the first row of "What the PIN guards", the hint under it, the medicine switch's hint and the pads' headings
+  const fold = (t) => t.replace(/[‘’]/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ');
+  page = await openB('look=glass&unlock=5&sheet=settings&pane=pin');
+  const row = async () => fold(await S(page).locator('.srow', { hasText: 'Stays unlocked after the PIN' }).innerText());
+  const on = await row();
+  ok('the PIN section’s first row, medicine on: not "every parent control"; "Medicine, the settings on this page" and "ask every time, except on a parent\'s own"', !on.includes('every parent control') && on.includes('Medicine, the settings on this page') && on.includes("ask every time, except on a parent's own"), on);
+  await sw(page, 'PIN for recording medicine').click(); await page.waitForTimeout(200);
+  const offRow = await row();
+  ok('the PIN section’s first row, medicine off: "The settings on this page" and "ask every time", and no "Medicine"', offRow.includes('The settings on this page') && offRow.includes('ask every time') && !offRow.includes('Medicine'), offRow);
+  const hint = fold(await S(page).locator('.scard', { hasText: 'What the PIN guards' }).locator('.shint').last().innerText()), medRow = fold(await S(page).locator('.srow', { hasText: 'Recording medicine' }).innerText());
+  ok('the hint reads "Behind the PIN, and open for", not "Always behind"; "Recording medicine" says "even while unlocked"', !hint.includes('Always behind') && hint.includes('Behind the PIN, and open for') && medRow.includes('even while unlocked'), { hint, medRow });
+  ok('each new pad has its own heading: "Change the PIN settings?" and "Change this screen?"', heads.settings === 'Change the PIN settings?' && heads.screen === 'Change this screen?', heads);
+  await page.close();
+  await bctx.close(); }
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');
