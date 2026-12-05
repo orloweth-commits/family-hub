@@ -168,6 +168,7 @@
     "fit": {
       "kind": "^TIGHT$",
       "where": "^card span\\.holfg$",
+      "word": "^\\d+$",
       "look": "^obsidian$",
       "vp": "^wall$",
       "page": "trip=1"
@@ -180,7 +181,8 @@
       "where": "^card section\\.card\\.rems$",
       "look": "^sports$",
       "vp": "^wall$",
-      "page": "trip=1"
+      "page": "trip=1",
+      "stress": "^long$"
     }
   },
   {
@@ -199,7 +201,7 @@
     "fit": {
       "kind": "^TIGHT$",
       "where": "^fh-settings div\\.sheet\\.sbox$",
-      "word": "^Medicines",
+      "word": "^Medicines$",
       "look": "^obsidian$",
       "vp": "^phone$",
       "page": "pane=morning"

@@ -32,7 +32,7 @@ if (process.env.LIST) { console.log(VP.map((v) => `${v.n} ${v.w} x ${v.h}`).join
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 const found = new Map(); const errs = []; const again = { looks: new Set(), vp: new Set(), pages: new Set() };
 // findings the household has decided to leave, on main too (scripts/tests/known.json, entries with "fit"): set aside and counted, so the
-// fit check can read "nothing found" (backlog 121). Each field is a pattern; `kind` and `where` are needed, `word`, `look`, `vp` and `page` narrow it
+// fit check can read "nothing found" (backlog 121). Each field is a pattern; `kind` and `where` are needed, `word`, `look`, `vp`, `page` and `stress` (`ordinary` or `long`) narrow it
 const KNOWN = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/tests/known.json'), 'utf8')).filter((k) => k.fit).map((k) => ({ name: k.name, n: 0, re: Object.fromEntries(Object.entries(k.fit).map(([f, v]) => [f, new RegExp(v)])) }));
 const knownOf = (o) => KNOWN.find((k) => Object.entries(k.re).every(([f, re]) => re.test(o[f] ?? '')));
 for (const look of LOOKS) for (const v of VP) {
@@ -131,7 +131,7 @@ for (const look of LOOKS) for (const v of VP) {
       groups(card.shadowRoot);
       return out;
     }).catch((e) => [`ERROR|${String(e).slice(0, 120)}||`]);
-    for (const line of r) { const [kind, where, word, detail] = line.split('|'); if (kind === 'TRUNC' && !SHOW.includes('trunc')) continue; { const k = knownOf({ kind, where, word, look, vp: v.n, page: pg }); if (k) { k.n++; continue; } } again.looks.add(look); again.vp.add(`${v.n}:${v.w}x${v.h}`); again.pages.add(pg0); /* with its @time, so a second look sees the same moment (0.38.25) */ const key = `${kind}|${where}`; const f = found.get(key) ?? found.set(key, { kind, where, n: 0, at: new Set(), eg: [] }).get(key); f.n++; f.at.add(`${look}/${v.n}/${pg.split('&sheet=').pop().slice(0, 28)}`); if (f.eg.length < 2) f.eg.push(`"${word}" ${detail}`); }
+    for (const line of r) { const [kind, where, word, detail] = line.split('|'); if (kind === 'TRUNC' && !SHOW.includes('trunc')) continue; { const k = knownOf({ kind, where, word, look, vp: v.n, page: pg, stress: STRESS ? 'long' : 'ordinary' }); if (k) { k.n++; continue; } } again.looks.add(look); again.vp.add(`${v.n}:${v.w}x${v.h}`); again.pages.add(pg0); /* with its @time, so a second look sees the same moment (0.38.25) */ const key = `${kind}|${where}`; const f = found.get(key) ?? found.set(key, { kind, where, n: 0, at: new Set(), eg: [] }).get(key); f.n++; f.at.add(`${look}/${v.n}/${pg.split('&sheet=').pop().slice(0, 28)}`); if (f.eg.length < 2) f.eg.push(`"${word}" ${detail}`); }
     await page.close();
   }
   await ctx.close();
