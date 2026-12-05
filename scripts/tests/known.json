@@ -162,5 +162,47 @@
       "vp": "^phone$",
       "page": "juke=1"
     }
+  },
+  {
+    "name": "fit: Obsidian's holiday card on the rail, the big day number 2 px from the card's foot at the wall, on main too (backlog 186; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^card span\\.holfg$",
+      "look": "^obsidian$",
+      "vp": "^wall$",
+      "page": "trip=1"
+    }
+  },
+  {
+    "name": "fit: Home Ground's Reminders card cut at the rail's foot under the holiday card, long words only, on main too (backlog 187; the January review's list)",
+    "fit": {
+      "kind": "^CLIPPED$",
+      "where": "^card section\\.card\\.rems$",
+      "look": "^sports$",
+      "vp": "^wall$",
+      "page": "trip=1"
+    }
+  },
+  {
+    "name": "fit: Obsidian's dock name \"Notes\" close to its button's sides on a phone, on the Notes page, on main too (backlog 182; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^card button\\.item$",
+      "word": "^Notes$",
+      "look": "^obsidian$",
+      "vp": "^phone$",
+      "page": "^notes$"
+    }
+  },
+  {
+    "name": "fit: Obsidian's Settings sheet, Mornings, \"Medicines\" 1 px from the box's right on a phone, on main too (backlog 183; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-settings div\\.sheet\\.sbox$",
+      "word": "^Medicines",
+      "look": "^obsidian$",
+      "vp": "^phone$",
+      "page": "pane=morning"
+    }
   }
 ]

@@ -22,7 +22,9 @@ const PAGES = (process.env.PAGES || ['planner', 'planner&view=day', 'planner&vie
   'weather', 'home', 'morning@07:10', 'planner&sheet=add', 'planner&sheet=themes', 'planner&sheet=meds', 'planner&sheet=sitter', 'planner&sheet=timer', 'planner&sheet=chat', 'planner&sheet=settings&pane=children', 'planner&sheet=settings&pane=house',
   'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=rewards', 'planner&sheet=settings&pane=screen', 'planner&sheet=settings&pane=info',
   // (23 Nov) the bell with something waiting and its sheet, a parent's note and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
-  'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30'].join(',')).split(',');
+  'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30',
+  // (Dec 2026) Notes, a planner week inside a holiday (the sample trip's first day: a date after the @), More, Music's Up next, and Settings' four sections never walked
+  'notes', 'planner&house=1&trip=1@2026-11-14T16:20', 'planner&sheet=more', 'music&mtab=next', 'planner&sheet=settings&pane=pin', 'planner&sheet=settings&pane=morning', 'planner&sheet=settings&pane=medicines', 'planner&sheet=settings&pane=advanced'].join(',')).split(',');
 const STRESS = !!process.env.STRESS, SHOW = (process.env.SHOW || '').split(',');
 // LIST=1 prints the walk (sizes, then pages) and stops: `check.mjs --list` names the pages that way
 if (process.env.LIST) { console.log(VP.map((v) => `${v.n} ${v.w} x ${v.h}`).join(', ')); console.log(PAGES.join('\n')); process.exit(0); }
@@ -35,9 +37,10 @@ const knownOf = (o) => KNOWN.find((k) => Object.entries(k.re).every(([f, re]) =>
 for (const look of LOOKS) for (const v of VP) {
   const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
   for (const pg0 of PAGES) {
-    const [pg, time = '16:20'] = pg0.split('@');
+    // a page may carry its moment after an @: a time on the sample's Tuesday (planner@09:00), or a date and time (planner&trip=1@2026-11-14T16:20)
+    const [pg, time = '16:20'] = pg0.split('@'), when = time.includes('T') ? time : `2026-11-10T${time}`;
     const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${look} ${v.n} ${pg}: ${e}`));
-    await page.clock.setFixedTime(new Date(`2026-11-10T${time}:00+08:00`));
+    await page.clock.setFixedTime(new Date(`${when}:00+08:00`));
     await page.goto(`http://localhost:${PORT}/?look=${look === 'glass-dark' ? 'glass&dark=1' : look}&page=${pg}${STRESS ? '&stress=1' : ''}`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1300);
     await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]));
     const r = await page.evaluate(() => {
