@@ -236,11 +236,12 @@ if (run('rules')) {
     const pg = await ctx.newPage(); pg.on('pageerror', (e) => errs.push(String(e)));
     await pg.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') });
     await pg.goto(`http://localhost:${PORT}/?look=glass&theme=sea&page=home&offwait=3`); await pg.waitForFunction('window.__ready === true'); await pg.waitForTimeout(500);
+    await pg.clock.pauseAt(new Date('2026-11-10T16:20:05+08:00')); // the page's time moves only by runFor from here: a busy machine cannot carry it past the wait
     const off = pg.locator('family-hub-card fh-home button.scene[data-act="alloff"]');
     const press = await said(pg, () => off.click());
     await pg.clock.runFor(1500); const mid = await pg.evaluate(() => window.fhSound.stats.last + ':' + (window.fhSound.stats.played - window.__n));
     await pg.clock.runFor(2000); const end = await pg.evaluate(() => window.fhSound.stats.last + ':' + (window.fhSound.stats.played - window.__n));
-    ok(press === 'tap:1' && mid === 'tap:1' && end === 'untick:2', 'All off says tap, then untick after its wait', `press ${press}, about 2 s on ${mid}, about 4 s on ${end}`);
+    ok(press === 'tap:1' && mid === 'tap:1' && end === 'untick:2', 'All off says tap, then untick after its wait', `press ${press}, 1.5 s on ${mid}, 3.5 s on ${end}`);
     await ctx.close(); }
   // a child's page near bedtime keeps quiet: no tap from plain buttons either
   { const pg = await open('look=glass&theme=sea&page=kid&kid=2', { time: '18:50' }); await pg.waitForTimeout(600);

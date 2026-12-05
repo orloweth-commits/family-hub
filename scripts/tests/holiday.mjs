@@ -229,7 +229,9 @@ for (const [where, phone, looks] of [['wall', false, LOOKS6], ['phone', true, ['
   const a = await lettersOf(hol, colLeaves(SAT)), b = await lettersOf(plain, colLeaves(SAT)), pairs = pair(a, b);
   // (today's day number sits on its own solid chip, which a holiday does not touch; read by its pixels its edges gave readings that moved
   // from run to run (5.5 to 6.6 in Glass, 3.6 to 11.7 in Fridge door on the same page), so it is held to its chip's colours instead, below)
-  const worse = pairs.filter(({ x, p }) => (!p || x.ratio < p.ratio - 0.3) && x.name !== '.num').map(({ x, p }) => `${x.name} "${x.text}" ${x.ratio} against ${p ? p.ratio : 'nothing'}`);
+  // (only where the chip is solid: Obsidian draws today's number straight on the column, so there it is read by its letters like the rest)
+  const solid = await hol.evaluate((i) => { const e = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i]?.querySelector('.dayhead .num'); const m = e && /rgba?\(([^)]+)\)/.exec(getComputedStyle(e).backgroundColor); const p = m ? m[1].split(/[,/ ]+/).filter(Boolean) : []; return p.length === 3 || (p.length > 3 && parseFloat(p[3]) === 1); }, SAT);
+  const worse = pairs.filter(({ x, p }) => (!p || x.ratio < p.ratio - 0.3) && !(solid && x.name === '.num')).map(({ x, p }) => `${x.name} "${x.text}" ${x.ratio} against ${p ? p.ratio : 'nothing'}`);
   ok(`holiday pages ${tag}: a holiday day's words read as on any other day`, pairs.length >= 8 && !worse.length, worse.join('; ') || `${pairs.length} texts`);
   const chip = (pg) => pg.evaluate((i) => { const e = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i]?.querySelector('.dayhead .num'); if (!e) return null; const cs = getComputedStyle(e); return [cs.color, cs.backgroundColor, cs.backgroundImage, cs.opacity, cs.textShadow].join(' | '); }, SAT);
   const [ca, cb] = [await chip(hol), await chip(plain)];

@@ -59,6 +59,8 @@ const shellLines = sh(`git diff -U0 ${BASE} -- src/family-hub.ts`).split('\n').f
 const hitRule = (r) => !r.shell ? hit(r.when) : changed.some((f) => f !== 'src/family-hub.ts' && r.when.test(f)) || (changed.includes('src/family-hub.ts') && r.shell.test(shellLines));
 const FIVE = 'glass,glass-dark,fridge,orbit,sports,obsidian' /* five looks, Glass in light and in dark */, WALL = 'wall:1920x1080', IPAD = 'ipad:1180x820', PHONE_VP = 'phone:390x844';
 if (arg('sizes') !== undefined && !['more', 'phone'].includes(arg('sizes'))) { console.log(`--sizes takes "more" or "phone", not ${arg('sizes')}`); process.exit(2); }
+// (--sizes phone replaces the fit check's sizes, so a batch check with it would lose its wall and iPad walks: it is for the fit check alone)
+if (arg('sizes') === 'phone' && arg('only') !== 'clearance') { console.log('--sizes phone walks the fit check alone: give it --only clearance'); process.exit(2); }
 const MORE_SIZES = arg('sizes') === 'more' ? ',small:1280x800,short:1312x668,tab:1024x768' : '', PHONE = arg('sizes') === 'phone' && !FULL;
 // a change to the fit check itself, or to what it sets aside, is checked on every page (a change to test files only gave it none: backlog 106)
 const fitChanged = changed.includes('scripts/tests/clearance.mjs') || sh(`git diff -U0 ${BASE} -- scripts/tests/known.json`).split('\n').some((l) => /^[+-]\s*"(fit|kind|where|look|vp|page|word)"/.test(l));
@@ -123,6 +125,10 @@ const PAGES = [
   [src('groceries'), ['groceries', 'groceries&long=1']], [src('doodle'), ['doodle']], [src('weather|radar'), ['weather']], [src('home'), ['home']],
   [src('morning'), ['morning@07:10']], [src('chat'), ['planner&sheet=chat']], [src('addevent|repeat'), ['planner&sheet=add']], [src('artmode|artlib'), ['planner&art=1&artn=3']],
 ];
+// every test file is a suite in RULES or one of the tools that are not suites; a suite named in RULES has its file
+const TOOLS = ['clearance', 'audit', 'deep', 'inventory'], files = fs.readdirSync(T).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
+{ const stray = files.filter((f) => !TOOLS.includes(f) && !RULES.some((r) => r.suite === f)), missing = RULES.filter((r) => !files.includes(r.suite)).map((r) => r.suite);
+  if (stray.length || missing.length) { console.log(`${stray.length ? `Not in RULES (give each a rule, or name it in TOOLS): ${stray.join(', ')}. ` : ''}${missing.length ? `In RULES with no file: ${missing.join(', ')}.` : ''}`); process.exit(2); } }
 const ALL = RULES.map((r) => r.suite); // (until Dec 2026 a list of its own, which had left out upnext, doodle, notes, holiday and sounds)
 
 let pages = null, byHand = false;
@@ -151,7 +157,8 @@ console.log(`Changed: ${changed.length ? changed.join(', ') : 'nothing'}`);
 console.log(`Running: ${plan.map((p) => p.name).join(', ') || 'only the build'}`);
 if (!FULL) console.log(`Left out (their files did not change): ${left.join(', ') || 'none'}${pages ? `\nFit check on ${pages.length} of 43 pages${byHand ? ', narrowed by hand' : ''}; ordinary ${BATCH ? 'and long ' : ''}words` : ''}${BATCH && !PHONE ? `\nLeft to the full check: the fit check at ${pages ? 'a phone\'s size' : 'the iPad\'s and a phone\'s sizes'}` : ''}${PHONE && fit ? `\nFit check at ${PHONE_VP.split(':')[1].replace('x', ' x ')} on every page, six walks, ordinary and long words` : ''}${fitChanged && !byHand && !FULL ? '\nThe fit check itself changed: every page' : ''}`);
 // the phone's walk names what it will walk: the fit check's own list of pages, at the phone's size
-if (arg('list') && PHONE && fit) { const env = plan.find((p) => p.fit)?.env ?? {}; const out = sh(`PLAYWRIGHT=${process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright-core/index.mjs'} LIST=1 VP=${env.VP} ${env.PAGES ? `PAGES='${env.PAGES}' ` : ''}node scripts/tests/clearance.mjs`).trim().split('\n'); console.log(`Walks at ${out[0]}, ${out.length - 1} pages:\n${out.slice(1).map((p) => `  ${p}`).join('\n')}`); }
+if (arg('list') && PHONE && fit) { const env = plan.find((p) => p.fit)?.env ?? {}; const out = sh(`PLAYWRIGHT=${process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright-core/index.mjs'} LIST=1 VP=${env.VP} ${env.PAGES ? `PAGES='${env.PAGES}' ` : ''}node scripts/tests/clearance.mjs`).trim().split('\n'); if (out.length < 2) { console.log('The fit check did not list its walk (run LIST=1 node scripts/tests/clearance.mjs to see why)'); process.exit(1); }
+  console.log(`Walks at ${out[0]}, ${out.length - 1} pages, in the looks ${env.LOOKS}:\n${out.slice(1).map((p) => `  ${p}`).join('\n')}`); }
 if (arg('list')) process.exit(0);
 
 /* ---------------- run ---------------- */
