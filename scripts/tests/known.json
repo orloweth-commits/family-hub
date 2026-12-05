@@ -10,6 +10,16 @@
     "match": "D12 "
   },
   {
+    "name": "holiday: today's day number read by its letters moves from run to run, the week's parity line when it is the only text (backlog 185; batch 6 steadies the letters helper)",
+    "suite": "holiday",
+    "match": "a holiday day's words read as on any other day  \\[\\.num \"\\d+\" [\\d.]+ against [\\d.]+\\]$"
+  },
+  {
+    "name": "holiday: the banner's picture guard reads a moving shot now and then (backlog 185; batch 6 steadies the letters helper)",
+    "suite": "holiday",
+    "match": "the panel leaves the picture: the banner's rows more than 16px above the words are within 5% with and without the shade \\(guard\\)"
+  },
+  {
     "name": "buttons: the empty grocery list, when another suite runs beside it (backlog 39)",
     "suite": "buttons",
     "match": "empty grocery list is an empty basket"
@@ -101,6 +111,56 @@
       "where": "^fh-settings span\\.spic$",
       "vp": "^(ipad|phone)$",
       "page": "pane=music"
+    }
+  },
+  {
+    "name": "fit: Music's \"Call a room\" button at its edge on the List view on the iPad, on main too (backlog 181; batch 19 mends the page and takes this entry out)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-music button$",
+      "word": "^Call a room",
+      "vp": "^ipad$",
+      "page": "mview=list"
+    }
+  },
+  {
+    "name": "fit: Music's \"Call a room\" button at its edge on the Call tab on a phone, on main too (backlog 181; batch 19 mends the page and takes this entry out)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-music button$",
+      "word": "^Call a room",
+      "vp": "^phone$",
+      "page": "mtab=call"
+    }
+  },
+  {
+    "name": "fit: Obsidian's dock names \"Doodle\" and \"Weather\" close to their button's sides on a phone, on main too (backlog 182; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^card button\\.item$",
+      "word": "^(Doodle|Weather)$",
+      "look": "^obsidian$",
+      "vp": "^phone$"
+    }
+  },
+  {
+    "name": "fit: Obsidian's Settings sheet, Children, \"Mornings\" 1 px from the box's right on a phone, on main too (backlog 183; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-settings div\\.sheet\\.sbox$",
+      "word": "^Mornings",
+      "look": "^obsidian$",
+      "vp": "^phone$",
+      "page": "pane=children"
+    }
+  },
+  {
+    "name": "fit: the jukebox's coins on a phone, their left edges 8 px apart, on main too (backlog 184; the January review's list)",
+    "fit": {
+      "kind": "^UNEVEN$",
+      "where": "^fh-music div\\.coins\\.jlow > button\\.coin\\.tap$",
+      "vp": "^phone$",
+      "page": "juke=1"
     }
   }
 ]

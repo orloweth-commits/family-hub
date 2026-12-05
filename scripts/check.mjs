@@ -22,7 +22,12 @@
 //
 // Options: --full   --broad   --base <ref> (default origin/main)   --only a,b   --pages 'planner&sheet=sitter,…' (narrow the fit check by
 // hand; the summary says so)   --list (show the plan and stop)   --jobs <n>   --nobuild   --sizes more (the fit check also walks 1280 x 800,
-// 1312 x 668 and 1024 x 768: backlog 35)   --help (this comment, and stop)
+// 1312 x 668 and 1024 x 768: backlog 35)   --sizes phone (the fit check walks every page at 390 x 844 only, in six walks, ordinary and long
+// words: `npm run check -- --batch --only clearance --sizes phone`, the phone's walk between full checks)   --help (this comment, and stop)
+//
+// The full list is every suite in RULES: a suite cannot be in one and not the other (until Dec 2026 five suites were never in the full check).
+// The build is guarded: the check reads a hash of dist/family-hub.js when it starts and again at the end, and fails if they differ (a second
+// build under a running check gives a mix of two builds without saying so).
 //
 // One check per piece (23 Nov): run `--batch` once when the piece is ready, not a narrowed check first and the batch check after (the batch
 // check runs the same suites again; it already reruns a failure alone). While working, run the one suite being changed by hand.
@@ -32,7 +37,7 @@
 // Since 23 Nov: a batch's fit check walks the iPad as well as the wall when it is narrowed to the pages a change draws (the full check found
 // two iPad faults older than four batches); a change to the fit check itself (clearance.mjs, or a "fit" entry in known.json) walks every page;
 // click-base is four parts by page (click-base-shell, -kid, -planner, -pages), each run like any other suite.
-import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+import { spawn, execSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname, T = path.join(ROOT, 'scripts/tests'), LOGS = path.join(ROOT, 'preview/shots/logs');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? undefined : process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true; };
 // an option it does not know stops it (until 23 Nov `--help` ran the whole check)
@@ -52,13 +57,16 @@ const hit = (re) => changed.some((f) => re.test(f));
 // the shell's changed lines, for a suite that follows only part of it (`shell` in RULES)
 const shellLines = sh(`git diff -U0 ${BASE} -- src/family-hub.ts`).split('\n').filter((l) => /^[+-][^+-]/.test(l)).join('\n');
 const hitRule = (r) => !r.shell ? hit(r.when) : changed.some((f) => f !== 'src/family-hub.ts' && r.when.test(f)) || (changed.includes('src/family-hub.ts') && r.shell.test(shellLines));
-const FIVE = 'glass,glass-dark,fridge,orbit,sports,obsidian' /* five looks, Glass in light and in dark */, WALL = 'wall:1920x1080', IPAD = 'ipad:1180x820';
-const MORE_SIZES = arg('sizes') === 'more' ? ',small:1280x800,short:1312x668,tab:1024x768' : '';
+const FIVE = 'glass,glass-dark,fridge,orbit,sports,obsidian' /* five looks, Glass in light and in dark */, WALL = 'wall:1920x1080', IPAD = 'ipad:1180x820', PHONE_VP = 'phone:390x844';
+if (arg('sizes') !== undefined && !['more', 'phone'].includes(arg('sizes'))) { console.log(`--sizes takes "more" or "phone", not ${arg('sizes')}`); process.exit(2); }
+// (--sizes phone replaces the fit check's sizes, so a batch check with it would lose its wall and iPad walks: it is for the fit check alone)
+if (arg('sizes') === 'phone' && arg('only') !== 'clearance') { console.log('--sizes phone walks the fit check alone: give it --only clearance'); process.exit(2); }
+const MORE_SIZES = arg('sizes') === 'more' ? ',small:1280x800,short:1312x668,tab:1024x768' : '', PHONE = arg('sizes') === 'phone' && !FULL;
 // a change to the fit check itself, or to what it sets aside, is checked on every page (a change to test files only gave it none: backlog 106)
 const fitChanged = changed.includes('scripts/tests/clearance.mjs') || sh(`git diff -U0 ${BASE} -- scripts/tests/known.json`).split('\n').some((l) => /^[+-]\s*"(fit|kind|where|look|vp|page|word)"/.test(l));
 
 /* ---------------- which suite covers which files ---------------- */
-// `when`: the suite runs if any changed file matches. `alone`: it needs the machine to itself (it times things).
+// `when`: the suite runs if any changed file matches.
 const SHELL = 'family-hub', LOOKS = 'styles|looks|fonts|themes|dark';
 // (the preview page is the tests' own stand-in for Home Assistant: a change there is exercised by the suite that needed it)
 const src = (names) => new RegExp(`^src/(${names})\\.ts$`);
@@ -97,7 +105,8 @@ const RULES = [
   { suite: 'holiday', when: src(`holiday|notes|${SHELL}|${LOOKS}`) },
   { suite: 'screensaver', when: src(`artmode|artlib|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|_onTick|_nightManual|idle|screensaver/ },
   { suite: 'sounds', when: src('sound|soundtrim') },
-  { suite: 'sports', when: /^src\/scenes\//, },
+  // (sports counts the dock, which the shell draws, and a look's own world: until Dec 2026 it followed src/scenes/ only and went stale)
+  { suite: 'sports', when: new RegExp(`^src/(scenes/|(${SHELL}|${LOOKS})\\.ts$)`) },
   { suite: 'dark', when: src(`${LOOKS}|settings|ambient|weather|radar|${SHELL}`) },
   { suite: 'offline', when: src(`online|radar|weather|voice|util|music|fonts`) },
   { suite: 'hadown', when: src(`house|util|kid|morning|groceries|weather|${SHELL}`) },
@@ -116,10 +125,15 @@ const PAGES = [
   [src('groceries'), ['groceries', 'groceries&long=1']], [src('doodle'), ['doodle']], [src('weather|radar'), ['weather']], [src('home'), ['home']],
   [src('morning'), ['morning@07:10']], [src('chat'), ['planner&sheet=chat']], [src('addevent|repeat'), ['planner&sheet=add']], [src('artmode|artlib'), ['planner&art=1&artn=3']],
 ];
-const ALL = ['click-base-shell', 'click-base-kid', 'click-base-planner', 'click-base-pages', 'click-music', 'events', 'phone', 'phase1', 'phase2', 'phase3', 'phase4', 'buttons', 'ask', 'trust', 'voice', 'settings', 'art', 'screensaver', 'music-f2', 'digest', 'approve', 'noticed', 'cues', 'f5', 'obsidian', 'dark', 'offline', 'hadown', 'watchdog', 'health', 'sports']; // (sports since 23 Nov: it passes, so a red sports means something)
+// every test file is a suite in RULES or one of the tools that are not suites; a suite named in RULES has its file
+const TOOLS = ['clearance', 'audit', 'deep', 'inventory'], files = fs.readdirSync(T).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
+{ const stray = files.filter((f) => !TOOLS.includes(f) && !RULES.some((r) => r.suite === f)), missing = RULES.filter((r) => !files.includes(r.suite)).map((r) => r.suite);
+  if (stray.length || missing.length) { console.log(`${stray.length ? `Not in RULES (give each a rule, or name it in TOOLS): ${stray.join(', ')}. ` : ''}${missing.length ? `In RULES with no file: ${missing.join(', ')}.` : ''}`); process.exit(2); } }
+const ALL = RULES.map((r) => r.suite); // (until Dec 2026 a list of its own, which had left out upnext, doodle, notes, holiday and sounds)
 
 let pages = null, byHand = false;
 if (typeof arg('pages') === 'string') { pages = arg('pages').split(','); byHand = true; }
+else if (PHONE) pages = null; // the phone's walk: every page
 else if (!FULL) { const set = new Set(); let every = fitChanged; for (const [re, list] of PAGES) if (hit(re)) { if (!list) every = true; else list.forEach((p) => set.add(p)); } pages = every ? null : [...set]; }
 const only = typeof arg('only') === 'string' ? arg('only').split(',') : null;
 const exists = (s) => fs.existsSync(path.join(T, `${s}.mjs`));
@@ -128,20 +142,23 @@ for (const s of FULL ? ALL : RULES.map((r) => r.suite)) { const r = RULES.find((
   if (!exists(s)) continue;
   // (until 23 Nov a batch left click-base, 19 minutes in one, to the full check; its four parts run like any other suite)
   const ownFile = changed.includes(`scripts/tests/${s}.mjs`) || (r.lib && changed.includes(`scripts/tests/lib/${r.lib}.mjs`));
-  if (only ? only.includes(s) : FULL || hitRule(r) || (BROAD && r.long) || ownFile) plan.push({ name: s, file: s, alone: !!r.alone, env: {} }); else left.push(s); }
+  if (only ? only.includes(s) : FULL || hitRule(r) || (BROAD && r.long) || ownFile) plan.push({ name: s, file: s, env: {} }); else left.push(s); }
 const fit = !only || only.includes('clearance');
 if (fit && (FULL || pages === null || pages.length)) {
   // a batch walks the wall, and the iPad too where it is narrowed to a change's pages; every page in six walks stays at the wall (time)
-  const bvp = process.env.VP || (pages ? `${WALL},${IPAD}` : WALL) + MORE_SIZES;
-  const env = { ...(pages ? { PAGES: pages.join(',') } : {}), ...(BATCH ? { LOOKS: FIVE, VP: bvp } : FULL ? { LOOKS: FIVE, ...(MORE_SIZES ? { VP: `wall:1920x1080,ipad:1180x820,phone:390x844${MORE_SIZES}` } : {}) } : {}) }; // (Obsidian was not in the fit check's own list)
+  const bvp = process.env.VP || (PHONE ? PHONE_VP : (pages ? `${WALL},${IPAD}` : WALL) + MORE_SIZES);
+  const env = { ...(pages ? { PAGES: pages.join(',') } : {}), ...(BATCH || PHONE ? { LOOKS: FIVE, VP: bvp } : FULL ? { LOOKS: FIVE, ...(MORE_SIZES ? { VP: `wall:1920x1080,ipad:1180x820,phone:390x844${MORE_SIZES}` } : {}) } : {}) }; // (Obsidian was not in the fit check's own list)
   plan.push({ name: 'clearance', file: 'clearance', env, fit: true });
-  if (FULL || BATCH || (pages === null && hit(src(LOOKS)))) plan.push({ name: 'clearance (long words)', file: 'clearance', env: { ...env, STRESS: '1' }, fit: true });
+  if (FULL || BATCH || PHONE || (pages === null && hit(src(LOOKS)))) plan.push({ name: 'clearance (long words)', file: 'clearance', env: { ...env, STRESS: '1' }, fit: true });
 }
 
-console.log(`${FULL ? 'Full check' : BATCH ? `Batch check (${pages ? '1920 x 1080 and the iPad' : '1920 x 1080'}, five looks, Glass in light and in dark)` : 'Check sized to the change'} against ${BASE}`);
+console.log(`${FULL ? 'Full check' : BATCH ? `Batch check (${PHONE ? 'the fit check at a phone\'s size, 390 x 844' : pages ? '1920 x 1080 and the iPad' : '1920 x 1080'}, five looks, Glass in light and in dark)` : 'Check sized to the change'} against ${BASE}`);
 console.log(`Changed: ${changed.length ? changed.join(', ') : 'nothing'}`);
 console.log(`Running: ${plan.map((p) => p.name).join(', ') || 'only the build'}`);
-if (!FULL) console.log(`Left out (their files did not change): ${left.join(', ') || 'none'}${pages ? `\nFit check on ${pages.length} of 43 pages${byHand ? ', narrowed by hand' : ''}; ordinary ${BATCH ? 'and long ' : ''}words` : ''}${BATCH ? `\nLeft to the full check: the fit check at ${pages ? 'a phone\'s size' : 'the iPad\'s and a phone\'s sizes'}` : ''}${fitChanged && !byHand && !FULL ? '\nThe fit check itself changed: every page' : ''}`);
+if (!FULL) console.log(`Left out (their files did not change): ${left.join(', ') || 'none'}${pages ? `\nFit check on ${pages.length} of 43 pages${byHand ? ', narrowed by hand' : ''}; ordinary ${BATCH ? 'and long ' : ''}words` : ''}${BATCH && !PHONE ? `\nLeft to the full check: the fit check at ${pages ? 'a phone\'s size' : 'the iPad\'s and a phone\'s sizes'}` : ''}${PHONE && fit ? `\nFit check at ${PHONE_VP.split(':')[1].replace('x', ' x ')} on every page, six walks, ordinary and long words` : ''}${fitChanged && !byHand && !FULL ? '\nThe fit check itself changed: every page' : ''}`);
+// the phone's walk names what it will walk: the fit check's own list of pages, at the phone's size
+if (arg('list') && PHONE && fit) { const env = plan.find((p) => p.fit)?.env ?? {}; const out = sh(`PLAYWRIGHT=${process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright-core/index.mjs'} LIST=1 VP=${env.VP} ${env.PAGES ? `PAGES='${env.PAGES}' ` : ''}node scripts/tests/clearance.mjs`).trim().split('\n'); if (out.length < 2) { console.log('The fit check did not list its walk (run LIST=1 node scripts/tests/clearance.mjs to see why)'); process.exit(1); }
+  console.log(`Walks at ${out[0]}, ${out.length - 1} pages, in the looks ${env.LOOKS}:\n${out.slice(1).map((p) => `  ${p}`).join('\n')}`); }
 if (arg('list')) process.exit(0);
 
 /* ---------------- run ---------------- */
@@ -173,6 +190,8 @@ function judge(p, out, code) {
 const t0 = Date.now(); const results = [];
 const step = (label, cmd) => { process.stdout.write(`${label}… `); try { execSync(cmd, { cwd: ROOT, stdio: 'pipe' }); console.log('ok'); return true; } catch (e) { console.log('FAILED\n' + String(e.stdout ?? '') + String(e.stderr ?? '')); return false; } };
 if (!arg('nobuild') && !step('Build (types, looks, motion, bundle)', 'npm run build')) process.exit(1);
+// the guard: the built file the suites read must be the same at the end as now (no build under a running check)
+const BUILT = path.join(ROOT, 'dist/family-hub.js'), hashOf = () => { try { return createHash('sha256').update(fs.readFileSync(BUILT)).digest('hex'); } catch { return 'missing'; } }, builtAt = hashOf();
 const pool = async (list, n) => { const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { for (let p = q.shift(); p; p = q.shift()) { const r = await run(p); results.push({ ...r, p }); console.log(`  ${r.real.length ? 'FAIL ' : 'ok   '} ${r.name} (${r.secs}s)`); } })); };
 // longest first (from the last run's times), so the long suites start at once and the short ones fill in beside them
 const took = (() => { try { return JSON.parse(fs.readFileSync(path.join(LOGS, 'timings.json'), 'utf8')); } catch { return {}; } })();
@@ -192,6 +211,7 @@ for (const r of results) { for (const l of r.real) console.log(`\nFAIL ${r.name}
 const kn = [...new Set(results.flatMap((r) => r.known.map((l) => known.find((k) => k.re.test(l)).name)))];
 if (kn.length) console.log(`\nKnown faults in the tests (main has them too): ${kn.join('; ')}`);
 try { const f = path.join(LOGS, 'timings.json'), was = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; for (const r of results) was[r.name] = r.secs; fs.writeFileSync(f, JSON.stringify(was, null, 1)); } catch { /* timings are a convenience */ }
-const failed = results.filter((r) => r.real.length).length;
-console.log(`\n${failed ? `${failed} suite${failed > 1 ? 's' : ''} failing` : 'All clear'} in ${Math.floor(secs / 60)} min ${secs % 60} s. Logs: preview/shots/logs/`);
-process.exit(failed ? 1 : 0);
+const failed = results.filter((r) => r.real.length).length, builtNow = hashOf(), mixed = builtNow !== builtAt;
+if (mixed) console.log(`\nFAIL the build changed while the check ran (dist/family-hub.js ${builtAt.slice(0, 12)} at the start, ${builtNow.slice(0, 12)} at the end): the suites may have read two builds. Run the check again with nothing else building.`);
+console.log(`\n${failed ? `${failed} suite${failed > 1 ? 's' : ''} failing` : mixed ? 'Not clear: the build changed under the check' : 'All clear'} in ${Math.floor(secs / 60)} min ${secs % 60} s. Logs: preview/shots/logs/`);
+process.exit(failed || mixed ? 1 : 0);

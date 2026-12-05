@@ -227,9 +227,22 @@ if (run('rules')) {
   { const pg = await open('look=glass&theme=sea&page=home'), home = pg.locator('family-hub-card fh-home');
     const sw = home.locator('[role="switch"]').first(), was = await sw.getAttribute('aria-checked'), r = await said(pg, () => sw.click());
     ok(r === (was === 'true' ? 'off:1' : 'on:1'), 'a switch says "on" or "off" by where it is going', `was ${was}: ${r}`);
-    const plain = await said(pg, () => home.locator('button.scene.tap').first().click());
+    // (a scene that is not All off: All off is Home's first scene since 0.38.26, and the preview runs it at once, which says "untick")
+    const plain = await said(pg, () => home.locator('button.scene.tap:not([data-act="alloff"])').first().click());
     ok(plain === 'tap:1', 'a plain button says "tap", once', plain);
     await pg.close(); }
+  // All off with its wait: the press says "tap", the lights going off say "untick" when the wait ends, and not before (the page's own clock)
+  { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+    const pg = await ctx.newPage(); pg.on('pageerror', (e) => errs.push(String(e)));
+    await pg.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') });
+    await pg.goto(`http://localhost:${PORT}/?look=glass&theme=sea&page=home&offwait=3`); await pg.waitForFunction('window.__ready === true'); await pg.waitForTimeout(500);
+    await pg.clock.pauseAt(new Date('2026-11-10T16:20:05+08:00')); // the page's time moves only by runFor from here: a busy machine cannot carry it past the wait
+    const off = pg.locator('family-hub-card fh-home button.scene[data-act="alloff"]');
+    const press = await said(pg, () => off.click());
+    await pg.clock.runFor(1500); const mid = await pg.evaluate(() => window.fhSound.stats.last + ':' + (window.fhSound.stats.played - window.__n));
+    await pg.clock.runFor(2000); const end = await pg.evaluate(() => window.fhSound.stats.last + ':' + (window.fhSound.stats.played - window.__n));
+    ok(press === 'tap:1' && mid === 'tap:1' && end === 'untick:2', 'All off says tap, then untick after its wait', `press ${press}, 1.5 s on ${mid}, 3.5 s on ${end}`);
+    await ctx.close(); }
   // a child's page near bedtime keeps quiet: no tap from plain buttons either
   { const pg = await open('look=glass&theme=sea&page=kid&kid=2', { time: '18:50' }); await pg.waitForTimeout(600);
     const r = await pg.evaluate(async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); if (!k) return { found: false }; const b = k.shadowRoot.querySelector('button.tap:not([disabled])'), n = window.fhSound.stats.played; b?.click(); await new Promise((r) => setTimeout(r, 200)); return { found: true, hush: k.hasAttribute('data-hush'), played: window.fhSound.stats.played - n, muted: window.fhSound.state().muted }; });
