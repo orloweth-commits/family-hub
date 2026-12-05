@@ -102,5 +102,45 @@
       "vp": "^(ipad|phone)$",
       "page": "pane=music"
     }
+  },
+  {
+    "name": "fit: Music's \"Call a room\" button at its edge on the List view (iPad) and the Call tab (phone), on main too (backlog 181; its page is mended in batch 19, whose check walks it)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-music button$",
+      "word": "^Call a room",
+      "vp": "^(ipad|phone)$",
+      "page": "mview=list|mtab=call"
+    }
+  },
+  {
+    "name": "fit: Obsidian's dock names \"Doodle\" and \"Weather\" close to their button's sides on a phone, on main too (backlog 182; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^card button\\.item$",
+      "word": "^(Doodle|Weather)$",
+      "look": "^obsidian$",
+      "vp": "^phone$"
+    }
+  },
+  {
+    "name": "fit: Obsidian's Settings sheet, Children, \"Mornings\" 1 px from the box's right on a phone, on main too (backlog 183; the January review's list)",
+    "fit": {
+      "kind": "^TIGHT$",
+      "where": "^fh-settings div\\.sheet\\.sbox$",
+      "word": "^Mornings",
+      "look": "^obsidian$",
+      "vp": "^phone$",
+      "page": "pane=children"
+    }
+  },
+  {
+    "name": "fit: the jukebox's coins on a phone, their left edges 8 px apart, on main too (backlog 184; the January review's list)",
+    "fit": {
+      "kind": "^UNEVEN$",
+      "where": "^fh-music div\\.coins\\.jlow > button\\.coin\\.tap$",
+      "vp": "^phone$",
+      "page": "juke=1"
+    }
   }
 ]
