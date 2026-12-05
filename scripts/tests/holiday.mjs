@@ -89,11 +89,12 @@ const { webkit } = await import(process.env.PLAYWRIGHT || 'playwright');
 let wk = null;
 const LOOKS6 = ['glass', 'glass-dark', 'fridge', 'orbit', 'sports', 'obsidian'];
 const lookQ = (l) => (l === 'glass-dark' ? 'look=glass&dark=1' : `look=${l}`);
+// (the ambient visitors are switched off: one that moves between the two pictures of a text would be read as letters)
 const openAt = async (qs, { phone = false, load = '10', day = load, at = '16:20', view, rm = false } = {}) => {
   if (phone && !wk) wk = await webkit.launch();
   const ctx = await (phone ? wk : browser).newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: rm ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e)));
-  await page.clock.install({ time: new Date(`2026-11-${load}T${at}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+  await page.clock.install({ time: new Date(`2026-11-${load}T${at}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?${qs}&ambient=0`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
   if (String(day) !== String(load)) { await page.clock.setSystemTime(new Date(`2026-11-${day}T${at}:00+08:00`)); await page.clock.runFor(2500); }
   await page.keyboard.press('Shift');
   if (view) await page.evaluate((v) => { const c = document.querySelector('family-hub-card'); c._anchor = new Date(); c._view = v; }, view);
@@ -113,7 +114,8 @@ const LEAVES = `(c) => { const out = []; if (!c) return out; const walk = (e) =>
 const lettersOf = async (page, find) => {
   const n = await page.evaluate(`(() => { window.__lt = (${find})(document.querySelector('family-hub-card').shadowRoot) ?? []; return window.__lt.length; })()`); const out = [];
   for (let i = 0; i < n; i++) {
-    const info = await page.evaluate((i) => { const e = window.__lt[i], cs = getComputedStyle(e), b = e.getBoundingClientRect(); if (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth) e.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const info = await page.evaluate((i) => { const e = window.__lt[i], cs = getComputedStyle(e), b = e.getBoundingClientRect(), hit = document.querySelector('family-hub-card').shadowRoot.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      if (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth || !(hit && (hit === e || e.contains(hit)))) e.scrollIntoView({ block: 'center', inline: 'nearest' });
       return { name: typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : e.tagName.toLowerCase(), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 32), px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight) || 400, color: cs.color }; }, i);
     if (!(info.px > 0)) { out.push({ ...info, skipped: true }); continue; }
     let worst = null;
@@ -130,7 +132,7 @@ const lettersOf = async (page, find) => {
       const [A, B] = await decode(page, [a, bb]); const ground = [];
       for (let p = 0; p < A.d.length; p += 4) if (Math.abs(A.d[p] - B.d[p]) + Math.abs(A.d[p + 1] - B.d[p + 1]) + Math.abs(A.d[p + 2] - B.d[p + 2]) > 24) ground.push(lum([B.d[p], B.d[p + 1], B.d[p + 2]]));
       if (!ground.length) { worst = { ratio: 0, why: 'covered or not drawn' }; break; }
-      const tl = lum(info.color.match(/[\d.]+/g).map(Number)); ground.sort((p, q) => p - q); const k = Math.max(1, Math.round(ground.length / 10));
+      const cn = info.color.match(/[\d.]+/g).map(Number), tl = lum(/^color\(srgb/.test(info.color) ? cn.map((v) => v * 255) : cn); ground.sort((p, q) => p - q); const k = Math.max(1, Math.round(ground.length / 10));
       const g = (tl > 0.4 ? ground.slice(-k) : ground.slice(0, k)).reduce((s, v) => s + v, 0) / k, r = (Math.max(tl, g) + 0.05) / (Math.min(tl, g) + 0.05);
       if (!worst || r < worst.ratio) worst = { ratio: Math.round(r * 100) / 100 };
     }
@@ -143,6 +145,7 @@ const short = (res) => res.filter((x) => !x.skipped && !(x.ratio >= x.need)).map
 const all = (res) => res.filter((x) => !x.skipped).map((x) => `${x.text}=${x.ratio}`).join(' ');
 
 /** the picture above the words (below them on the sheet) with and without the shade: the largest difference of a pixel row's mean lightness */
+/** (the difference is relative: a row's mean lightness with the shade is within 5% of the same row without it) */
 const pictureLeft = async (page, sel, sheet = false) => {
   const shade = sheet ? ['.holsheet > .holfg', '.holsheet > .holfg > :not(.holplan):not(.holfoot)', '.holsheet > .holfg > :not(.holplan):not(.holfoot) *'] : [`${sel} > :not(.holbg)`, `${sel} > :not(.holbg) *`];
   const off = `${shade.flatMap((s) => [s, `${s}::before`, `${s}::after`]).join(', ')} { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`;
@@ -160,7 +163,7 @@ const pictureLeft = async (page, sel, sheet = false) => {
   const [A, B] = await decode(page, [a, b]); let worst = 0, rows = 0;
   for (let y = 0; y < clip.height; y++) { const sy = clip.y + y; if (sheet ? sy < geo.edge : sy > geo.edge) continue; rows++; let sa = 0, sb = 0;
     for (let x = 0; x < A.w; x++) { const p = (y * A.w + x) * 4; sa += lum([A.d[p], A.d[p + 1], A.d[p + 2]]); sb += lum([B.d[p], B.d[p + 1], B.d[p + 2]]); }
-    worst = Math.max(worst, Math.abs(sa - sb) / A.w); }
+    worst = Math.max(worst, Math.abs(sa - sb) / Math.max(sb, 1e-6)); }
   return { worst: Math.round(worst * 1000) / 1000, rows }; };
 
 // 7a. The words on the holiday's own surfaces: the Day view's banner, the rail's card, the strip (its pill before the holiday; its words on the
@@ -181,8 +184,8 @@ for (const [where, phone, looks] of [['phone', true, ['glass', 'obsidian']], ['w
   { const page = await openAt(`${lookQ(look)}&page=planner&trip=1`, { phone, day: 18, view: 'day' }); // a day inside it: day 5 of 9
     const banner = await lettersOf(page, inside('.holday .holfg'));
     ok(`holiday pages ${tag}: the banner's words sit on their panel`, banner.length === 3 && !short(banner).length, short(banner).join('; ') || all(banner));
-    if (!phone) { const card = await lettersOf(page, inside('.holcard .holfg'));
-      ok(`holiday pages ${tag}: the rail card's words can be read`, card.length === 3 && !short(card).length, short(card).join('; ') || all(card)); }
+    const card = await lettersOf(page, inside('.holcard .holfg'));
+    ok(`holiday pages ${tag}: the rail card's words can be read`, card.length === 3 && !short(card).length, short(card).join('; ') || all(card));
     await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.holday').click()); await page.waitForTimeout(900);
     const sheet = await lettersOf(page, `(r) => (${LEAVES})(r.querySelector('.holsheet > .holfg')).filter((e) => !e.closest('.init'))`);
     ok(`holiday pages ${tag}: the sheet's words sit on their band`, sheet.length >= 6 && !short(sheet).length, short(sheet).join('; ') || all(sheet));
@@ -192,6 +195,8 @@ for (const [where, phone, looks] of [['phone', true, ['glass', 'obsidian']], ['w
 { const page = await openAt('look=glass&page=planner&trip=1', { phone: true, day: 18, view: 'day', rm: true });
   const banner = await lettersOf(page, inside('.holday .holfg'));
   ok('holiday pages glass (phone, reduced motion): the banner\'s words sit on their panel', banner.length === 3 && !short(banner).length, short(banner).join('; ') || all(banner));
+  const card = await lettersOf(page, inside('.holcard .holfg'));
+  ok('holiday pages glass (phone, reduced motion): the rail card\'s words can be read', card.length === 3 && !short(card).length, short(card).join('; ') || all(card));
   await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.holday').click()); await page.waitForTimeout(900);
   const sheet = await lettersOf(page, `(r) => (${LEAVES})(r.querySelector('.holsheet > .holfg')).filter((e) => !e.closest('.init'))`);
   ok('holiday pages glass (phone, reduced motion): the sheet\'s words sit on their band', sheet.length >= 6 && !short(sheet).length, short(sheet).join('; ') || all(sheet));
@@ -222,11 +227,9 @@ for (const [where, phone, looks] of [['wall', false, LOOKS6], ['phone', true, ['
   const tag = `${look} (${where})`;
   const hol = await openAt(`${lookQ(look)}&page=planner&house=1&trip=1`, { phone, load: '14', view: 'week' }), plain = await openAt(`${lookQ(look)}&page=planner&house=1`, { phone, load: '14', view: 'week' });
   const a = await lettersOf(hol, colLeaves(SAT)), b = await lettersOf(plain, colLeaves(SAT)), pairs = pair(a, b);
-  // within 0.3 of the same text without the holiday; or, where both read at or above the text's own need, that is enough: the helper reads a
-  // small dark disc in a tilted column (Fridge door's day number) a little differently from run to run (4.0 to 11.7 for the same page)
-  const worse = pairs.filter(({ x, p }) => !p || (x.ratio < p.ratio - 0.3 && !(x.ratio >= x.need && p.ratio >= p.need))).map(({ x, p }) => `${x.name} "${x.text}" ${x.ratio} against ${p ? p.ratio : 'nothing'}`);
+  const worse = pairs.filter(({ x, p }) => !p || x.ratio < p.ratio - 0.3).map(({ x, p }) => `${x.name} "${x.text}" ${x.ratio} against ${p ? p.ratio : 'nothing'}`);
   ok(`holiday pages ${tag}: a holiday day's words read as on any other day`, pairs.length >= 8 && !worse.length, worse.join('; ') || `${pairs.length} texts`);
-  if (!phone) {
+  {
     const fills = (page) => page.evaluate((i) => [...[...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i].querySelectorAll('.ev')].map((e) => { const c = getComputedStyle(e); return `${e.textContent.replace(/\s+/g, ' ').trim().slice(0, 20)}: ${c.backgroundColor} ${c.backgroundImage}`; }), SAT);
     const fa = await fills(hol), fb = await fills(plain);
     ok(`holiday pages ${tag}: the cards are the look's own (guard)`, fa.length >= 4 && fa.join('|') === fb.join('|'), fa.find((x, i) => x !== fb[i]) ?? fa.length);
@@ -245,7 +248,7 @@ for (const [where, phone, looks] of [['wall', false, LOOKS6], ['phone', true, ['
 const FULL = { glass: [459, 49], 'glass-dark': [459, 49], fridge: [457, 0], orbit: [481, 6], sports: [459, 0], obsidian: [462, 64] };
 for (const look of LOOKS6) {
   const page = await openAt(`${lookQ(look)}&page=planner&house=1&trip=1`, { view: 'week' });
-  const g = await page.evaluate((i) => { const col = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i], evs = col.querySelector('.evs').getBoundingClientRect(), last = [...col.querySelectorAll('.evs > .ev')].pop().getBoundingClientRect();
+  const g = await page.evaluate((i) => { const col = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i], evs = col.querySelector('.evs').getBoundingClientRect(), last = [...col.querySelectorAll('.evs > .ev')].filter((e) => e.offsetParent).pop().getBoundingClientRect();
     const fl = col.querySelector('.holfloor'), inFlow = getComputedStyle(fl).position !== 'absolute';
     return { floor: inFlow ? Math.round(fl.getBoundingClientRect().height) : 'behind the cards', evs: Math.round(evs.height), cut: Math.round(Math.max(0, last.bottom - evs.bottom)) }; }, SAT);
   console.log(`     ${look}: the full Saturday: ${JSON.stringify(g)}`);

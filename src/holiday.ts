@@ -237,11 +237,12 @@ export const holidayCss = css`
   @keyframes hol-wig { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(calc(-14deg * var(--m-d, 1))) translateY(-2px); } 88% { transform: rotate(calc(12deg * var(--m-d, 1))); } }
   /* a holiday day in the week: the strip under the date, and the scene on the column's floor under the day's last event.
      (0.38.59) Every card stays as its look draws it: the scene and the wash are kept out from behind the words. The floor is the column's
-     last item in the flow, a window onto the scene as tall as the free room under the last card (never more than 46% of the column,
-     and nothing on a full day). Its margins take it out past any look's padding (6 to 10px) to the column's sides and foot, which clip
-     it (clip, not hidden: nothing past the column's edge can be scrolled to, so a focus or a script never shifts the day; and with no
-     scroller its least height is set again to 0, so a full day still never makes the week taller); its top margin plus the column's gap equals what its foot gives back, so it adds no height to a full column. The wash is gone
-     from the week (the strip and the floor mark the day); the month keeps its own. */
+     last item in the flow, as tall as the free room under the last card (never more than 46% of the column, and nothing on a full day);
+     its auto top margin puts it on the column's foot. Its side and foot margins take it past any look's padding (6 to 10px), and the
+     column clips it (clip, not hidden: nothing past the column's edge can be scrolled to, so a focus or a script never shifts the day; and
+     with no scroller its least height is set again to 0, so a full day never makes the week taller). On a full day the column's gap and
+     the foot's margin give the events 4px more room, never less. The scene covers the floor, so its scale falls with the room: never
+     larger than before. The wash is gone from the week (the strip and the floor mark the day); the month keeps its own. */
   .col.holi { position: relative; isolation: isolate; overflow: clip; min-height: 0; }
   .col.holi > .holfloor { position: relative; order: 9; flex: 1 1 0; min-height: 0; max-height: 46%; margin: auto -12px -10px; pointer-events: none; opacity: .92;
     -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); overflow: hidden; }
