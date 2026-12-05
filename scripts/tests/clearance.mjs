@@ -21,23 +21,27 @@ const PAGES = (process.env.PAGES || ['planner', 'planner&view=day', 'planner&vie
   'groceries', 'groceries&long=1', 'doodle', 'music', 'music&mview=scene', 'music&mview=dial', 'music&mview=desk', 'music&mview=cables', 'music&mview=list', 'music&mtab=shelves', 'music&mtab=juke&juke=1', 'music&mtab=radio', 'music&mtab=call',
   'weather', 'home', 'morning@07:10', 'planner&sheet=add', 'planner&sheet=themes', 'planner&sheet=meds', 'planner&sheet=sitter', 'planner&sheet=timer', 'planner&sheet=chat', 'planner&sheet=settings&pane=children', 'planner&sheet=settings&pane=house',
   'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=rewards', 'planner&sheet=settings&pane=screen', 'planner&sheet=settings&pane=info',
-  // (23 Nov) the bell with something waiting and its sheet, a parent's note and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
-  'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30'].join(',')).split(',');
+  // (23 Nov) the bell with something waiting and its sheet, a note from a parent and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
+  'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30',
+  // (Dec 2026) Notes, a planner week inside a holiday (the first day of the sample trip: a date after the @), More, Up next in Music, and four Settings sections never walked
+  // (no apostrophes in comments inside this list: dark.mjs reads its pages as the quoted words in it)
+  'notes', 'planner&house=1&trip=1@2026-11-14T16:20', 'planner&sheet=more', 'music&mtab=next', 'planner&sheet=settings&pane=pin', 'planner&sheet=settings&pane=morning', 'planner&sheet=settings&pane=medicines', 'planner&sheet=settings&pane=advanced'].join(',')).split(',');
 const STRESS = !!process.env.STRESS, SHOW = (process.env.SHOW || '').split(',');
 // LIST=1 prints the walk (sizes, then pages) and stops: `check.mjs --list` names the pages that way
 if (process.env.LIST) { console.log(VP.map((v) => `${v.n} ${v.w} x ${v.h}`).join(', ')); console.log(PAGES.join('\n')); process.exit(0); }
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 const found = new Map(); const errs = []; const again = { looks: new Set(), vp: new Set(), pages: new Set() };
 // findings the household has decided to leave, on main too (scripts/tests/known.json, entries with "fit"): set aside and counted, so the
-// fit check can read "nothing found" (backlog 121). Each field is a pattern; `kind` and `where` are needed, `word`, `look`, `vp` and `page` narrow it
+// fit check can read "nothing found" (backlog 121). Each field is a pattern; `kind` and `where` are needed, `word`, `look`, `vp`, `page` and `stress` (`ordinary` or `long`) narrow it
 const KNOWN = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/tests/known.json'), 'utf8')).filter((k) => k.fit).map((k) => ({ name: k.name, n: 0, re: Object.fromEntries(Object.entries(k.fit).map(([f, v]) => [f, new RegExp(v)])) }));
 const knownOf = (o) => KNOWN.find((k) => Object.entries(k.re).every(([f, re]) => re.test(o[f] ?? '')));
 for (const look of LOOKS) for (const v of VP) {
   const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
   for (const pg0 of PAGES) {
-    const [pg, time = '16:20'] = pg0.split('@');
+    // a page may carry its moment after an @: a time on the sample's Tuesday (planner@09:00), or a date and time (planner&trip=1@2026-11-14T16:20)
+    const [pg, time = '16:20'] = pg0.split('@'), when = time.includes('T') ? time : `2026-11-10T${time}`;
     const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${look} ${v.n} ${pg}: ${e}`));
-    await page.clock.setFixedTime(new Date(`2026-11-10T${time}:00+08:00`));
+    await page.clock.setFixedTime(new Date(`${when}:00+08:00`));
     await page.goto(`http://localhost:${PORT}/?look=${look === 'glass-dark' ? 'glass&dark=1' : look}&page=${pg}${STRESS ? '&stress=1' : ''}`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1300);
     await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]));
     const r = await page.evaluate(() => {
@@ -127,7 +131,7 @@ for (const look of LOOKS) for (const v of VP) {
       groups(card.shadowRoot);
       return out;
     }).catch((e) => [`ERROR|${String(e).slice(0, 120)}||`]);
-    for (const line of r) { const [kind, where, word, detail] = line.split('|'); if (kind === 'TRUNC' && !SHOW.includes('trunc')) continue; { const k = knownOf({ kind, where, word, look, vp: v.n, page: pg }); if (k) { k.n++; continue; } } again.looks.add(look); again.vp.add(`${v.n}:${v.w}x${v.h}`); again.pages.add(pg0); /* with its @time, so a second look sees the same moment (0.38.25) */ const key = `${kind}|${where}`; const f = found.get(key) ?? found.set(key, { kind, where, n: 0, at: new Set(), eg: [] }).get(key); f.n++; f.at.add(`${look}/${v.n}/${pg.split('&sheet=').pop().slice(0, 28)}`); if (f.eg.length < 2) f.eg.push(`"${word}" ${detail}`); }
+    for (const line of r) { const [kind, where, word, detail] = line.split('|'); if (kind === 'TRUNC' && !SHOW.includes('trunc')) continue; { const k = knownOf({ kind, where, word, look, vp: v.n, page: pg, stress: STRESS ? 'long' : 'ordinary' }); if (k) { k.n++; continue; } } again.looks.add(look); again.vp.add(`${v.n}:${v.w}x${v.h}`); again.pages.add(pg0); /* with its @time, so a second look sees the same moment (0.38.25) */ const key = `${kind}|${where}`; const f = found.get(key) ?? found.set(key, { kind, where, n: 0, at: new Set(), eg: [] }).get(key); f.n++; f.at.add(`${look}/${v.n}/${pg.split('&sheet=').pop().slice(0, 28)}`); if (f.eg.length < 2) f.eg.push(`"${word}" ${detail}`); }
     await page.close();
   }
   await ctx.close();
