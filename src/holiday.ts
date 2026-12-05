@@ -214,10 +214,15 @@ export const holidayCss = css`
   @keyframes hs-rise { to { transform: translateY(-300px) translateX(20px); } }
 
   /* ---- the holiday on the panel: its card, chip, calendar days and sheet (each in the theme's colours: --h1 light, --h2 deep, --hink) ---- */
+  .holcard, .holday, .holsheet { --hol-panel: rgba(4,30,60,.66); }
   .holbg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-  .holcard { position: relative; overflow: hidden; display: block; width: 100%; min-height: 128px; padding: 0; text-align: left; flex-shrink: 0; isolation: isolate; }
-  .holcard .holfg, .holday .holfg { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 10px; min-height: inherit; height: 100%; padding: 12px 14px; color: #fff; text-shadow: 0 2px 6px rgba(0,20,40,.45);
-    background: linear-gradient(180deg, transparent 30%, rgba(4,30,60,.55)); box-sizing: border-box; }
+  .holcard { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; min-height: 128px; padding: 0; text-align: left; flex-shrink: 0; isolation: isolate; }
+  /* the rail's cards are padded; this one is the scene edge to edge, and its words' panel reaches the card's edges */
+  aside > .card.holcard { padding: 0; }
+  /* (0.38.59) the words sit on a dark panel of their own, behind the block of words only (from about 16px above the first line to the
+     card's left, right and bottom edges): white words read over the lightest scene, and the scene above them is left as it is drawn */
+  .holcard .holfg, .holday .holfg { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 10px; width: 100%; padding: 16px 14px 12px; color: #fff; text-shadow: 0 2px 6px rgba(0,20,40,.45);
+    background: var(--hol-panel); box-sizing: border-box; }
   .holnum { font-size: var(--fs-d3); font-weight: 900; line-height: .9; letter-spacing: -.02em; animation: hol-pop var(--m-5, 900ms) cubic-bezier(.2,1.6,.4,1) both, hol-breathe 3.2s ease-in-out 1s infinite alternate; animation-iteration-count: 1, var(--loops, infinite); animation-play-state: var(--motion, running); }
   @keyframes hol-pop { from { transform: scale(calc(1 - .6 * var(--m-d, 1))) rotate(calc(-12deg * var(--m-d, 1))); } }
   @keyframes hol-breathe { to { transform: scale(calc(1 + .06 * var(--m-d, 1))) rotate(calc(-2deg * var(--m-d, 1))); } }
@@ -230,21 +235,27 @@ export const holidayCss = css`
   .cap.holcap b { font-weight: 900; }
   .hce, .hse { display: inline-block; animation: hol-wig 2.6s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
   @keyframes hol-wig { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(calc(-14deg * var(--m-d, 1))) translateY(-2px); } 88% { transform: rotate(calc(12deg * var(--m-d, 1))); } }
-  /* a holiday day in the week: the scene on the column's floor, a wash of the sea from the top, the strip under the date */
-  .col.holi { position: relative; isolation: isolate; }
-  .col.holi::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--h1) 34%, transparent), transparent 46%); }
-  .col.holi > .holfloor { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: 0; pointer-events: none; opacity: .92; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); border-radius: 0 0 inherit inherit; overflow: hidden; }
-  .col.holi > :not(.holfloor) { position: relative; z-index: 1; }
+  /* a holiday day in the week: the strip under the date, and the scene on the column's floor under the day's last event.
+     (0.38.59) Every card stays as its look draws it: the scene and the wash are kept out from behind the words. The floor is the column's
+     last item in the flow, a window onto the scene as tall as the free room under the last card (never more than 46% of the column,
+     and nothing on a full day). Its margins take it out past any look's padding (6 to 10px) to the column's sides and foot, which clip
+     it (clip, not hidden: nothing past the column's edge can be scrolled to, so a focus or a script never shifts the day; and with no
+     scroller its least height is set again to 0, so a full day still never makes the week taller); its top margin plus the column's gap equals what its foot gives back, so it adds no height to a full column. The wash is gone
+     from the week (the strip and the floor mark the day); the month keeps its own. */
+  .col.holi { position: relative; isolation: isolate; overflow: clip; min-height: 0; }
+  .col.holi > .holfloor { position: relative; order: 9; flex: 1 1 0; min-height: 0; max-height: 46%; margin: auto -12px -10px; pointer-events: none; opacity: .92;
+    -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); overflow: hidden; }
   .holstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; min-height: 40px; padding: 4px 10px; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); text-align: left;
-    background: linear-gradient(100deg, var(--h2), color-mix(in srgb, var(--h1) 70%, var(--h2))); text-shadow: 0 1px 3px rgba(0,0,0,.35); box-shadow: 0 4px 10px -6px rgba(0,0,0,.45); }
+    background: linear-gradient(100deg, color-mix(in srgb, var(--h2) 64%, #000), color-mix(in srgb, var(--h2) 72%, #000)); text-shadow: 0 1px 3px rgba(0,0,0,.35); box-shadow: 0 4px 10px -6px rgba(0,0,0,.45); }
+  /* (0.38.59) the strip's deep colour, darkened, for every theme: its white words read at 4.5 to 1 at its lightest end (the beach's is the lightest) */
   .holstrip .hsw { flex: 1 1 0; min-width: 4em; }
-  .holstrip .hss { flex-shrink: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.25); font-size: var(--fs-1); }
+  .holstrip .hss { flex-shrink: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.94); color: color-mix(in srgb, var(--h2) 55%, #000); text-shadow: none; font-size: var(--fs-1); }
   .holstrip.first { box-shadow: 0 0 0 2px #fff8, 0 6px 14px -6px rgba(0,0,0,.5); }
   /* the month: the days of it washed in the sea, the emoji in the corner */
   .month .cell.holi { background-image: linear-gradient(180deg, color-mix(in srgb, var(--h1) 40%, transparent), color-mix(in srgb, var(--h2) 30%, transparent)) !important; box-shadow: inset 0 -5px 0 var(--h2) !important; }
   .mhol { margin-left: auto; margin-right: 4px; font-size: var(--fs-2); animation: hol-wig 3.4s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
   /* a holiday day opened on its own */
-  .holday { position: relative; overflow: hidden; display: block; width: 100%; min-height: 120px; padding: 0; border-radius: 18px; flex-shrink: 0; text-align: left; isolation: isolate; }
+  .holday { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; min-height: 120px; padding: 0; border-radius: 18px; flex-shrink: 0; text-align: left; isolation: isolate; }
   .holday .holname { font-size: var(--fs-5); }
   .holday .holfg { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 0; }
   /* in a trip's sheet */
@@ -263,8 +274,11 @@ export const holidayCss = css`
   .holgo .lead, .holgo .pill { height: 52px; padding: 0 20px; }
   /* the countdown sheet */
   .sheet.holsheet { position: relative; overflow: hidden; width: min(980px, 96%); height: min(700px, 94%); max-height: none; padding: 0; isolation: isolate; color: #fff; }
-  .holsheet > .holfg { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 20px 24px; box-sizing: border-box; text-shadow: 0 2px 8px rgba(0,20,40,.5);
-    background: linear-gradient(180deg, rgba(4,30,60,.4), transparent 28%, transparent 58%, rgba(4,30,60,.55)); }
+  .holsheet > .holfg { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 20px 24px; box-sizing: border-box; text-shadow: 0 2px 8px rgba(0,20,40,.5); }
+  /* (0.38.59) the words at the top sit on a dark band from the sheet's top to just under the dates line; the coral and the sand under it
+     are left as drawn (the sheet clips the band's top and sides) */
+  .holsheet .holdates { position: relative; }
+  .holsheet .holdates::before { content: ''; position: absolute; z-index: -1; left: -60px; right: -60px; bottom: -12px; height: 2000px; background: var(--hol-panel); pointer-events: none; }
   .holtop { display: flex; align-items: center; justify-content: space-between; }
   .holtop .round { background: rgba(255,255,255,.9); color: #0b2a3d; text-shadow: none; }
   .holsheet .holname { margin: 0; font-size: var(--fs-d2); font-family: 'Bricolage Grotesque', sans-serif; line-height: 1; }
@@ -275,7 +289,7 @@ export const holidayCss = css`
   .holmoons .hm { animation: hol-pop var(--m-4, 400ms) cubic-bezier(.2,1.6,.4,1) calc(var(--i) * 70ms) both; animation-play-state: var(--motion, running); }
   .holmoons .hm:not(.done) { opacity: .9; }
   .holdates { font-size: var(--fs-3); font-weight: var(--w-bold, 700); }
-  .holplan { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 18px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); max-width: 720px; }
+  .holplan { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 18px; background: var(--hol-panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); max-width: 720px; }
   .holplan .holtag { width: 100%; }
   .holev { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; padding: 4px 12px 4px 6px; border-radius: 999px; background: rgba(255,255,255,.9); color: #0b2a3d; text-shadow: none; font-size: var(--fs-2); font-weight: var(--w-bold, 700); }
   .holev .hw { color: #4a5a6a; font-weight: var(--w-semi, 600); }
