@@ -24,6 +24,8 @@ const PAGES = (process.env.PAGES || ['planner', 'planner&view=day', 'planner&vie
   // (23 Nov) the bell with something waiting and its sheet, a parent's note and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
   'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30'].join(',')).split(',');
 const STRESS = !!process.env.STRESS, SHOW = (process.env.SHOW || '').split(',');
+// LIST=1 prints the walk (sizes, then pages) and stops: `check.mjs --list` names the pages that way
+if (process.env.LIST) { console.log(VP.map((v) => `${v.n} ${v.w} x ${v.h}`).join(', ')); console.log(PAGES.join('\n')); process.exit(0); }
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 const found = new Map(); const errs = []; const again = { looks: new Set(), vp: new Set(), pages: new Set() };
 // findings the household has decided to leave, on main too (scripts/tests/known.json, entries with "fit"): set aside and counted, so the
