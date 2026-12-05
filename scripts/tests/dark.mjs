@@ -16,7 +16,7 @@ const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); 
 const open = async (qs, { time = '16:20', clock = 'fixed', store = null, touch = false } = {}) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: touch });
   if (store) await ctx.addInitScript((s) => { window.__store = s; }, store);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${qs}: ${String(e)}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(`${qs}: ${m.text()}`); });
-  const at = new Date(`2026-11-10T${time}:00+08:00`);
+  const at = new Date(`${time.includes('T') ? time : `2026-11-10T${time}`}:00+08:00`); // (a fit page may carry a date as well: planner&trip=1@<date>T<time>)
   if (clock === 'run') await page.clock.install({ time: at }); else await page.clock.setFixedTime(at);
   await page.goto(`http://localhost:${PORT}/?look=glass&${qs}`); await page.waitForFunction('window.__ready === true');
   if (clock === 'run') await page.clock.runFor(1500); else await page.waitForTimeout(/art=1|night=1/.test(qs) ? 3500 : 900); return page; };
@@ -33,7 +33,7 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16), f = (v) => { v /= 2
 
 /* ---------- 1. every page wears it, in every theme but Space ---------- */
 const PAGES = fs.readFileSync(new URL('./clearance.mjs', import.meta.url), 'utf8').match(/const PAGES = \(process\.env\.PAGES \|\| \[([\s\S]*?)\]\.join/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
-ok('the page list is the fit check\'s own 45 (five added 23 Nov; Settings, Screen and House info 29 Nov)', PAGES.length === 45, PAGES.length);
+ok('the page list is the fit check\'s own 53 (five added 23 Nov; Settings, Screen and House info 29 Nov; eight Dec 2026)', PAGES.length === 53, PAGES.length);
 /** A pale surface left from light mode: something painted, not small, nearly opaque and light, that is not one of the things meant to be light on a dark page. */
 const pale = (page) => page.evaluate(() => { const out = new Map();
   // meant to be light: the chosen segment and chip (pale fill, dark ink), the filled action, a switch's knob, paper to draw on, pictures and their plates, record covers and labels, a person's disc, the tick of the chosen card, keys' caps lock

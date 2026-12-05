@@ -21,9 +21,10 @@ const PAGES = (process.env.PAGES || ['planner', 'planner&view=day', 'planner&vie
   'groceries', 'groceries&long=1', 'doodle', 'music', 'music&mview=scene', 'music&mview=dial', 'music&mview=desk', 'music&mview=cables', 'music&mview=list', 'music&mtab=shelves', 'music&mtab=juke&juke=1', 'music&mtab=radio', 'music&mtab=call',
   'weather', 'home', 'morning@07:10', 'planner&sheet=add', 'planner&sheet=themes', 'planner&sheet=meds', 'planner&sheet=sitter', 'planner&sheet=timer', 'planner&sheet=chat', 'planner&sheet=settings&pane=children', 'planner&sheet=settings&pane=house',
   'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=rewards', 'planner&sheet=settings&pane=screen', 'planner&sheet=settings&pane=info',
-  // (23 Nov) the bell with something waiting and its sheet, a parent's note and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
+  // (23 Nov) the bell with something waiting and its sheet, a note from a parent and its sheet (backlog 71, 79), and the planner and Groceries as the house has them
   'planner&house=1&asks=reward-job-chat', 'planner&asks=reward-job-chat&sheet=waiting', 'kid&kid=0&note=You helped Max without being asked.', 'kid&kid=0&sheet=noticed', 'groceries&house=1', 'planner&art=1&artn=3', 'planner&night=1@22:30',
-  // (Dec 2026) Notes, a planner week inside a holiday (the sample trip's first day: a date after the @), More, Music's Up next, and Settings' four sections never walked
+  // (Dec 2026) Notes, a planner week inside a holiday (the first day of the sample trip: a date after the @), More, Up next in Music, and four Settings sections never walked
+  // (no apostrophes in comments inside this list: dark.mjs reads its pages as the quoted words in it)
   'notes', 'planner&house=1&trip=1@2026-11-14T16:20', 'planner&sheet=more', 'music&mtab=next', 'planner&sheet=settings&pane=pin', 'planner&sheet=settings&pane=morning', 'planner&sheet=settings&pane=medicines', 'planner&sheet=settings&pane=advanced'].join(',')).split(',');
 const STRESS = !!process.env.STRESS, SHOW = (process.env.SHOW || '').split(',');
 // LIST=1 prints the walk (sizes, then pages) and stops: `check.mjs --list` names the pages that way
