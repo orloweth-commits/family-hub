@@ -1,6 +1,6 @@
 import { DARK_MODES, getDarkMode, setDarkMode, type DarkMode } from './dark';
 import { fmtTime } from './dates';
-import { healthGroups, healthSummary, healthText, readHealth, type CalSeen, type HealthReads, type Mark } from './health';
+import { healthGroups, healthSummary, healthText, logList, readHealth, type CalSeen, type HealthReads, type Mark } from './health';
 import { voiceInUse, voiceList } from './voice';
 import { LitElement, html, css, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
 import { styles } from './styles';
@@ -1326,7 +1326,8 @@ export class FhSettings extends LitElement {
     const mark = (m: Mark, size = 22): TemplateResult => html`<span class="hmark" data-mark=${m} role="img" aria-label=${MARK_SAY[m]}>${icon(MARK_IC[m], size)}</span>`;
     const when = this._hreads ? fmtTime(new Date(this._hreads.at)) : '';
     return html`<div class="hsum" data-mark=${sum.mark} role="status">${mark(sum.mark, 28)}<span class="sgrow"><b>${sum.words}</b>${sum.which ? html`<span class="hwhich">${sum.which}</span>` : nothing}<span class="shint">${this._hbusy ? 'Checking now…' : when ? `Checked at ${when}. Everything else is as this screen sees it now.` : 'Checking now…'}</span></span>
-        <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button></div>
+        <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button>
+        ${isWall() && logList(this.config) ? html`<button class="pill tap" data-act="frames" @click=${() => { sfx('tap'); this.dispatchEvent(new CustomEvent('fh-frames')); }}>Count frames</button>` : nothing}</div>
       ${groups.map((g) => html`<div class="scard" data-group=${g.id}><h3>${HEALTH_GROUP_IC[g.id] ? icon(HEALTH_GROUP_IC[g.id], 20) : nothing}${g.title}</h3>
         <div class="hrows">${g.rows.map((r) => html`<div class="hrow" data-row=${r.id} data-mark=${r.mark}>${mark(r.mark)}<b>${r.name}</b><span>${r.words}</span></div>`)}</div></div>`)}
       <span class="shint">Read only. A screen that has stopped altogether can’t report itself: the wall’s restart and Home Assistant’s notices cover that.</span>`;
