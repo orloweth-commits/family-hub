@@ -1,0 +1,84 @@
+# Family Hub glossary
+
+One name for each thing the panel says, and the words it does not use for it. New words on the panel come from this page. A word that is not here yet is added here first, then used.
+
+Words are compared after folding the typographic apostrophe (’) to a plain one and the no-break space to a space: the source types the first, and the time formatter writes the second.
+
+A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages and fails on the banned words it can read on screen: "grown-up", "our jar", "medication", "points" on a picture-mode child's page, and a clock time not in the card's own form. Rows that are still on the panel today are listed there as known, each with the change that clears it.
+
+## People
+
+| Say | Not | Notes |
+|---|---|---|
+| parent | grown-up | "Ask a parent." is how a child is told to fetch one. |
+| Ask a parent. | Get a grown-up. | A sentence, with its full stop. It may stand on the same page as the helper's "Ask" button. |
+| Needs a parent | Needs PIN, Parents only (as a row's label) | The pad's own heading names what it is for ("Change this screen?"). |
+| Also on the parents' phones | Sent to phones, Notify | |
+
+## The helper
+
+| Say | Not | Notes |
+|---|---|---|
+| Ask | Helper | The button and the sheet. "Helper" is Home Assistant's own word for its number and text entities, so the panel does not use it for Ask. |
+
+## Places and pages
+
+| Say | Not | Notes |
+|---|---|---|
+| Planner | Everyone (as a child's dock's name) | On a child's dock too. While the morning window is open the same place reads "Morning" and opens the morning board. |
+| the morning board | the morning page, Morning screen | "Morning" is its short name in the dock. |
+| House info | Visitors, Babysitter page | One subtitle for it. |
+
+## Time
+
+| Say | Not | Notes |
+|---|---|---|
+| 7:50 am, 4:00 pm | 07:50, 19:30, 7:50 AM, 7:50pm, 7.50 pm, 4 pm | Always the card's own formatter (`fmtTime` in `src/dates.ts`), with a no-break space before am or pm. A running timer's "6:12" is a length, not a clock time. |
+| Kitchen timer | timer (alone, on a child's page) | A child's own timer is named by his job ("Piano practice"). |
+
+## Medicine
+
+| Say | Not | Notes |
+|---|---|---|
+| Medicine | medication | Everywhere a person reads, and in every control's name. |
+
+## Points, stars and the jar
+
+| Say | Not | Notes |
+|---|---|---|
+| points | | For a child who reads. |
+| stars | points | On a picture-mode child's page, shown and spoken. |
+| the family jar | our jar | "marbles" for what goes in it. |
+| Morning jobs done | Morning done | For a finished morning, on the board and on a child's page alike. |
+| Practice and reading | Growing | The heading of practice jobs. |
+
+## Doing and undoing
+
+| Say | Not | Notes |
+|---|---|---|
+| Undo | Put back, Take back | Everywhere new. Music keeps its own "put back as it was". |
+| That didn't save. Try again. | any other wording of a failed save | A failed save. |
+| That tick didn't save, so it is not ticked. | | A failed tick. |
+| That didn't send. Try again, or find a parent. | | A failed send. |
+
+A toast is a sentence and ends with a full stop.
+
+## Music and calls
+
+| Say | Not | Notes |
+|---|---|---|
+| Tap to talk | Say it, Speak | Where the panel listens. |
+| Call | Say it, Announce | Where the panel speaks into a room. |
+
+## Weather
+
+| Say | Not | Notes |
+|---|---|---|
+| Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip. |
+
+## The house
+
+| Say | Not | Notes |
+|---|---|---|
+| locks and doors | | What the strict PIN pad guards on Home. |
+| Home Assistant | (on a child's page) | A child's page says it only in the one plain line that says Home Assistant cannot be reached, in the same words a parent sees. |

@@ -132,6 +132,47 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
   const off = await page.evaluate(() => (window.__calls || []).filter((c) => /^light\.turn_off/.test(c)).length), t = (await C(page).locator('.toast').innerText().catch(() => '')).replace(/\s+/g, ' ');
   ok('6 Home\'s All off turns the lights off once and offers Undo', off === 1 && /Undo/.test(t), { off, t });
   await page.context().close(); }
+// 7. (Dec 2026) the glossary's guard (docs/glossary.md). A guard, not the proof of any fix: it walks the fit check's own pages (Glass, the
+//    wall's size) and fails on a banned alternate in the words shown or in a control's name: "grown-up", "our jar", "medication", "points" on
+//    a picture-mode child's page, a clock time not in the card's own form ("7:50 am", "4:00 pm"). Words are compared after folding the
+//    typographic apostrophe and the no-break space. The rows below are on main today; each names the batch that clears it.
+{ const PAGES = fs.readFileSync(path.join(ROOT, 'scripts/tests/clearance.mjs'), 'utf8').match(/const PAGES = \(process\.env\.PAGES \|\| \[([\s\S]*?)\]\.join/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
+  const KNOWN = [
+    { name: 'Settings, Medicines: "the medication sheet" (batch 24: one word, Medicine)', page: /pane=medicines/, rule: /^medication$/, where: /^fh-settings p\.sintro$/ },
+    { name: 'Weather: the hour scale and "Since 9 am" write a time on the hour as "5 pm" (no batch: the January review)', page: /^weather$/, rule: /^clock time$/, where: /^fh-weather /, word: /^\d{1,2} [ap]m$/ },
+    { name: 'Notes: a reminder chip reads "Tomorrow 9 am" (no batch: the January review)', page: /^notes$/, rule: /^clock time$/, where: /^fh-notes span\.nchip$/, word: /^\d{1,2} [ap]m$/ }];
+  const scan = (page, picture) => page.evaluate((picture) => {
+    const fold = (s) => s.replace(/[‘’]/g, "'").replace(/[  ]/g, ' ');
+    const RULES = [['grown-up', /\bgrown[- ]?ups?\b/i], ['our jar', /\bour jar\b/i], ['medication', /\bmedications?\b/i],
+      // the card writes "7:50 am" and "4:00 pm": not "7:50 AM", "7.50 pm", "7:50pm", "7 pm", "07:50" or "19:30" (a running timer's "6:12" is not a clock time)
+      ['clock time', /\b\d{1,2}[:.]\d{2} ?(AM|PM|A\.M\.|P\.M\.|a\.m\.|p\.m\.)|\b\d{1,2}:\d{2}(am|pm)\b|(?<![:.\d])\d{1,2} ?(am|pm)\b|\b(0\d|1[3-9]|2[0-3]):[0-5]\d\b/],
+      ...(picture ? [['points on a picture-mode page', /\bpoints?\b/i]] : [])];
+    const parentOf = (e) => e.parentElement ?? (e.parentNode instanceof ShadowRoot ? e.parentNode.host : e.assignedSlot ?? null);
+    const shown = (e) => { for (let x = e; x; x = parentOf(x)) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false; } return true; };
+    const nm = (e) => { const host = e.getRootNode().host; const cls = String(e.className?.baseVal ?? e.className ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.'); return `${host ? host.localName.replace('family-hub-card', 'card') : ''} ${e.localName}${cls ? '.' + cls : ''}`; };
+    const out = [], seen = new Set();
+    const test = (where, text, how) => { const t = fold(text); for (const [rule, re] of RULES) { const m = re.exec(t); if (m && !seen.has(`${rule}|${where}|${m[0]}`)) { seen.add(`${rule}|${where}|${m[0]}`); out.push({ rule, where, how, word: m[0], text: t.trim().slice(0, 80) }); } } };
+    const walk = (root) => { for (const n of root.childNodes) {
+      if (n.nodeType === 3) { if (n.textContent.trim() && n.parentElement && shown(n.parentElement)) test(nm(n.parentElement), n.textContent, 'shown'); continue; }
+      if (n.nodeType !== 1 || n.localName === 'style' || n.localName === 'script') continue;
+      for (const a of ['aria-label', 'title', 'alt', 'placeholder']) { const v = n.getAttribute(a); if (v && shown(n)) test(nm(n), v, a); }
+      if (n.shadowRoot) walk(n.shadowRoot); walk(n); } };
+    walk(document.querySelector('family-hub-card').shadowRoot); return out; }, picture);
+  const at = async (pg0) => { const [pg, time = '16:20'] = pg0.split('@'), when = time.includes('T') ? time : `2026-11-10T${time}`;
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(`glossary ${pg}: ${e}`)); await page.clock.setFixedTime(new Date(`${when}:00+08:00`));
+    await page.goto(`http://localhost:${PORT}/?look=glass&page=${pg}`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(900); return { page, pg }; };
+  // the guard is seen to find what it looks for: a planted line on the youngest's page
+  { const { page } = await at('kid&kid=2'); await page.evaluate(() => { const s = document.createElement('span'); s.textContent = 'Ask a grown-up at 19:30 for 5 points'; document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.append(s); });
+    const f = (await scan(page, true)).filter((x) => /grown-up at 19:30/.test(x.text)).map((x) => x.rule).sort();
+    ok('7 the glossary guard finds a planted "grown-up", "19:30" and "points" on a picture-mode page', f.join(',') === 'clock time,grown-up,points on a picture-mode page', f); await page.context().close(); }
+  const fresh = [], known = new Map();
+  for (const pg0 of PAGES) { const { page, pg } = await at(pg0);
+    for (const x of await scan(page, /kid=2\b/.test(pg))) { const k = KNOWN.find((r) => r.page.test(pg) && r.rule.test(x.rule) && r.where.test(x.where) && (!r.word || r.word.test(x.word)));
+      if (k) known.set(k.name, (known.get(k.name) ?? 0) + 1); else fresh.push(`${pg0}: ${x.rule} "${x.word}" in ${x.where} (${x.how}): ${x.text}`); }
+    await page.context().close(); }
+  for (const [n, c] of known) console.log(`     known, set aside: ${n} x${c}`);
+  ok(`7 the glossary guard (a guard): no banned word on the fit check's ${PAGES.length} pages, apart from the known rows`, fresh.length === 0, fresh.slice(0, 8).join(' | ')); }
 ok('the bundle carries its version', /0\.3\d\.\d/.test(fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.js'), 'utf8')));
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
