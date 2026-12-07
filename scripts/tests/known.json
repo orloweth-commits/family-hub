@@ -10,16 +10,6 @@
     "match": "D12 "
   },
   {
-    "name": "holiday: today's day number read by its letters moves from run to run, the week's parity line when it is the only text (backlog 185; batch 6 steadies the letters helper)",
-    "suite": "holiday",
-    "match": "a holiday day's words read as on any other day  \\[\\.num \"\\d+\" [\\d.]+ against [\\d.]+\\]$"
-  },
-  {
-    "name": "holiday: the banner's picture guard reads a moving shot now and then (backlog 185; batch 6 steadies the letters helper)",
-    "suite": "holiday",
-    "match": "the panel leaves the picture: the banner's rows more than 16px above the words are within 5% with and without the shade \\(guard\\)"
-  },
-  {
     "name": "buttons: the empty grocery list, when another suite runs beside it (backlog 39)",
     "suite": "buttons",
     "match": "empty grocery list is an empty basket"
@@ -206,5 +196,69 @@
       "vp": "^phone$",
       "page": "pane=morning"
     }
+  },
+  {
+    "name": "audit: The busy week's \"+N more\" pill reaches into the column's padding on purpose (by design)",
+    "audit": {"check": "^(6-text|1-clipped-control|2-focus-ring)", "sig": "button\\.more\\b"}
+  },
+  {
+    "name": "audit: Weather's next-hours strip pages sideways with arrows (by design)",
+    "audit": {"check": "^(1-clipped-control|3-tiny-scroller|5-past-the-edge|6-text|2-focus-ring)", "sig": "fh-weather .*\\.(whours|hours|hrs|hour|hr)\\b"}
+  },
+  {
+    "name": "audit: Music's Desk strips scroll sideways on a phone on purpose (phone layout, 0.38.46)",
+    "audit": {"check": "^(1-clipped-control|3-tiny-scroller|5-past-the-edge|2-focus-ring)", "sig": "fh-music .*\\.(dstrips|strip)\\b", "state": "^music-(desk|player|viewpick)", "size": "^phone"}
+  },
+  {
+    "name": "audit: The header shows two chips at most and its chips shorten with \"…\" (by design)",
+    "audit": {"check": "^6-text", "sig": "card (button|span|div)\\.(cap|chip|capsule)\\b"}
+  },
+  {
+    "name": "audit: The youngest's \"Coming up\" titles wrap, never cut (backlog 167)",
+    "audit": {"check": "^6-text", "sig": "fh-kid .*soon"}
+  },
+  {
+    "name": "audit: Groceries' hint under the usuals hides when it does not fit whole (by design)",
+    "audit": {"check": "^(6-text|1-clipped-control)", "sig": "fh-groceries .*\\.(keyhint|hint|uhint)\\b"}
+  },
+  {
+    "name": "audit: Obsidian shows initials and line icons instead of faces: the small initials sit tight (backlog 108)",
+    "audit": {"check": "^6-text", "sig": "span\\.init\\b", "look": "^obsidian$"}
+  },
+  {
+    "name": "audit: The playing record's shadow sits 2 to 3 px under its room's edge in two looks (by design)",
+    "audit": {"check": "^(5-past-the-edge|1-clipped-control)", "sig": "fh-music .*\\.(disc|record|rec)\\b"}
+  },
+  {
+    "name": "audit: The preview's stand-in notch and home bar are drawn over the page on purpose (&notch=1)",
+    "audit": {"check": "^(4-covered-control|5-past-the-edge)", "sig": "fake-(notch|home)"}
+  },
+  {
+    "name": "audit: A phone's page scrolls down under the fixed dock (phone layout, 0.38.46)",
+    "audit": {"check": "^5-past-the-edge", "sig": "document scrolls down", "size": "^phone"}
+  },
+  {
+    "name": "audit: The radar's map tiles are stand-ins in the preview (404s for tiles under /none/ are the stand-in, not the card)",
+    "audit": {"check": "^10-console", "text": "/none/|rainviewer|tile"}
+  },
+  {
+    "name": "audit: The wind map cannot load where there is no internet (known.json: embed.windy.com)",
+    "audit": {"check": "^10-console", "text": "windy\\.com"}
+  },
+  {
+    "name": "audit: Chrome will not start sound before a touch: the preview's tap sound after a script's click (not the card's fault)",
+    "audit": {"check": "^10-console", "text": "AudioContext was not allowed to start"}
+  },
+  {
+    "name": "audit: Home Assistant made to fail on purpose in this state (the card logs what it kept)",
+    "audit": {"check": "^10-console", "state": "^(ha-away|no-calendars|list-unreachable|calls-fail|add-event-fails|ask-fails|settings-save-fails|weather-offline|notes-off|meds-missing)", "text": "Family Hub:|did not answer|not reachable|Failed to load"}
+  },
+  {
+    "name": "audit: The health sheet's microphone warning on a plain-http tab is true and expected (by design)",
+    "audit": {"check": "^10-console", "text": "[Mm]icrophone|getUserMedia|secure context"}
+  },
+  {
+    "name": "audit: Type scale: the four clock and picture heroes above the scale and Orbit's two ring labels are allowed by scripts/check-type.mjs (112, 124, 148, 168, 10.5, 9.5 px)",
+    "audit": {"check": "^9-font-size", "sig": "^9-font-size\\|(112|124|148|168|10\\.5|9\\.5)\\|"}
   }
 ]

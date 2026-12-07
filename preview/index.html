@@ -382,6 +382,9 @@ else if (page !== 'planner') el._page = page;
 if (q.get('view')) el._view = q.get('view');
 // &sheet=settings opens Settings (&pane=children|rewards|morning|medicines|pin|house|music|people|advanced, &skid=<n> and &stab=jobs pick a child and his job list, &keys=1 shows the on-screen keyboard, &nopin=1 starts without a PIN)
 if (q.get('quietmute')) el.setConfig({ ...el._config, quiet: { ...(el._config.quiet ?? {}), mute: true } });
+// &pubhol=1: today is a public holiday (no school morning on a weekday); &nomusic=1: no speaker is playing (every player idle). For the audit's states
+if (q.get('pubhol')) el.setConfig({ ...el._config, public_holidays: [...(el._config.public_holidays ?? []), ymd(new Date())] });
+if (q.get('nomusic')) { for (const id of Object.keys(hass.states)) if (id.startsWith('media_player.')) hass.states[id] = { ...hass.states[id], state: 'idle', attributes: { ...hass.states[id].attributes, media_title: undefined, media_artist: undefined, entity_picture: undefined } }; el.hass = { ...hass }; }
 if (q.get('hol')) { hass.states['calendar.holidays'] = { entity_id: 'calendar.holidays', state: 'off', attributes: { friendly_name: 'Holidays', supported_features: 0 } }; el.setConfig({ ...el._config, calendars: [...el._config.calendars, { entity: 'calendar.holidays', colour: 'family', name: 'Holidays', ...(q.get('hol') === 'hide' ? { hide: ['canberra', 'Melbourne Cup'] } : q.get('hol') === 'only' ? { only: ['western australia'] } : {}) }] }); el.hass = { ...hass }; el._fetchedKey = ''; el._refresh(); }
 // &faces=1: Home Assistant holds a picture for the first tracked person
 if (q.get('faces')) hass.states['person.alex'] = { ...hass.states['person.alex'], attributes: { ...hass.states['person.alex'].attributes, entity_picture: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22%3E%3Crect width=%228%22 height=%228%22 fill=%22%23c96%22/%3E%3C/svg%3E' } };

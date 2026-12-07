@@ -102,7 +102,7 @@ const RULES = [
   { suite: 'upnext', when: src(`music|ma|icons|${LOOKS}`) },
   { suite: 'doodle', when: src(`doodle|doodlekit|colouring|${LOOKS}`) },
   { suite: 'notes', when: src(`notes|art|keys|${SHELL}|${LOOKS}`) },
-  { suite: 'holiday', when: src(`holiday|notes|${SHELL}|${LOOKS}`) },
+  { suite: 'holiday', when: src(`holiday|notes|${SHELL}|${LOOKS}`), lib: 'measure' }, // (its letters helper lives in lib/measure.mjs)
   { suite: 'screensaver', when: src(`artmode|artlib|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|_onTick|_nightManual|idle|screensaver/ },
   { suite: 'sounds', when: src('sound|soundtrim') },
   // (sports counts the dock, which the shell draws, and a look's own world: until Dec 2026 it followed src/scenes/ only and went stale)
@@ -113,6 +113,9 @@ const RULES = [
   { suite: 'watchdog', when: src(`watchdog|house|artmode|trust|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|houseUp|_houseEval|shouldUpdate|watchdog|reload|idle/ },
   { suite: 'health', when: src(`health|watchdog|house|settings|trust|voice|online|types`) },
   { suite: 'obsidian', when: src(`${LOOKS}|art|avatar|music|musicviews|scenes/obsidian|${SHELL}`) },
+  // the advisory audit (Dec 2026): its core, about three minutes, on any change to the card; the full matrix (about an hour) under --full.
+  // It reports and compares with its last run and fails nothing
+  { suite: 'a11y', when: /^(src\/|scripts\/tests\/lib\/(measure|states)\.mjs$)/, fullEnv: { A11Y: 'full' } },
 ];
 // the fit check walks pages, so it is narrowed to the pages the changed files draw; the shared styles and looks mean every page
 const PAGES = [
@@ -142,7 +145,7 @@ for (const s of FULL ? ALL : RULES.map((r) => r.suite)) { const r = RULES.find((
   if (!exists(s)) continue;
   // (until 23 Nov a batch left click-base, 19 minutes in one, to the full check; its four parts run like any other suite)
   const ownFile = changed.includes(`scripts/tests/${s}.mjs`) || (r.lib && changed.includes(`scripts/tests/lib/${r.lib}.mjs`));
-  if (only ? only.includes(s) : FULL || hitRule(r) || (BROAD && r.long) || ownFile) plan.push({ name: s, file: s, env: {} }); else left.push(s); }
+  if (only ? only.includes(s) : FULL || hitRule(r) || (BROAD && r.long) || ownFile) plan.push({ name: s, file: s, env: FULL && r.fullEnv ? r.fullEnv : {} }); else left.push(s); }
 const fit = !only || only.includes('clearance');
 if (fit && (FULL || pages === null || pages.length)) {
   // a batch walks the wall, and the iPad too where it is narrowed to a change's pages; every page in six walks stays at the wall (time)
@@ -195,7 +198,7 @@ const BUILT = path.join(ROOT, 'dist/family-hub.js'), hashOf = () => { try { retu
 const pool = async (list, n) => { const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { for (let p = q.shift(); p; p = q.shift()) { const r = await run(p); results.push({ ...r, p }); console.log(`  ${r.real.length ? 'FAIL ' : 'ok   '} ${r.name} (${r.secs}s)`); } })); };
 // longest first (from the last run's times), so the long suites start at once and the short ones fill in beside them
 const took = (() => { try { return JSON.parse(fs.readFileSync(path.join(LOGS, 'timings.json'), 'utf8')); } catch { return {}; } })();
-const guess = { 'click-base-shell': 300, 'click-base-kid': 300, 'click-base-planner': 300, 'click-base-pages': 300, 'click-music': 480, clearance: 780, 'clearance (long words)': 780, settings: 330, art: 300 };
+const guess = { a11y: FULL ? 3600 : 200, 'click-base-shell': 300, 'click-base-kid': 300, 'click-base-planner': 300, 'click-base-pages': 300, 'click-music': 480, clearance: 780, 'clearance (long words)': 780, settings: 330, art: 300 };
 plan.sort((a, b) => (took[b.name] ?? guess[b.name] ?? 90) - (took[a.name] ?? guess[a.name] ?? 90));
 await pool(plan, JOBS);
 // a second go, alone, for anything that failed: a busy machine is the usual cause

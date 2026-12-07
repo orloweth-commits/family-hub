@@ -2,6 +2,7 @@
 // screensaver, a child's page), dresses its days on the calendar in its theme, and has a countdown sheet; it is kept on the notes list, off the board.
 // Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4841] [PLAYWRIGHT_BROWSERS_PATH=<with WebKit>] node scripts/tests/holiday.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import { lettersOf, pictureLeft, inside, short, all, LEAVES } from './lib/measure.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const ROOT = new URL('../..', import.meta.url).pathname, PREV = path.join(ROOT, 'preview');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
@@ -99,72 +100,7 @@ const openAt = async (qs, { phone = false, load = '10', day = load, at = '16:20'
   await page.keyboard.press('Shift');
   if (view) await page.evaluate((v) => { const c = document.querySelector('family-hub-card'); c._anchor = new Date(); c._view = v; }, view);
   await page.waitForTimeout(700); return page; };
-const TIMES = [3000, 11000];
-const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-/** pause every animation in the card: the endless ones at the set time, the rest finished */
-const still = (page, t) => page.evaluate((t) => { for (const a of document.querySelector('family-hub-card').shadowRoot.getAnimations()) { const tm = a.effect?.getComputedTiming?.(); if (tm && tm.iterations !== Infinity) a.finish(); else { a.pause(); a.currentTime = t; } } }, t);
-const decode = (page, shots) => page.evaluate(async (shots) => { const out = [];
-  for (const s of shots) { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob()); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); out.push({ w: im.width, d: [...x.getImageData(0, 0, im.width, im.height).data] }); }
-  return out; }, shots);
-const clipOf = (page, b, pad = 3) => { const v = page.viewportSize(); const x0 = Math.max(0, Math.floor(b.x - pad)), y0 = Math.max(0, Math.floor(b.y - pad)), x1 = Math.min(v.width, Math.ceil(b.x + b.w + pad)), y1 = Math.min(v.height, Math.ceil(b.y + b.h + pad)); return x1 - x0 < 1 || y1 - y0 < 1 ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }; };
-/** the texts with words of their own inside a box (emoji alone are not words) */
-const LEAVES = `(c) => { const out = []; if (!c) return out; const walk = (e) => { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return;
-  if ([...e.childNodes].some((x) => x.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(x.textContent))) out.push(e); for (const k of e.children) if (!(k instanceof SVGElement)) walk(k); }; walk(c); return out; }`;
-/** each text's contrast, by its letters: `find` is run in the page with the card's shadow root and gives the texts */
-const lettersOf = async (page, find) => {
-  const n = await page.evaluate(`(() => { window.__lt = (${find})(document.querySelector('family-hub-card').shadowRoot) ?? []; return window.__lt.length; })()`); const out = [];
-  for (let i = 0; i < n; i++) {
-    const info = await page.evaluate((i) => { const e = window.__lt[i], cs = getComputedStyle(e), b = e.getBoundingClientRect(), hit = document.querySelector('family-hub-card').shadowRoot.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-      if (b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth || !(hit && (hit === e || e.contains(hit)))) e.scrollIntoView({ block: 'center', inline: 'nearest' });
-      return { name: typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : e.tagName.toLowerCase(), text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 32), px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight) || 400, color: cs.color }; }, i);
-    if (!(info.px > 0)) { out.push({ ...info, skipped: true }); continue; }
-    let worst = null;
-    for (const t of TIMES) {
-      await still(page, t);
-      const b = await page.evaluate((i) => { const r = window.__lt[i].getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, i), clip = clipOf(page, b);
-      if (!clip) { worst = { ratio: 0, why: 'off screen' }; break; }
-      const a = (await page.screenshot({ clip })).toString('base64');
-      await page.evaluate((i) => { const e = window.__lt[i]; const kids = [...e.querySelectorAll('*')].map((k) => [k, k.getAttribute('style'), getComputedStyle(k).textShadow]); window.__ltKeep = [[e, e.getAttribute('style')], ...kids.map(([k, s]) => [k, s])];
-        e.style.setProperty('-webkit-text-fill-color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important');
-        for (const [k, , sh] of kids) { k.style.setProperty('-webkit-text-fill-color', 'currentcolor', 'important'); k.style.setProperty('text-shadow', sh, 'important'); } }, i);
-      const bb = (await page.screenshot({ clip })).toString('base64');
-      await page.evaluate(() => { for (const [k, s] of window.__ltKeep) { if (s === null) k.removeAttribute('style'); else k.setAttribute('style', s); } });
-      const [A, B] = await decode(page, [a, bb]); const ground = [];
-      for (let p = 0; p < A.d.length; p += 4) if (Math.abs(A.d[p] - B.d[p]) + Math.abs(A.d[p + 1] - B.d[p + 1]) + Math.abs(A.d[p + 2] - B.d[p + 2]) > 24) ground.push(lum([B.d[p], B.d[p + 1], B.d[p + 2]]));
-      if (!ground.length) { worst = { ratio: 0, why: 'covered or not drawn' }; break; }
-      const cn = info.color.match(/[\d.]+/g).map(Number), tl = lum(/^color\(srgb/.test(info.color) ? cn.map((v) => v * 255) : cn); ground.sort((p, q) => p - q); const k = Math.max(1, Math.round(ground.length / 10));
-      const g = (tl > 0.4 ? ground.slice(-k) : ground.slice(0, k)).reduce((s, v) => s + v, 0) / k, r = (Math.max(tl, g) + 0.05) / (Math.min(tl, g) + 0.05);
-      if (!worst || r < worst.ratio) worst = { ratio: Math.round(r * 100) / 100 };
-    }
-    out.push({ ...info, ...worst, need: info.px >= 24 || (info.px >= 19 && info.weight >= 700) ? 3 : 4.5 });
-  }
-  await page.evaluate(() => { for (const a of document.querySelector('family-hub-card').shadowRoot.getAnimations()) if (a.playState === 'paused') a.play(); delete window.__lt; });
-  return out; };
-const inside = (sel) => `(r) => [...r.querySelectorAll('${sel}')].flatMap((c) => (${LEAVES})(c))`;
-const short = (res) => res.filter((x) => !x.skipped && !(x.ratio >= x.need)).map((x) => `${x.name} "${x.text}" ${x.ratio}${x.why ? ` ${x.why}` : ''} (needs ${x.need})`);
-const all = (res) => res.filter((x) => !x.skipped).map((x) => `${x.text}=${x.ratio}`).join(' ');
-
-/** the picture above the words (below them on the sheet) with and without the shade: the largest difference of a pixel row's mean lightness */
-/** (the difference is relative: a row's mean lightness with the shade is within 5% of the same row without it) */
-const pictureLeft = async (page, sel, sheet = false) => {
-  const shade = sheet ? ['.holsheet > .holfg', '.holsheet > .holfg > :not(.holplan):not(.holfoot)', '.holsheet > .holfg > :not(.holplan):not(.holfoot) *'] : [`${sel} > :not(.holbg)`, `${sel} > :not(.holbg) *`];
-  const off = `${shade.flatMap((s) => [s, `${s}::before`, `${s}::after`]).join(', ')} { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`;
-  const geo = await page.evaluate(({ sel, sheet }) => { const r = document.querySelector('family-hub-card').shadowRoot, el = r.querySelector(sel); el.scrollIntoView({ block: 'center' });
-    const st = document.createElement('style'); st.id = 'lt-words'; st.textContent = `${sel}, ${sel} * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }`; r.append(st);
-    const b = el.getBoundingClientRect(), z = b.width / el.offsetWidth;
-    const words = [...el.querySelectorAll('.holfg *')].filter((e) => [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())).map((e) => e.getBoundingClientRect());
-    const edge = sheet ? r.querySelector('.holsheet .holdates').getBoundingClientRect().bottom + 16 * z : Math.min(...words.map((w) => w.top)) - 16 * z;
-    return { x: b.x, y: b.y, w: b.width, h: b.height, edge }; }, { sel, sheet });
-  await still(page, TIMES[0]); const clip = clipOf(page, geo, 0);
-  const a = (await page.screenshot({ clip })).toString('base64');
-  await page.evaluate((css) => { const st = document.createElement('style'); st.id = 'lt-off'; st.textContent = css; document.querySelector('family-hub-card').shadowRoot.append(st); }, off);
-  const b = (await page.screenshot({ clip })).toString('base64');
-  await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; r.getElementById('lt-off')?.remove(); r.getElementById('lt-words')?.remove(); for (const x of r.getAnimations()) if (x.playState === 'paused') x.play(); });
-  const [A, B] = await decode(page, [a, b]); let worst = 0, rows = 0;
-  for (let y = 0; y < clip.height; y++) { const sy = clip.y + y; if (sheet ? sy < geo.edge : sy > geo.edge) continue; rows++; let sa = 0, sb = 0;
-    for (let x = 0; x < A.w; x++) { const p = (y * A.w + x) * 4; sa += lum([A.d[p], A.d[p + 1], A.d[p + 2]]); sb += lum([B.d[p], B.d[p + 1], B.d[p + 2]]); }
-    worst = Math.max(worst, Math.abs(sa - sb) / Math.max(sb, 1e-6)); }
-  return { worst: Math.round(worst * 1000) / 1000, rows }; };
+// (the letters helper, lettersOf, and the picture guard, pictureLeft, are in lib/measure.mjs since Dec 2026, made steady there: backlog 185)
 
 // 7a. The words on the holiday's own surfaces: the Day view's banner, the rail's card, the strip (its pill before the holiday; its words on the
 // first day, a middle day and the home day) and the countdown sheet, each at 4.5 to 1 (3 to 1 for large words), on a phone in two looks and at
