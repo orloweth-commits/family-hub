@@ -599,6 +599,20 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await page.close();
   await bctx.close(); }
 
+// 27. the nightly artwork reads the private words (batch 3 of the December review): a save that changes what its automation would say rewrites it,
+//     when it is there, and never switches it on
+{ const page = await open('painted=1&sheet=settings&pane=house');
+  await page.evaluate(() => { const c = document.querySelector('family-hub-card'), id = 'automation.family_hub_nightly_art'; c.hass.states[id] = { entity_id: id, state: 'off', attributes: { friendly_name: 'Family Hub: nightly art' } }; c.hass = { ...c.hass }; window.__calls = []; });
+  await page.waitForTimeout(300);
+  const n = await S(page).locator('[data-f^="priv."]').count();
+  await S(page).getByRole('button', { name: 'Add private word' }).click(); await page.waitForTimeout(250);
+  await S(page).locator(`[data-f="priv.${n}"]`).fill('tuxedo'); await page.waitForTimeout(150);
+  await save(page); await page.waitForTimeout(2200);
+  const posted = await page.evaluate(() => (window.__calls ?? []).filter((c) => /^api\.POST config\/automation\/config\/family_hub_nightly_art$/.test(c)).length), body = await page.evaluate(() => window.__apiBody?.variables?.priv ?? null);
+  ok('a save that adds a private word rewrites the nightly artwork’s automation, the word in it', posted === 1 && Array.isArray(body) && body.includes('tuxedo'), { posted, priv: body, state: await state(page) });
+  ok('the nightly artwork switched off stays off after that save (guard)', await page.evaluate(() => document.querySelector('family-hub-card').hass.states['automation.family_hub_nightly_art'].state) === 'off' && await page.evaluate(() => !(window.__calls ?? []).some((c) => /automation\.turn_on/.test(c))));
+  await page.close(); }
+
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');
 await browser.close(); srv.close();

@@ -65,7 +65,8 @@ export const sendAsk = async (hass: Hass, a: { notify?: string[]; list?: string 
     // (an iPhone hides a notice's buttons until it is held)
     ...(ask.k === 'job' ? { title: `${ask.who} says a job is done`, message: `${ask.name}, for ${ask.cost} points. Press and hold for Approve or Not yet.` }
       : { title: `${ask.who} would like a reward`, message: `${ask.name}, for ${ask.cost} points. ${ask.who} has ${Math.round(have)}. Press and hold for Approve or Not yet.` }),
-    data: { tag: `fh-ask-${ask.id}`, group: 'family-hub', actions: [{ action: `FH_OK_${ask.id}`, title: 'Approve' }, { action: `FH_NO_${ask.id}`, title: 'Not yet' }] } })));
+    // (batch 3) Approve asks for the phone to be unlocked first (an iPhone's and iPad's own setting), so a locked phone in another hand cannot approve; Not yet needs nothing
+    data: { tag: `fh-ask-${ask.id}`, group: 'family-hub', actions: [{ action: `FH_OK_${ask.id}`, title: 'Approve', authenticationRequired: true }, { action: `FH_NO_${ask.id}`, title: 'Not yet' }] } })));
   return res.filter((r) => r.status === 'fulfilled').length;
 };
 

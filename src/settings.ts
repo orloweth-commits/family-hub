@@ -19,7 +19,7 @@ import { getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
-import { nightlyAutomation, nightlyMissing, NIGHTLY_ID, syncNightly, type NightStatus } from './nightly';
+import { nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, syncNightly, type NightStatus } from './nightly';
 import { CameraWatch, cameraFault, threshold, type CamFault } from './presence';
 import { decodeLook } from './avatar';
 import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNote, history, medId, noPin, onePic, paneWanted, pinMark, resumeSoon, same, saveCard, setNote, StaleError, wantPane,
@@ -491,6 +491,19 @@ export class FhSettings extends LitElement {
     if (JSON.stringify(haCues(from)) !== JSON.stringify(haCues(next))) void this._cuesSync(next, true);
     // so is end-of-term points into the jar (term.ts): off unless a rate is set
     if (JSON.stringify(haTerm(from)) !== JSON.stringify(haTerm(next)) && this.hass) void syncTerm(mediaHass() ?? this.hass, next).catch(() => this._say('Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.', { bad: true }));
+    // and the nightly artwork (nightly.ts), which reads the private words and the calendars' words (batch 3): a save that changes what it would say
+    // rewrites it, only if it is there, and never switches it on or off
+    { const H = mediaHass() ?? this.hass; if (H && nightlyEntity(H) && !nightlyMissing(H, next) && JSON.stringify(nightlyAutomation(H, from)) !== JSON.stringify(nightlyAutomation(H, next))) void this._nightSync(next); }
+  }
+  /** Rewrites the nightly artwork's automation after a save. Whether it is on is left as it was: if Home Assistant brings it back on, it is switched off again. */
+  private async _nightSync(cfg: Cfg): Promise<void> {
+    const H = mediaHass() ?? this.hass, ent = nightlyEntity(H);
+    if (!this.hass || !H || !ent) return;
+    const wasOff = H.states[ent]?.state === 'off';
+    try {
+      await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, nightlyAutomation(H, cfg));
+      if (wasOff) { await new Promise((r) => window.setTimeout(r, 1500)); const now = mediaHass() ?? this.hass, e2 = nightlyEntity(now); if (e2 && now.states[e2]?.state === 'on') await this.hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: e2 }); }
+    } catch { this._say('Saved, but Home Assistant would not rewrite the nightly artwork. Under Artwork, press “Update it”.', { bad: true }); }
   }
   /* ---------------- spoken cues (cues.ts) ---------------- */
   /** what Home Assistant holds for the cues: undefined before asking, null when it has none or will not say */

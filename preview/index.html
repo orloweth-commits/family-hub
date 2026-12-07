@@ -164,6 +164,8 @@ const hass = {
       const sq = /^Family Hub face/.test(data.task_name ?? ''), w = sq ? 1024 : 1024, h = sq ? 1024 : 1536, url = paintCard('painted', `hsl(${hue(data.instructions)} 60% 45%)`, `hsl(${(hue(data.instructions) + 120) % 360} 70% 70%)`, w, h);
       const name = `demo_${(window.__painted = (window.__painted ?? 0) + 1)}_${sq ? 'face' : 'art'}.png`; MEDIA[name] = url;
       return { response: { url, width: w, height: h, model: 'demo', media_source_id: `media-source://ai_task/image/${name}` } }; }
+    // a notice is kept whole as well (the call log cuts each line at 140 characters): the approvals suite reads its buttons
+    if (domain === 'notify') (window.__notices ??= []).push({ service, data: JSON.parse(JSON.stringify(data)) });
     (window.__calls ??= []).push(`${domain}.${service} ${id ?? ''} ${JSON.stringify(data).slice(0, 140)}`);
     if (domain === 'notify' && window.__notifyFail) throw new Error('no such phone');
     if (domain === 'todo' && service === 'add_item' && window.__todoFail === id) throw new Error('list not there'); // (a test: that list refuses a new line)

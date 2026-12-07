@@ -43,11 +43,15 @@ export const timeWords = (t: string | undefined): string => { const m = hm(t, hm
 /** The digest's automation in Home Assistant, if it has been made: found by its id, whatever it has been renamed to. */
 export const digestEntity = (hass: Hass | undefined): string | undefined => Object.keys(hass?.states ?? {}).find((e) => e.startsWith('automation.') && hass!.states[e].attributes.id === DIGEST_ID);
 
+/** The digest's three filters, shared with the nightly artwork (nightly.ts): the parents' private words, and each calendar's "only" and "hide" words, all in lower case. */
+export const privateWords = (cfg: FamilyHubConfig): string[] => (cfg.private ?? []).map((w) => w.toLowerCase()).filter(Boolean);
+const words = (l: string[] | undefined): string[] => (l ?? []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+export const calWords = (cfg: FamilyHubConfig, entity: string): { only: string[]; hide: string[] } => { const c = (cfg.calendars ?? []).find((x) => x.entity === entity); return { only: words(c?.only), hide: words(c?.hide) }; };
+
 /** The template that writes the message. Every line starts with a word, so Home Assistant never mistakes the result for a number or a list. */
 const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
   const cals = (cfg.calendars ?? []).map((c) => {
     const kid = (cfg.kids ?? []).find((k) => kidEntities(k).calendar === c.entity || (c.name && k.name.toLowerCase() === c.name.toLowerCase()));
-    const words = (l: string[] | undefined): string[] => (l ?? []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
     return { e: c.entity, n: c.name ?? '', only: words(c.only), hide: words(c.hide), who: kid?.name ?? '' };
   });
   const usual = cfg.morning?.leave_by ?? '08:15';
@@ -59,7 +63,7 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
   T.push(
     `{%- macro t12(m) -%}{{ '%d:%02d %s' % ((m // 60) % 12 or 12, m % 60, 'am' if m < 720 else 'pm') }}{%- endmacro -%}`,
     `{%- macro und(a) -%}{{ (a | first) if (a | count) < 2 else ((a[:-1] | join(', ')) ~ ' and ' ~ (a | last)) }}{%- endmacro -%}`,
-    `{%- set CALS = ${j(cals)} -%}{%- set PRIV = ${j((cfg.private ?? []).map((w) => w.toLowerCase()).filter(Boolean))} -%}`,
+    `{%- set CALS = ${j(cals)} -%}{%- set PRIV = ${j(privateWords(cfg))} -%}`,
     `{%- set t0 = today_at('00:00') + timedelta(days=1) -%}{%- set tom = t0.strftime('%Y-%m-%d') -%}{%- set today = now().strftime('%Y-%m-%d') -%}`,
     `{%- set ns = namespace(L=[], ev=[], seen=[], down=[]) -%}`,
     // what the panel is unsure of comes first: it says how far to trust the rest

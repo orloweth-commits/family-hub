@@ -153,6 +153,9 @@ export class Watchdog {
   detach(host: WatchHost): void { if (this.host === host) this.host = null; }
   /** Read the dashboard's resources now (the health sheet, R1.5): the new build's file if one is waiting, else ''. Only while Home Assistant answers. */
   async checkBuild(): Promise<string> { if (!houseUp()) return this.next; return this.readBuild(); }
+  /** Reload now, for the card (batch 3: Settings asked for on a screen whose build is not the one the dashboard names). Like a new build's reload
+   *  it is not a fault: outside the cap and the doubling. Written to the health log as a new build's. */
+  reloadNow(note?: string): void { const h = this.host; if (h) this.reload('build', note, h); else location.reload(); }
   /** The card finished drawing. */
   drawn(): void { this.drawnAt = Date.now(); }
 

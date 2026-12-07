@@ -1,6 +1,7 @@
 # Runs the evening digest's automation the way Home Assistant would, against made-up evenings, and prints what each phone was sent.
-# A stand-in, not Home Assistant: it knows only the template functions the digest uses (digest.ts). The real thing is tried on the
-# live system when the piece is deployed.
+# A stand-in, not Home Assistant: it knows only the template functions the automations it is given use (digest.ts, approve.ts, cues.ts,
+# and since batch 3 the nightly artwork's, nightly.ts, up to what it sends the cloud model). The real thing is tried on the live system
+# when the piece is deployed. An automation's own `variables` are set first, as Home Assistant does.
 # In: JSON on stdin, { automation, scenarios: [{ name, now, states, responses }] }. Out: JSON, one { name, title, message, sent, error } each.
 import ast, json, sys
 from datetime import datetime, timedelta, timezone
@@ -52,8 +53,11 @@ def run(auto, sc):
     def deep(x, v): return {k: deep(y, v) for k, y in x.items()} if isinstance(x, dict) else [deep(y, v) for y in x] if isinstance(x, list) else render(x, v)
     import re
     env.filters.update(regex_findall_index=lambda v, pat, index=0: re.findall(pat, str(v))[index])
-    env.tests.update(match=lambda v, pat: re.match(pat, str(v)) is not None, search=lambda v, pat: re.search(pat, str(v)) is not None)
+    fl = lambda ic: re.I if ic else 0
+    env.tests.update(match=lambda v, pat, ignorecase=False: re.match(pat, str(v), fl(ignorecase)) is not None, search=lambda v, pat, ignorecase=False: re.search(pat, str(v), fl(ignorecase)) is not None)
+    env.filters.update(regex_findall=lambda v, find='', ignorecase=False: re.findall(find, str(v), fl(ignorecase)), to_json=lambda v: json.dumps(v, ensure_ascii=False))
     v, sent, asked = dict(sc.get('vars') or {}), [], []
+    v.update({k: (deep(t, v)) for k, t in (auto.get('variables') or {}).items()})
     class Stop(Exception): pass
     def truth(conds):
         return all(render(c['value_template'], v) is True for c in conds)
