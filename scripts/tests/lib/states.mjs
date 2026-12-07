@@ -77,7 +77,7 @@ L('sheet-add', 'page=planner&sheet=add', { note: 'Add event; the keys are up on 
 L('sheet-add-repeat', 'page=planner&sheet=add', { pre: `tap('[data-act=repeat]');` });
 L('sheet-add-date', 'page=planner&sheet=add', { pre: `byText(/Pick another date/).click();` });
 L('sheet-event', 'page=planner', { pre: `byText(/^Swimming squad/, 'button.ev').click();` });
-L('sheet-event-holiday', 'page=planner&trip=plain', { pre: `const e = byText(/\btrip\b/i, 'button'); e.click(); await sleep(400); const h = byText(/holiday/i, '.sheet button'); if (h) h.click();`, note: 'an event\'s sheet: make it a holiday (theme picker)' });
+L('sheet-event-holiday', 'page=planner&view=week&trip=plain', { pre: `const e = byText(/trip/i, 'button'); e.click(); await sleep(400); const h = byText(/holiday/i, '.sheet button'); if (h) h.click();`, note: 'an event\'s sheet: make it a holiday (theme picker)' });
 L('sheet-holiday', 'page=planner&trip=1', { pre: `await sleep(300); c._holShow(c._hols[0]);`, note: 'the holiday countdown sheet' });
 L('sheet-dinner-week', 'page=planner&asks=reward', { pre: `c._sheet = 'dinner';`, note: 'the week\'s dinners' });
 L('pin-pad', 'page=kid&kid=0', { pre: `tap('[data-act=looks]');` });

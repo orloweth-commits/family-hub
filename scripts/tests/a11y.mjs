@@ -30,7 +30,9 @@ const { chromium, webkit } = await import(process.env.PLAYWRIGHT || 'playwright'
 const ROOT = new URL('../..', import.meta.url).pathname, PREV = path.join(ROOT, 'preview'), LOGS = path.join(ROOT, 'preview/shots/logs');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const SELF = !!arg('selftest'), FULL = !SELF && (!!arg('full') || process.env.A11Y === 'full'), MODE = SELF ? 'selftest' : FULL ? 'full' : 'core';
-const JOBS = Number(arg('jobs')) || (FULL ? 2 : 1), OUT = path.join(LOGS, `a11y-${MODE}`), SHOTS = path.join(OUT, 'shots'), LAST = path.join(LOGS, `a11y-${MODE}-last.json`);
+// (a run narrowed by --filter, --limit or --band writes beside the whole run's results and neither compares with nor replaces its last)
+const NARROW = !!(arg('filter') || arg('limit') || arg('band'));
+const JOBS = Number(arg('jobs')) || (FULL ? 2 : 1), OUT = path.join(LOGS, `a11y-${MODE}${NARROW ? '-part' : ''}`), SHOTS = path.join(OUT, 'shots'), LAST = path.join(LOGS, `a11y-${MODE}-last.json`);
 const SIZES = { wall: [1920, 1080], mac: [1512, 860], laptop: [1312, 668], ipad: [1180, 820], upright: [820, 1180], phone: [390, 844] };
 const lookQS = (id) => { const [l, t, d] = id.split(':'); return `look=${l}${t ? `&theme=${t}` : ''}${d ? '&dark=1' : ''}`; };
 const byId = Object.fromEntries(STATES.map((s) => [s.id, s]));
@@ -216,7 +218,7 @@ fs.closeSync(fF); fs.closeSync(fC);
 /* ---------------- the report, compared with the last run ---------------- */
 const open = all.filter((f) => !f.setAside), sigs = {};
 for (const f of open) { const s = (sigs[f.sig] ??= { check: f.check, kind: f.kind, text: String(f.text ?? '').slice(0, 40), cells: 0, looks: new Set(), sizes: new Set(), states: new Set() }); s.cells++; s.looks.add(f.look); s.sizes.add(f.size); s.states.add(f.state); }
-const last = (() => { try { return JSON.parse(fs.readFileSync(LAST, 'utf8')); } catch { return null; } })();
+const last = NARROW ? null : (() => { try { return JSON.parse(fs.readFileSync(LAST, 'utf8')); } catch { return null; } })();
 const byCheck = {}; for (const s of Object.values(sigs)) byCheck[s.check] = (byCheck[s.check] ?? 0) + 1;
 const setAside = all.length - open.length;
 say(`\nSignatures found, by check (${setAside} findings set aside as meant: known.json's "audit" entries):`);
@@ -230,8 +232,8 @@ if (last) {
   for (const k of added.slice(0, 40)) say(`  new   ${k}  (${sigs[k].cells} cell${sigs[k].cells > 1 ? 's' : ''}; ${[...sigs[k].looks].join(' ')}; ${[...sigs[k].sizes].join(' ')})`);
   if (added.length > 40) say(`  … and ${added.length - 40} more new (findings.jsonl)`);
   for (const k of gone.slice(0, 40)) say(`  gone  ${k}`);
-} else say(`\nNo earlier ${MODE} run to compare with: this run is the first.`);
-fs.writeFileSync(LAST, JSON.stringify({ at: new Date().toISOString().slice(0, 16), cells: cells.length, sigs: Object.fromEntries(Object.entries(sigs).map(([k, s]) => [k, { check: s.check, kind: s.kind, cells: s.cells }])) }, null, 1));
+} else say(NARROW ? '\nA narrowed run: not compared with the last whole run, which it leaves as it was.' : `\nNo earlier ${MODE} run to compare with: this run is the first.`);
+if (!NARROW) fs.writeFileSync(LAST, JSON.stringify({ at: new Date().toISOString().slice(0, 16), cells: cells.length, sigs: Object.fromEntries(Object.entries(sigs).map(([k, s]) => [k, { check: s.check, kind: s.kind, cells: s.cells }])) }, null, 1));
 const secs = Math.round((Date.now() - tAll) / 1000);
 say(`\nFindings: ${path.relative(ROOT, OUT)}/findings.jsonl (one line per signature and cell), pictures in ${path.relative(ROOT, SHOTS)}/`);
 say(`\n${cells.length} passed (cells measured; advisory: nothing here fails a check) in ${Math.floor(secs / 60)} min ${secs % 60} s`);
