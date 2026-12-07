@@ -52,7 +52,9 @@ const told = (page, re) => page.waitForFunction((src) => new RegExp(src).test(do
   const sent = await calls(page, /^notify\.mobile_app_alex/), items = await list(page, ASKS), rec = JSON.parse((items[0]?.description ?? 'ask {}').slice(4));
   ok('“Ask” writes one line to the asks list', items.length === 1 && items[0].summary === 'Riley: Pick the family movie' && items[0].status === 'needs_action' && /^ask \{/.test(items[0].description) && rec.v === 1 && rec.k === 'reward' && rec.kid === 'riley' && rec.cost === 100 && /^a[a-z0-9]{6}$/.test(rec.id), items);
   ok('and sends the phone one notice', sent.length === 1 && /Riley would like a reward/.test(sent[0]), sent);
-  const full = await page.evaluate(() => window.__notified?.slice(-1)[0] ?? null);
+  // (batch 3 of the December review) Approve asks for the phone to be unlocked first; Not yet does not
+  { const n = await page.evaluate(() => (window.__notices ?? []).filter((x) => x.service === 'mobile_app_alex').slice(-1)[0] ?? null), a = n?.data?.data?.actions ?? [];
+    ok('a reward ask: the notice’s Approve needs the phone unlocked, its Not yet does not', a[0]?.title === 'Approve' && a[0]?.authenticationRequired === true && a[1]?.title === 'Not yet' && !a[1]?.authenticationRequired, a); }
   ok('no points are spent and the ledger is untouched until a parent answers', await state(page, PTS) === '300' && (await list(page, OWED)).length === 0 && (await calls(page, /fh_add_points/)).length === 0);
   ok('the page says it has asked', /^Asked! A parent will answer on their phone\.$/.test(await msg(page)), await msg(page));
   ok('the reward’s row and a line above the list say it is waiting', (await K(page).locator('[data-asks]').innerText()).includes('Asked a parent: Pick the family movie') && await big.locator('[data-asked]').count() === 1, await K(page).locator('[data-asks]').innerText().catch(() => ''));
@@ -174,6 +176,8 @@ else {
   await job.locator('.hit').click(); await page.waitForTimeout(600);
   const items = await list(page, ASKS), rec = JSON.parse((items[0]?.description ?? 'ask {}').slice(4));
   ok('ticking a job worth 10 or more asks a parent: one line, one notice, no tick, no points', items.length === 1 && rec.k === 'job' && rec.list === 'todo.riley_chores' && !!rec.uid && rec.cost === 10 && (await calls(page, /^notify\.mobile_app_alex.*says a job is done/)).length === 1 && Number(await state(page, PTS)) === before && await job.locator('.hit').getAttribute('aria-pressed') === 'false' && (await calls(page, /fh_add_points/)).length === 0, [items, await calls(page, /^notify\./)]);
+  { const n = await page.evaluate(() => (window.__notices ?? []).filter((x) => x.service === 'mobile_app_alex').slice(-1)[0] ?? null), a = n?.data?.data?.actions ?? [];
+    ok('a job ask: the notice’s Approve needs the phone unlocked, its Not yet does not', /says a job is done/.test(n?.data?.title ?? '') && a[0]?.title === 'Approve' && a[0]?.authenticationRequired === true && a[1]?.title === 'Not yet' && !a[1]?.authenticationRequired, a); }
   ok('the row says it has asked, and the page says so', await job.locator('[data-asked]').count() === 1 && /^Asked a parent to check: Set the table\.$/.test(await msg(page)), await msg(page));
   await job.locator('.hit').click(); await page.waitForTimeout(400);
   ok('a second tap is for a parent standing there: the PIN, not a second notice', await K(page).locator('fh-pin').count() === 1 && (await calls(page, /^notify\./)).length === 1);

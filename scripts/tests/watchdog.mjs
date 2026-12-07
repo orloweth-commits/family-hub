@@ -377,6 +377,41 @@ const buildLines = async (page) => (await healthLines(page)).filter((l) => /a ne
   ok('the page came back on the build it was reloaded for: left alone', (await reloads(page)).length === 0 && (await state(page)).build === '', await state(page));
   await page.context().close(); }
 
+/* ================= batch 3 of the December review: Settings opens only on the deployed build ================= */
+// Settings writes automations from whatever build its screen runs, so on a screen whose build is not the one the dashboard names it says so and
+// reloads, and is asked for again (PIN and all) on the build the page comes back on
+const cogAndPin = async (page) => {
+  await R(page, () => { document.querySelector('family-hub-card')._sheet = 'sitter'; }); await page.waitForTimeout(300);
+  await page.locator('family-hub-card [data-act="settings"]').first().click(); await page.waitForTimeout(300);
+  for (const d of '1234') await page.locator('fh-pin').getByRole('button', { name: d, exact: true }).click();
+  await page.waitForTimeout(400); await run(page, 3000, 500);
+};
+const sheetIs = (page) => R(page, () => document.querySelector('family-hub-card')._sheet);
+
+// 21. another build named: a tap on the cog and the PIN reload the page and open no Settings
+{ const page = await open();
+  await deploy(page);
+  await cogAndPin(page);
+  const toastSaid = await R(page, () => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.toasts .toast')].map((t) => t.textContent).join(' '));
+  ok('Settings asked for on a screen whose build is not the dashboard’s: the page reloads and no Settings sheet opens', JSON.stringify(await reloads(page)) === '["build"]' && await sheetIs(page) !== 'settings', { reloads: await reloads(page), sheet: await sheetIs(page), toastSaid });
+  await page.context().close(); }
+// 22. the same build named: Settings opens and nothing reloads (guard)
+{ const page = await open();
+  await cogAndPin(page);
+  ok('Settings asked for on the dashboard’s own build: it opens, and nothing reloads (guard)', await sheetIs(page) === 'settings' && (await reloads(page)).length === 0, { reloads: await reloads(page), sheet: await sheetIs(page) });
+  await page.context().close(); }
+// 23. Home Assistant away: Settings opens as before (guard)
+{ const page = await open();
+  await deploy(page); await R(page, () => window.__haDown(true)); await page.waitForTimeout(300);
+  await cogAndPin(page);
+  ok('Settings asked for with Home Assistant away: it opens as before, and nothing reloads (guard)', await sheetIs(page) === 'settings' && (await reloads(page)).length === 0, { reloads: await reloads(page), sheet: await sheetIs(page) });
+  await page.context().close(); }
+// 24. the page the reload brings back asks for Settings again, with the PIN (guard)
+{ const page = await open('page=planner', { init: `sessionStorage.setItem('fh-settings-after', String(${T0()}))` });
+  const asked = await R(page, () => ({ reason: document.querySelector('family-hub-card')._pinAsk?.reason ?? '', left: sessionStorage.getItem('fh-settings-after') }));
+  ok('after that reload the page asks for Settings again, PIN first, once', asked.reason === 'Open Settings?' && asked.left === null && await sheetIs(page) !== 'settings', asked);
+  await page.context().close(); }
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n  ' + fails.join('\n  ') : ''}`);
 process.exit(fails.length ? 1 : 0);

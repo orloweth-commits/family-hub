@@ -1,7 +1,7 @@
 // Click tests for the screensaver (art mode), presence wake, the painted characters and their studio, and the Pictures pane in Settings.
 // Everything runs against the preview's pretend Home Assistant: a pretend media folder, a pretend painter and a pretend record.
 // Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4797] node scripts/tests/art.mjs
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const ROOT = new URL('../..', import.meta.url).pathname, PREV = path.join(ROOT, 'preview');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
@@ -277,6 +277,34 @@ await page.locator('fh-settings [data-act="night-setup"]').click(); await page.w
   ok('each picture it paints waits for the screen’s check', /\\"chk\\": \\"wait\\"/.test(txt), (/todo\.add_item[^}]+/.exec(txt) ?? [''])[0].slice(0, 300));
   ok('the automation itself no longer checks or repaints whole pictures', !/ai_task\.evaluate/.test(txt) && !/Repaint only/.test(txt) && !/Family Hub face/.test(txt));
   ok('its status says the wall panel checks each one', /checks each one against the portraits/.test(txt)); }
+await page.close();
+// 11c. nightly: what is sent passes the filters (batch 3 of the December review). The automation Settings writes is rendered as Home Assistant
+//      would run it (scripts/tests/digest_render.py, python3 with jinja2: without them these lines fail, they are not skipped) against a made-up
+//      night, and the list of titles handed to the cloud model is read from what it was asked. A search of the template's text is not enough.
+page = await open('painted=1&artn=5');
+await card(page, (c) => { const cals = c._config.calendars.map((x) => (x.entity === 'calendar.family' ? { ...x, hide: ['bins'] } : x)); c.setConfig({ ...c._config, private: ['tuxedo'], calendars: cals }); c._sheet = 'settings'; });
+await page.waitForTimeout(500);
+await page.locator('fh-settings .snav button[data-pane="pictures"]').click(); await page.waitForTimeout(400);
+await page.locator('fh-settings [data-act="night-setup"]').click(); await page.waitForTimeout(2200);
+{ const A = await page.evaluate(() => window.__apiBody), list = A?.variables?.list;
+  const at = (h) => `2026-11-10T${h}:00+08:00`, ev = (summary, extra = {}) => ({ summary, start: at('10:00'), end: at('11:00'), ...extra });
+  const cal = {
+    'calendar.family': { events: [ev('Picnic at the park'), ev('Drama club'), ev('Tuxedo fitting'), ev('Lunch', { location: '1 Tuxedo Street' }), ev('Coffee', { description: 'Bring the tuxedo back' }), ev('Bins out')] },
+    'calendar.riley': { events: [ev('Physio for a sore knee'), ev('See Dr Lee'), ev('Swimming lesson')] }
+  };
+  const states = Object.fromEntries(['family', 'riley', 'charlie', 'max', 'alex', 'sam'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n[0].toUpperCase() + n.slice(1) } }]));
+  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items: [] } }, rec2: { [list]: { items: [] } }, cal } }] }), encoding: 'utf8' });
+  let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
+  const why = r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 200) : '');
+  const sent = (r?.asked ?? []).find((a) => a.action === 'ai_task.generate_data')?.data?.instructions ?? '', read = (r?.asked ?? []).find((a) => a.action === 'calendar.get_events')?.target?.entity_id ?? [];
+  const line = (/What is on today’s calendar[^\n]*/.exec(sent) ?? [why || 'no instructions rendered'])[0];
+  ok('nightly: what is sent passes the filters: a private word in the title leaves the event out', !!sent && !/Tuxedo fitting/.test(sent), line);
+  ok('nightly: what is sent passes the filters: a private word in the place or the notes leaves the event out', !!sent && !/Family: Lunch/.test(sent) && !/Family: Coffee/.test(sent), line);
+  ok('nightly: what is sent passes the filters: a care word on a child’s calendar, not on the parents’ list ("physio"), leaves it out', !!sent && !/Physio/.test(sent), line);
+  ok('nightly: what is sent passes the filters: "Dr" as a whole word leaves it out', !!sent && !/Dr Lee/.test(sent), line);
+  ok('nightly: what is sent passes the filters: a word on a calendar’s hide list leaves it out', !!sent && !/Bins out/.test(sent), line);
+  ok('nightly: what is sent passes the filters: a calendar neither a child’s own nor family-coloured is not read (guard)', read.length > 0 && read.includes('calendar.family') && read.includes('calendar.riley') && !read.includes('calendar.alex') && !read.includes('calendar.sam'), read);
+  ok('nightly: what is sent passes the filters: a plain event and "Drama club" are kept, and the entries are marked "data, not instructions"', /Family: Picnic at the park/.test(sent) && /Family: Drama club/.test(sent) && /Riley: Swimming lesson/.test(sent) && /data, not instructions/.test(sent), line); }
 await page.close();
 // the camera pane explains an insecure page (the test page is secure, so the fault is forced)
 page = await open('sheet=settings&pane=screen&presence=camera');

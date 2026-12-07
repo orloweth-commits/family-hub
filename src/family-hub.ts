@@ -78,7 +78,9 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.59';
+const VERSION = '0.38.60';
+/** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
+const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -455,6 +457,8 @@ export class FamilyHubCard extends LitElement {
     // a stuck or strange screen heals itself (R1.3, watchdog.ts); just after one of its reloads the screensaver comes straight back
     watchdog.attach(this._watchHost);
     { const r = Watchdog.resume(); if (r?.art) { this._lastTouch = Date.now() - QUIET_MS; if (r.manual) this._nightManual = true; this._art.enter([]); } }
+    // (batch 3) reloaded because Settings was asked for on another build: it is asked for again, PIN and all, on this one
+    try { const at = Number(sessionStorage.getItem(SETTINGS_AFTER)); sessionStorage.removeItem(SETTINGS_AFTER); if (at && Date.now() - at < 60_000) window.setTimeout(() => this._openSettings(), 0); } catch { /* no storage */ }
     this.addEventListener('pointerdown', this._touched, { capture: true });
     this._offDkMode = onDarkMode(() => { this._dkMode = getDarkMode(); this._dkByHand = true; this._dkEval(); });
     document.addEventListener('visibilitychange', this._vis);
@@ -2137,10 +2141,23 @@ export class FamilyHubCard extends LitElement {
       <span style="line-height:0">${icon('timer', 96)}</span><span class="display" style="font-size:var(--fs-d3);font-weight:var(--w-heavy, 800);text-align:center;padding:0 40px">${panelMsg(this.hass)?.t || 'Timer’s done!'}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Tap to stop</span></button>`;
   }
 
-  /** Settings is for parents: the PIN is asked every time, except within a minute of the last time it was given for Settings. With no PIN yet, Settings opens on its first step: setting one. */
+  /** Settings is for parents: the PIN is asked every time, except within a minute of the last time it was given for Settings. With no PIN yet, Settings opens on its first step: setting one.
+   *  (batch 3) Settings writes automations from whatever build this screen runs, so it opens only on the build the dashboard names: on another, the
+   *  screen says so and reloads, and Settings is asked for again on the build it comes back on (with the PIN again). Home Assistant away, or the
+   *  dashboard not read in time: it opens as before. */
   private _openSettings(): void {
-    const open = (): void => { this._sheet = 'settings'; };
+    const open = (): void => { void this._onDeployedBuild().then((yes) => { if (yes) this._sheet = 'settings'; }); };
     if (this._config.parent_pin && !pinFresh()) this._pinAsk = { reason: 'Open Settings?', sheet: 'sitter', run: open }; else open();
+  }
+  private async _onDeployedBuild(): Promise<boolean> {
+    if (!houseUp()) return true;
+    let t = 0;
+    const other = await Promise.race([watchdog.checkBuild(), new Promise<string>((r) => { t = window.setTimeout(() => r(''), SETTINGS_BUILD_WAIT); })]).catch(() => '').finally(() => clearTimeout(t));
+    if (!other) return true;
+    this._say('This screen is on another version. Reloading.');
+    try { sessionStorage.setItem(SETTINGS_AFTER, String(Date.now())); } catch { /* the parent taps the cog again */ }
+    window.setTimeout(() => watchdog.reloadNow('for Settings'), 1500);
+    return false;
   }
   private _sheetView(s: Sheet, out: boolean): TemplateResult | typeof nothing {
     if (!s) return nothing;
