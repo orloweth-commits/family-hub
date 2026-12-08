@@ -464,6 +464,11 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     const c = await calls(page, 'set_value|set_datetime|fh_med_record'), t = await toast(page);
     ok('batch 24b: with the read made never to answer, nothing is written and the away line shows at 13 seconds', c.length === 0 && /Nothing was recorded/.test(t), { calls: c, toast: t });
     await page.context().close(); }
+  { const page = await at(); await page.evaluate(() => { window.__calls = []; const ts = Math.floor(new Date('2026-11-09T06:40:00+08:00').getTime() / 1000); window.__behind('input_datetime.fh_med_riley_am', '2026-11-09 06:40:00', { timestamp: ts, has_date: true, has_time: true }); window.__behind('input_text.fh_med_riley_am_by', 'Sam'); });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(800);
+    const c = await calls(page, 'set_value|set_datetime'), t = await card(page);
+    ok('batch 24b: a fresh read that shows yesterday\'s record does not block today\'s: it is written (guard)', c.length === 2 && /✓ 8:10\s?am · Alex/.test(t), { calls: c.length, card: t.slice(0, 80) });
+    await page.context().close(); }
   { const page = await at('&medscript=1'); await page.evaluate(() => { window.__calls = []; window.__medScript = 'already'; });
     await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(800);
     const c = await calls(page, 'fh_med_record|set_value|set_datetime'), t = await card(page);
@@ -472,7 +477,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   { const page = await at('&medscript=1'); await page.evaluate(() => { window.__calls = []; });
     await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(800);
     const c = await calls(page, 'fh_med_record'), t = await card(page), h = await page.evaluate(() => document.querySelector('family-hub-card').hass.states['input_text.fh_med_riley_am_by'].state);
-    ok('batch 24b: with the script answering ok, the dose is recorded through it once', c.length === 1 && /^✓|✓/.test(t) && h === 'Alex', { calls: c, by: h, card: t.slice(0, 80) });
+    ok('batch 24b: with the script answering ok, the dose is recorded through it once', c.length === 1 && /✓ 8:10\s?am · Alex/.test(t) && h === 'Alex', { calls: c, by: h, card: t.slice(0, 80) });
     await page.context().close(); } }
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');

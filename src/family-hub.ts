@@ -1473,18 +1473,22 @@ export class FamilyHubCard extends LitElement {
     if (this._medBusy) return;
     this._medBusy = id; this._medBy = by; this.requestUpdate();
     // what the helpers said before, so a slip can be taken back
-    const was = { ts: h.states[`input_datetime.fh_med_${id}`]?.attributes.timestamp as number | undefined, by: h.states[`input_text.fh_med_${id}_by`]?.state ?? '' };
-    const midnight = Math.floor(startOfDay(new Date()).getTime() / 1000), oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
+    // (batch 24b) what the helpers said before is taken from the fresh read below, not this screen's copy, so Undo or a clean-up puts back what Home Assistant had
+    const was: { ts?: number; by: string } = { ts: h.states[`input_datetime.fh_med_${id}`]?.attributes.timestamp as number | undefined, by: h.states[`input_text.fh_med_${id}_by`]?.state ?? '' };
+    const midnight = Math.floor(startOfDay(new Date()).getTime() / 1000); let oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
+    let viaScript = false;
     let step = 0, tried = false;
     try {
       // (batch 24b, R-003) one record a day, whichever screen writes it. After the PIN and just before the write, the two helpers are read
       // fresh from Home Assistant (this screen's copy is stale on a phone just woken): if today is already recorded, nothing is written.
       // A read that fails or does not answer writes nothing (a tap is refused, not queued).
       const fresh = await inTime(Promise.all([h.callApi<{ state: string; attributes: Record<string, unknown> }>('GET', `states/input_datetime.fh_med_${id}`), h.callApi<{ state: string }>('GET', `states/input_text.fh_med_${id}_by`)]));
+      was.ts = Number(fresh[0]?.attributes?.timestamp ?? 0) || undefined; was.by = fresh[1]?.state ?? ''; oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
       const already = medToday(Number(fresh[0]?.attributes?.timestamp ?? 0), fresh[1]?.state ?? '');
       if (already) { this._medAlready = { id, ...already }; return; }
       // with the house's script, the record is one call that refuses the same way, whatever screen or build calls it; its answer decides
       if (h.states['script.fh_med_record']) {
+        viaScript = true;
         const r = await inTime(h.callWS<{ response?: { ok?: boolean; reason?: string; by?: string; at?: number } }>({ type: 'call_service', domain: 'script', service: 'fh_med_record', service_data: { dose: id, by }, return_response: true }));
         const ans = r?.response;
         if (!ans?.ok) { if (ans?.reason === 'already' && ans.at) this._medAlready = { id, at: new Date(ans.at * 1000), by: ans.by ?? '' }; else this._say('That was not recorded: Home Assistant did not say it was. Please try again.', 7000); return; }
@@ -1503,7 +1507,9 @@ export class FamilyHubCard extends LitElement {
       // half a record is no record: whatever was written is put back, so the row is not left ticked or under the wrong name
       if (tried) h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined); // (batch 24b) a read that failed wrote nothing, so nothing is put back
       if (step === 1) h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: was.ts ?? midnight }).catch(() => undefined);
-      this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was recorded.` : 'That was not recorded: Home Assistant did not answer. Please try again.', 7000);
+      // (batch 24b) the house's script runs queued: a call that timed out or failed may still have recorded, so the row is to be checked, not retried blind
+      if (viaScript) this._say(e instanceof SlowError ? 'Home Assistant is slow: this may still be recorded. Check the row before trying again.' : 'Home Assistant did not say whether it was recorded. Check the row before trying again.', 9000);
+      else this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was recorded.` : 'That was not recorded: Home Assistant did not answer. Please try again.', 7000);
     } finally { this._medBusy = ''; this._medBy = ''; this.requestUpdate(); }
   }
 
@@ -2457,7 +2463,7 @@ export class FamilyHubCard extends LitElement {
                 ${this._medBusy === d.id ? html`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>`
                 : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
               ${s.missing ? html`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>`
-                : this._medAlready?.id === d.id ? html`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${fmtTime(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ''}. Nothing was changed.</b>
+                : this._medAlready?.id === d.id && sameDay(this._medAlready.at, this._now) && !s.given ? html`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${fmtTime(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ''}. Nothing was changed.</b>
                   <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => { this._medAlready = null; this._sheet = ''; }}>Close</button></div>`
                 : this._medAsk?.id === d.id ? this._medQuestion(d.time) : s.given && this._medBusy !== d.id ? nothing : html`
                 ${/* (batch 24, R-005) after the two amber hours: on a locked shared screen the row asks for care, with quiet buttons; on a parent's own
