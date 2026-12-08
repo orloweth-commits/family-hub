@@ -22,7 +22,7 @@ let N1 = class {
     return this.cssText;
   }
 };
-const Dt = (a) => new N1(typeof a == "string" ? a : a + "", void 0, ch), rt = (a, ...t) => {
+const Dt = (a) => new N1(typeof a == "string" ? a : a + "", void 0, ch), nt = (a, ...t) => {
   const e = a.length === 1 ? a[0] : t.reduce((i, s, o) => i + ((r) => {
     if (r._$cssResult$ === !0) return r.cssText;
     if (typeof r == "number") return r;
@@ -1739,10 +1739,10 @@ function Le(a, t, e, i = 160) {
   }, i)), [o.last, !0]) : [e, !1];
 }
 const ib = 12e3;
-let lt = "Home Assistant is slow. Try again.";
-const sb = lt;
+let dt = "Home Assistant is slow. Try again.";
+const sb = dt;
 yo((a) => {
-  lt = a ? sb : g2;
+  dt = a ? sb : g2;
 });
 class qt extends Error {
 }
@@ -4052,7 +4052,7 @@ const ys = (a, t) => a.replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{([^{}
   return `${e} {${t(a.vars)}}
 ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 ` : ""}`;
-}, $b = Dt(qb + Sb + ja.map(Mb).join("") + ys(yb, "glass") + ys(_b, "fridge") + ys(Kb, "orbit") + cb() + ys(Ub, "sports") + ys(Ab, "obsidian")), Ht = rt`
+}, $b = Dt(qb + Sb + ja.map(Mb).join("") + ys(yb, "glass") + ys(_b, "fridge") + ys(Kb, "orbit") + cb() + ys(Ub, "sports") + ys(Ab, "obsidian")), Ht = nt`
   :host { display: block; height: 100%;
     /* The type scale: six sizes for words and five for numerals and pictures. Every font-size in the card names a step
        (scripts/check-type.mjs keeps it that way), so a page never shows a seventh size by accident. */
@@ -4861,7 +4861,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   <path d="M33 3Q40 0 44 5Q45 9 41 11Q35 11 33 3z" fill="#2a2623"/><path d="M36 2Q38-3.5 42.5-1.500Q40 0 39.5 3z" fill="#1f1c1a"/><ellipse cx="39" cy="7.6" rx="2.3" ry="1.8" fill="#e9e2cf"/><path d="M43 4.500Q47.5 5 46 10.500Q44 9 43 8z" fill="#6a645c"/><circle cx="41.2" cy="5" r=".8" fill="#7a2e22"/>
   <g class="bush-wng" style="--d:-${i}s;--wb:.47s"><path d="M12 7Q16-18 35-23Q32-8 28 6z" fill="#221f1c"/><path d="M17-6Q24-16 33-20M15 0Q22-8 31-12M14 5Q20 0 29-3" stroke="#4f4841" stroke-width=".8" fill="none"/></g></g>`, Pc = (a, t, e) => x`<g transform="translate(${a} ${t})"><g class="bush-und" style="--d:-${e}s"><path d="M2 6L-25 3.500L-27 8L2 9.500z" fill="#2f7f5a"/><path d="M-12 5L-25 3.500L-27 8L-12 8z" fill="#2a5fa8"/><path d="M0 6Q10 0 26 1Q34 2 36 6Q30 11 18 11Q8 11 0 6z" fill="#3f9a4a"/><path d="M4 5Q14 1 28 2.5" stroke="#7fcc7a" stroke-width="1" fill="none" opacity=".8"/><path d="M12 9.500Q22 12.5 31 8Q26 11.5 18 11.500z" fill="#e6d23a"/>
   <path d="M30 1Q37-2 41 3Q42 7 38 8.500Q32 8 30 1z" fill="#1a1a1c"/><path d="M30 1.500Q33.5 5 32.5 9.500L30.5 9Q31 5 29 2.500z" fill="#f0d430"/><ellipse cx="36" cy="5.8" rx="2" ry="1.3" fill="#3a6fd0"/><path d="M39.5 1.300l2.3 1l-1.6 1z" fill="#d2362e"/><path d="M41 3.600Q43.8 4.4 42.4 7.200Q41 6.8 40.6 5.600z" fill="#cfd3d0"/><circle cx="38.3" cy="3.6" r=".7" fill="#6a3a20"/>
-  <g class="bush-pw" style="--d:-${e}s"><path d="M8 5Q10-14 26-17Q26-6 22 5z" fill="#2f8a44"/><path d="M21-15Q26-17 26-8L24 0z" fill="#2a5fa8"/><path d="M11-2Q16-10 23-13" stroke="#7fcc7a" stroke-width=".8" fill="none"/></g></g></g>`, To = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0Q9 10 4 34Q-5 16 0 0z" fill="#7c9460"/><path d="M0 0Q2 16 4 34Q-5 16 0 0z" fill="#56703f"/></g>`, Wb = rt`
+  <g class="bush-pw" style="--d:-${e}s"><path d="M8 5Q10-14 26-17Q26-6 22 5z" fill="#2f8a44"/><path d="M21-15Q26-17 26-8L24 0z" fill="#2a5fa8"/><path d="M11-2Q16-10 23-13" stroke="#7fcc7a" stroke-width=".8" fill="none"/></g></g></g>`, To = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0Q9 10 4 34Q-5 16 0 0z" fill="#7c9460"/><path d="M0 0Q2 16 4 34Q-5 16 0 0z" fill="#56703f"/></g>`, Wb = nt`
   .bush-a { position: absolute; pointer-events: none; }
   .bush-p { transform-box: fill-box; }
   /* sky */
@@ -5360,7 +5360,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   Us("fr-gtk", [[0, 0], [5, -12], [10, 12], [15, -12], [20, 8], [30, 3], [34, -10], [38, 10], [42, 0], [60, 6], [75, -5], [86, 0], [90, -12], [94, 12], [100, 0]].map(([a, t]) => [a, `rotate(${t}deg)`]))
 ].join(`
 `), Mm = {
-  css: rt`
+  css: nt`
     ${Dt(Yb)}
     /* always there */
     .fr-win, .fr-eve, .fr-glow, .fr-dust, .fr-web, .fr-xmas { position: absolute; pointer-events: none; }
@@ -5884,7 +5884,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 ];
 Ld.push({ ...Ld.find((a) => a.id === "band"), weight: 2.5, when: (a) => a.weekday === 5 });
 const $m = {
-  css: rt`
+  css: nt`
     .reef-s { overflow: visible; display: block; }
     .reef-s [class] { transform-box: fill-box; transform-origin: 50% 50%; }
     .reef-wa { animation: reef-wa var(--d, .6s) ease-in-out var(--dl, 0s) infinite alternate; }
@@ -6090,7 +6090,7 @@ const $m = {
   { id: "beach-ball", ms: 9e3, move: "across foot sea-bb", weight: 2, front: !0, when: (a) => At(a) && a.mins % 4 === 1, art: x`<svg viewBox="-21 -21 42 42" width="42"><defs><radialGradient id="sea-bl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1a2a3a" stop-opacity=".3"/></radialGradient></defs><g class="sea-spin"><circle r="20" fill="#fbfaf5"/><path d="M0 0L-10-17.3A20 20 0 0 1 10-17.3z" fill="#e2483d"/><path d="M0 0L20 0A20 20 0 0 1 10 17.3z" fill="#2f7fd0"/><path d="M0 0L-10 17.3A20 20 0 0 1-20 0z" fill="#f4c542"/><circle r="3.2" fill="#fbfaf5"/></g><circle r="20" fill="url(#sea-bl)"/></svg>` },
   { id: "feather", ms: 12e3, move: "down", weight: 2, front: !0, flip: !1, when: (a) => a.mins % 4 === 2, art: x`<svg viewBox="0 0 44 16" width="40"><path d="M3 9Q10-1 26 1Q36 2 42 6Q36 14 22 15Q12 15 3 9z" fill="#fbfbf9"/><path d="M3 9Q20 8 42 6Q36 14 22 15Q12 15 3 9z" fill="#dfe4ea"/><path d="M30 2l3 5M36 4l2 3M24 14l3-5M31 13l3-5" stroke="#b9c3cd" stroke-width=".8"/><path d="M0 10Q20 7 42 6" stroke="#9aa6b2" stroke-width="1" fill="none"/></svg>` }
 ], Pb = [[360, 9], [540, 3], [720, 1.5], [900, 4], [1020, 12], [1080, 26], [1150, 53]], Hb = [[360, 24], [720, 34], [1080, 52], [1150, 58]], As = (a, t, e, i, s) => d`<i class="sea-cl" style="--y:${a}%;--w:${t}vw;--o:${e};--t:${i}s;--d:${-s * i}s"></i>`, Lo = (a, t, e) => d`<svg class="sea-grass ${a}" viewBox="0 0 92 70" fill="none" stroke-linecap="round"><path d="M40 70Q30 40 8 30M44 70Q40 34 26 12M48 70Q50 30 44 4M52 70Q58 36 72 16M56 70Q66 46 88 38" stroke=${t} stroke-width="2.6"/><path d="M42 70Q34 46 18 44M50 70Q54 40 60 22M46 70Q46 44 36 28" stroke=${e} stroke-width="2.2"/><path d="M26 12l-3-7M44 4l-1-8M72 16l4-7" stroke=${e} stroke-width="4"/></svg>`, Eb = d`<svg class="sea-flag" viewBox="0 0 46 96"><path d="M6 96V4" stroke="#f4f1e6" stroke-width="3" stroke-linecap="round"/><path d="M7.2 96V4" stroke="#bfb9a8" stroke-width="1"/><g class="sea-fly"><path d="M8 6h34v22H8z" fill="#f4c81f"/><path d="M8 6h34v11H8z" fill="#d93a2b"/><path d="M20 6h6v22h-6z" fill="#000" opacity=".1"/><path d="M30 6h4v22h-4z" fill="#fff" opacity=".16"/></g></svg>`, Jb = d`<svg class="sea-light" viewBox="0 0 120 120"><defs><linearGradient id="sea-bm" x1="1" x2="0"><stop offset="0" stop-color="#fff6c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient></defs><path class="sea-beam" d="M78 23L-520-40v126z" fill="url(#sea-bm)"/><path d="M18 120q10-22 34-24q10-12 30-8q22-2 38 14v18z" fill="#3b4658"/><path d="M52 96q10-12 30-8q-16 2-22 10z" fill="#566277"/><path d="M68 92l4-58h12l4 58z" fill="#f1eee4"/><path d="M80 34h4l4 58h-6z" fill="#c9c6bb"/><path d="M69.5 70h17l1 11h-19zM71 47h14l.8 11H70.2z" fill="#c9443b"/><path d="M66 34h24v-4H66zM72 16h12l3 4H69z" fill="#2b3340"/><rect x="71" y="18" width="14" height="12" fill="#ffe27a"/><circle class="sea-lamp" cx="78" cy="23" r="15" fill="#fff6c8" opacity=".5"/></svg>`, Qd = {
-  css: rt`
+  css: nt`
     .sea-w { position: absolute; inset: 0; --sea-c: 255,255,255; }
     .sea-w i, .sea-w svg { position: absolute; display: block; }
     /* clouds: soft blobs, three speeds */
@@ -6300,7 +6300,7 @@ const $m = {
   const [r, n] = s.split(",");
   return x`<circle cx=${r} cy=${n} r=${(i + o) % 3 ? 2.1 : 2.9} fill=${(i + o) % 4 ? "#fff" : "#ffe9c2"}/>`;
 })}</g>`)}<g class="sp-pop" style="animation-delay:${(1 + a.split("|").length * 1.1).toFixed(1)}s" stroke="#6ee7c0" stroke-width="1.1" opacity=".7">${t}</g></svg>`, rw = (a) => x`<path class="sp-fh sp-l" d="M3 30q-8 2-11 4 3 2 11 4z" fill="url(#spfx)"/><rect x="2" y="28" width="27" height="11" rx="5.5" fill=${ie}/><path d="M26 28.5q9 5 0 10z" fill=${li}/><path d="M6 28l-5-6h9zM6 39l-5 5h9z" fill="#a8322f"/><path class="sp-y" d="M18 23L36 3" fill="none" stroke="#e0a93a" stroke-width="1.5"/><path class="sp-m ${a ? "sp-flap" : ""}" d="M36 3l-11 .5 2.5 3.5-1 4z" fill="#6ee7c0"/><path d="M9 16q0-3 5-3t5 3v12H9z" fill=${ve}/><path d="M12 3q-7-5-10 2 5-2 7 2z" fill=${li}/><path d="M8 9q0-6 6-6t6 6v4q-6 3-12 0z" fill=${ie}/><path class="sp-l" d="M12 8.5h8" fill="none" stroke="#1c2340" stroke-width="1.8"/><path d="M16 15h9v6q0 6-4.5 8-4.5-2-4.5-8z" fill="#3f66c8"/><path class="sp-g" d="M20.5 15v14M16 20h9" stroke="#ffe08a" stroke-width="1.3"/>`, pl = (a, t, e) => x`<g class="sp-wh"><circle cx=${a} cy=${t} r=${e} fill="#3a4162"/><circle class="sp-g" cx=${a} cy=${t} r=${e - 2.2} fill="#8790ae"/><path d="M${a - e} ${t}h${e * 2}M${a} ${t - e}v${e * 2}" fill="none" stroke="#c9cfe0" stroke-width=".9"/></g>`, Od = {
-  css: rt`
+  css: nt`
     .sp-w { position: absolute; inset: 0; }
     .sp-w i { position: absolute; display: block; }
     /* stars at three depths */
@@ -6639,7 +6639,7 @@ const $m = {
   solo: !0,
   still: !0,
   rare: { every: 6e5, day: 6, until: 1110 },
-  css: rt`
+  css: nt`
     .gd-world, .gd-art, .gd-wash { position: absolute; inset: 0; }
     .gd-world { --gd-wall: var(--ground, #ecefe6); }
     .gd-world.gd-eve { --gd-wall: var(--ground, #0d1411); }
@@ -6724,7 +6724,7 @@ const $m = {
   const e = -60 + t * 9;
   return x`<line x1="50" y1="0" x2=${e} y2="40" class="ob-ray" opacity=${0.55 - Math.abs(t - 12) * 0.03}></line>`;
 })}`, Vm = {
-  css: rt`
+  css: nt`
     .ob-w { position: absolute; inset: 0; }
     .ob-w i { position: absolute; display: block; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
     .ob-p1 { opacity: .8; }
@@ -6910,7 +6910,7 @@ const Gw = { sea: Qd, sunset: Qd, reef: $m, bush: Sm, space: Od, orbit: Od, frid
     return d`${this.front ? u : t.always(this._ctx)}${i ? i.v.lane ? d`<div class="lane">${n}</div>` : d`<div class="cast"><div class="keep">${n}</div></div>` : u}`;
   }
 };
-cn.styles = [rt`
+cn.styles = [nt`
     :host { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
     :host([front]) { z-index: 6; }
     /* Glass in the dark: the back layer is dimmed with the photo (the card's .dkdim lies over both); what passes in front of the panels is dimmed here */
@@ -6976,7 +6976,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
 }, E = (a, t, e = "", i = a.w, s = !0) => {
   const o = document.createElement("div");
   return o.className = s ? "spk-p" : "spk-q", s && o.setAttribute("data-p", ""), o.style.cssText = t, e && (o.innerHTML = e), i.appendChild(o), o;
-}, pt = (a, t, e, i, s, o) => E(a, `left:${t - i / 2}px;top:${e - i / 2}px;width:${i}px;height:${i}px;border-radius:50%;box-sizing:border-box;${s}`, "", o), Dr = (a, t, e, i = "") => `<svg viewBox="0 0 ${a} ${t}" width="${a}" height="${t}" style="${i}">${e}</svg>`, H = (a, t, e, i, s, o, r = "", n, l = !0) => E(a, `left:${t}px;top:${e}px;width:${i}px;height:${s}px;${r}`, Dr(i, s, o), n, l), wl = (a, t, e, i, s) => {
+}, ht = (a, t, e, i, s, o) => E(a, `left:${t - i / 2}px;top:${e - i / 2}px;width:${i}px;height:${i}px;border-radius:50%;box-sizing:border-box;${s}`, "", o), Dr = (a, t, e, i = "") => `<svg viewBox="0 0 ${a} ${t}" width="${a}" height="${t}" style="${i}">${e}</svg>`, H = (a, t, e, i, s, o, r = "", n, l = !0) => E(a, `left:${t}px;top:${e}px;width:${i}px;height:${s}px;${r}`, Dr(i, s, o), n, l), wl = (a, t, e, i, s) => {
   const o = document.createElement("div");
   return o.className = "spk-clip", o.style.cssText = `left:${t}px;top:${e}px;width:${i}px;height:${s}px`, a.w.appendChild(o), o;
 }, $ = (a, t, e, i, s = 0, o = "linear", r) => {
@@ -6997,11 +6997,11 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
   tick(a) {
     const t = a.W / 2, e = a.H / 2;
     if (a.calm) {
-      $(a, pt(a, t, e, 26, "border:2px solid var(--ok)"), st(), 420);
+      $(a, ht(a, t, e, 26, "border:2px solid var(--ok)"), st(), 420);
       return;
     }
     if (a.look === "glass") for (let i = 0; i < 6; i++) {
-      const s = (i * 60 + J(-14, 14) - 90) * Math.PI / 180, o = J(6, 10), r = J(14, 24), n = Math.cos(s) * 7, l = pt(a, t + Math.cos(s) * 12, e + Math.sin(s) * 9, o, "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 45%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 18%,rgba(255,255,255,.35) 24%,color-mix(in srgb,var(--pr) 40%,transparent))"), p = (i % 2 ? 1 : -1) * J(1.5, 3);
+      const s = (i * 60 + J(-14, 14) - 90) * Math.PI / 180, o = J(6, 10), r = J(14, 24), n = Math.cos(s) * 7, l = ht(a, t + Math.cos(s) * 12, e + Math.sin(s) * 9, o, "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 45%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 18%,rgba(255,255,255,.35) 24%,color-mix(in srgb,var(--pr) 40%,transparent))"), p = (i % 2 ? 1 : -1) * J(1.5, 3);
       $(a, l, W([["translate(0,0) scale(.2)", 0, 0, wt], [`translate(${n * 0.3 + p}px,${-r * 0.3}px) scale(1)`, 1, 0.25, "ease-in-out"], [`translate(${n * 0.65 - p}px,${-r * 0.68}px) scale(.96)`, 1, 0.55, "ease-in-out"], [`translate(${n + p * 0.5}px,${-r}px) scale(1)`, 1, 0.8], [`translate(${n}px,${-r - 1}px) scale(1.28)`, 1, 0.9], [`translate(${n}px,${-r - 1}px) scale(1.9)`, 0]]), J(560, 680), i * 34 + J(0, 20));
     }
     else if (a.look === "fridge")
@@ -7010,7 +7010,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
         $(a, r, W([[`rotate(${i}deg) scaleX(0)`, 1], [`rotate(${i}deg) scaleX(1)`, 1, 0.3], [`rotate(${i}deg) scaleX(1)`, 1, 0.8], [`rotate(${i}deg) scaleX(1)`, 0]]), 600 - s * 60, s * 60, "ease-out");
       }), $(a, H(a, t - 22, e - 21, 20, 20, $0(a), "transform-origin:50% 50%"), W([["rotate(-50deg) scale(0)", 0], ["rotate(-12deg) scale(.78)", 1, 0.4, ye], ["rotate(-12deg) scale(.7)", 1, 0.8], ["rotate(-12deg) scale(.7)", 0]]), 520, 120);
     else {
-      $(a, pt(a, t, e, 44, "border:1.5px solid var(--ok)"), W([["scale(.25)", 1], ["scale(.8)", 0.8, 0.6], ["scale(1)", 0]]), 600, 0, "ease-out");
+      $(a, ht(a, t, e, 44, "border:1.5px solid var(--ok)"), W([["scale(.25)", 1], ["scale(.8)", 0.8, 0.6], ["scale(1)", 0]]), 600, 0, "ease-out");
       for (let i = 0; i < 5; i++) {
         const s = i * 72 - 90 + J(-10, 10), o = E(a, `left:${t}px;top:${e - 0.75}px;width:8px;height:1.5px;border-radius:1px;background:var(--ac);transform-origin:0 50%`);
         $(a, o, W([[`rotate(${s}deg) translateX(9px) scaleX(.3)`, 0], [`rotate(${s}deg) translateX(17px) scaleX(1)`, 1, 0.3], [`rotate(${s}deg) translateX(25px) scaleX(1)`, 1, 0.7], [`rotate(${s}deg) translateX(29px) scaleX(.2)`, 0]]), 560, 40, "ease-out");
@@ -7040,7 +7040,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       const n = s ? 7 : 17, l = ["var(--ac)", "var(--ok)", "var(--pr)"];
       for (let p = 0; p < n; p++) {
         const h = (p + 0.5) / n, c = J(3.5, 6);
-        $(a, pt(a, t * (0.06 + 0.88 * h), o, c, `background:${l[p % 3]}`), Yo(J(-22, 30), -J(60, 130), 420, 0.46), 460, 30 + 420 * (0.5 - Math.cos(Math.PI * h) / 2));
+        $(a, ht(a, t * (0.06 + 0.88 * h), o, c, `background:${l[p % 3]}`), Yo(J(-22, 30), -J(60, 130), 420, 0.46), 460, 30 + 420 * (0.5 - Math.cos(Math.PI * h) / 2));
       }
     } else {
       if (a.calm) {
@@ -7054,7 +7054,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
   add(a) {
     const t = a.W / 2, e = a.H / 2, i = a.look;
     if (i === "fridge") {
-      const s = pt(a, t, 3, 13, `background:radial-gradient(circle at 34% 30%,#fff 0 13%,transparent 17%),${a.kid};border:1.5px solid var(--ink);box-shadow:0 2px 2px rgba(0,0,0,.25)`);
+      const s = ht(a, t, 3, 13, `background:radial-gradient(circle at 34% 30%,#fff 0 13%,transparent 17%),${a.kid};border:1.5px solid var(--ink);box-shadow:0 2px 2px rgba(0,0,0,.25)`);
       if (a.calm) {
         $(a, s, st(), 600);
         return;
@@ -7063,10 +7063,10 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     } else {
       const s = we(Math.min(a.W, a.H) * 1.2, 38, 66), o = i === "orbit", r = o ? "border:1.5px solid var(--ac)" : "border:2px solid #fff;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent)";
       if (a.calm) {
-        $(a, pt(a, t, e, s * 0.6, r), st(), 600);
+        $(a, ht(a, t, e, s * 0.6, r), st(), 600);
         return;
       }
-      [0, 150].forEach((n, l) => $(a, pt(a, t, e, s, r), W([["scale(.2)", 0], ["scale(.45)", 1 - l * 0.35, 0.2], ["scale(1)", 0.7 - l * 0.3, 0.7], ["scale(1.2)", 0]]), 640, n, "ease-out")), o && $(a, pt(a, t, e, 6, "background:var(--ac)"), W([["scale(.4)", 0], ["scale(1.2)", 1, 0.2], ["scale(1)", 1, 0.6], ["scale(1)", 0]]), 620);
+      [0, 150].forEach((n, l) => $(a, ht(a, t, e, s, r), W([["scale(.2)", 0], ["scale(.45)", 1 - l * 0.35, 0.2], ["scale(1)", 0.7 - l * 0.3, 0.7], ["scale(1.2)", 0]]), 640, n, "ease-out")), o && $(a, ht(a, t, e, 6, "background:var(--ac)"), W([["scale(.4)", 0], ["scale(1.2)", 1, 0.2], ["scale(1)", 1, 0.6], ["scale(1)", 0]]), 620);
     }
   },
   marble(a) {
@@ -7088,7 +7088,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       Gs(a, [0, -8, 8, -8, 8, -7, 6, 0], 860), [-1, 1].forEach((n) => $(a, H(a, n < 0 ? -13 : t + 4, o - 7, 9, 14, R0, n > 0 ? "scale:-1 1" : ""), W([["translateX(0)", 0], [`translateX(${n * 3}px)`, 1, 0.2], [`translateX(${n * 3}px)`, 1, 0.75], [`translateX(${n * 6}px)`, 0]]), 860));
     else {
       const n = Math.max(e, 34) + 10;
-      $(a, pt(a, s, o, n, "border:1.5px solid var(--ac)"), W([["scale(1)", 0], ["scale(1)", 1, 0.14, jt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), $(a, pt(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), $(a, pt(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), W([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
+      $(a, ht(a, s, o, n, "border:1.5px solid var(--ac)"), W([["scale(1)", 0], ["scale(1)", 1, 0.14, jt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), $(a, ht(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), $(a, ht(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), W([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
     }
   },
   sweep(a) {
@@ -7105,7 +7105,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       Gs(a, [0, -5, 5, -4, 4, 0], 600), [-1, 1].forEach((s) => $(a, H(a, s < 0 ? -12 : t + 3, -4, 9, 14, R0, s > 0 ? "scale:-1 1" : ""), W([["translateY(2px)", 0], ["translateY(0)", 1, 0.25], ["translateY(0)", 1, 0.7], ["translateY(-2px)", 0]]), 600));
     else {
       const o = t + 8, r = e + 8, n = 2 * (o + r), l = o / n, p = (o + r) / n, h = (2 * o + r) / n, c = 0.74, f = (m, g, w, v) => $(a, E(a, m + ";background:var(--ac)"), W([[`scale${g}(0)`, 1], [`scale${g}(0)`, 1, w * c], [`scale${g}(1)`, 1, v * c], [`scale${g}(1)`, 1, 0.84], [`scale${g}(1)`, 0]]), 900);
-      f(`left:-4px;top:-4px;width:${o}px;height:1.5px;transform-origin:0 50%`, "X", 0, l), f(`left:${t + 4 - 1.5}px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 0`, "Y", l, p), f(`left:-4px;top:${e + 4 - 1.5}px;width:${o}px;height:1.5px;transform-origin:100% 50%`, "X", p, h), f(`left:-4px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 100%`, "Y", h, 1), $(a, pt(a, -4, -4, 5, "background:#fff"), W([["translate(0,0)", 1], [`translate(${o}px,0)`, 1, l * c], [`translate(${o}px,${r}px)`, 1, p * c], [`translate(0,${r}px)`, 1, h * c], ["translate(0,0)", 1, c], ["translate(0,0)", 0, c + 0.08], ["translate(0,0)", 0]]), 900);
+      f(`left:-4px;top:-4px;width:${o}px;height:1.5px;transform-origin:0 50%`, "X", 0, l), f(`left:${t + 4 - 1.5}px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 0`, "Y", l, p), f(`left:-4px;top:${e + 4 - 1.5}px;width:${o}px;height:1.5px;transform-origin:100% 50%`, "X", p, h), f(`left:-4px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 100%`, "Y", h, 1), $(a, ht(a, -4, -4, 5, "background:#fff"), W([["translate(0,0)", 1], [`translate(${o}px,0)`, 1, l * c], [`translate(${o}px,${r}px)`, 1, p * c], [`translate(0,${r}px)`, 1, h * c], ["translate(0,0)", 1, c], ["translate(0,0)", 0, c + 0.08], ["translate(0,0)", 0]]), 900);
     }
   },
   party(a) {
@@ -7141,7 +7141,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     }
     $(a, s, W([["translateY(27px)", 1], ["translateY(0)", 1, 0.22, "ease-out"], ["translateY(3px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, jt], ["translateY(27px)", 1]]), 1150, 0, ye);
     const o = t > 0 ? 30 : a.W - 30, r = i === "glass" ? "background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.08)" : i === "fridge" ? "background:var(--pp);border:1.5px solid var(--ink)" : "border:1.3px solid var(--ok);background:var(--gd)";
-    [[9, 16, -3], [12, 30, -9], [15, 46, -5]].forEach(([n, l, p], h) => $(a, pt(a, o, -15, n, r), W([["translate(0,0) scale(.2)", 0], [`translate(${t * l * 0.5}px,${p * 0.5}px) scale(.9)`, 0.95, 0.35], [`translate(${t * l}px,${p}px) scale(1.25)`, 0]]), 520, 400 + h * 110, wt)), [[14, -12], [22, 2]].forEach(([n, l], p) => $(a, pt(a, o, -15, 4, "background:var(--ac)"), W([["translate(0,0) scale(.4)", 0], [`translate(${t * n * 0.5}px,${l * 0.5}px) scale(1)`, 1, 0.4], [`translate(${t * n}px,${l}px) scale(.3)`, 0]]), 380, 420 + p * 150, wt));
+    [[9, 16, -3], [12, 30, -9], [15, 46, -5]].forEach(([n, l, p], h) => $(a, ht(a, o, -15, n, r), W([["translate(0,0) scale(.2)", 0], [`translate(${t * l * 0.5}px,${p * 0.5}px) scale(.9)`, 0.95, 0.35], [`translate(${t * l}px,${p}px) scale(1.25)`, 0]]), 520, 400 + h * 110, wt)), [[14, -12], [22, 2]].forEach(([n, l], p) => $(a, ht(a, o, -15, 4, "background:var(--ac)"), W([["translate(0,0) scale(.4)", 0], [`translate(${t * n * 0.5}px,${l * 0.5}px) scale(1)`, 1, 0.4], [`translate(${t * n}px,${l}px) scale(.3)`, 0]]), 380, 420 + p * 150, wt));
   },
   truck(a) {
     pi(a);
@@ -7158,7 +7158,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       { transform: "translate(-17px,9px) rotate(-90deg)", offset: v, easing: jt },
       { opacity: 1, offset: 0.86 },
       { transform: `translate(${-17 - (o - s)}px,9px) rotate(-90deg)`, opacity: 0 }
-    ], n), m.forEach((b) => $(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: wt }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: v, easing: jt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), $(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, k) => $(a, pt(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + k * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * v + b, wt));
+    ], n), m.forEach((b) => $(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: wt }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: v, easing: jt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), $(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, k) => $(a, ht(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + k * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * v + b, wt));
   },
   tada(a) {
     const t = a.o.variant === "clarinet", e = a.dir, i = t ? 40 : 37, s = t ? 11 : 20, o = e > 0 ? a.W * 0.6 - i / 2 : a.W * 0.4 - i / 2, r = -s / 2 - 2, n = t ? -22 : -14, l = E(a, `left:${o}px;top:${r}px;width:${i}px;height:${s}px;transform-origin:${e > 0 ? 0 : 100}% 50%`);
@@ -7191,7 +7191,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       return;
     }
     const o = Math.max(40, e - 34), r = (n, l) => `translateX(${t * o * n}px) rotate(${t * l}deg)`;
-    $(a, s, W([[r(-0.08, -16), 0], [r(0.04, -16), 1, 0.14], [r(0.3, 0), 1, 0.4], [r(0.86, 0), 1, 0.86], [r(1.02, 0), 0]]), 760, 0, "cubic-bezier(.45,0,.4,1)"), $(a, pt(a, t > 0 ? 6 : e - 6, -4, 9, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 28%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-t * 5}px,-2px) scale(1)`, 0.8, 0.4], [`translate(${-t * 11}px,-6px) scale(1.5)`, 0]]), 420, 120, wt);
+    $(a, s, W([[r(-0.08, -16), 0], [r(0.04, -16), 1, 0.14], [r(0.3, 0), 1, 0.4], [r(0.86, 0), 1, 0.86], [r(1.02, 0), 0]]), 760, 0, "cubic-bezier(.45,0,.4,1)"), $(a, ht(a, t > 0 ? 6 : e - 6, -4, 9, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 28%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-t * 5}px,-2px) scale(1)`, 0.8, 0.4], [`translate(${-t * 11}px,-6px) scale(1.5)`, 0]]), 420, 120, wt);
   },
   splash(a) {
     const t = a.W / 2, e = a.look, i = e === "glass" ? "background:radial-gradient(circle at 35% 30%,#fff 0 25%,color-mix(in srgb,var(--pr) 40%,#fff));border:1px solid color-mix(in srgb,var(--pr) 55%,#fff)" : e === "fridge" ? "background:#4a9fe0;border:1.4px solid var(--ink)" : "border:1.3px solid var(--pr);background:var(--gd)", s = E(a, `left:${t - 22}px;top:-5px;width:44px;height:10px;border-radius:50%;box-sizing:border-box;border:${e === "orbit" ? 1.3 : 2}px solid ${e === "glass" ? "rgba(255,255,255,.95)" : e === "fridge" ? "#4a9fe0" : "var(--pr)"}`);
@@ -7223,7 +7223,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     }
     $(a, e, W([["translate(0,6px) scale(.7)", 0], ["translate(0,0) scale(1)", 1, 0.12], ["translate(-.8px,1.5px) scale(1.06,.9)", 1, 0.22], ["translate(.8px,1.5px) scale(1.06,.9)", 1, 0.3], ["translate(-.6px,1px) scale(1.04,.93)", 1, 0.38, "cubic-bezier(.6,0,.9,.5)"], ["translate(0,-34px) scale(.97,1.05)", 1, 0.86], ["translate(0,-50px) scale(.95,1.06)", 0]]), 1050), $(a, i, W([["scaleY(0)", 0], ["scaleY(0)", 0, 0.16], ["scaleY(.5)", 1, 0.24], ["scaleY(.8)", 1, 0.38], ["scaleY(1.5)", 1, 0.6], ["scaleY(1.2)", 1]]), 1050);
     const s = a.look === "glass" ? "background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(0,0,0,.07)" : a.look === "fridge" ? "background:var(--pp);border:1.4px solid var(--ink)" : "border:1.2px solid var(--pr);background:var(--gd)";
-    [[-1, 9], [1, 11], [-1, 7], [1, 8]].forEach(([o, r], n) => $(a, pt(a, t + o * 3, -3, r, s), W([["translate(0,0) scale(.2)", 0, 0, wt], [`translate(${o * (8 + n * 2)}px,${-1 - n}px) scale(1)`, 0.95, 0.4], [`translate(${o * (15 + n * 3)}px,${-5 - n * 2}px) scale(1.3)`, 0]]), 520, 230 + n * 85));
+    [[-1, 9], [1, 11], [-1, 7], [1, 8]].forEach(([o, r], n) => $(a, ht(a, t + o * 3, -3, r, s), W([["translate(0,0) scale(.2)", 0, 0, wt], [`translate(${o * (8 + n * 2)}px,${-1 - n}px) scale(1)`, 0.95, 0.4], [`translate(${o * (15 + n * 3)}px,${-5 - n * 2}px) scale(1.3)`, 0]]), 520, 230 + n * 85));
   },
   book(a) {
     const t = a.dir, e = t > 0 ? a.W * 0.62 - 16 : a.W * 0.38 - 16, i = E(a, `left:${e}px;top:-15px;width:32px;height:22px;transform-origin:50% 100%;--c:${a.kid}`), s = [1, -1].map((o) => H(a, o > 0 ? 16 : 0.5, 0, 15.5, 22, ex, `transform-origin:${o > 0 ? 0 : 100}% 50%`, i, !1));
@@ -7262,10 +7262,10 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
   touch(a) {
     const t = a.o.variant ?? "glass", e = !!a.o.soft, i = e ? 0.6 : 1, s = 0, o = 0;
     if (a.calm) {
-      $(a, pt(a, s, o, 40 * i, "border:2px solid color-mix(in srgb,var(--pr) 55%,transparent)"), st(0.7), 320);
+      $(a, ht(a, s, o, 40 * i, "border:2px solid color-mix(in srgb,var(--pr) 55%,transparent)"), st(0.7), 320);
       return;
     }
-    const r = (p, h, c, f, m = 0, g = 0.9) => $(a, pt(a, s, o, p * i, h), W([["scale(.35)", g, 0, wt], [`scale(${c})`, 0]]), f, m);
+    const r = (p, h, c, f, m = 0, g = 0.9) => $(a, ht(a, s, o, p * i, h), W([["scale(.35)", g, 0, wt], [`scale(${c})`, 0]]), f, m);
     if (t === "obsidian") {
       r(36, "border:1px solid var(--ac);box-shadow:0 0 12px color-mix(in srgb,var(--ac) 35%,transparent)", 2.1, 560, 0, 0.85);
       return;
@@ -7297,10 +7297,10 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       return;
     }
     const n = t.split(":")[1] ?? "sea", l = n === "sunset" ? "var(--ac)" : n === "bush" ? "var(--ok)" : n === "space" ? "#cfd8ff" : "var(--pr)";
-    if ($(a, pt(a, s, o, 56 * i, `background:radial-gradient(circle,color-mix(in srgb,${l} 70%,transparent) 0,color-mix(in srgb,${l} 22%,transparent) 45%,transparent 70%)`), W([["scale(.3)", 0.9, 0, wt], ["scale(1.5)", 0]]), 420), r(40, `border:2px solid color-mix(in srgb,${l} 80%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.75)`, 1.9, 480), !e)
+    if ($(a, ht(a, s, o, 56 * i, `background:radial-gradient(circle,color-mix(in srgb,${l} 70%,transparent) 0,color-mix(in srgb,${l} 22%,transparent) 45%,transparent 70%)`), W([["scale(.3)", 0.9, 0, wt], ["scale(1.5)", 0]]), 420), r(40, `border:2px solid color-mix(in srgb,${l} 80%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.75)`, 1.9, 480), !e)
       if (n === "sea") r(40, "border:1.5px solid color-mix(in srgb,var(--pr) 55%,transparent);box-shadow:0 0 0 1px rgba(255,255,255,.6)", 2.6, 620, 110, 0.6);
       else if (n === "reef") for (let p = 0; p < 3; p++) {
-        const h = pt(a, s + J(-14, 14), o, J(6, 10), "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 50%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 20%,rgba(255,255,255,.25) 50%,transparent 70%)"), c = J(-6, 6);
+        const h = ht(a, s + J(-14, 14), o, J(6, 10), "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 50%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 20%,rgba(255,255,255,.25) 50%,transparent 70%)"), c = J(-6, 6);
         $(a, h, W([["translate(0,0) scale(.3)", 0, 0, wt], [`translate(${c}px,-18px) scale(1)`, 1, 0.35, "ease-in-out"], [`translate(${-c}px,-40px) scale(.9)`, 0.9, 0.75, "ease-in-out"], [`translate(${c}px,-52px) scale(.8)`, 0]]), 700, p * 60);
       }
       else if (n === "bush") for (let p = 0; p < 2; p++) {
@@ -7327,7 +7327,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     }
     $(a, i, W([[`rotate(${-48 * t}deg) scale(.5)`, 0, 0, "ease-in"], [`rotate(${-34 * t}deg) scale(1)`, 1, 0.1, "ease-in-out"], [`rotate(${24 * t}deg)`, 1, 0.3, "ease-in-out"], [`rotate(${-14 * t}deg)`, 1, 0.47, "ease-in-out"], [`rotate(${7 * t}deg)`, 1, 0.62, "ease-in-out"], [`rotate(${-3 * t}deg)`, 1, 0.74, "ease-in-out"], ["rotate(0deg)", 1, 0.84], ["rotate(0deg) scale(.9)", 0]]), 1180), $(a, H(a, e + 12, -18, 11, 11, as + xl.replace("url(#spk-g)", "#fff"), "transform-origin:50% 50%"), W([["rotate(-30deg) scale(0)", 0], ["rotate(0deg) scale(1)", 1, 0.4], ["rotate(30deg) scale(0)", 0]]), 300, 800);
   }
-}, Hd = "#f7f5ee", Te = "ease-in-out", eo = "color-mix(in srgb,var(--ink) 40%,transparent)", kl = `border:2.5px solid ${Hd};box-shadow:0 0 0 1px ${eo},inset 0 0 0 1px ${eo}`, ux = '<circle cx="7" cy="7" r="6.3" fill="#d9e63a" stroke="#7f8c18"/><path d="M2.6 2.6c2.8 2.4 2.8 6.4 0 8.8M11.4 2.6c-2.8 2.4-2.8 6.4 0 8.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>', bx = '<circle cx="7" cy="7" r="6.3" fill="#fff" stroke="#2b2f36"/><path d="M7 4.3l2.6 1.9-1 3h-3.200l-1-3z" fill="#2b2f36"/><path d="M7 4.300V.9M9.600 6.200l3.300-1.100M8.600 9.200l2 2.800M5.400 9.200l-2 2.800M4.400 6.200L1.100 5.100" stroke="#2b2f36" stroke-width=".9" fill="none"/>', wx = '<circle cx="5" cy="5" r="4.3" fill="#fff" stroke="#6b737d"/><path d="M3 3.400a3 3 0 0 1 3.400-1" stroke="#b9bfc5" fill="none"/>', xx = '<circle cx="9" cy="9" r="8.3" fill="#fff" stroke="#6b737d"/>' + [[9, 9], [13.8, 9], [4.2, 9], [11.4, 13.2], [6.6, 13.2], [11.4, 4.8], [6.6, 4.8]].map(([a, t]) => `<circle cx="${a}" cy="${t}" r="1.5" fill="#56606c"/>`).join(""), kx = '<path d="M9 53V1M17 53V1M25 53V1M33 53V1M41 11V53M49 26V53M57 41V53M1 40h55M1 27h48M1 14h41" stroke="var(--ink)" stroke-width="1" opacity=".45" fill="none"/>', vx = '<path class="spk-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.2" fill="none" stroke-linecap="round"/><g class="spk-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="spk-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.5" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.5" r="1" fill="#2b2f36"/><circle cx="27" cy="-18.5" r="3.6" fill="#d9e63a" stroke="#7f8c18" stroke-width=".8"/>', nt = (a, t, e = "") => `translate(${a.toFixed(1)}px,${t.toFixed(1)}px)${e}`, yx = {
+}, Hd = "#f7f5ee", Te = "ease-in-out", eo = "color-mix(in srgb,var(--ink) 40%,transparent)", kl = `border:2.5px solid ${Hd};box-shadow:0 0 0 1px ${eo},inset 0 0 0 1px ${eo}`, ux = '<circle cx="7" cy="7" r="6.3" fill="#d9e63a" stroke="#7f8c18"/><path d="M2.6 2.6c2.8 2.4 2.8 6.4 0 8.8M11.4 2.6c-2.8 2.4-2.8 6.4 0 8.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>', bx = '<circle cx="7" cy="7" r="6.3" fill="#fff" stroke="#2b2f36"/><path d="M7 4.3l2.6 1.9-1 3h-3.200l-1-3z" fill="#2b2f36"/><path d="M7 4.300V.9M9.600 6.200l3.300-1.100M8.600 9.200l2 2.800M5.400 9.200l-2 2.800M4.400 6.200L1.100 5.100" stroke="#2b2f36" stroke-width=".9" fill="none"/>', wx = '<circle cx="5" cy="5" r="4.3" fill="#fff" stroke="#6b737d"/><path d="M3 3.400a3 3 0 0 1 3.400-1" stroke="#b9bfc5" fill="none"/>', xx = '<circle cx="9" cy="9" r="8.3" fill="#fff" stroke="#6b737d"/>' + [[9, 9], [13.8, 9], [4.2, 9], [11.4, 13.2], [6.6, 13.2], [11.4, 4.8], [6.6, 4.8]].map(([a, t]) => `<circle cx="${a}" cy="${t}" r="1.5" fill="#56606c"/>`).join(""), kx = '<path d="M9 53V1M17 53V1M25 53V1M33 53V1M41 11V53M49 26V53M57 41V53M1 40h55M1 27h48M1 14h41" stroke="var(--ink)" stroke-width="1" opacity=".45" fill="none"/>', vx = '<path class="spk-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.2" fill="none" stroke-linecap="round"/><g class="spk-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="spk-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.5" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.5" r="1" fill="#2b2f36"/><circle cx="27" cy="-18.5" r="3.6" fill="#d9e63a" stroke="#7f8c18" stroke-width=".8"/>', lt = (a, t, e = "") => `translate(${a.toFixed(1)}px,${t.toFixed(1)}px)${e}`, yx = {
   /* a small ball goes through the sticks, then a chalk tick pops in */
   tick(a) {
     const t = a.W / 2, e = a.H / 2, i = "M4.5 11.5l4.5 5 9-12", s = 'fill="none" stroke-linecap="round" stroke-linejoin="round"', o = H(a, t - 11, e - 11, 22, 22, `<path d="${i}" ${s} stroke="var(--ok)" stroke-width="5.5"/><path d="${i}" ${s} stroke="${Hd}" stroke-width="2.6"/>`, "transform-origin:50% 55%");
@@ -7335,7 +7335,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       $(a, o, st(), 540);
       return;
     }
-    $(a, H(a, t - 13, e - 16, 26, 32, '<path d="M4 31V2M22 31V2" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>'), [{ opacity: 0 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }], 560), $(a, pt(a, t, e, 8, "background:var(--ac);border:1px solid var(--ink)"), W([["translate(-22px,16px) scale(1.5)", 1], ["translate(0,0) scale(1)", 1, 0.6], ["translate(8px,-14px) scale(.4)", 0]]), 240, 0, wt), $(a, o, W([["scale(.5)", 0, 0, ye], ["scale(1)", 1, 0.3], ["scale(1)", 1, 0.8], ["scale(1)", 0]]), 540, 100);
+    $(a, H(a, t - 13, e - 16, 26, 32, '<path d="M4 31V2M22 31V2" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>'), [{ opacity: 0 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }], 560), $(a, ht(a, t, e, 8, "background:var(--ac);border:1px solid var(--ink)"), W([["translate(-22px,16px) scale(1.5)", 1], ["translate(0,0) scale(1)", 1, 0.6], ["translate(8px,-14px) scale(.4)", 0]]), 240, 0, wt), $(a, o, W([["scale(.5)", 0, 0, ye], ["scale(1)", 1, 0.3], ["scale(1)", 1, 0.8], ["scale(1)", 0]]), 540, 100);
   },
   /* streamers thrown in from both sides, kept inside the card */
   done(a) {
@@ -7348,17 +7348,17 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     const i = a.o.soft ? 8 : 24, s = ["var(--ac)", "var(--ok)", "#4f9bd9", "var(--ink)"];
     for (let o = 0; o < i; o++) {
       const r = o % 2 === 0 ? 1 : -1, n = o * 37 % 100 / 100, l = r > 0 ? -8 : t + 2, p = l + r * (40 + n * t * 0.62), h = -10 + n * 20, c = e * (0.35 + o * 53 % 60 / 100);
-      $(a, E(a, `width:5px;height:${o % 3 === 0 ? 26 : 16}px;border-radius:2px;background:${s[o % 4]}`), W([[nt(l, h, " rotate(0deg)"), 1], [nt((l + p) / 2 + r * 20, h + 6, ` rotate(${r * 200}deg)`), 1, 0.35], [nt(p, c, ` rotate(${r * 420}deg)`), 1, 0.8], [nt(p + r * 6, c + 18, ` rotate(${r * 480}deg)`), 0]]), 900, o % 6 * 14, wt);
+      $(a, E(a, `width:5px;height:${o % 3 === 0 ? 26 : 16}px;border-radius:2px;background:${s[o % 4]}`), W([[lt(l, h, " rotate(0deg)"), 1], [lt((l + p) / 2 + r * 20, h + 6, ` rotate(${r * 200}deg)`), 1, 0.35], [lt(p, c, ` rotate(${r * 420}deg)`), 1, 0.8], [lt(p + r * 6, c + 18, ` rotate(${r * 480}deg)`), 0]]), 900, o % 6 * 14, wt);
     }
   },
   /* a chalk ring where the new thing landed */
   add(a) {
     const t = a.W / 2, e = a.H / 2, i = we(Math.min(a.W, a.H) * 1.1, 32, 56);
     if (a.calm) {
-      $(a, pt(a, t, e, i * 0.6, kl), st(), 500);
+      $(a, ht(a, t, e, i * 0.6, kl), st(), 500);
       return;
     }
-    $(a, pt(a, t, e, i, kl), W([["scale(.25)", 0], ["scale(.6)", 1, 0.25], ["scale(1)", 0.7, 0.7], ["scale(1.12)", 0]]), 520, 0, wt);
+    $(a, ht(a, t, e, i, kl), W([["scale(.25)", 0], ["scale(.6)", 1, 0.25], ["scale(1)", 0.7, 0.7], ["scale(1.12)", 0]]), 520, 0, wt);
   },
   /* one ball drops into the bag */
   marble(a) {
@@ -7373,19 +7373,19 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
   ring(a) {
     const t = a.W / 2, e = a.H / 2, i = we(a.H + 8, 40, 64), s = `border:3px solid var(--ac);box-shadow:0 0 0 1px ${eo},inset 0 0 0 1px ${eo}`;
     if (a.calm) {
-      $(a, pt(a, t, e, i, s), [{ opacity: 0.6 }, { opacity: 0 }], 400);
+      $(a, ht(a, t, e, i, s), [{ opacity: 0.6 }, { opacity: 0 }], 400);
       return;
     }
-    [0, 220].forEach((o) => $(a, pt(a, t, e, i, s), [{ transform: "scale(.5)", opacity: 0.7 }, { transform: "scale(1.7)", opacity: 0 }], 240, o, wt));
+    [0, 220].forEach((o) => $(a, ht(a, t, e, i, s), [{ transform: "scale(.5)", opacity: 0.7 }, { transform: "scale(1.7)", opacity: 0 }], 240, o, wt));
   },
   /* a hockey ball comes off the underside with a "tock" and skims away */
   sweep(a) {
-    const { W: t, H: e } = a, i = Math.min(t * 0.3, 120), s = we(t - i - 10, 30, 380), o = pt(a, i, e, 28, kl);
+    const { W: t, H: e } = a, i = Math.min(t * 0.3, 120), s = we(t - i - 10, 30, 380), o = ht(a, i, e, 28, kl);
     if (a.calm) {
       $(a, o, [{ opacity: 0.85 }, { opacity: 0 }], 400);
       return;
     }
-    $(a, o, W([["scale(.3)", 0], ["scale(.3)", 0.85, 0.3, wt], ["scale(1)", 0, 0.61], ["scale(1)", 0]]), 1300), $(a, H(a, -5, -5, 10, 10, wx), W([[nt(i - 130, e + 26), 1], [nt(i, e + 5), 1, 0.3], [nt(i + s * 0.35, e + 12), 1, 0.5, wt], [nt(i + s, e + 12), 1, 0.9], [nt(i + s + 6, e + 12), 0]]), 1300);
+    $(a, o, W([["scale(.3)", 0], ["scale(.3)", 0.85, 0.3, wt], ["scale(1)", 0, 0.61], ["scale(1)", 0]]), 1300), $(a, H(a, -5, -5, 10, 10, wx), W([[lt(i - 130, e + 26), 1], [lt(i, e + 5), 1, 0.3], [lt(i + s * 0.35, e + 12), 1, 0.5, wt], [lt(i + s, e + 12), 1, 0.9], [lt(i + s + 6, e + 12), 0]]), 1300);
   },
   /* the last thing off the list: a soccer ball into a net that bulges */
   truck(a) {
@@ -7397,9 +7397,9 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
     }
     const g = [[n, l], [n + (o - n) * 0.45, l - 26], [o - 4, r - 70], [o, r - 21]], w = Array.from({ length: 9 }, (v, b) => {
       const k = b / 8, _ = 1 - k, U = (y) => _ * _ * _ * g[0][y] + 3 * _ * _ * k * g[1][y] + 3 * _ * k * k * g[2][y] + k * k * k * g[3][y];
-      return [nt(U(0), U(1)), 1, k * 1e3 / p];
+      return [lt(U(0), U(1)), 1, k * 1e3 / p];
     });
-    $(a, f, W([...w, [nt(o + 3, r), 1, 1300 / p, "ease-out"], [nt(o + 4, r - 5), 1, 1420 / p, "ease-in"], [nt(o + 3, r), 1, 1540 / p], [nt(o + 3, r), 1, 0.92], [nt(o + 3, r), 0]]), p), $(a, m, [{ transform: "rotate(0deg)" }, { transform: "rotate(460deg)", offset: 0.67 }, { transform: "rotate(460deg)" }], p, 0, "linear", { fill: "both" }), $(a, h, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], p), $(a, c, [{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: 1e3 / p, easing: wt }, { transform: "scaleX(1.16)", offset: 1140 / p, easing: ye }, { transform: "scaleX(1)", offset: 1500 / p }, { transform: "scaleX(1)" }], p, 0, "linear", { fill: "both" });
+    $(a, f, W([...w, [lt(o + 3, r), 1, 1300 / p, "ease-out"], [lt(o + 4, r - 5), 1, 1420 / p, "ease-in"], [lt(o + 3, r), 1, 1540 / p], [lt(o + 3, r), 1, 0.92], [lt(o + 3, r), 0]]), p), $(a, m, [{ transform: "rotate(0deg)" }, { transform: "rotate(460deg)", offset: 0.67 }, { transform: "rotate(460deg)" }], p, 0, "linear", { fill: "both" }), $(a, h, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], p), $(a, c, [{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: 1e3 / p, easing: wt }, { transform: "scaleX(1.16)", offset: 1140 / p, easing: ye }, { transform: "scaleX(1)", offset: 1500 / p }, { transform: "scaleX(1)" }], p, 0, "linear", { fill: "both" });
   },
   /* a floorball held up on a puff of air */
   puff(a) {
@@ -7408,7 +7408,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       e.style.translate = "0 -12px", $(a, e, st(), 900);
       return;
     }
-    $(a, e, W([["translateY(4px) scale(.6)", 0, 0, wt], ["translateY(-30px) rotate(0deg)", 1, 0.22, Te], ["translateY(-25px) rotate(14deg)", 1, 0.36, Te], ["translateY(-31px) rotate(-10deg)", 1, 0.5, Te], ["translateY(-26px) rotate(12deg)", 1, 0.64, Te], ["translateY(-30px) rotate(0deg)", 1, 0.78, jt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => $(a, pt(a, t - 6 + i * 6, -6, 9, `background:${Hd};box-shadow:0 0 0 1px ${eo}`), W([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
+    $(a, e, W([["translateY(4px) scale(.6)", 0, 0, wt], ["translateY(-30px) rotate(0deg)", 1, 0.22, Te], ["translateY(-25px) rotate(14deg)", 1, 0.36, Te], ["translateY(-31px) rotate(-10deg)", 1, 0.5, Te], ["translateY(-26px) rotate(12deg)", 1, 0.64, Te], ["translateY(-30px) rotate(0deg)", 1, 0.78, jt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => $(a, ht(a, t - 6 + i * 6, -6, 9, `background:${Hd};box-shadow:0 0 0 1px ${eo}`), W([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
   },
   /* streamers unroll over the jar */
   salute(a) {
@@ -7431,7 +7431,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       s.style.translate = `${t + e * 0.5}px ${i}px`, $(a, s, st(), 800);
       return;
     }
-    $(a, s, W([[nt(t, i - 70), 0, 0, jt], [nt(t + 1, i - 66), 1, 0.03, jt], [nt(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [nt(t + 26, i - 22), 1, 0.285, "ease-in"], [nt(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [nt(t + 49, i - 7), 1, 0.41, "ease-in"], [nt(t + 56, i), 1, 0.455, wt], [nt(t + e, i), 1, 0.773, jt], [nt(t + e + 8, i + 60), 0, 0.977], [nt(t + e + 8, i + 60), 0]]), 2200), $(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
+    $(a, s, W([[lt(t, i - 70), 0, 0, jt], [lt(t + 1, i - 66), 1, 0.03, jt], [lt(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [lt(t + 26, i - 22), 1, 0.285, "ease-in"], [lt(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [lt(t + 49, i - 7), 1, 0.41, "ease-in"], [lt(t + 56, i), 1, 0.455, wt], [lt(t + e, i), 1, 0.773, jt], [lt(t + e + 8, i + 60), 0, 0.977], [lt(t + e + 8, i + 60), 0]]), 2200), $(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
   },
   /* everyone is ready on time: the dog trots along the top of the card with the ball */
   quokka(a) {
@@ -7441,7 +7441,7 @@ const Dw = 40, wt = "cubic-bezier(.2,.8,.2,1)", ye = "cubic-bezier(.2,1.4,.4,1)"
       return;
     }
     const o = t > 0 ? -34 : a.W + 34, r = t > 0 ? a.W + 34 : -34;
-    $(a, i, [{ transform: nt(o, 0), opacity: 0 }, { transform: nt(o + (r - o) * 0.07, 0), opacity: 1, offset: 0.07 }, { transform: nt(o + (r - o) * 0.93, 0), opacity: 1, offset: 0.93 }, { transform: nt(r, 0), opacity: 0 }], e), $(a, s, [{ transform: "translateY(0)" }, { transform: "translateY(-2.2px)" }], 82, 0, Te, { iterations: 28, direction: "alternate", fill: "both" }), [[".spk-l1", "0 -10px", 26], [".spk-l2", "4px -10px", -26], [".spk-tail", "-14px -16px", -16]].forEach(([n, l, p]) => {
+    $(a, i, [{ transform: lt(o, 0), opacity: 0 }, { transform: lt(o + (r - o) * 0.07, 0), opacity: 1, offset: 0.07 }, { transform: lt(o + (r - o) * 0.93, 0), opacity: 1, offset: 0.93 }, { transform: lt(r, 0), opacity: 0 }], e), $(a, s, [{ transform: "translateY(0)" }, { transform: "translateY(-2.2px)" }], 82, 0, Te, { iterations: 28, direction: "alternate", fill: "both" }), [[".spk-l1", "0 -10px", 26], [".spk-l2", "4px -10px", -26], [".spk-tail", "-14px -16px", -16]].forEach(([n, l, p]) => {
       const h = s.querySelector(n);
       h && (h.style.transformOrigin = l, $(a, h, [{ transform: `rotate(${p}deg)` }, { transform: `rotate(${-p}deg)` }, { transform: `rotate(${p}deg)` }], 164, 0, Te, { iterations: 14, fill: "both" }));
     });
@@ -7641,7 +7641,7 @@ ${t.description ?? ""}`.toLowerCase();
     </div>`)}
     <div class="krow ${o ? "pk" : ""}">${o ? [["?", "Question mark"], ["!", "Exclamation mark"], ["’", "Apostrophe"]].map(([n, l]) => d`<button class="key" aria-label=${l} @click=${() => r(n === "’" ? "'" : n)}>${n}</button>`) : u}<button class="key space" aria-label="Space" @click=${() => r(" ")}>space</button>${o ? [[",", "Comma"], [".", "Full stop"]].map(([n, l]) => d`<button class="key" aria-label=${l} @click=${() => r(n)}>${n}</button>`) : u}</div>
   </div>`;
-}, Ai = rt`
+}, Ai = nt`
   .keys { display: flex; flex-direction: column; gap: 8px; }
   .krow { display: flex; gap: 8px; justify-content: center; }
   .key { width: 64px; height: 64px; border-radius: 14px; background: var(--chip-strong); box-shadow: 0 2px 0 rgba(0,0,0,.12); font-size: var(--fs-5); font-weight: 500; transition: transform var(--mt-1, 80ms) ease; }
@@ -8226,7 +8226,7 @@ const zx = [
     </div>`;
   }
 };
-fn.styles = [Ht, Ai, rt`
+fn.styles = [Ht, Ai, nt`
     :host { display: flex; gap: 18px; flex: 1; min-height: 0; }
     .conv { flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--chip-soft, var(--chip)); overscroll-behavior: contain; }
@@ -8488,7 +8488,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     }
     if (!this.hass) return;
     if (!_t()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(dt);
       return;
     }
     const s = i.charAt(0).toUpperCase() + i.slice(1), o = t === this._typed;
@@ -8497,13 +8497,13 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       return;
     }
     this._adding.includes(s) || (this._adding = [...this._adding, s], q("send"), Na(e, Promise.resolve(this.hass.callService("todo", "add_item", { item: s }, { entity_id: this.entity }))).then((r) => {
-      this._adding = this._adding.filter((n) => n !== s), !r && (q("error"), this._say(Qr() ? lt : `Couldn’t add ${s}. Try again`), o && !this._typed && (this._typed = s, this._caps = !1));
+      this._adding = this._adding.filter((n) => n !== s), !r && (q("error"), this._say(Qr() ? dt : `Couldn’t add ${s}. Try again`), o && !this._typed && (this._typed = s, this._caps = !1));
     }), o && (this._typed = "", this._caps = !0));
   }
   _toggle(t) {
     if (this._tk[t.uid]?.out) return;
     if (!_t()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(dt);
       return;
     }
     const e = this._shown(t) === "completed" ? "needs_action" : "completed";
@@ -8545,7 +8545,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       const l = this._tk[t.uid];
       if (!(!l || l.n !== i)) {
         if (n) {
-          clearTimeout(l.t), s(), q("error"), this._say(n === "slow" ? lt : `Couldn’t ${e === "completed" ? "tick" : "untick"} ${t.summary}. Try again`);
+          clearTimeout(l.t), s(), q("error"), this._say(n === "slow" ? dt : `Couldn’t ${e === "completed" ? "tick" : "untick"} ${t.summary}. Try again`);
           return;
         }
         l.due ? s() : o({ out: !1, busy: !1 });
@@ -8582,7 +8582,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     this._hidden = [];
     const e = t.length;
     this._undo && (this._toast = "", this._undo = void 0), at(this.hass?.callService("todo", "remove_item", { item: t }, { entity_id: this.entity })).catch((i) => {
-      this.isConnected && this._say(i instanceof qt ? `${lt} The ${e === 1 ? "ticked item is" : `${e} ticked items are`} still on the list.` : `Couldn’t clear the ${e === 1 ? "ticked item" : `${e} ticked items`}. Try again`, void 0, !0);
+      this.isConnected && this._say(i instanceof qt ? `${dt} The ${e === 1 ? "ticked item is" : `${e} ticked items are`} still on the list.` : `Couldn’t clear the ${e === 1 ? "ticked item" : `${e} ticked items`}. Try again`, void 0, !0);
     });
   }
   async _send(t) {
@@ -8693,7 +8693,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     </button>`;
   }
 };
-mn.styles = [Ht, Ai, rt`
+mn.styles = [Ht, Ai, nt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     /* the list has the room (0.38.3): it keeps its full width whether the keys are up or away, so nothing moves under a finger; the narrow panel beside it holds the box and the usuals */
     .list { flex: 1 1 0; min-width: 0; border-radius: 28px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
@@ -8944,7 +8944,7 @@ const ik = async (a = mo, t = !1) => {
     }}>` : u;
   }
 };
-gn.styles = rt`
+gn.styles = nt`
     :host { display: block; overflow: hidden; background: rgba(127,127,127,.18); }
     img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pic-at, 50% 50%); transform: scale(var(--pic-zoom, 1)); transform-origin: var(--pic-at, 50% 50%); opacity: 0; transition: opacity var(--m-3, 240ms) ease; }
     img[data-in] { opacity: 1; }
@@ -9296,8 +9296,8 @@ const fs = `
   @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
   .xp { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
   .xp > div { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--mark, var(--primary)), var(--mark, var(--accent))); transition: width var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1); }
-`, X0 = 864e5, ht = (a) => new Date(a.getFullYear(), a.getMonth(), a.getDate()), xt = (a, t) => new Date(a.getFullYear(), a.getMonth(), a.getDate() + t), dt = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), Zs = (a) => {
-  const t = ht(a), e = (t.getDay() + 6) % 7;
+`, X0 = 864e5, rt = (a) => new Date(a.getFullYear(), a.getMonth(), a.getDate()), xt = (a, t) => new Date(a.getFullYear(), a.getMonth(), a.getDate() + t), pt = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), Zs = (a) => {
+  const t = rt(a), e = (t.getDay() + 6) % 7;
   return xt(t, -e);
 }, tf = (a) => Zs(new Date(a.getFullYear(), a.getMonth(), 1)), ui = "en-AU", ot = (a) => a.toLocaleTimeString(ui, { hour: "numeric", minute: "2-digit", hour12: !0 }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase(), ef = (a) => {
   const t = a.getHours();
@@ -9312,20 +9312,20 @@ const fs = `
   }, o = s(t), r = s(e);
   return o <= r ? i >= o && i < r : i >= o || i < r;
 }, _e = (a, t) => {
-  const e = ht(t).getTime(), i = xt(t, 1).getTime();
+  const e = rt(t).getTime(), i = xt(t, 1).getTime();
   if (a.allDay) {
     const s = Math.max(1, Math.round((a.end.getTime() - a.start.getTime()) / X0));
-    return { label: s > 1 ? `Day ${Math.min(s, Math.max(1, Math.round((e - ht(a.start).getTime()) / X0) + 1))} of ${s}` : "All day", sort: -2 };
+    return { label: s > 1 ? `Day ${Math.min(s, Math.max(1, Math.round((e - rt(a.start).getTime()) / X0) + 1))} of ${s}` : "All day", sort: -2 };
   }
   return a.start.getTime() >= e ? { label: ot(a.start), sort: a.start.getTime() - e } : a.end.getTime() < i ? { label: `until ${ot(a.end)}`, sort: 0 } : a.end.getTime() === i ? { label: "until midnight", sort: 0 } : { label: "continues", sort: -1 };
 }, gk = (a) => {
   if (a.allDay) {
     const t = xt(a.end, -1);
-    return t.getTime() > ht(a.start).getTime() ? `All day, ${hi(a.start)} to ${hi(t)}` : "All day";
+    return t.getTime() > rt(a.start).getTime() ? `All day, ${hi(a.start)} to ${hi(t)}` : "All day";
   }
-  return dt(a.start, a.end) || a.end.getTime() === xt(a.start, 1).getTime() ? `${ot(a.start)} to ${ot(a.end)}` : `${hi(a.start)} ${ot(a.start)} to ${hi(a.end)} ${ot(a.end)}`;
+  return pt(a.start, a.end) || a.end.getTime() === xt(a.start, 1).getTime() ? `${ot(a.start)} to ${ot(a.end)}` : `${hi(a.start)} ${ot(a.start)} to ${hi(a.end)} ${ot(a.end)}`;
 }, eg = (a = /* @__PURE__ */ new Date()) => {
-  const t = ht(a);
+  const t = rt(a);
   return xt(t, -((t.getDay() + 6) % 7)).getTime();
 }, sf = (a = /* @__PURE__ */ new Date()) => "Monday", ag = (a) => `fh-spent-${a}`, ig = (a) => {
   try {
@@ -9905,7 +9905,7 @@ const jk = async (a, t, e) => {
     </div>`;
   }
 };
-un.styles = [Ht, rt`
+un.styles = [Ht, nt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; min-width: 0; position: relative; }
     .mirror { width: 380px; flex-shrink: 0; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative; overflow: hidden; }
     .mirror::before { content: ''; position: absolute; inset: auto -30% -30%; height: 60%; background: radial-gradient(closest-side, color-mix(in srgb, var(--kid) 40%, transparent), transparent); }
@@ -10126,7 +10126,7 @@ const Lk = (a) => {
     </div>`;
   }
 };
-bn.styles = [Ht, rt`
+bn.styles = [Ht, nt`
     :host([data-phone]) { position: fixed !important; padding-top: calc(12px + var(--sat, 0px)); padding-bottom: calc(12px + var(--sab, 0px)); }
     /* unlocked: the pad passes at once and is never seen (0.38.32) */
     :host([data-pass]) { display: none !important; }
@@ -10466,7 +10466,7 @@ const mp = 15, mg = (a) => {
       const o = s ? "Asked! A parent will answer on their phone." : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && I(s ? `${t.name}. I have asked a parent.` : "Find a parent."), this._say(o);
     } catch (s) {
-      this._asked = this._asked.filter((o) => o.id !== i.id), this._say(s instanceof qt ? lt : "That did not send. Try again, or find a parent.");
+      this._asked = this._asked.filter((o) => o.id !== i.id), this._say(s instanceof qt ? dt : "That did not send. Try again, or find a parent.");
     } finally {
       this._asking = !1;
     }
@@ -10488,7 +10488,7 @@ const mp = 15, mg = (a) => {
       const s = i ? `Asked a parent to check: ${t.summary}.` : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && I(i ? `${t.summary}. I have asked a parent to check.` : "Find a parent."), this._say(s);
     } catch (i) {
-      this._asked = this._asked.filter((s) => s.id !== e.id), this._say(i instanceof qt ? lt : "That did not send. Try again, or find a parent.");
+      this._asked = this._asked.filter((s) => s.id !== e.id), this._say(i instanceof qt ? dt : "That did not send. Try again, or find a parent.");
     } finally {
       this._asking = !1;
     }
@@ -10627,7 +10627,7 @@ const mp = 15, mg = (a) => {
   }
   async _loadWeek() {
     if (!this.hass) return;
-    const t = ht(/* @__PURE__ */ new Date()), e = xt(t, 8), i = this.kid.name, s = [{ id: this._e.calendar, family: !1 }, ...this.familyCalendars.map((r) => ({ id: r, family: !0 }))].filter((r) => this.hass.states[r.id]), o = [];
+    const t = rt(/* @__PURE__ */ new Date()), e = xt(t, 8), i = this.kid.name, s = [{ id: this._e.calendar, family: !1 }, ...this.familyCalendars.map((r) => ({ id: r, family: !0 }))].filter((r) => this.hass.states[r.id]), o = [];
     await Promise.all(s.map(async (r) => {
       try {
         const n = await this.hass.callApi("GET", `calendars/${r.id}?start=${encodeURIComponent(t.toISOString())}&end=${encodeURIComponent(e.toISOString())}`);
@@ -10673,7 +10673,7 @@ const mp = 15, mg = (a) => {
       return;
     }
     if (!_t()) {
-      this._nope(t.uid), this._sound("error"), this._say(lt);
+      this._nope(t.uid), this._sound("error"), this._say(dt);
       return;
     }
     const i = t.status === "completed", s = Ve("fh-ticks", {});
@@ -10722,7 +10722,7 @@ const mp = 15, mg = (a) => {
         this._bursts = this._bursts.filter((p) => p.id !== n);
       }, 1300)), this._picMode && I(`${t.summary}. Done! ${t.pts && !this._wind ? "Here’s a star!" : ""}`), this._maybeAllDone();
     } catch (n) {
-      console.warn("Family Hub: chore update failed", n), this._pending.delete(t.uid) && (this._chores = this._chores.map((l) => l.uid === t.uid ? { ...l, status: t.status } : l)), this._say(n instanceof qt ? lt : "Couldn’t save that one – try again");
+      console.warn("Family Hub: chore update failed", n), this._pending.delete(t.uid) && (this._chores = this._chores.map((l) => l.uid === t.uid ? { ...l, status: t.status } : l)), this._say(n instanceof qt ? dt : "Couldn’t save that one – try again");
     } finally {
       this._busy.delete(t.uid), clearTimeout(o);
       const n = s();
@@ -10820,7 +10820,7 @@ const mp = 15, mg = (a) => {
     try {
       await at(this.hass.callService("script", "fh_add_points", { kid: this._e.slug, points: -t.cost, lifetime: !1, reason: `reward: ${t.name}` }));
     } catch (o) {
-      this._say(o instanceof qt ? lt : "That did not go through, so no points were spent. Try again in a moment.");
+      this._say(o instanceof qt ? dt : "That did not go through, so no points were spent. Try again in a moment.");
       return;
     } finally {
       this._saving = "", window.setTimeout(() => {
@@ -11131,9 +11131,9 @@ const mp = 15, mg = (a) => {
     }}>💬 Ask for a chat</button></section>`;
   }
   _weekBody() {
-    const t = /* @__PURE__ */ new Date(), e = (o) => o.end && !isNaN(o.end.getTime()) ? o.end.getTime() : o.start.getTime() + 36e5, i = this._events.filter((o) => o.allDay ? o.start >= ht(t) : e(o) > t.getTime()).slice(0, 5), s = (o) => dt(o, t) ? "Today" : Math.round((ht(o).getTime() - ht(t).getTime()) / 864e5) === 1 ? "Tomorrow" : Ma(o);
+    const t = /* @__PURE__ */ new Date(), e = (o) => o.end && !isNaN(o.end.getTime()) ? o.end.getTime() : o.start.getTime() + 36e5, i = this._events.filter((o) => o.allDay ? o.start >= rt(t) : e(o) > t.getTime()).slice(0, 5), s = (o) => pt(o, t) ? "Today" : Math.round((rt(o).getTime() - rt(t).getTime()) / 864e5) === 1 ? "Tomorrow" : Ma(o);
     if (this._picMode) {
-      const o = (n) => Math.max(0, Math.round((ht(n).getTime() - ht(t).getTime()) / 864e5)), r = (n) => n === 0 ? "Today" : `${n} sleep${n > 1 ? "s" : ""}`;
+      const o = (n) => Math.max(0, Math.round((rt(n).getTime() - rt(t).getTime()) / 864e5)), r = (n) => n === 0 ? "Today" : `${n} sleep${n > 1 ? "s" : ""}`;
       return d`${this._wind ? d`<span class="label">Coming up</span>` : u}
         ${i.length ? d`<div class="soon">${i.slice(0, 3).map((n) => {
         const l = o(n.start);
@@ -11166,7 +11166,7 @@ const mp = 15, mg = (a) => {
     </div>`;
   }
 };
-wn.styles = [Ht, rt`
+wn.styles = [Ht, nt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .hero { width: 330px; flex-shrink: 0; border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative; overflow: hidden; }
     /* a short screen (a laptop inside Home Assistant): the hero card closes its gaps a little, so the studio button at its foot is never cut by the card's edge */
@@ -11703,7 +11703,7 @@ const mv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
     try {
       await at(i()), s && this._tell(s), o && window.setTimeout(() => n(Object.keys(o)), 1500);
     } catch (l) {
-      o && n(Object.keys(o)), this._tell(l instanceof qt ? lt : `${e} didn’t respond. Try again`);
+      o && n(Object.keys(o)), this._tell(l instanceof qt ? dt : `${e} didn’t respond. Try again`);
     } finally {
       clearTimeout(r), this._flight.delete(t), this._busy = this._busy.filter((l) => l !== t);
     }
@@ -11850,7 +11850,7 @@ const mv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
     }}></fh-pin>` : u}`;
   }
 };
-Xi.styles = [Ht, rt`
+Xi.styles = [Ht, nt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .rooms { flex: 1; min-width: 0; border-radius: 28px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
     /* rooms are dealt into columns of even height (tallest first), so no column ends with a hole beside it */
@@ -12437,7 +12437,7 @@ const kg = async (a) => {
   <section class="glass sheet" role="dialog" aria-modal="true" aria-label="Switcheroo: change the view" style="width:min(640px,94%);gap:14px">
     <h2 class="t-head" style="display:flex;align-items:center;gap:12px"><i class="pinw" aria-hidden="true"></i>Switcheroo!</h2><span class="muted" style="margin-top:-8px">Pick a way to see the rooms.</span>
     <div class="vgrid">${Jr.filter((s) => i.includes(s.id)).map((s) => d`<button class="vcard tap" aria-pressed=${String(s.id === a)} @click=${() => t(s.id)}>${K(s.icon, 34)}<b>${s.name}</b><span>${s.about}</span></button>`)}</div>
-    <button class="pill tap" style="align-self:flex-end" @click=${e}>Close</button></section></div>`, Bv = rt`
+    <button class="pill tap" style="align-self:flex-end" @click=${e}>Close</button></section></div>`, Bv = nt`
   /* Switcheroo: the one button that changes how the rooms are shown. Same name, same pinwheel, on every view. */
   .viewbtn { height: 48px; padding: 0 18px 0 8px; border-radius: 999px; background: var(--chip-strong); display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: -.01em; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--primary) 55%, transparent), 0 4px 12px -4px rgba(0,0,0,.3); flex-shrink: 0; }
   .pinw { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: conic-gradient(#ff5d5d 0 60deg, #ffb13d 0 120deg, #ffe14a 0 180deg, #4fd27a 0 240deg, #45b7f5 0 300deg, #a877f2 0); box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), 0 1px 3px rgba(0,0,0,.3); position: relative; animation: pinw 9s linear infinite; animation-play-state: var(--motion, running); }
@@ -12917,7 +12917,7 @@ const kg = async (a) => {
   }
   /** Something did not work: say so plainly and calmly, and keep the detail for the console. */
   _oops(t, e) {
-    e && console.warn("Family Hub:", t, e), q("error"), this._say(e instanceof qt ? lt : `${t}. Try again in a moment.`);
+    e && console.warn("Family Hub:", t, e), q("error"), this._say(e instanceof qt ? dt : `${t}. Try again in a moment.`);
   }
   get _list() {
     if (!this.hass?.states) return [];
@@ -14273,7 +14273,7 @@ const kg = async (a) => {
     }, !0)}</div>` : d`<span class="soft" style="font-size:var(--fs-2)">It is spoken over the music in that room, then the music carries on.</span>`}`;
   }
 };
-xn.styles = [Ht, Ai, rt`${Dt(fs)}`, Bv, rt`
+xn.styles = [Ht, Ai, nt`${Dt(fs)}`, Bv, nt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .stage { width: 380px; flex-shrink: 0; border-radius: 28px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; color: #fff; background: #111; }
     /* the cover, blurred and darkened behind the player. The blur is a backdrop filter over the picture, so nothing hangs outside the player and white text keeps its contrast on a bright cover. */
@@ -15002,7 +15002,7 @@ const Vg = (a) => `${a} comes from the internet, which is not answering just now
       </div>` : u}`;
   }
 };
-kn.styles = [Ht, rt`
+kn.styles = [Ht, nt`
     :host { position: absolute; inset: 0; display: block; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: var(--chip-soft); }
     :host(:active) { cursor: grabbing; }
     .layer { position: absolute; inset: 0; }
@@ -15428,7 +15428,7 @@ const Np = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
     }}>Try again</button></section>` : d`${this._now()}${this._maps()}${this._week()}${this._hoursChart()}`;
   }
 };
-vn.styles = [Ht, rt`
+vn.styles = [Ht, nt`
     :host { display: grid; flex: 1; min-height: 0; gap: 16px; grid-template-columns: 330px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr) auto; }
     section { border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
     h2 { font-size: var(--fs-4); font-weight: var(--w-heavy, 800); }
@@ -16500,7 +16500,7 @@ const gt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       ${t ? d`<div class="toast" role="status" ?data-closing=${e}>${t}</div>` : u}`;
   }
 };
-yn.styles = [Ht, rt`
+yn.styles = [Ht, nt`
     ${Dt(fs)}
     :host { display: flex; gap: 14px; flex: 1; min-height: 0; position: relative; }
     /* (0.38.53) the rail: pens, stamps, sizes and the two tools, four to a row of 44 px buttons; it tightens (no words, more to a row) rather than scroll */
@@ -16822,7 +16822,7 @@ fh:`, Eh = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
     t.remind && (!e || e.remind !== t.remind) && (t.sent = !1), this._busy = !0;
     const i = await Na(null, Gl(this.hass, this.entity, t));
     if (this._busy = !1, !i) {
-      q("error"), this._say(Qr() ? lt : "That didn’t save. Try again");
+      q("error"), this._say(Qr() ? dt : "That didn’t save. Try again");
       return;
     }
     q("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${Yl(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", t.remind && !this._autoDone && (this._autoDone = !0, zy(this.hass, this.entity, this.notify)), this._load();
@@ -17072,7 +17072,7 @@ _n.properties = {
   _msg: { state: !0 },
   _busy: { state: !0 },
   _missing: { state: !0 }
-}, _n.styles = [Ht, Ai, rt`
+}, _n.styles = [Ht, Ai, nt`
     :host { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; position: relative; }
     .nbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 22px; border-radius: 24px; flex-wrap: wrap; }
     .nhead { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: var(--fs-5); font-weight: var(--w-heavy, 800); }
@@ -17197,7 +17197,7 @@ _n.properties = {
 let Qp = _n;
 customElements.get("fh-notes") || customElements.define("fh-notes", Qp);
 const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
-  const e = ht(t), i = xt(e, 1);
+  const e = rt(t), i = xt(e, 1);
   return a.start < i && a.end > e && !(a.allDay && a.end.getTime() === e.getTime());
 }, Hf = d`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, Qy = 5e3, By = 1500, Gy = (a) => a >= 60 && a % 60 === 0 ? `${a / 60} hour${a === 60 ? "" : "s"} later` : `${a} minute${a === 1 ? "" : "s"} later`, Dl = (a) => a.lane === "routine" && a.slot === "am", Yy = [
   [/hat|cap/i, "🧢"],
@@ -17232,7 +17232,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
   const s = a.name.toLowerCase();
   return t.filter((o) => Bg(o, e) && (o.who === a.name || o.title.toLowerCase().includes(s))).flatMap((o) => Fn(i, o) ? o.who === a.name ? [{ ...o, title: "Private", location: void 0, description: void 0, priv: !0 }] : [] : [o]);
 }, Yg = (a, t, e, i, s, o = []) => {
-  const r = Gg(a, t, e, o).filter((p) => !p.allDay && dt(p.start, e) && p.start.getHours() < 10).sort((p, h) => p.start.getTime() - h.start.getTime())[0], n = kt(a.leave_by ?? i), l = r ? r.start.getHours() * 60 + r.start.getMinutes() - s : 1 / 0;
+  const r = Gg(a, t, e, o).filter((p) => !p.allDay && pt(p.start, e) && p.start.getHours() < 10).sort((p, h) => p.start.getTime() - h.start.getTime())[0], n = kt(a.leave_by ?? i), l = r ? r.start.getHours() * 60 + r.start.getMinutes() - s : 1 / 0;
   return l < n ? { at: l, why: r.title } : { at: n, why: "school" };
 }, Og = (a, t, e, i, s, o = []) => {
   const r = le(e), n = a.map((c) => ({ k: c, ...Yg(c, t, e, i, s, o) })), l = n.filter((c) => c.at - r > -5).sort((c, f) => c.at - f.at)[0], p = l ? n.filter((c) => c.at === l.at) : [], h = l ? p.length === n.length ? "everyone leaves" : p.length > 1 ? `${p.map((c) => c.k.name).join(" & ")} leave` : `${p[0].k.name} leaves` : "";
@@ -17329,7 +17329,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
     const s = i.currentTarget, o = e.status === "completed", r = this._just[t.name];
     if (o && (!r || r.uid !== e.uid || Date.now() - r.at < By)) return;
     if (!_t()) {
-      q("error"), this._msg = { ...this._msg, [t.name]: lt }, window.setTimeout(() => {
+      q("error"), this._msg = { ...this._msg, [t.name]: dt }, window.setTimeout(() => {
         this._msg = { ...this._msg, [t.name]: "" };
       }, 5e3);
       return;
@@ -17348,7 +17348,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
         }
         await at(qr(this.hass, this.asks, { v: 1, id: Ar(), k: "job", kid: h.slug, who: t.name, name: e.summary, cost: e.pts, t: Date.now(), list: h.chores, uid: e.uid })), q("tap"), c("Asked a parent to check");
       } catch (f) {
-        c(f instanceof qt ? lt : "That did not send – find a parent");
+        c(f instanceof qt ? dt : "That did not send – find a parent");
       } finally {
         this._busy.delete(e.uid);
       }
@@ -17369,7 +17369,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
       }
       !o && t.mode === "picture" && I(`${e.summary}. Done!`);
     } catch (h) {
-      console.warn("Family Hub: chore update failed", h), this._pending.delete(e.uid) && (this._setStatus(t, e.uid, e.status), this._unhold(t.name, e.uid)), this._msg = { ...this._msg, [t.name]: h instanceof qt ? lt : "Couldn’t save that one – try again" }, window.setTimeout(() => {
+      console.warn("Family Hub: chore update failed", h), this._pending.delete(e.uid) && (this._setStatus(t, e.uid, e.status), this._unhold(t.name, e.uid)), this._msg = { ...this._msg, [t.name]: h instanceof qt ? dt : "Couldn’t save that one – try again" }, window.setTimeout(() => {
         this._msg = { ...this._msg, [t.name]: "" };
       }, 4e3);
     } finally {
@@ -17424,7 +17424,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
       ${this._cheer ? $e(this._cheer, zh(this._cheer)) : u}`;
   }
 };
-Kn.styles = [Ht, rt`
+Kn.styles = [Ht, nt`
     :host { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; position: relative; }
     .board { border-radius: 26px; padding: 12px 20px; display: flex; align-items: center; gap: 18px; }
     .team { flex: 1.4; display: flex; flex-direction: column; gap: 4px; align-items: center; }
@@ -17605,7 +17605,7 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
   return s;
 }, Ey = ["M", "T", "W", "T", "F", "S", "S"], Jy = Dg, ji = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Wi = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], ba = 44, Xy = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], t5 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, ra = (a) => String(a).padStart(2, "0"), a1 = (a) => `${a.getFullYear()}-${ra(a.getMonth() + 1)}-${ra(a.getDate())} ${ra(a.getHours())}:${ra(a.getMinutes())}:00`, rr = (a) => `${a.getFullYear()}-${ra(a.getMonth() + 1)}-${ra(a.getDate())}`, nr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), ts = class ts extends St {
   constructor() {
-    super(...arguments), this.lookCtl = new de(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = ht(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._hardKeys = !1, this._onKey = (t) => {
+    super(...arguments), this.lookCtl = new de(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = rt(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._listShut = !1, this._drawnDay = rt(/* @__PURE__ */ new Date()).getTime(), this._hardKeys = !1, this._onKey = (t) => {
       if (t.key === "Escape" && this._pick)
         t.preventDefault(), t.stopPropagation(), this._pick = !1, this._pickFor = "date";
       else if (t.key === "Escape" && this._repOpen)
@@ -17616,12 +17616,18 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
       }
     }, this._want = {}, this._saveGen = 0;
   }
+  disconnectedCallback() {
+    super.disconnectedCallback(), clearInterval(this._dayT);
+  }
   connectedCallback() {
-    super.connectedCallback();
+    super.connectedCallback(), this._dayT = window.setInterval(() => {
+      const s = rt(/* @__PURE__ */ new Date()).getTime();
+      s !== this._drawnDay && (this._drawnDay = s, this.requestUpdate());
+    }, 15e3);
     const t = /* @__PURE__ */ new Date(), e = (t.getHours() + 1) % 24;
-    this._pm = e >= 12, this._h = e % 12 || 12, this._m = 0, e === 0 && (this._date = xt(ht(t), 1));
+    this._pm = e >= 12, this._h = e % 12 || 12, this._m = 0, e === 0 && (this._date = xt(rt(t), 1));
     const i = this.edit;
-    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = ht(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = Hy(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
+    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = rt(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = Hy(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
       const s = i.start.getHours();
       this._pm = s >= 12, this._h = s % 12 || 12, this._m = i.start.getMinutes() - i.start.getMinutes() % 5, this._dur = Math.max(5, Math.round((i.end.getTime() - i.start.getTime()) / 6e4));
     }
@@ -17665,7 +17671,7 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
     return Object.values(this.hass?.states ?? {}).filter((t) => t.entity_id.startsWith("zone.") && t.entity_id !== "zone.home" && t.attributes.friendly_name && !t.attributes.passive).map((t) => ({ name: String(t.attributes.friendly_name), detail: "Saved place" })).slice(0, 5);
   }
   _lookUp() {
-    clearTimeout(this._seek);
+    clearTimeout(this._seek), this._listShut = !1;
     const t = this._loc.trim(), e = ++this._seekGen;
     if (!this.places || t.length < 3) {
       this._found = null;
@@ -17688,7 +17694,7 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
     }, 380);
   }
   _choose(t) {
-    q("tap"), this._loc = t.detail && t.detail !== "Saved place" ? `${t.name}, ${t.detail}` : t.name, this._found = null, this._seekGen++, this._in = "what";
+    q("tap"), t.typed || (this._loc = t.detail && t.detail !== "Saved place" ? `${t.name}, ${t.detail}` : t.name), this._found = null, this._seekGen++, this._in = "what";
   }
   /* ---------------- when ---------------- */
   _hour24() {
@@ -17746,7 +17752,7 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
       ${e.map((o, r) => d`<i ?data-on=${o === i} @click=${() => this._pickAt(t, r)}>${t === "h" ? o : ra(o)}</i>`)}</div>`;
   }
   _monthGrid() {
-    const t = ht(/* @__PURE__ */ new Date()), e = this._shown.getFullYear(), i = this._shown.getMonth(), s = new Date(e, i, 1), o = (s.getDay() + 6) % 7, r = new Date(e, i + 1, 0).getDate(), n = (f, m) => {
+    const t = rt(/* @__PURE__ */ new Date()), e = this._shown.getFullYear(), i = this._shown.getMonth(), s = new Date(e, i, 1), o = (s.getDay() + 6) % 7, r = new Date(e, i + 1, 0).getDate(), n = (f, m) => {
       this._shown = new Date(e + f, i + m, 1);
     }, l = this._pickFor === "until", p = l && this._rep?.until ? /* @__PURE__ */ new Date(`${this._rep.until}T00:00:00`) : this._date, h = l ? this._date : t, c = (f) => {
       q("tap"), l ? this._rep && (this._rep = { ...this._rep, end: "on", until: rr(f) }) : this._date = f, this._pick = !1, this._pickFor = "date";
@@ -17865,38 +17871,42 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
     }
   }
   render() {
-    const t = ht(/* @__PURE__ */ new Date()), e = this._cal || this.defaultCal || this.calendars[0]?.entity, i = Sh(this.calendars.map((h) => h.name ?? h.entity)), s = ct() === "phone", o = !Array.from({ length: 7 }, (h, c) => xt(t, c)).some((h) => nr(h, this._date)), r = this._in === "where" ? this._found ?? (this._loc.trim().length < 3 ? this._zones() : []) : [], n = this._summary(), l = s || this._hardKeys, p = d`<button class="tap lead" style="height:60px;padding:0 26px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._save()}>${this._busy ? this.edit ? "Saving…" : "Adding…" : this.edit ? "Save" : "Add"}</button>`;
-    return d`<div class="glass sheet box" tabindex="-1" role="dialog" aria-modal="true" aria-label=${this.edit ? "Change this event" : "Add to the calendar"} @click=${(h) => h.stopPropagation()} @keydown=${this._onKey}>
+    const t = rt(/* @__PURE__ */ new Date());
+    this._drawnDay = t.getTime();
+    const e = this._cal || this.defaultCal || this.calendars[0]?.entity, i = Sh(this.calendars.map((c) => c.name ?? c.entity)), s = ct() === "phone", o = !Array.from({ length: 7 }, (c, f) => xt(t, f)).some((c) => nr(c, this._date)), r = this._found?.length ? [{ name: this._loc.trim(), detail: "As typed", typed: !0 }, ...this._found] : this._found, n = this._in === "where" && !this._listShut ? r ?? (this._loc.trim().length < 3 ? this._zones() : []) : [], l = this._summary(), p = s || this._hardKeys, h = d`<button class="tap lead" style="height:60px;padding:0 26px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._save()}>${this._busy ? this.edit ? "Saving…" : "Adding…" : this.edit ? "Save" : "Add"}</button>`;
+    return d`<div class="glass sheet box" tabindex="-1" role="dialog" aria-modal="true" aria-label=${this.edit ? "Change this event" : "Add to the calendar"} @click=${(c) => c.stopPropagation()} @pointerdown=${(c) => {
+      c.composedPath().some((f) => f instanceof Element && (f.classList?.contains("places") || f.classList?.contains("where"))) || (this._listShut = !0);
+    }} @keydown=${this._onKey}>
       <div style="display:flex;gap:12px;align-items:center">
         <h2 class="t-head" style="white-space:nowrap">${this.edit ? "Change this event" : "Add to the calendar"}</h2>
-        <span class="sum" aria-live="polite">${this._t.trim() ? n : `Add a title · ${n}`}</span>
+        <span class="sum" aria-live="polite">${this._t.trim() ? l : `Add a title · ${l}`}</span>
         <button class="round tap xbtn" aria-label="Close" @click=${() => this.dispatchEvent(new CustomEvent("close"))}>${K("close", 20)}</button></div>
-      <div class="what"><input class="field ${this._in === "what" ? "on" : ""}" inputmode=${l ? "text" : "none"} aria-label="What’s on" aria-invalid=${this._err ? "true" : "false"} placeholder="What’s on? e.g. Swimming" .value=${this._t} @focus=${() => {
+      <div class="what"><input class="field ${this._in === "what" ? "on" : ""}" inputmode=${p ? "text" : "none"} aria-label="What’s on" aria-invalid=${this._err ? "true" : "false"} placeholder="What’s on? e.g. Swimming" .value=${this._t} @focus=${() => {
       this._in = "what";
-    }} @input=${(h) => {
-      this._t = h.target.value, this._err = "";
+    }} @input=${(c) => {
+      this._t = c.target.value, this._err = "";
     }}
-          @keydown=${(h) => {
-      h.key === "Enter" && this._save();
+          @keydown=${(c) => {
+      c.key === "Enter" && this._save();
     }}>
       <div class="wherebox"><span class="pin" aria-hidden="true">${K("pin", 24)}</span>
-        <input class="field where ${this._in === "where" ? "on" : ""}" inputmode=${l ? "text" : "none"} aria-label="Where" placeholder="Where? (optional)" .value=${this._loc}
+        <input class="field where ${this._in === "where" ? "on" : ""}" inputmode=${p ? "text" : "none"} aria-label="Where" placeholder="Where? (optional)" .value=${this._loc}
           @focus=${() => {
       this._in = "where";
-    }} @input=${(h) => {
-      this._loc = h.target.value, this._lookUp();
+    }} @input=${(c) => {
+      this._loc = c.target.value, this._lookUp();
     }}>
-        ${r.length ? d`<div class="places" role="listbox" aria-label="Places">
-          ${r.map((h) => d`<button class="tap" role="option" aria-selected="false" @click=${() => this._choose(h)}>${h.name}${h.detail ? d`<small>${h.detail}</small>` : u}</button>`)}
+        ${n.length ? d`<div class="places" role="listbox" aria-label="Places">
+          ${n.map((c) => d`<button class="tap" role="option" aria-selected="false" @click=${() => this._choose(c)}>${c.name}${c.detail ? d`<small>${c.detail}</small>` : u}</button>`)}
           ${this._found ? d`<span class="note">Places: © OpenStreetMap contributors, found by Photon</span>` : u}
         </div>` : u}
       </div>
-        <input class="field notes ${this._in === "notes" ? "on" : ""}" inputmode=${l ? "text" : "none"} aria-label="Notes" placeholder="Notes (optional)" .value=${this._notes} @focus=${() => {
+        <input class="field notes ${this._in === "notes" ? "on" : ""}" inputmode=${p ? "text" : "none"} aria-label="Notes" placeholder="Notes (optional)" .value=${this._notes} @focus=${() => {
       this._in = "notes";
-    }} @input=${(h) => {
-      this._notes = h.target.value;
+    }} @input=${(c) => {
+      this._notes = c.target.value;
     }}>
-        ${s ? u : p}</div>
+        ${s ? u : h}</div>
       <span class="err" role="status" aria-live="polite">${this._err}</span>
       <div class="when">
         <div class="left">
@@ -17911,16 +17921,16 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
       q("tap"), this._repOpen = !0;
     }}>${K("repeat", 22)}<span>${this._rule() ? this._repWords() : "Repeat"}</span></button>`}</div>
           <div class="chips days" role="group" aria-label="Which day">
-            ${Array.from({ length: 7 }, (h, c) => {
-      const f = xt(t, c);
-      return d`<button class="tap" aria-pressed=${String(nr(f, this._date))} @click=${() => {
-        this._date = f;
-      }}>${c === 0 ? "Today" : c === 1 ? "Tomorrow" : `${Ma(f)} ${f.getDate()}`}</button>`;
+            ${Array.from({ length: 7 }, (c, f) => {
+      const m = xt(t, f);
+      return d`<button class="tap" aria-pressed=${String(nr(m, this._date))} @click=${() => {
+        this._date = m;
+      }}>${f === 0 ? "Today" : f === 1 ? "Tomorrow" : `${Ma(m)} ${m.getDate()}`}</button>`;
     })}
           </div>
-          <div class="chips cals" role="group" aria-label="Whose calendar" style="--n:${this.calendars.length}">${this.calendars.map((h) => d`<button class="tap" aria-pressed=${String(e === h.entity)} @click=${() => {
-      this._cal = h.entity;
-    }}><span class="init" style="--c:${D(h.colour)}" aria-hidden="true">${i[h.name ?? h.entity] ?? ""}</span><span class="ell">${h.name ?? h.entity}</span></button>`)}</div>
+          <div class="chips cals" role="group" aria-label="Whose calendar" style="--n:${this.calendars.length}">${this.calendars.map((c) => d`<button class="tap" aria-pressed=${String(e === c.entity)} @click=${() => {
+      this._cal = c.entity;
+    }}><span class="init" style="--c:${D(c.colour)}" aria-hidden="true">${i[c.name ?? c.entity] ?? ""}</span><span class="ell">${c.name ?? c.entity}</span></button>`)}</div>
         </div>
         <div class="dialbox" ?data-off=${this._all} role="group" aria-label="What time">
           <div class="drums">${this._drum("h")}<span class="colon" aria-hidden="true">:</span>${this._drum("m")}</div>
@@ -17936,22 +17946,22 @@ const Gp = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], Zy = ["Mon", "Tue", "Wed"
             <button class="tap allday" aria-pressed=${String(this._all)} @click=${() => {
       q("tap"), this._all = !this._all;
     }}>All day</button>
-            <div class="durs" role="group" aria-label="How long">${[.../* @__PURE__ */ new Set([30, 60, 90, 120, this._dur])].sort((h, c) => h - c).map((h) => d`<button class="tap" aria-pressed=${String(this._dur === h)} @click=${() => {
-      this._dur = h;
-    }}>${this._durWord(h)}</button>`)}</div>
+            <div class="durs" role="group" aria-label="How long">${[.../* @__PURE__ */ new Set([30, 60, 90, 120, 180, 240, this._dur])].sort((c, f) => c - f).map((c) => d`<button class="tap" aria-pressed=${String(this._dur === c)} @click=${() => {
+      this._dur = c;
+    }}>${this._durWord(c)}</button>`)}</div>
           </div>
         </div>
       </div>
-      ${Be((h) => this._key(h), this._in === "where" ? !this._loc.length || /\s$/.test(this._loc) : this._in === "notes" ? !this._notes.length || /[.!?]\s$/.test(this._notes) : this._caps, () => {
+      ${Be((c) => this._key(c), this._in === "where" ? !this._loc.length || /\s$/.test(this._loc) : this._in === "notes" ? !this._notes.length || /[.!?]\s$/.test(this._notes) : this._caps, () => {
       this._caps = !this._caps;
     }, !0, !0)}
-      ${s ? d`<div class="afoot"><span class="sum">${this._t.trim() ? n : `Add a title · ${n}`}</span>${p}</div>` : u}
+      ${s ? d`<div class="afoot"><span class="sum">${this._t.trim() ? l : `Add a title · ${l}`}</span>${h}</div>` : u}
       ${this._repOpen ? this._repeatSheet() : u}
       ${this._pick ? this._monthGrid() : u}
     </div>`;
   }
 };
-ts.styles = [Ht, Ai, rt`
+ts.styles = [Ht, Ai, nt`
     /* the same scrim as every sheet. It never overlaps the dock; it sits under the header when there is room for that (data-under) */
     :host { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; padding: var(--pad-y, 12px) var(--pad-x, 12px) var(--bot, 122px); background: var(--scrim, rgba(6,16,28,.52)); /* a look that blurs its sheets' backdrop (Obsidian's .scrim) blurs this one too: backlog 144 */ -webkit-backdrop-filter: var(--scrim-filter, none); backdrop-filter: var(--scrim-filter, none); }
     :host([data-under]) { padding-top: var(--top, 110px); }
@@ -18640,9 +18650,9 @@ const M5 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], $5 = 48
   const t = Date.parse(String(a?.last_updated ?? a?.last_changed ?? ""));
   return Number.isFinite(t) ? t : 0;
 }, El = (a, t) => String(a.states[t]?.attributes?.friendly_name ?? t.split(".")[1] ?? t), $r = (a) => !a || a.state === "unavailable", xa = (a, t) => {
-  if (dt(a, t)) return "today";
+  if (pt(a, t)) return "today";
   const e = new Date(t);
-  return e.setDate(e.getDate() - 1), dt(a, e) ? "yesterday" : `${a.toLocaleDateString("en-AU", { weekday: "short" })} ${a.getDate()} ${a.toLocaleDateString("en-AU", { month: "short" })}`;
+  return e.setDate(e.getDate() - 1), pt(a, e) ? "yesterday" : `${a.toLocaleDateString("en-AU", { weekday: "short" })} ${a.getDate()} ${a.toLocaleDateString("en-AU", { month: "short" })}`;
 }, pr = (a) => {
   const [t, e, i] = a.split("-").map(Number);
   return new Date(t, (e || 1) - 1, i || 1);
@@ -18762,7 +18772,7 @@ function f1(a) {
     ...a.self
   }, p = [], h = { id: "away", name: "Not checked", mark: "wait", words: "Can’t be checked while Home Assistant isn’t answering." }, c = !!t && l.up, f = Math.max(1, Math.round((r - l.heard) / 6e4)), m = t?.config?.version;
   p.push({ id: "house", title: "Home Assistant and the internet", rows: [
-    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${m ? ` (version ${m})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${dt(new Date(l.heard), n) ? "" : `${xa(new Date(l.heard), n)} `}${ot(new Date(l.heard))} (${Dp(f)}). The panel shows what it last had, and reconnects by itself.` },
+    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${m ? ` (version ${m})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${pt(new Date(l.heard), n) ? "" : `${xa(new Date(l.heard), n)} `}${ot(new Date(l.heard))} (${Dp(f)}). The panel shows what it last had, and reconnects by itself.` },
     i?.internet === void 0 ? { id: "net", name: "The internet", mark: "wait", words: "Checking…" } : i.internet ? { id: "net", name: "The internet", mark: "ok", words: "Answering." } : { id: "net", name: "The internet", mark: "bad", words: "Not answering. The rain radar, the wind map, the house voice, Ask and new builds need it; the rest of the panel does not." }
   ] });
   const g = [], w = (e.health?.calendar_minutes ?? 30) * 6e4;
@@ -19680,7 +19690,7 @@ const y1 = () => Fr && Date.now() < Fr.until ? Fr : null, id = (a) => {
     }
   }
   _failed(t, e) {
-    t instanceof nu ? (this._access = { ...this._access ?? { ok: !0 }, latest: t.latest }, this._err = "This card was changed on another screen, so nothing was saved here.") : this._err = t instanceof qt ? `${lt} ${e}` : `That did not save: Home Assistant did not answer. ${e}`, q("error");
+    t instanceof nu ? (this._access = { ...this._access ?? { ok: !0 }, latest: t.latest }, this._err = "This card was changed on another screen, so nothing was saved here.") : this._err = t instanceof qt ? `${dt} ${e}` : `That did not save: Home Assistant did not answer. ${e}`, q("error");
   }
   /** The running card takes the new configuration at once; this screen's own choices of look and sound follow what was just set. */
   _adopt(t, e) {
@@ -20081,7 +20091,7 @@ const y1 = () => Fr && Date.now() < Fr.until ? Fr : null, id = (a) => {
     try {
       return await at(e()), await this._loadList(t), this._busy = "", id(null), this._say(i), s ? (this._jobUndo = s, this._jobUndoId = t) : this._jobUndo = null, !0;
     } catch (o) {
-      return this._busy = "", this._say(o instanceof qt ? `${lt} The list was not changed.` : "That did not save: Home Assistant did not answer. The list was not changed.", { bad: !0 }), !1;
+      return this._busy = "", this._say(o instanceof qt ? `${dt} The list was not changed.` : "That did not save: Home Assistant did not answer. The list was not changed.", { bad: !0 }), !1;
     }
   }
   async _saveJob() {
@@ -20412,7 +20422,7 @@ const y1 = () => Fr && Date.now() < Fr.until ? Fr : null, id = (a) => {
       }
       this._say(`Made the helpers for ${t.label}. It can be recorded now.`);
     } catch (o) {
-      this._say(o instanceof qt ? `${lt} The helpers were not made.` : "The helpers could not be made from here. Make the two listed in Home Assistant by hand.", { bad: !0 });
+      this._say(o instanceof qt ? `${dt} The helpers were not made.` : "The helpers could not be made from here. Make the two listed in Home Assistant by hand.", { bad: !0 });
     }
     this._busy = "";
   }
@@ -21108,7 +21118,7 @@ const y1 = () => Fr && Date.now() < Fr.until ? Fr : null, id = (a) => {
     </div>`;
   }
 };
-ri.styles = [Ht, Ai, rt`
+ri.styles = [Ht, Ai, nt`
     :host { position: absolute; inset: 0; z-index: 30; display: flex; align-items: stretch; justify-content: center; padding: 16px; background: var(--scrim, rgba(6,16,28,.52)); /* a look that blurs its sheets' backdrop (Obsidian's .scrim) blurs this one too: backlog 144 */ -webkit-backdrop-filter: var(--scrim-filter, none); backdrop-filter: var(--scrim-filter, none); animation: scrimin var(--m-2, 160ms) var(--e-out, ease) backwards; }
     :host([data-closing]) { animation: fhout var(--m-2, 160ms) var(--e-in, ease-in) forwards; pointer-events: none; }
     :host([data-phone]) { position: fixed; padding: calc(8px + var(--sat, 0px)) 6px calc(8px + var(--sab, 0px)); }
@@ -21896,7 +21906,7 @@ fh:`, o6 = (a) => {
   ${[[120, "#ff5d8f"], [430, "#ffd23f"], [520, "#3fb86a"]].map(([a, t], e) => x`<g class="hs-rise" style="--dl:${e * 2.2}s;--t:${9 + e * 2}s"><ellipse cx=${a} cy="250" rx="12" ry="15" fill=${t}/><path d="M${a} 265 q-4 10 2 20" stroke="#fff" fill="none"/></g>`)}`, Ls = (a, t = "card", e = 0) => {
   const i = a === "reef" ? d6(t !== "card") : a === "snow" ? h6() : a === "bush" ? c6() : a === "city" ? f6() : p6(), s = t === "col" ? `${e % 4 * 150} 96 150 144` : "0 0 600 240";
   return d`<svg class="hs hs-${a} hs-${t}" viewBox=${s} preserveAspectRatio=${t === "col" ? "xMidYMax slice" : "xMidYMid slice"} aria-hidden="true">${i}</svg>`;
-}, m6 = rt`
+}, m6 = nt`
   .hs { display: block; width: 100%; height: 100%; }
   .hs * { transform-box: fill-box; }
   .hs .hs-swim { animation: hs-swim var(--t, 20s) linear var(--dl, 0s) infinite backwards; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); transform-box: view-box; }
@@ -22066,7 +22076,7 @@ fh:`, o6 = (a) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], A6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, q6 = 5e3, lh = "0.38.64", S6 = 4e3, md = "fh-settings-after", M6 = 3e4, F1 = "family-hub-theme", R1 = "family-hub-sounds", gd = {
+], A6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, q6 = 5e3, lh = "0.38.65", S6 = 4e3, md = "fh-settings-after", M6 = 3e4, F1 = "family-hub-theme", R1 = "family-hub-sounds", gd = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22288,7 +22298,7 @@ fh:`, o6 = (a) => {
       try {
         await at(Pk(this.hass, t.id, e)), this._waiting = this._waiting.filter((i) => i.id !== t.id), this._say(t.k === "chat" ? `Seen: ${t.who}.` : `${e ? "Approved" : "Not yet"}: ${t.who}, ${t.name}.`), this._waiting.length || (this._sheet = "");
       } catch (i) {
-        this._say(i instanceof qt ? lt : "Home Assistant did not take that. It needs an administrator’s screen.");
+        this._say(i instanceof qt ? dt : "Home Assistant did not take that. It needs an administrator’s screen.");
       } finally {
         this._waitBusy = "", this.requestUpdate();
       }
@@ -22354,7 +22364,7 @@ fh:`, o6 = (a) => {
         }
         this._dn = { ...this._dn, day: "", text: "", buy: "", busy: !1 }, this._say(rs(t.text) ? o ? `Dinner set. ${o} thing${o === 1 ? "" : "s"} added to the shopping list.` : "Dinner set." : "Dinner cleared.");
       } catch (s) {
-        this._dn = { ...this._dn, busy: !1 }, this._say(s instanceof qt ? lt : "That dinner was not kept. Try again.");
+        this._dn = { ...this._dn, busy: !1 }, this._say(s instanceof qt ? dt : "That dinner was not kept. Try again.");
       }
       this.requestUpdate();
     }
@@ -22386,7 +22396,7 @@ fh:`, o6 = (a) => {
       try {
         await at(tv(this.hass, i, { slug: X(e).slug, name: e.name }, t)), this._nt = { text: "", caps: !0, busy: !1 }, this._sheet = "", this._say(`Left on ${e.name}’s page. It stays until ${e.name} taps Thanks.`);
       } catch (s) {
-        this._nt = { ...this._nt, busy: !1 }, this._say(s instanceof qt ? lt : "That note was not kept. Try again.");
+        this._nt = { ...this._nt, busy: !1 }, this._say(s instanceof qt ? dt : "That note was not kept. Try again.");
       }
       this.requestUpdate();
     }
@@ -22519,7 +22529,7 @@ fh:`, o6 = (a) => {
   /** The one plain line while Home Assistant is away, in place of the header's chips (on every page, a child's included). */
   _houseLine() {
     if (_t() || m2() < Uc) return null;
-    const t = new Date(f2()), e = dt(t, /* @__PURE__ */ new Date()) ? ot(t) : `${Ma(t)} ${ot(t)}`;
+    const t = new Date(f2()), e = pt(t, /* @__PURE__ */ new Date()) ? ot(t) : `${Ma(t)} ${ot(t)}`;
     return d`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(b2, 9e3)}>${K("alert", 20)}<span>${u2(e)}</span></button></div>`;
   }
   /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
@@ -22560,10 +22570,10 @@ fh:`, o6 = (a) => {
     const o = this._soon.find((l) => !l.allDay && l.start.getTime() > i && l.start.getTime() - i < 18 * 36e5 && !this._private(l));
     if (o) {
       const l = Math.round((o.start.getTime() - i) / 6e4);
-      s.push(l <= 45 ? `${o.title} in ${l} min` : `${dt(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${ot(o.start)}`);
+      s.push(l <= 45 ? `${o.title} in ${l} min` : `${pt(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${ot(o.start)}`);
     }
     const r = this._bins(e);
-    r && r.bins.length && (dt(r.night, e) || dt(r.night, xt(e, 1))) && s.push(`${dt(r.night, e) ? "Bins out tonight" : "Bins out tomorrow night"}: ${r.bins.join(" and ")}`);
+    r && r.bins.length && (pt(r.night, e) || pt(r.night, xt(e, 1))) && s.push(`${pt(r.night, e) ? "Bins out tonight" : "Bins out tomorrow night"}: ${r.bins.join(" and ")}`);
     const n = this.hass?.states[t.weather ?? ""];
     if (n) {
       const l = Number(n.attributes.temperature), p = this._wx.max, h = !this._sunUp();
@@ -22621,7 +22631,7 @@ fh:`, o6 = (a) => {
     const i = this._musicPlaying();
     i && (this._musicHeld = Date.now());
     const s = i ? "music" : this._morningWindow() ? "morning" : "planner";
-    if (this._page === s && !this._sheet && (s === "music" || this._view === "week" && dt(this._anchor, /* @__PURE__ */ new Date()))) return;
+    if (this._page === s && !this._sheet && (s === "music" || this._view === "week" && pt(this._anchor, /* @__PURE__ */ new Date()))) return;
     const o = Math.min(t, i ? 1 / 0 : Date.now() - this._musicHeld), r = i && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1e3 : i ? Math.max(e, (this._config?.music_home_seconds ?? 15) * 1e3) : e;
     if (!(o <= (this._midWay() ? Math.max(r, y6) : r))) {
       if (s === "music") {
@@ -22886,14 +22896,14 @@ fh:`, o6 = (a) => {
   // ---------- data ----------
   _range() {
     if (this._view === "day") {
-      const i = ht(this._anchor);
+      const i = rt(this._anchor);
       return [i, xt(i, 1)];
     }
     if (this._view === "month") {
       const i = tf(this._anchor);
       return [i, xt(i, 42)];
     }
-    const t = this._span, e = t < 7 ? ht(this._anchor) : Zs(this._anchor);
+    const t = this._span, e = t < 7 ? rt(this._anchor) : Zs(this._anchor);
     return [e, xt(e, t)];
   }
   /** How many days the week view shows: all seven where they fit, five or three on a narrower tablet (then starting from the chosen day, not from Monday). */
@@ -22915,7 +22925,7 @@ fh:`, o6 = (a) => {
     }), this._loadWeather(), this._loadReminders(), (s || !this._soon.length) && this._loadSoon(), this._config.photos && !this._photos.length && !this._photoTimer && this._loadPhotos();
   }
   async _loadSoon() {
-    const t = ht(/* @__PURE__ */ new Date()), e = await this._loadEvents(t, xt(t, 3), !0);
+    const t = rt(/* @__PURE__ */ new Date()), e = await this._loadEvents(t, xt(t, 3), !0);
     e && (this._soon = e);
   }
   async _loadPhotos() {
@@ -23005,7 +23015,7 @@ fh:`, o6 = (a) => {
     const e = this._config.reminders;
     if (!e || !this.hass || this._remOut.has(t.uid)) return;
     if (!_t()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(dt);
       return;
     }
     const i = t.uid in this._remTk;
@@ -23034,7 +23044,7 @@ fh:`, o6 = (a) => {
           this._remDue.has(t.uid) && o();
           return;
         }
-        clearTimeout(this._remTk[t.uid]), this._remDue.delete(t.uid), i ? this._loadReminders() : s(), q("error"), this._say(Qr() ? lt : i ? "That did not save. It is still ticked off." : "That did not save. Try again in a moment.");
+        clearTimeout(this._remTk[t.uid]), this._remDue.delete(t.uid), i ? this._loadReminders() : s(), q("error"), this._say(Qr() ? dt : i ? "That did not save. It is still ticked off." : "That did not save. Try again in a moment.");
       }
     }), i || this._say(`Done: ${t.summary}`, 8e3, { label: "Undo", run: () => this._untickReminder(t) });
   }
@@ -23074,11 +23084,11 @@ fh:`, o6 = (a) => {
     return Fn(this._config.private, t);
   }
   _eventsOn(t, e = this._events) {
-    const i = ht(t), s = xt(i, 1);
+    const i = rt(t), s = xt(i, 1);
     return e.filter((o) => o.start < s && o.end > i && !(o.allDay && o.end.getTime() === i.getTime())).map((o, r) => ({ ev: o, i: r, k: _e(o, i).sort })).sort((o, r) => o.k - r.k || o.i - r.i).map((o) => o.ev);
   }
   _openEvent(t, e) {
-    this._private(t) && !ia() || (q("tap"), this._evAsk = "", this._evBusy = !1, this._evOpen = { ev: t, day: ht(e) }, this._sheet = "event", this._evNotes = [], this._notesOn && this.hass && Lg(this.hass, this._notesList).then((i) => {
+    this._private(t) && !ia() || (q("tap"), this._evAsk = "", this._evBusy = !1, this._evOpen = { ev: t, day: rt(e) }, this._sheet = "event", this._evNotes = [], this._notesOn && this.hass && Lg(this.hass, this._notesList).then((i) => {
       i && this._evOpen?.ev === t && (this._evNotes = Ty(i, t));
     }));
   }
@@ -23189,7 +23199,7 @@ fh:`, o6 = (a) => {
     const i = He(t, e), s = te(t.theme);
     return d`<button class="holday tap" style=${this._holVars(t)} data-act="hol-day" aria-label=${`${t.title}: day ${i.day} of ${i.of}. Open the countdown`} @click=${() => this._holShow(t)}>
       <span class="holbg" aria-hidden="true">${Ls(t.theme, "card")}</span>
-      <span class="holfg"><span class="holtag">${s.emoji} Family holiday</span><b class="holname">${t.title}</b><span class="holsub">${dt(e, Rr(t.end)) ? "Home day" : `Day ${i.day} of ${i.of}`}</span></span></button>`;
+      <span class="holfg"><span class="holtag">${s.emoji} Family holiday</span><b class="holname">${t.title}</b><span class="holsub">${pt(e, Rr(t.end)) ? "Home day" : `Day ${i.day} of ${i.of}`}</span></span></button>`;
   }
   /** the planner's card: the sleeps to go (or the day of it), over the theme's scene */
   _holCard() {
@@ -23335,7 +23345,7 @@ fh:`, o6 = (a) => {
   /** Ask Home Assistant to do something. Resolves true when it did; when it did not, says so and resolves false. It never throws. */
   async _call(t, e, i, s, o = Date.now() - this._pressAt < 1200 ? this._pressEl : null) {
     const r = await Na(o?.isConnected ? o : null, this.hass?.callService(t, e, i, s));
-    return r || this._say(Qr() ? lt : "That did not work. Try again in a moment."), r;
+    return r || this._say(Qr() ? dt : "That did not work. Try again in a moment."), r;
   }
   firstUpdated() {
     const t = (e) => {
@@ -23403,7 +23413,7 @@ fh:`, o6 = (a) => {
    * afternoon one, midnight for an evening one), then nothing on the header: the 7:30 pm digest names it. The sheet still says Overdue all day.
    */
   _medStatus(t, e) {
-    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && dt(r, /* @__PURE__ */ new Date()) ? r : null, p = le(this._now), h = kt(e), c = Math.max(h + fd, _6(h));
+    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && pt(r, /* @__PURE__ */ new Date()) ? r : null, p = le(this._now), h = kt(e), c = Math.max(h + fd, _6(h));
     return {
       given: l,
       by: o,
@@ -23436,7 +23446,7 @@ fh:`, o6 = (a) => {
     const i = this.hass;
     if (this._medBusy) return;
     this._medBusy = t, this._medBy = e, this.requestUpdate();
-    const s = { ts: i.states[`input_datetime.fh_med_${t}`]?.attributes.timestamp, by: i.states[`input_text.fh_med_${t}_by`]?.state ?? "" }, o = Math.floor(ht(/* @__PURE__ */ new Date()).getTime() / 1e3), r = ["unavailable", ""].includes(s.by) ? "unknown" : s.by;
+    const s = { ts: i.states[`input_datetime.fh_med_${t}`]?.attributes.timestamp, by: i.states[`input_text.fh_med_${t}_by`]?.state ?? "" }, o = Math.floor(rt(/* @__PURE__ */ new Date()).getTime() / 1e3), r = ["unavailable", ""].includes(s.by) ? "unknown" : s.by;
     let n = 0;
     try {
       await at(i.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: e })), n = 1, await at(i.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: Math.floor(Date.now() / 1e3) })), n = 2, i.callService("persistent_notification", "dismiss", { notification_id: `fh_meds_${t.split("_").pop()}` }).catch(() => {
@@ -23446,14 +23456,14 @@ fh:`, o6 = (a) => {
     } catch (l) {
       i.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: r }).catch(() => {
       }), n === 1 && i.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: s.ts ?? o }).catch(() => {
-      }), this._say(l instanceof qt ? `${lt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
+      }), this._say(l instanceof qt ? `${dt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
     } finally {
       this._medBusy = "", this._medBy = "", this.requestUpdate();
     }
   }
   /** Undo of "Given by": today's record for that medicine is cleared by putting both helpers back to what they said before. */
   async _ungiveMed(t, e) {
-    const i = this.hass, s = Math.floor(ht(/* @__PURE__ */ new Date()).getTime() / 1e3);
+    const i = this.hass, s = Math.floor(rt(/* @__PURE__ */ new Date()).getTime() / 1e3);
     try {
       await i.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: e.ts ?? s }), await i.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: ["unavailable"].includes(e.by) ? "unknown" : e.by }), q("untick"), this._say("Record taken back. Nothing is recorded for today.");
     } catch {
@@ -23497,7 +23507,7 @@ fh:`, o6 = (a) => {
         [...this.renderRoot.querySelectorAll(".sheet .irow[data-at]")].find((l) => l.dataset.at === r)?.scrollIntoView({ block: "nearest", behavior: this.renderRoot.querySelector(".fh[data-calm]") ? "auto" : "smooth" });
       }
     } catch (r) {
-      this._say(r instanceof qt ? lt : "That could not be saved. Try again.");
+      this._say(r instanceof qt ? dt : "That could not be saved. Try again.");
     }
   }
   async _unlogMed(t) {
@@ -23832,13 +23842,13 @@ fh:`, o6 = (a) => {
       this._wantsChat = this._wantsChat.filter((f) => f !== c);
     }}>${K("ask", 20)}<span>${c} would like a chat</span></button>`]);
     const r = this._bins(this._now);
-    if (r && dt(r.night, this._now) && r.bins.length) {
+    if (r && pt(r.night, this._now) && r.bins.length) {
       const c = this._now.getHours() >= 16 ? 3.2 : 5;
       i.push([c, d`<span class="cap" data-kind="bin" data-p=${c < 4 ? 3 : 5} role="img" aria-label=${`Bin night: ${r.bins.join(" and ")} bins go out tonight`}>${K("bin", 20)}<span>Bins tonight</span>${this._binDots(r.bins)}<span>${r.bins.join(" + ")}</span></span>`]);
     }
     const n = Date.now(), l = this._soon.find((c) => !c.allDay && c.start.getTime() > n && c.start.getTime() - n < 12 * 36e5 && !this._private(c));
     if (l) {
-      const c = Math.round((l.start.getTime() - n) / 6e4), f = c < 60 ? `in ${c} min` : `${dt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${ot(l.start)}`;
+      const c = Math.round((l.start.getTime() - n) / 6e4), f = c < 60 ? `in ${c} min` : `${pt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${ot(l.start)}`;
       i.push([3, d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(l, l.start)}`} @click=${() => this._openEvent(l, l.start)}>${this._chip(l.who, l.colour)}<span class="ell">${l.title}</span><span style="white-space:nowrap">· ${f}</span></button>`]);
     }
     const p = e.music_player ? this.hass?.states[e.music_player] : void 0;
@@ -23880,7 +23890,7 @@ fh:`, o6 = (a) => {
     }
     const n = t.name.toLowerCase(), l = this._soon.find((p) => !p.allDay && p.start.getTime() > i && p.start.getTime() - i < 12 * 36e5 && !this._private(p) && (p.who === t.name || p.title.toLowerCase().includes(n)));
     if (l) {
-      const p = Math.round((l.start.getTime() - i) / 6e4), h = p < 60 ? `in ${p} min` : `${dt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${ot(l.start)}`;
+      const p = Math.round((l.start.getTime() - i) / 6e4), h = p < 60 ? `in ${p} min` : `${pt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${ot(l.start)}`;
       s.push(d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(l, l.start)}`} @click=${() => this._openEvent(l, l.start)}>${this._chip(t.name, t.colour)}<span class="ell">Next: ${l.title}</span><span style="white-space:nowrap">· ${h}</span></button>`);
     }
     return d`<div class="capsule" aria-live="polite">${r ?? u}${s}</div>`;
@@ -23947,8 +23957,8 @@ fh:`, o6 = (a) => {
       </header>`;
   }
   _planner() {
-    const t = this._view, [e, i] = this._range(), s = t === "week" ? ["This week", fk(e, xt(i, -1))] : t === "day" ? [dt(e, /* @__PURE__ */ new Date()) ? "Today" : Ma(e), Ms(e)] : [this._anchor.toLocaleDateString("en-AU", { month: "long" }), String(this._anchor.getFullYear())];
-    t === "week" && this._span < 7 ? s[0] = dt(e, /* @__PURE__ */ new Date()) ? `Next ${this._span} days` : `${this._span} days` : t === "week" && !dt(Zs(/* @__PURE__ */ new Date()), e) && (s[0] = "Week of");
+    const t = this._view, [e, i] = this._range(), s = t === "week" ? ["This week", fk(e, xt(i, -1))] : t === "day" ? [pt(e, /* @__PURE__ */ new Date()) ? "Today" : Ma(e), Ms(e)] : [this._anchor.toLocaleDateString("en-AU", { month: "long" }), String(this._anchor.getFullYear())];
+    t === "week" && this._span < 7 ? s[0] = pt(e, /* @__PURE__ */ new Date()) ? `Next ${this._span} days` : `${this._span} days` : t === "week" && !pt(Zs(/* @__PURE__ */ new Date()), e) && (s[0] = "Week of");
     const o = this._config.calendars ?? [];
     return d`
       <section class="glass planner" aria-label="Family planner">
@@ -23992,7 +24002,7 @@ fh:`, o6 = (a) => {
     }}>Try again</button></span>`;
     if (this._calMissed.length) {
       const s = this._calKept || this._calFull, o = this._calMissed.length < 2 ? this._calMissed[0] : `${this._calMissed.slice(0, -1).join(", ")} and ${this._calMissed[this._calMissed.length - 1]}`;
-      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${dt(new Date(s), /* @__PURE__ */ new Date()) ? ot(new Date(s)) : `${Ma(new Date(s))} ${ot(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
+      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${pt(new Date(s), /* @__PURE__ */ new Date()) ? ot(new Date(s)) : `${Ma(new Date(s))} ${ot(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
     }
     return e.age === null ? u : d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${an(e.age)}</span>`;
   }
@@ -24023,19 +24033,19 @@ fh:`, o6 = (a) => {
     </button>`;
   }
   _week(t) {
-    const e = /* @__PURE__ */ new Date(), i = Array.from({ length: this._span }, (n, l) => xt(t, l)), s = this._idle && i.some((n) => dt(n, e)) && !this._sheet, o = i.map((n) => dt(n, e) ? s ? "2.3fr" : "1.4fr" : "1fr").join(" "), r = this._evKey === this._fetchedKey && !this._events.length;
+    const e = /* @__PURE__ */ new Date(), i = Array.from({ length: this._span }, (n, l) => xt(t, l)), s = this._idle && i.some((n) => pt(n, e)) && !this._sheet, o = i.map((n) => pt(n, e) ? s ? "2.3fr" : "1.4fr" : "1fr").join(" "), r = this._evKey === this._fetchedKey && !this._events.length;
     return d`<div class="weekwrap"><div class="week" ?data-rest=${s} style="grid-template-columns:${o}">
       ${i.map((n) => {
-      const l = this._eventsOn(n), p = dt(n, e), h = l.filter((_) => !this._private(_)), c = l.filter((_) => this._private(_)), f = zt(n), m = this._clip[f], g = m ? m.e + m.m : 0, w = this._bins(n), v = !!w && dt(w.night, n) && w.bins.length > 0, b = pd(this._hols, n), k = b ? h.filter((_) => !this._isHolEvent(_, b)) : h;
+      const l = this._eventsOn(n), p = pt(n, e), h = l.filter((_) => !this._private(_)), c = l.filter((_) => this._private(_)), f = zt(n), m = this._clip[f], g = m ? m.e + m.m : 0, w = this._bins(n), v = !!w && pt(w.night, n) && w.bins.length > 0, b = pd(this._hols, n), k = b ? h.filter((_) => !this._isHolEvent(_, b)) : h;
       return d`<div class="col ${p ? "today" : ""} ${b ? "holi" : ""}" style=${b ? this._holVars(b) : ""}>
           ${b ? d`<div class="holfloor" aria-hidden="true">${Ls(b.theme, "col", He(b, n).day - 1)}</div>` : u}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${Ma(n)}</span><span class="num">${n.getDate()}</span>${be(this._lk, "day", { now: n, arcs: this._arcs(h) })}${c.length ? ia() ? d`<button class="pchip tap" aria-label=${`Private event${c.length > 1 ? "s" : ""}. Open the day`} title="Private" @click=${() => {
         this._anchor = n, this._view = "day";
       }}>${ut("lock", 17)}</button>` : d`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${ut("lock", 17)}</span>` : u}${v ? d`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${w.bins.join(" and ")} bin${w.bins.length > 1 ? "s go" : " goes"} out`} title="Bin night">${K("bin", 16)}${this._binDots(w.bins)}</span>` : u}</div>
           ${b ? this._holStrip(b, n) : u}
-          <div class="evs" data-day=${f}>${k.map((_) => this._evCard(_, n))}${!k.length && !b && !r && ht(n) >= ht(e) ? d`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : u}</div>
+          <div class="evs" data-day=${f}>${k.map((_) => this._evCard(_, n))}${!k.length && !b && !r && rt(n) >= rt(e) ? d`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : u}</div>
           ${g ? (() => {
-        const _ = ht(n) < ht(e), U = _ || !m.e ? `+${g} more` : m.m ? `${m.e} earlier · +${m.m} more` : `${m.e} earlier`, y = _ || !m.e ? `${g} more` : m.m ? `${m.e} earlier and ${m.m} more` : `${m.e} earlier`;
+        const _ = rt(n) < rt(e), U = _ || !m.e ? `+${g} more` : m.m ? `${m.e} earlier · +${m.m} more` : `${m.e} earlier`, y = _ || !m.e ? `${g} more` : m.m ? `${m.e} earlier and ${m.m} more` : `${m.e} earlier`;
         return d`<button class="more tap" aria-label="${y} on ${Ms(n)}. Open the day" @click=${() => {
           this._anchor = n, this._view = "day";
         }}><span class="mpill">${U}${K("right", 16)}</span></button>`;
@@ -24045,7 +24055,7 @@ fh:`, o6 = (a) => {
     </div>${r ? d`<div class="quiet"><span>${this._span < 7 ? "Nothing planned" : "Nothing planned this week"}</span></div>` : u}</div>`;
   }
   _day(t) {
-    const e = pd(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = dt(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${Ct}>
+    const e = pd(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = pt(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${Ct}>
       ${e ? this._holBanner(e, t) : u}
       ${i.length ? i.map((n) => this._private(n) ? ia() ? d`<button class="dayrow tap priv" aria-label=${`Private event, ${_e(n, t).label}. Open it`} @click=${() => this._openEvent(n, t)}><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${_e(n, t).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${ut("lock", 20)}Private</span></button>` : d`<div class="dayrow priv"><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${_e(n, t).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${ut("lock", 20)}Private</span></div>` : d`
         <button class="dayrow tap ${this._evState(n)}" style="--c:${D(n.colour)}" aria-label=${this._evName(n, t)} @click=${() => this._openEvent(n, t)}>
@@ -24063,7 +24073,7 @@ fh:`, o6 = (a) => {
       <div class="mhead">${Array.from({ length: 7 }, (s, o) => d`<span>${Ma(xt(t, o))}</span>`)}</div>
       <div class="month">
         ${Array.from({ length: 42 }, (s, o) => xt(t, o)).map((s) => {
-      const o = this._eventsOn(s), r = o.filter((h) => !this._private(h)), n = o.length - r.length, l = dt(s, i), p = pd(this._hols, s);
+      const o = this._eventsOn(s), r = o.filter((h) => !this._private(h)), n = o.length - r.length, l = pt(s, i), p = pd(this._hols, s);
       return d`<button class="cell tap ${s.getMonth() !== e ? "out" : ""} ${l ? "today" : ""} ${p ? "holi" : ""}" style="text-align:left;${p ? this._holVars(p) : ""}" aria-label="${Ms(s)}${l ? ", today" : ""}, ${o.length ? `${o.length} event${o.length > 1 ? "s" : ""}${n ? `, ${n === o.length ? n > 1 ? "all private" : "private" : `${n} private`}` : ""}` : "nothing on"}" @click=${(h) => {
         const c = h.target.closest?.(".mev[data-i]"), f = c ? r[Number(c.getAttribute("data-i"))] : void 0;
         f ? this._openEvent(f, s) : (this._anchor = s, this._view = "day");
@@ -24610,7 +24620,7 @@ fh:`, o6 = (a) => {
       const [b, k] = v.split(":").map(Number);
       return `${b % 12 || 12}:${String(k).padStart(2, "0")} ${b < 12 ? "am" : "pm"}`;
     }, c = (v) => d`<span class="label">${v}</span>`, f = this._bins(s), m = (t.people ?? []).some((v) => v.entity), g = [];
-    r.length && g.push(d`${c("Who to ring")}${r.map((v) => d`<a class="irow tap" href=${`tel:${v.phone.replace(/[^\d+]/g, "")}`} aria-label=${`Ring ${v.name} on ${v.phone}`}><b>${v.name}</b><span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${v.phone}</span></a>`)}`), l.length && g.push(d`${c("Bedtimes tonight")}${l.map((v) => d`<div class="irow"><b>${v.name}</b><span>${h(v.at)}</span></div>`)}`), p.length && g.push(d`${c("Still on today")}${p.map((v) => d`<div class="irow"><b class="ell">${v.title}</b><span style="white-space:nowrap">${_e(v, s).label}</span></div>`)}`), f && g.push(d`${c("Bin night")}<div class="irow"><b>${dt(f.night, s) ? "Tonight" : `${f.night.toLocaleDateString("en-AU", { weekday: "long" })} night, ${f.night.toLocaleDateString("en-AU", { day: "numeric", month: "short" }).replace(" ", " ")}`}</b><span style="display:inline-flex;align-items:center;gap:6px">${this._binDots(f.bins)}${f.bins.join(" + ")}</span></div>`), e.wifi && g.push(d`${c("Wi-Fi")}<div class="irow"><span>Network</span><b>${e.wifi.name}</b></div>${e.wifi.password ? d`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!t.parent_pin || Date.now() < this._wifiUntil ? d`<b>${e.wifi.password}</b>` : d`<button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${K("lock", 16)}Show</button>`}</div>` : u}`), m && g.push(d`${c("Who is home")}<div class="iline">${this._whoHome()}</div>`), n.length && g.push(d`${c("Good to know")}${n.map((v) => d`<div class="iline">${v}</div>`)}`);
+    r.length && g.push(d`${c("Who to ring")}${r.map((v) => d`<a class="irow tap" href=${`tel:${v.phone.replace(/[^\d+]/g, "")}`} aria-label=${`Ring ${v.name} on ${v.phone}`}><b>${v.name}</b><span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${v.phone}</span></a>`)}`), l.length && g.push(d`${c("Bedtimes tonight")}${l.map((v) => d`<div class="irow"><b>${v.name}</b><span>${h(v.at)}</span></div>`)}`), p.length && g.push(d`${c("Still on today")}${p.map((v) => d`<div class="irow"><b class="ell">${v.title}</b><span style="white-space:nowrap">${_e(v, s).label}</span></div>`)}`), f && g.push(d`${c("Bin night")}<div class="irow"><b>${pt(f.night, s) ? "Tonight" : `${f.night.toLocaleDateString("en-AU", { weekday: "long" })} night, ${f.night.toLocaleDateString("en-AU", { day: "numeric", month: "short" }).replace(" ", " ")}`}</b><span style="display:inline-flex;align-items:center;gap:6px">${this._binDots(f.bins)}${f.bins.join(" + ")}</span></div>`), e.wifi && g.push(d`${c("Wi-Fi")}<div class="irow"><span>Network</span><b>${e.wifi.name}</b></div>${e.wifi.password ? d`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!t.parent_pin || Date.now() < this._wifiUntil ? d`<b>${e.wifi.password}</b>` : d`<button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${K("lock", 16)}Show</button>`}</div>` : u}`), m && g.push(d`${c("Who is home")}<div class="iline">${this._whoHome()}</div>`), n.length && g.push(d`${c("Good to know")}${n.map((v) => d`<div class="iline">${v}</div>`)}`);
     const w = d`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" data-act="settings" aria-label="Settings, for parents" @click=${() => this._openSettings()}>${K("cog", 22)}</button>`;
     return d`${this._sheetHead(e.title ?? "House info", "For babysitters, grandparents and visitors", "info", w)}
       <div class="sos">
@@ -24628,7 +24638,7 @@ fh:`, o6 = (a) => {
       <div class="info2">${g.map((v) => d`<div class="icol">${v}</div>`)}</div>`;
   }
 };
-Tt.styles = [Ht, Ai, rt`${Dt(fs)}`, rt`${Dt(s6)}`, m6], Tt.properties = {
+Tt.styles = [Ht, Ai, nt`${Dt(fs)}`, nt`${Dt(s6)}`, m6], Tt.properties = {
   hass: { attribute: !1 },
   _config: { state: !0 },
   _notesDraft: { state: !0 },
