@@ -156,6 +156,8 @@ await page.close();
 
 // 7. a medicine's name and time; a new one says which helpers it needs and can make them
 page = await open('look=glass&sheet=settings&pane=medicines');
+{ const w = await S(page).evaluate((e) => { const pane = e.shadowRoot; return `${pane.textContent} ${[...pane.querySelectorAll('[aria-label],[title],[placeholder]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''} ${x.getAttribute('placeholder') ?? ''}`).join(' ')}`; });
+  ok('batch 24: Settings\' Medicines section says "Medicine", never "medication", in its words or its controls\' names', /Medicine sheet/.test(w) && !/medication/i.test(w), (w.match(/.{0,30}medication.{0,30}/i) ?? [''])[0] || 'clean'); }
 await S(page).getByLabel('Medicine 1 name').fill('Morning tablet'); await dial(page, S(page).locator('[data-med="0"] .stime'), 1, 3);
 await save(page);
 ok('medicine name and time saved', await cfg(page, '(c) => JSON.stringify(c.meds[0])') === '{"id":"riley_am","who":"Riley","label":"Morning tablet","time":"07:45"}', await cfg(page, '(c) => JSON.stringify(c.meds[0])'));

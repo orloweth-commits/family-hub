@@ -50,7 +50,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
   ok('from the time it is amber; "2 due" until 45 minutes on', r.txt === '2 due' && r.warm && !r.hot, r);
   await page.context().close(); }
 { const page = await open('look=glass&page=planner&timer=0&sheet=meds', '16:20');
-  ok('in the afternoon the sheet still says Overdue, with the "Given by" buttons', (await C(page).locator('.sheet .med2 .mstate[data-late]').count()) === 2 && (await C(page).locator('.sheet [data-act="given"]').count()) >= 2);
+  // (batch 24, R-005) past the two amber hours a locked sheet no longer says Overdue: it says the dose was not recorded and asks for care
+  ok('in the afternoon the locked sheet says "Not recorded" and to ask a parent, with the "Given by" buttons', (await C(page).locator('.sheet .med2 .mstate[data-late]').count()) === 0 && (await C(page).locator('.sheet .med2 .mstate', { hasText: 'Not recorded' }).count()) === 2 && /ask a parent/.test(await C(page).locator('.sheet .med2').innerText()) && (await C(page).locator('.sheet [data-act="given"]').count()) >= 2);
   await page.context().close(); }
 
 // 1b. one order for the header's chips (0.38.25, the second review, item 3): a running timer, then a dose while it matters, then the next event;
@@ -366,6 +367,82 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   ok('the medicine pass ends after 30 seconds: "Later" at 31 seconds shows one visible pad, the sheet stays and nothing is put away', await seen(page) === 1 && await sheetIs(page) === 'meds' && await page.evaluate(() => localStorage.getItem('family-hub-med-later')) === null, { pads: await seen(page), sheet: await sheetIs(page), later: await page.evaluate(() => localStorage.getItem('family-hub-med-later')) });
   await page.evaluate(() => localStorage.removeItem('family-hub-med-later'));
   await page.context().close(); }
+
+// (batch 24, R-002) between midnight and a dose's due hour (5:30 am for a 6:30 am dose) a tap on "Given by" asks which day's dose it is first.
+// Each hour has its own browser context. Tuesday is 10 November; 12:10 am Wednesday is 11 November.
+{ const at = async (iso, { log = false, qs = '' } = {}) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('meds24: ' + String(e)));
+    await page.clock.install({ time: new Date(iso) }); await page.goto(`http://localhost:${PORT}/?look=glass&page=planner&timer=0${log ? '&medlog=1' : ''}${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(500); return page; };
+  const helpers = (page) => page.evaluate(() => { const h = document.querySelector('family-hub-card').hass.states; return ['riley_am', 'charlie_am'].map((id) => `${h[`input_datetime.fh_med_${id}`]?.attributes.timestamp}|${h[`input_text.fh_med_${id}_by`]?.state}`); });
+  const give = async (page, i = 0) => { await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).nth(i).click(); await page.waitForTimeout(300); };
+  const fullToast = async (page) => { const t = await toast(page), b = (await C(page).locator('.toast button').first().innerText().catch(() => '')).trim(); return b ? `${t} · ${b}` : t; };
+  const later = async (page, hhmm, day = '10') => { await page.clock.setSystemTime(new Date(`2026-11-${day}T${hhmm}:00+08:00`)); await page.clock.runFor(3000); await page.waitForTimeout(300); };
+  const rowOf = (page, who) => page.evaluate((who) => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.sheet .med2 .card')].find((c) => c.textContent.includes(who))?.querySelector('.mstate')?.textContent.trim() ?? '', who);
+  { const page = await at('2026-11-10T05:10:00+08:00'); await give(page, 0);
+    const asked = await C(page).locator('.sheet .medask').count(); await C(page).locator('.sheet [data-act="med-today"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); if (await C(page).locator('fh-pin').count()) await pin(page); await page.waitForTimeout(600);
+    await later(page, '06:30'); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(300);
+    const row = await rowOf(page, 'Riley'), chip = await med(page).getAttribute('aria-label').catch(() => '');
+    ok('batch 24: at 5:10 am the question comes first; the answer for today records it, and at 6:30 am the row reads given and the chip counts the other dose only', asked === 1 && /^✓/.test(row) && !/2 /.test(chip ?? ''), { asked, row, chip });
+    await page.context().close(); }
+  { const page = await at('2026-11-10T05:10:00+08:00'); let pads = 0;
+    for (const i of [0, 0]) { await give(page, i); await C(page).locator('.sheet [data-act="med-today"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); if (await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length)) { pads++; await pin(page); } await page.waitForTimeout(700); }
+    const h = await helpers(page);
+    ok('batch 24: at 5:10 am two children\'s doses are recorded with one PIN (the second question answered inside the 30-second pass)', pads === 1 && h.every((x) => /\|Alex$/.test(x) && !/^undefined/.test(x)), { pads, h });
+    await page.context().close(); }
+  let lateToast = '';
+  { const page = await at('2026-11-11T00:10:00+08:00', { log: true }); const was = await helpers(page);
+    await give(page, 0); const q = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; return { first: r.querySelector('.sheet .medask .mq1')?.textContent.replace(/\s+/g, ' ').trim() ?? '', today: r.querySelector('.sheet [data-act="med-today"]')?.textContent.trim() ?? '', yday: r.querySelector('.sheet [data-act="med-yesterday"]')?.textContent.trim() ?? '' }; });
+    ok('batch 24: the question\'s first line holds the hour and the day, and each answer names its weekday and where it lies from now', /^It is 12:10\s?am on Wednesday\.$/.test(q.first) && /^Wednesday’s: it is due at 6:30\s?am this morning$/.test(q.today) && /^Tuesday’s: it was due at 6:30\s?am yesterday$/.test(q.yday), q);
+    await C(page).locator('.sheet [data-act="med-yesterday"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); if (await C(page).locator('fh-pin').count()) await pin(page); await page.waitForTimeout(700);
+    lateToast = await fullToast(page); const now = await helpers(page);
+    const rec = await page.evaluate(() => document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.medicine_record' }).then((r) => r.items.map((x) => x.summary)));
+    await later(page, '06:30', '11'); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(300);
+    const row = await rowOf(page, 'Riley'), warm = await med(page).evaluate((e) => e.hasAttribute('data-warm')).catch(() => false);
+    ok('batch 24: at 12:10 am the answer for yesterday leaves both helpers alone and writes one record line ("recorded late", the giver); at 6:30 am the row reads "Not yet" with the amber chip', JSON.stringify(now) === JSON.stringify(was) && rec.length === 1 && /recorded late/.test(rec[0]) && /\|Alex$/.test(rec[0]) && row === 'Not yet' && warm, { was, now, rec, row, warm });
+    await page.context().close(); }
+  ok('batch 24: the late note\'s toast reads exactly "Noted for Tuesday, recorded late. Wednesday\'s is still to give."', lateToast === 'Noted for Tuesday, recorded late. Wednesday’s is still to give.', lateToast);
+  { const page = await at('2026-11-11T00:10:00+08:00'); const was = await helpers(page); await page.evaluate(() => { window.__calls = []; });
+    await give(page, 0); await C(page).locator('.sheet [data-act="med-yesterday"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500);
+    const sent = await calls(page, 'todo|input_text|input_datetime'), t = await toast(page), now = await helpers(page);
+    ok('batch 24: with no record list set up, the answer for yesterday sends nothing, leaves both helpers alone and says nothing was written', sent.length === 0 && JSON.stringify(now) === JSON.stringify(was) && /Nothing was written/.test(t), { sent, toast: t });
+    await page.context().close(); }
+  { const page = await at('2026-11-11T00:10:00+08:00'); await give(page, 0); await C(page).locator('.sheet [data-act="med-today"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); if (await C(page).locator('fh-pin').count()) await pin(page); await page.waitForTimeout(700);
+    const t = await fullToast(page);
+    ok('batch 24: the answer for today\'s toast reads exactly "Recorded for Wednesday · Undo"', t === 'Recorded for Wednesday · Undo', t);
+    await page.context().close(); }
+  { const page = await at('2026-11-10T05:10:00+08:00');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), ts = Math.floor(new Date('2026-11-10T05:10:00+08:00').getTime() / 1000);
+      c.hass = { ...c.hass, states: { ...c.hass.states, 'input_datetime.fh_med_riley_am': { ...c.hass.states['input_datetime.fh_med_riley_am'], attributes: { ...c.hass.states['input_datetime.fh_med_riley_am'].attributes, timestamp: ts } }, 'input_text.fh_med_riley_am_by': { ...c.hass.states['input_text.fh_med_riley_am_by'], state: 'Sam' } } }; await c.updateComplete; });
+    await later(page, '06:30'); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(300);
+    const row = await rowOf(page, 'Riley');
+    ok('batch 24: a stamp written at 5:10 am today, as the older build writes it, still reads as given at 6:30 am (guard)', /^✓ 5:10\s?am · Sam$/.test(row), row);
+    await page.context().close(); }
+
+  // (batch 24, R-005) past the amber hours: the locked shared screen asks for care; a parent's own screen asks to record it
+  const words = (page) => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, card = [...r.querySelectorAll('.sheet .med2 .card')].find((c) => c.textContent.includes('Riley'));
+    return { text: card?.textContent.replace(/\s+/g, ' ').trim() ?? '', filled: [...(card?.querySelectorAll('[data-act="given"]') ?? [])].filter((b) => b.classList.contains('primary')).length, buttons: card?.querySelectorAll('[data-act="given"]').length ?? 0 }; });
+  { const page = await at('2026-11-10T21:30:00+08:00'); const w = await words(page);
+    ok('batch 24: at 9:30 pm with the 6:30 am dose unticked, the locked wall\'s row has no "Overdue", no filled button, and says to ask a parent', !/Overdue/.test(w.text) && w.filled === 0 && w.buttons > 0 && /ask a parent before giving/.test(w.text), w);
+    await page.context().close(); }
+  { const page = await at('2026-11-10T21:30:00+08:00', { qs: '&unlock=5' });
+    await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400); await pin(page);
+    await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
+    const open = /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? '');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(300); const w = await words(page);
+    ok('batch 24: the same with the general window open and no PIN typed on the sheet: still the locked line', open && !/Overdue/.test(w.text) && w.filled === 0 && /ask a parent before giving/.test(w.text), { open, ...w });
+    await page.context().close(); }
+  { const ctxOwn = true; const page = await (async () => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); await ctx.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+      const p = await ctx.newPage(); await p.clock.install({ time: new Date('2026-11-10T21:30:00+08:00') }); await p.goto(`http://localhost:${PORT}/?look=glass&page=planner&timer=0`); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(700);
+      await p.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await p.waitForTimeout(400); return p; })();
+    const w = await words(page);
+    ok('batch 24: with the parent\'s-own mark set, the row says to record it now, with an ordinary button', ctxOwn && /If you gave it, record it now/.test(w.text) && w.filled > 0, w);
+    await page.context().close(); }
+  { const page = await at('2026-11-10T12:35:00+08:00');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, meds: [{ id: 'riley_am', who: 'Riley', label: 'Morning dose', time: '10:30' }] }); c._sheet = ''; await c.updateComplete; }); await page.waitForTimeout(600);
+    const quiet = await med(page).evaluate((e) => ({ quiet: e.hasAttribute('data-quiet'), txt: e.textContent.replace(/\s+/g, ' ').trim() })).catch(() => null);
+    ok('batch 24: a 10:30 am dose shows the plain header line at 12:35 pm (it lasts at least two hours)', !!quiet && quiet.quiet, quiet);
+    await page.context().close(); } }
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
