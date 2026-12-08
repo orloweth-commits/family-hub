@@ -16,7 +16,8 @@ const local = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-
 const ymd = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const same = (a: Date, b: Date): boolean => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-interface Place { name: string; detail: string }
+/** (batch 39) `typed`: the first row, the words exactly as typed */
+interface Place { name: string; detail: string; typed?: boolean }
 
 /** Add to the calendar: what, where, which day, what time, whose calendar. */
 export class FhAddEvent extends LitElement {
@@ -179,9 +180,15 @@ export class FhAddEvent extends LitElement {
   private _seek?: number;
   private _seekGen = 0;
   private _spin: Record<string, number> = {};
+  /** (batch 39, R-071) the places list is shut by a tap outside it, until Where is typed in again */
+  private _listShut = false;
+  /** (batch 39) the day the day buttons were drawn for: past midnight they are named again */
+  private _drawnDay = startOfDay(new Date()).getTime(); private _dayT?: number;
 
+  disconnectedCallback(): void { super.disconnectedCallback(); clearInterval(this._dayT); }
   connectedCallback(): void {
     super.connectedCallback();
+    this._dayT = window.setInterval(() => { const d = startOfDay(new Date()).getTime(); if (d !== this._drawnDay) { this._drawnDay = d; this.requestUpdate(); } }, 15_000);
     // start at the next whole hour: the likeliest time for something being added now
     const n = new Date(), h = (n.getHours() + 1) % 24;
     this._pm = h >= 12; this._h = h % 12 || 12; this._m = 0;
@@ -241,7 +248,7 @@ export class FhAddEvent extends LitElement {
       .map((e) => ({ name: String(e.attributes.friendly_name), detail: 'Saved place' })).slice(0, 5);
   }
   private _lookUp(): void {
-    clearTimeout(this._seek);
+    clearTimeout(this._seek); this._listShut = false;
     const q = this._loc.trim(), gen = ++this._seekGen;
     if (!this.places || q.length < 3) { this._found = null; return; }
     this._seek = window.setTimeout(async () => {
@@ -264,7 +271,7 @@ export class FhAddEvent extends LitElement {
   }
   private _choose(p: Place): void {
     sfx('tap');
-    this._loc = p.detail && p.detail !== 'Saved place' ? `${p.name}, ${p.detail}` : p.name;
+    if (!p.typed) this._loc = p.detail && p.detail !== 'Saved place' ? `${p.name}, ${p.detail}` : p.name; // the typed row keeps Where exactly as it is
     this._found = null; this._seekGen++; this._in = 'what';
   }
 
@@ -427,14 +434,16 @@ export class FhAddEvent extends LitElement {
   static WAIT = 15_000;
 
   render(): TemplateResult {
-    const today = startOfDay(new Date());
+    const today = startOfDay(new Date()); this._drawnDay = today.getTime();
     const cal = this._cal || this.defaultCal || this.calendars[0]?.entity;
     const short = shortNames(this.calendars.map((c) => c.name ?? c.entity));
     const phone = getShape() === 'phone', far = !Array.from({ length: 7 }, (_, i) => addDays(today, i)).some((d) => same(d, this._date));
-    const list = this._in === 'where' ? (this._found ?? (this._loc.trim().length < 3 ? this._zones() : [])) : [];
+    // (batch 39, R-071) found places start with the words as typed, so a tap that lands on the list's first row keeps them
+    const found = this._found?.length ? [{ name: this._loc.trim(), detail: 'As typed', typed: true }, ...this._found] : this._found;
+    const list = this._in === 'where' && !this._listShut ? (found ?? (this._loc.trim().length < 3 ? this._zones() : [])) : [];
     const sum = this._summary(), soft = phone || this._hardKeys;
     const add = html`<button class="tap lead" style="height:60px;padding:0 26px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._save()}>${this._busy ? (this.edit ? 'Saving…' : 'Adding…') : this.edit ? 'Save' : 'Add'}</button>`;
-    return html`<div class="glass sheet box" tabindex="-1" role="dialog" aria-modal="true" aria-label=${this.edit ? 'Change this event' : 'Add to the calendar'} @click=${(e: Event) => e.stopPropagation()} @keydown=${this._onKey}>
+    return html`<div class="glass sheet box" tabindex="-1" role="dialog" aria-modal="true" aria-label=${this.edit ? 'Change this event' : 'Add to the calendar'} @click=${(e: Event) => e.stopPropagation()} @pointerdown=${(e: Event) => { if (!(e.composedPath() as Element[]).some((n) => n instanceof Element && (n.classList?.contains('places') || n.classList?.contains('where')))) this._listShut = true; }} @keydown=${this._onKey}>
       <div style="display:flex;gap:12px;align-items:center">
         <h2 class="t-head" style="white-space:nowrap">${this.edit ? 'Change this event' : 'Add to the calendar'}</h2>
         <span class="sum" aria-live="polite">${this._t.trim() ? sum : `Add a title · ${sum}`}</span>
@@ -471,7 +480,7 @@ export class FhAddEvent extends LitElement {
           </div>
           <div class="side">
             <button class="tap allday" aria-pressed=${String(this._all)} @click=${() => { sfx('tap'); this._all = !this._all; }}>All day</button>
-            <div class="durs" role="group" aria-label="How long">${[...new Set([30, 60, 90, 120, this._dur])].sort((a, b) => a - b).map((m) => html`<button class="tap" aria-pressed=${String(this._dur === m)} @click=${() => { this._dur = m; }}>${this._durWord(m)}</button>`)}</div>
+            <div class="durs" role="group" aria-label="How long">${[...new Set([30, 60, 90, 120, 180, 240, this._dur])].sort((a, b) => a - b).map((m) => html`<button class="tap" aria-pressed=${String(this._dur === m)} @click=${() => { this._dur = m; }}>${this._durWord(m)}</button>`)}</div>
           </div>
         </div>
       </div>

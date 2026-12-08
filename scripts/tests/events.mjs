@@ -236,6 +236,47 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
     ok('batch 10: without the mark, no tap anywhere in today\'s column opens it', !/Physio|Appointment/.test(sheet), sheet.slice(0, 80) || 'nothing open');
     await page.context().close(); } }
 
+// (batch 39, R-071 and R-072) Add event on a phone: the place typed stays; the list's first row is the words as typed; the ring is on the box
+// taking letters; the day buttons are named again past midnight; and 3 h and 4 h chips. The place search is a stand-in (the tests have no internet).
+{ const phone = async (time = '16:20') => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('add: ' + String(e)));
+    await page.route('**/photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
+      { properties: { name: 'Smiths Park', street: 'Smith Street', city: 'Sampleton', state: 'Western Australia', postcode: '6000' } },
+      { properties: { name: 'Smith Street Medical', housenumber: '12', street: 'Smith Street', city: 'Exampleville', state: 'Western Australia', postcode: '6001' } },
+      { properties: { street: 'Smith Street', city: 'Testford', state: 'Western Australia', postcode: '6002' } }] }) }));
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?page=planner&look=glass`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(800);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._editEv = null; c._sheet = 'add'; await c.updateComplete; }); await page.waitForTimeout(600); return page; };
+  const AE = (page) => page.locator('family-hub-card fh-add-event');
+  const typeWhere = async (page, w) => { await AE(page).locator('input.where').click(); await AE(page).locator('input.where').fill(w); await page.waitForTimeout(900); };
+  { const page = await phone(); await typeWhere(page, 'Smith St');
+    const had = await AE(page).locator('.places').count(), notes = await AE(page).locator('input.notes').boundingBox();
+    await page.mouse.click(notes.x + notes.width / 2, notes.y + notes.height / 2); await page.waitForTimeout(500);
+    const after = { where: await AE(page).locator('input.where').inputValue(), list: await AE(page).locator('.places').count() };
+    ok('batch 39: at 390 x 844, a tap on the centre of the Notes box keeps the place as typed', had === 1 && after.where === 'Smith St', { listWas: had, ...after });
+    ok('batch 39: and the places list is gone', had === 1 && after.list === 0, after);
+    await page.context().close(); }
+  { const page = await phone(); await typeWhere(page, 'Smith St  ');
+    const first = (await AE(page).locator('.places button').first().innerText()).replace(/\s+/g, ' ').trim(), ring = await page.evaluate(() => { const a = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-add-event').shadowRoot;
+      return [...a.querySelectorAll('input.field')].filter((e) => /0px 0px 0px (3|2\.5)px/.test(getComputedStyle(e).boxShadow)) /* (the ring is 3 px; every box rests on a 2 px hairline) */.map((e) => e.getAttribute('aria-label')); });
+    await AE(page).locator('.places button').first().click(); await page.waitForTimeout(400);
+    const where = await AE(page).locator('input.where').inputValue();
+    ok('batch 39: the list\'s first row holds the words as typed, and a tap on it leaves Where holding exactly those words', /^Smith St\b/.test(first) && /As typed/.test(first) && where === 'Smith St  ', { first, where });
+    ok('batch 39: while Where takes letters, the focus ring is on it and on no other box', ring.length === 1 && ring[0] === 'Where', ring);
+    await page.context().close(); }
+  { const page = await phone('23:58');
+    const names = () => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-add-event').shadowRoot.querySelectorAll('.chips.days button')].map((b) => b.textContent.trim()));
+    const before = await names(); await page.clock.runFor(4 * 60_000); await page.waitForTimeout(300); const after = await names();
+    ok('batch 39: with the sheet open past midnight, each day button is named for the new day', before[2] === 'Thu 12' && after[2] === 'Fri 13' && after[6] === 'Tue 17', { before: before.slice(2, 4), after: after.slice(2, 4) });
+    await page.context().close(); }
+  { const page = await phone();
+    await AE(page).locator('.what input').first().fill('Working bee'); await AE(page).locator('.chips.days button', { hasText: 'Sat 14' }).click();
+    await page.evaluate(async () => { const a = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-add-event'); a._h = 8; a._m = 0; a._pm = false; await a.updateComplete; });
+    const chip = AE(page).locator('.durs button', { hasText: /^3 h$/ }); const has = await chip.count(); if (has) await chip.click();
+    await AE(page).locator('button.lead').first().click(); await page.waitForTimeout(1200);
+    const c = (await calls(page, 'create_event'))[0] ?? '', st = /"start_date_time":"([^"]+)"/.exec(c)?.[1], en = /"end_date_time":"([^"]+)"/.exec(c)?.[1], t = await toast(page);
+    ok('batch 39: Saturday 8:00 am with the 3 h chip ends three hours after it starts, and the toast says "3 h"', has === 1 && !!st && !!en && new Date(en) - new Date(st) === 3 * 3_600_000 && /3 h/.test(t), { has, st, en, toast: t });
+    await page.context().close(); } }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
