@@ -968,6 +968,15 @@ export class FamilyHubCard extends LitElement {
       const e = on.filter((o, i) => !o && evs[i].classList.contains('past')).length, m = on.filter((o) => !o).length - e;
       if (e + m) next[box.dataset.day!] = { e, m };
     });
+    // (batch 8) "13 earlier · +2 more" is the pill's longest form: where a narrow column (the iPad's) cannot hold it, its arrow gives way
+    // first, then its size steps down to the strip's small size; its words stay whole
+    this.renderRoot.querySelectorAll<HTMLElement>('.week > .col .more').forEach((more) => {
+      const pill = more.querySelector<HTMLElement>('.mpill'), arrow = pill?.querySelector<SVGElement>('svg'); if (!pill || !arrow) return;
+      const over = (): boolean => pill.scrollWidth > more.clientWidth + 0.5;
+      arrow.style.display = ''; pill.style.fontSize = ''; pill.style.paddingInline = '';
+      if (over()) arrow.style.display = 'none';
+      if (over()) { pill.style.fontSize = 'var(--fs-1)'; pill.style.paddingInline = '8px'; }
+    });
     if (JSON.stringify(next) !== JSON.stringify(this._clip)) { this._clip = next; this.requestUpdate(); }
   }
 

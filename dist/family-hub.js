@@ -21963,7 +21963,9 @@ fh:`, i6 = (a) => {
   .col.holi { position: relative; isolation: isolate; overflow: clip; min-height: 0; }
   .col.holi > .holfloor { position: relative; order: 9; flex: 1 1 0; min-height: 0; max-height: 46%; margin: auto -12px -10px; pointer-events: none; opacity: .92;
     -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); overflow: hidden; }
-  .holstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; min-height: 40px; padding: 4px 10px; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); text-align: left;
+  /* (batch 8) 7 px above and below, not 4: when the strip wraps onto two lines (a narrow column, long words) the emoji's glyph stood 0.1 px
+     from its top; on one line the 40 px floor decides the height, as before */
+  .holstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; min-height: 40px; padding: 7px 10px; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); text-align: left;
     background: linear-gradient(100deg, color-mix(in srgb, var(--h2) 64%, #000), color-mix(in srgb, var(--h2) 72%, #000)); text-shadow: 0 1px 3px rgba(0,0,0,.35); box-shadow: 0 4px 10px -6px rgba(0,0,0,.45); }
   /* (0.38.59) the strip's deep colour, darkened, for every theme: its white words read at 4.5 to 1 at its lightest end (the beach's is the lightest) */
   .holstrip .hsw { flex: 1 1 0; min-width: 4em; }
@@ -22860,6 +22862,11 @@ fh:`, i6 = (a) => {
       });
       const v = u.filter((k, K) => !k && s[K].classList.contains("past")).length, w = u.filter((k) => !k).length - v;
       v + w && (t[i.dataset.day] = { e: v, m: w });
+    }), this.renderRoot.querySelectorAll(".week > .col .more").forEach((e) => {
+      const i = e.querySelector(".mpill"), s = i?.querySelector("svg");
+      if (!i || !s) return;
+      const o = () => i.scrollWidth > e.clientWidth + 0.5;
+      s.style.display = "", i.style.fontSize = "", i.style.paddingInline = "", o() && (s.style.display = "none"), o() && (i.style.fontSize = "var(--fs-1)", i.style.paddingInline = "8px");
     }), JSON.stringify(t) !== JSON.stringify(this._clip) && (this._clip = t, this.requestUpdate());
   }
   // ---------- data ----------

@@ -188,6 +188,11 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
   { const r = {};
     for (const look of ['glass', 'obsidian']) { const page = await at('events=many', look, '16:20'); r[look] = await today(page); await page.context().close(); }
     ok('batch 8: what is coming comes first: on the busy day at 4:20 pm no finished event is drawn while one still to come is hidden, in Glass and Obsidian', ['glass', 'obsidian'].every((k) => !(r[k].hidComing > 0 && r[k].shownPast > 0)), r); }
+  { const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto(`http://localhost:${PORT}/?page=planner&look=glass&events=many`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(1200);
+    const p = await page.evaluate(() => { const col = document.querySelector('family-hub-card').shadowRoot.querySelector('.week > .col.today'), more = col.querySelector('.more'), pill = more?.querySelector('.mpill');
+      return pill ? { text: pill.textContent.trim(), over: Math.round((pill.getBoundingClientRect().right - more.getBoundingClientRect().right) * 10) / 10 } : null; });
+    ok('batch 8: on the iPad the pill\'s longest form stays whole inside today\'s column ("N earlier · +M more", its arrow given way)', !!p && /^\d+ earlier · \+\d+ more$/.test(p.text) && p.over <= 0.5, p); await ctx.close(); }
   { const page = await at('', 'glass', '16:20');
     const b = await page.evaluate(() => { const n = document.querySelector('family-hub-card').shadowRoot.querySelector('[data-act="cal-age"]'); return n ? { w: n.offsetWidth, h: n.offsetHeight, text: n.textContent.trim() } : null; });
     ok('batch 8: "Updated just now" takes a tap: its box is at least 44 card px both ways', !!b && b.w >= 44 && b.h >= 44, b); await page.context().close(); } }
