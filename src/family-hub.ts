@@ -79,7 +79,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.61';
+const VERSION = '0.38.62';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -927,10 +927,11 @@ export class FamilyHubCard extends LitElement {
   }
 
   /** Hide event cards that don't fully fit a day column and count them into "+N more". */
-  private _clip: Record<string, number> = {};
+  /** per day: how many cards the fit hid that are over (`e`, "2 earlier") and that are still to come (`m`, "+2 more") (batch 8) */
+  private _clip: Record<string, { e: number; m: number }> = {};
   private static _pen: CanvasRenderingContext2D | null | undefined;
   private _measureWeek(): void {
-    const next: Record<string, number> = {};
+    const next: Record<string, { e: number; m: number }> = {};
     this.renderRoot.querySelectorAll<HTMLElement>('.week > .col').forEach((col) => {
       const box = col.querySelector<HTMLElement>('.evs'); if (!box) return;
       const evs = [...box.querySelectorAll<HTMLElement>(':scope > .ev')];
@@ -944,8 +945,9 @@ export class FamilyHubCard extends LitElement {
       const pen = (FamilyHubCard._pen ??= document.createElement('canvas').getContext('2d'));
       if (pen) for (const n of box.querySelectorAll<HTMLElement>('.ev .n')) { n.removeAttribute('data-hy'); /* measured at its full size: a marked title is set smaller */ const f = getComputedStyle(n); pen.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; n.toggleAttribute('data-hy', Math.max(0, ...(n.textContent ?? '').split(/[\s\u2011-]+/).map((w) => pen.measureText(w).width)) > n.clientWidth); }
       // the room for events is measured, not guessed: the column, less its padding and its heading
-      const cs = getComputedStyle(col), gap = parseFloat(cs.rowGap) || 0, eg = parseFloat(getComputedStyle(box).rowGap) || 0, head = col.querySelector<HTMLElement>('.dayhead');
-      const avail = col.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (head ? head.offsetHeight + gap : 0);
+      // (batch 8, N1) and, on a holiday day, the strip drawn between the heading and the events
+      const cs = getComputedStyle(col), gap = parseFloat(cs.rowGap) || 0, eg = parseFloat(getComputedStyle(box).rowGap) || 0, head = col.querySelector<HTMLElement>('.dayhead'), strip = col.querySelector<HTMLElement>(':scope > .holstrip');
+      const avail = col.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (head ? head.offsetHeight + gap : 0) - (strip ? strip.offsetHeight + gap : 0);
       let hs = evs.map((e) => e.offsetHeight);
       const on = evs.map(() => true);
       const total = (): number => { let t = 0, k = 0; on.forEach((o, i) => { if (o) { t += hs[i]; k++; } }); return t + Math.max(0, k - 1) * eg; };
@@ -957,12 +959,23 @@ export class FamilyHubCard extends LitElement {
         const room = avail - 30 - gap; // the "+N more" pill sits directly under the last event shown
         for (let i = 0; i < evs.length && total() > room + 1; i++) if (evs[i].classList.contains('past')) on[i] = false;
         for (let i = evs.length - 1; i >= 0 && total() > room + 1; i--) on[i] = false;
-        // a tall card may have gone and left room that a smaller one fills: nothing is hidden while it would fit
-        for (let i = evs.length - 1; i >= 0; i--) if (!on[i]) { on[i] = true; if (total() > room + 1) on[i] = false; }
+        // a tall card may have gone and left room that a smaller one fills: nothing is hidden while it would fit; but (batch 8) a finished
+        // card is never drawn while one still to come is hidden
+        const past = (i: number): boolean => evs[i].classList.contains('past'), comingHidden = (): boolean => evs.some((_, j) => !on[j] && !past(j));
+        for (let i = evs.length - 1; i >= 0; i--) if (!on[i] && !(past(i) && comingHidden())) { on[i] = true; if (total() > room + 1) on[i] = false; }
       }
       evs.forEach((ev, i) => { ev.style.display = on[i] ? '' : 'none'; });
-      const n = on.filter((o) => !o).length;
-      if (n) next[box.dataset.day!] = n;
+      const e = on.filter((o, i) => !o && evs[i].classList.contains('past')).length, m = on.filter((o) => !o).length - e;
+      if (e + m) next[box.dataset.day!] = { e, m };
+    });
+    // (batch 8) "13 earlier · +2 more" is the pill's longest form: where a narrow column (the iPad's) cannot hold it, its arrow gives way
+    // first, then its size steps down to the strip's small size; its words stay whole
+    this.renderRoot.querySelectorAll<HTMLElement>('.week > .col .more').forEach((more) => {
+      const pill = more.querySelector<HTMLElement>('.mpill'), arrow = pill?.querySelector<SVGElement>('svg'); if (!pill || !arrow) return;
+      const over = (): boolean => pill.scrollWidth > more.clientWidth + 0.5;
+      arrow.style.display = ''; pill.style.fontSize = ''; pill.style.paddingInline = '';
+      if (over()) arrow.style.display = 'none';
+      if (over()) { pill.style.fontSize = 'var(--fs-1)'; pill.style.paddingInline = '8px'; }
     });
     if (JSON.stringify(next) !== JSON.stringify(this._clip)) { this._clip = next; this.requestUpdate(); }
   }
@@ -1916,7 +1929,8 @@ export class FamilyHubCard extends LitElement {
     if (!cals.length || this._calError || !houseUp()) return nothing;
     const h = calHealth(this.hass, cals, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), warn = this._isNight() ? '' : calWarning(h);
     if (warn) return html`<span class="calnote" data-warn role="status">${icon('alert', 18)}<span>${warn}</span><button class="pill tap" data-act="cal-retry" @click=${() => { this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}>Try again</button></span>`;
-    return h.age === null ? nothing : html`<span class="calnote" data-act="cal-age">Updated ${agoWords(h.age)}</span>`;
+    // (batch 8, R-114) it takes a tap: its hit area is 44 px high, by padding that the negative margin gives back, so the words stay as they are
+    return h.age === null ? nothing : html`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${agoWords(h.age)}</span>`;
   }
   private _wifiAsk(): void {
     this._pinAsk = { reason: 'Show the Wi-Fi password?', sheet: 'sitter', run: () => { this._wifiUntil = Date.now() + 120_000; window.setTimeout(() => { if (this._wifiUntil && Date.now() >= this._wifiUntil) this._wifiUntil = 0; }, 120_200); } };
@@ -1956,7 +1970,7 @@ export class FamilyHubCard extends LitElement {
       ${days.map((d) => {
         const evs = this._eventsOn(d), isToday = sameDay(d, today);
         const pub = evs.filter((e) => !this._private(e.title)), priv = evs.filter((e) => this._private(e.title));
-        const key = ymd(d), hidden = this._clip[key] ?? 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
+        const key = ymd(d), clip = this._clip[key], hidden = clip ? clip.e + clip.m : 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
         // (0.38.56) a day of a family holiday wears its theme: the scene on the column's floor, a strip under the date, and the trip itself in the strip rather than as a card each day
         const hol = holOn(this._hols, d), shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
         return html`<div class="col ${isToday ? 'today' : ''} ${hol ? 'holi' : ''}" style=${hol ? this._holVars(hol) : ''}>
@@ -1964,7 +1978,10 @@ export class FamilyHubCard extends LitElement {
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${fmtDow(d)}</span><span class="num">${d.getDate()}</span>${lookArt(this._lk, 'day', { now: d, arcs: this._arcs(pub) })}${priv.length ? html`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${art('lock', 17)}</span>` : nothing}${binNight ? html`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${bn!.bins.join(' and ')} bin${bn!.bins.length > 1 ? 's go' : ' goes'} out`} title="Bin night">${icon('bin', 16)}${this._binDots(bn!.bins)}</span>` : nothing}</div>
           ${hol ? this._holStrip(hol, d) : nothing}
           <div class="evs" data-day=${key}>${shown.map((e) => this._evCard(e, d))}${!shown.length && !hol && !none && startOfDay(d) >= startOfDay(today) ? html`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : nothing /* (28 Nov) an empty day to come says so, rather than reading as not loaded */}</div>
-          ${hidden ? html`<button class="more tap" aria-label="${hidden} more on ${fmtLongDate(d)}. Open the day" @click=${() => { this._anchor = d; this._view = 'day'; }}><span class="mpill">+${hidden} more${icon('right', 16)}</span></button>` : nothing}
+          ${hidden ? (() => { // (batch 8, R-067) the pill says what it hides: "2 earlier" when that is over, "+2 more" when it is still to come, both when both; a day gone by keeps "+N more"
+            const gone = startOfDay(d) < startOfDay(today), words = gone || !clip!.e ? `+${hidden} more` : clip!.m ? `${clip!.e} earlier · +${clip!.m} more` : `${clip!.e} earlier`;
+            const say = gone || !clip!.e ? `${hidden} more` : clip!.m ? `${clip!.e} earlier and ${clip!.m} more` : `${clip!.e} earlier`;
+            return html`<button class="more tap" aria-label="${say} on ${fmtLongDate(d)}. Open the day" @click=${() => { this._anchor = d; this._view = 'day'; }}><span class="mpill">${words}${icon('right', 16)}</span></button>`; })() : nothing}
         </div>`;
       })}
     </div>${none ? html`<div class="quiet"><span>${this._span < 7 ? 'Nothing planned' : 'Nothing planned this week'}</span></div>` : nothing}</div>`;

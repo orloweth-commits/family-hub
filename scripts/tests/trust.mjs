@@ -312,7 +312,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   await small.context().close();
   const busy = await open('look=glass&page=planner&events=many'); await settle(busy);
   const pill = await C(busy).evaluate((c) => { const col = c.shadowRoot.querySelector('.week .col.today'), b = col.querySelector('.more'), p = b?.querySelector('.mpill'); return b ? { label: b.getAttribute('aria-label'), bg: getComputedStyle(p).backgroundColor, col: getComputedStyle(col).backgroundColor, arrow: !!p.querySelector('svg'), text: p.textContent.trim() } : null; });
-  ok('a busy day says how many more on a pill that stands out on today’s column, with an arrow', !!pill && /^\+\d+ more$/.test(pill.text) && pill.bg !== pill.col && pill.arrow && /Open the day$/.test(pill.label), pill);
+  // (batch 8) the pill now says what it hides: at 4:20 pm the busy day's hidden cards are mostly over, so "N earlier · +M more"
+  ok('a busy day says how many more on a pill that stands out on today’s column, with an arrow', !!pill && /^(\+\d+ more|\d+ earlier( · \+\d+ more)?)$/.test(pill.text) && pill.bg !== pill.col && pill.arrow && /Open the day$/.test(pill.label), pill);
   await C(busy).locator('.week .col.today .more').click(); await busy.waitForTimeout(300);
   ok('and opens the day', await C(busy).evaluate((c) => c._view) === 'day');
   await busy.context().close(); }

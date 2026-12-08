@@ -154,13 +154,13 @@
     }
   },
   {
-    "name": "fit: Obsidian's holiday card on the rail, the big day number 2 px from the card's foot at the wall, on main too (backlog 186; the January review's list)",
+    "name": "fit: Obsidian's holiday card on the rail, the big day number 2 px from the card's foot at the wall, and 0.6 to 1.4 px on the iPad with long words (seen in batch 8), on main too (backlog 186; the January review's list)",
     "fit": {
       "kind": "^TIGHT$",
       "where": "^card span\\.holfg$",
       "word": "^\\d+$",
       "look": "^obsidian$",
-      "vp": "^wall$",
+      "vp": "^(wall|ipad)$",
       "page": "trip=1"
     }
   },

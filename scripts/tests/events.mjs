@@ -171,6 +171,32 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
   const r = await page.evaluate(() => { const a = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-add-event').shadowRoot, pop = a.querySelector('.month.rep'), pr = pop.getBoundingClientRect(); const b = [...pop.querySelectorAll('button')]; return { inside: pr.left >= 0 && pr.right <= innerWidth + 1, n: b.length, ok: b.every((x) => { const q = x.getBoundingClientRect(); return q.height >= 44 && q.width >= 44 && q.left >= pr.left - 1 && q.right <= pr.right + 1 && x.scrollWidth <= x.clientWidth + 1; }) }; });
   ok(`${look} phone: the custom picker fits, every control full size`, r.inside && r.ok && r.n > 20, r); await page.close(); }
 
+// (batch 8, R-067 and R-114) the week's "+N more" pill says what it hides, and what is still to come is drawn before what is over
+{ const at = async (qs, look, time) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('pill: ' + String(e)));
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?page=planner&look=${look}&${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(1200); return page; };
+  const today = (page) => page.evaluate(() => { const col = document.querySelector('family-hub-card').shadowRoot.querySelector('.week > .col.today'); const evs = [...col.querySelectorAll('.evs > .ev')];
+    const shown = evs.filter((e) => e.style.display !== 'none'), hid = evs.filter((e) => e.style.display === 'none');
+    return { pill: col.querySelector('.more .mpill')?.textContent.trim() ?? '', hidPast: hid.filter((e) => e.classList.contains('past')).length, hidComing: hid.filter((e) => !e.classList.contains('past')).length, shownPast: shown.filter((e) => e.classList.contains('past')).length }; });
+  { const r = {};
+    for (const look of ['glass', 'obsidian']) { const page = await at('house=1', look, '16:20'); r[look] = await today(page); await page.context().close(); }
+    const fine = (x) => /^\d+ earlier$/.test(x.pill) && Number(x.pill.split(' ')[0]) === x.hidPast && x.hidPast > 0 && x.hidComing === 0;
+    ok('batch 8: the pill says what it hides: on the house-like week at 4:20 pm today reads "N earlier" for finished events, in Glass and Obsidian', fine(r.glass) && fine(r.obsidian), r); }
+  { const page = await at('events=many', 'glass', '12:00'); const x = await today(page); await page.context().close();
+    const m = /^(\d+) earlier · \+(\d+) more$/.exec(x.pill);
+    ok('batch 8: the pill names both kinds: the busy day at noon reads "N earlier · +M more", N and M the finished and coming events not drawn', !!m && Number(m[1]) === x.hidPast && Number(m[2]) === x.hidComing && x.hidPast > 0 && x.hidComing > 0, x); }
+  { const r = {};
+    for (const look of ['glass', 'obsidian']) { const page = await at('events=many', look, '16:20'); r[look] = await today(page); await page.context().close(); }
+    ok('batch 8: what is coming comes first: on the busy day at 4:20 pm no finished event is drawn while one still to come is hidden, in Glass and Obsidian', ['glass', 'obsidian'].every((k) => !(r[k].hidComing > 0 && r[k].shownPast > 0)), r); }
+  { const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto(`http://localhost:${PORT}/?page=planner&look=glass&events=many`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(1200);
+    const p = await page.evaluate(() => { const col = document.querySelector('family-hub-card').shadowRoot.querySelector('.week > .col.today'), more = col.querySelector('.more'), pill = more?.querySelector('.mpill');
+      return pill ? { text: pill.textContent.trim(), over: Math.round((pill.getBoundingClientRect().right - more.getBoundingClientRect().right) * 10) / 10 } : null; });
+    ok('batch 8: on the iPad the pill\'s longest form stays whole inside today\'s column ("N earlier · +M more", its arrow given way)', !!p && /^\d+ earlier · \+\d+ more$/.test(p.text) && p.over <= 0.5, p); await ctx.close(); }
+  { const page = await at('', 'glass', '16:20');
+    const b = await page.evaluate(() => { const n = document.querySelector('family-hub-card').shadowRoot.querySelector('[data-act="cal-age"]'); return n ? { w: n.offsetWidth, h: n.offsetHeight, text: n.textContent.trim() } : null; });
+    ok('batch 8: "Updated just now" takes a tap: its box is at least 44 card px both ways', !!b && b.w >= 44 && b.h >= 44, b); await page.context().close(); } }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

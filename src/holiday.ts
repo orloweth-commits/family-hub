@@ -9,7 +9,7 @@ import type { Hass } from './types';
  *
  * Kept on the Family notes to-do list (any screen or phone can read and
  * write it, no admin needed), as a completed item, so it never shows on
- * the Notes board or in its count: "🏝️ Exmouth (family holiday)", its
+ * the Notes board or in its count: "🏝️ Tidereef (family holiday)", its
  * record on the description's last line after "fh:".
  * ------------------------------------------------------------------ */
 
@@ -34,7 +34,7 @@ export const HOL_THEMES: { id: HolTheme; name: string; emoji: string; words: Reg
   { id: 'city', name: 'City trip', emoji: '🎡', words: /city|melbourne|sydney|adelaide|brisbane|hobart|canberra|singapore|london|tokyo|gold coast|theme park|disney/i, c1: '#ffc6e0', c2: '#5b3fd6', ink: '#ffffff' },
 ];
 export const themeOf = (t: HolTheme | string | undefined): (typeof HOL_THEMES)[number] => HOL_THEMES.find((x) => x.id === t) ?? HOL_THEMES[0];
-/** A first guess from the trip's name and place: Exmouth is a reef, Thredbo is snow. A beach if nothing matches. */
+/** A first guess from the trip's name and place: Tidereef is a reef, Thredbo is snow. A beach if nothing matches. */
 export const guessTheme = (title: string, place = ''): HolTheme => HOL_THEMES.find((x) => x.words.test(`${title} ${place}`))?.id ?? 'beach';
 
 /* ---------------- days and sleeps ---------------- */
@@ -57,7 +57,7 @@ export const holSoon = (list: Holiday[], now: Date, ahead = 60): Holiday | undef
   const k = ymdOf(now);
   return list.find((h) => h.start <= k && k <= h.end) ?? [...list].filter((h) => h.start > k && days(now, dayOf(h.start)) <= ahead).sort((a, b) => a.start.localeCompare(b.start))[0];
 };
-/** "2 sleeps to Exmouth!", "Tomorrow: Exmouth!", "Day 3 of 9 in Exmouth" */
+/** "2 sleeps to Tidereef!", "Tomorrow: Tidereef!", "Day 3 of 9 in Tidereef" */
 export const holWords = (h: Holiday, n: HolNow): string => n.phase === 'before' ? (n.sleeps === 1 ? `1 sleep to ${h.title}!` : `${n.sleeps} sleeps to ${h.title}!`) : n.phase === 'during' ? `Day ${n.day} of ${n.of} in ${h.title}` : `${h.title} is over`;
 
 /* ---------------- the list ---------------- */
@@ -96,6 +96,8 @@ const fish = (body: string, fin: string, stripes?: string): TemplateResult => sv
   ${stripes ? svg`<path d="M-30 -10 q4 10 0 20 M-17 -11 q5 11 0 22" stroke=${stripes} stroke-width="4" fill="none"/>` : ''}
   <path d="M-24 -10 q6 -8 12 -1" fill=${fin}/>
   <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`;
+/** (batch 8, R-120) `delay` is negative: each swimmer starts part-way along its path, which is also where it stands still in calm mode and under
+ *  reduced motion (paused), inside the picture rather than off its edge, and clear of the rail card's words and the sheet's number, unit and dates. */
 const swim = (y: number, t: number, delay: number, k: number, art: TemplateResult, rev = false): TemplateResult =>
   svg`<g transform="translate(0 ${y})"><g class="hs-swim ${rev ? 'rev' : ''}" style="--t:${t}s;--dl:${delay}s"><g class="hs-bob" style="--dl:${(delay % 3).toFixed(1)}s"><g transform="scale(${rev ? -k : k} ${k})">${art}</g></g></g></g>`;
 const bubbles = (xs: number[], base: number): TemplateResult => svg`${xs.map((x, i) => svg`<circle class="hs-bub" cx=${x} cy=${base} r=${2 + (i % 3) * 1.4} style="--dl:${(i * 0.9) % 5}s;--t:${4 + (i % 4)}s"/>`)}`;
@@ -125,13 +127,13 @@ const reef = (wide: boolean): TemplateResult => svg`
   <g class="hs-sway" style="--t:6.2s"><path d="M450 214 q12 -24 -2 -48 q-10 -16 4 -36" stroke="#3fb86a" stroke-width="7" stroke-linecap="round" fill="none"/></g>
   <g><path d="M500 212 c0 -26 50 -26 50 0z" fill="#ff7aa2"/>${[0, 1, 2, 3, 4].map((i) => svg`<circle cx=${506 + i * 10} cy=${190 - (i % 2) * 4} r="4" fill="#ffc2d4"/>`)}</g>
   <g stroke="#ff6f91" stroke-width="6" stroke-linecap="round" fill="none"><path d="M572 212 c-2 -14 -8 -20 -10 -32 M572 212 c4 -16 10 -22 14 -36"/></g>
-  ${swim(140, 26, 0, 1.15, svg`<path d="M-34 0 c0 -18 32 -22 44 -8 c4 6 4 12 0 16 c-12 14 -44 10 -44 -8z" fill="#5f8a3a"/><path d="M-26 -8 l8 -6 10 2 4 8 -6 8 -10 2 -8 -6z" fill="#7da850" opacity=".9"/><circle cx="18" cy="-2" r="7" fill="#7da850"/><circle cx="21" cy="-4" r="1.4" fill="#10202c"/>
+  ${swim(140, 26, -18, 1.15, svg`<path d="M-34 0 c0 -18 32 -22 44 -8 c4 6 4 12 0 16 c-12 14 -44 10 -44 -8z" fill="#5f8a3a"/><path d="M-26 -8 l8 -6 10 2 4 8 -6 8 -10 2 -8 -6z" fill="#7da850" opacity=".9"/><circle cx="18" cy="-2" r="7" fill="#7da850"/><circle cx="21" cy="-4" r="1.4" fill="#10202c"/>
     <g class="hs-paddle"><path d="M-4 8 c6 10 16 14 22 12 c-6 -6 -12 -10 -22 -12z" fill="#7da850"/></g><g class="hs-paddle b"><path d="M-6 -12 c8 -10 18 -12 24 -8 c-8 4 -14 8 -24 8z" fill="#7da850"/></g><path d="M-34 4 l-8 6" stroke="#7da850" stroke-width="4" stroke-linecap="round"/>`)}
-  ${swim(110, 13, 2, 0.7, fish('#ff8a1f', '#ff8a1f', '#fff'))}
-  ${swim(126, 15, 6.5, 0.62, fish('#ff8a1f', '#ff8a1f', '#fff'))}
-  ${swim(90, 17, 4, 0.75, fish('#2463eb', '#ffd23f'), true)}
-  ${wide ? swim(160, 19, 9, 0.5, fish('#ffd23f', '#ffd23f'), true) : ''}
-  ${swim(60, 22, 11, 0.45, fish('#ff5d8f', '#ff5d8f', '#ffe0ea'))}`;
+  ${swim(110, 13, -8.3, 0.7, fish('#ff8a1f', '#ff8a1f', '#fff'))}
+  ${swim(126, 15, -5.8, 0.62, fish('#ff8a1f', '#ff8a1f', '#fff'))}
+  ${swim(90, 17, -10.2, 0.75, fish('#2463eb', '#ffd23f'), true)}
+  ${wide ? swim(160, 19, -4.2, 0.5, fish('#ffd23f', '#ffd23f'), true) : ''}
+  ${swim(60, 22, -12.6, 0.45, fish('#ff5d8f', '#ff5d8f', '#ffe0ea'))}`;
 
 const beach = (): TemplateResult => svg`
   <defs><linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".6" stop-color="#d9f3ff"/></linearGradient></defs>
@@ -181,6 +183,16 @@ export const holidayCss = css`
   .hs .hs-swim { animation: hs-swim var(--t, 20s) linear var(--dl, 0s) infinite backwards; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); transform-box: view-box; }
   .hs .hs-swim.rev { animation-name: hs-swim-back; }
   @keyframes hs-swim { from { transform: translateX(-80px); } to { transform: translateX(690px); } }
+  /* (batch 8, R-120) the shared reduce-motion rule cuts every animation to 1 ms, which drops each swimmer back to the drawing's unmoved place
+     (the whale shark straight behind the big number). Here the scene gets what calm mode gives it: its own lengths (each loop's length as
+     --hs-d, the same numbers as its rule above), paused, every delay as written. */
+  @media (prefers-reduced-motion: reduce) {
+    .hs * { animation-play-state: paused !important; animation-duration: var(--hs-d, 1ms) !important; }
+    .hs .hs-swim { --hs-d: var(--t, 20s); } .hs .hs-whale { --hs-d: 46s; } .hs .hs-manta { --hs-d: 30s; } .hs .hs-cloud { --hs-d: 60s; }
+    .hs .hs-turn { --hs-d: 24s; } .hs .hs-surf { --hs-d: 9s; } .hs .hs-rays { --hs-d: 7s; } .hs .hs-bob { --hs-d: 2.4s; } .hs .hs-flap, .hs .hs-tw { --hs-d: 2.2s; }
+    .hs .hs-paddle { --hs-d: 1.6s; } .hs .hs-sun { --hs-d: 4s; } .hs .hs-fire { --hs-d: .5s; } .hs .hs-bub, .hs .hs-sway { --hs-d: var(--t, 5s); }
+    .hs .hs-snow { --hs-d: var(--t, 8s); } .hs .hs-rise { --hs-d: var(--t, 10s); }
+  }
   @keyframes hs-swim-back { from { transform: translateX(690px); } to { transform: translateX(-80px); } }
   .hs .hs-bob { animation: hs-bob 2.4s ease-in-out var(--dl, 0s) infinite alternate; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
   @keyframes hs-bob { to { transform: translateY(calc(5px * var(--m-d, 1))); } }
@@ -246,7 +258,9 @@ export const holidayCss = css`
   .col.holi { position: relative; isolation: isolate; overflow: clip; min-height: 0; }
   .col.holi > .holfloor { position: relative; order: 9; flex: 1 1 0; min-height: 0; max-height: 46%; margin: auto -12px -10px; pointer-events: none; opacity: .92;
     -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); overflow: hidden; }
-  .holstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; min-height: 40px; padding: 4px 10px; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); text-align: left;
+  /* (batch 8) 7 px above and below, not 4: when the strip wraps onto two lines (a narrow column, long words) the emoji's glyph stood 0.1 px
+     from its top; on one line the 40 px floor decides the height, as before */
+  .holstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; min-height: 40px; padding: 7px 10px; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); text-align: left;
     background: linear-gradient(100deg, color-mix(in srgb, var(--h2) 64%, #000), color-mix(in srgb, var(--h2) 72%, #000)); text-shadow: 0 1px 3px rgba(0,0,0,.35); box-shadow: 0 4px 10px -6px rgba(0,0,0,.45); }
   /* (0.38.59) the strip's deep colour, darkened, for every theme: its white words read at 4.5 to 1 at its lightest end (the beach's is the lightest) */
   .holstrip .hsw { flex: 1 1 0; min-width: 4em; }

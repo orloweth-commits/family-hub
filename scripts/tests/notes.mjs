@@ -98,13 +98,13 @@ for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
 
 // 6. the calendar: an event's sheet lists its notes and starts a packing list for it
 { const page = await open('page=planner');
-  const ok1 = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); const d = new Date(); d.setDate(d.getDate() + 9); d.setHours(9, 0, 0, 0); const ev = { title: 'Exmouth trip', start: d, end: new Date(d.getTime() + 3 * 86400000), allDay: false, colour: 'family', who: 'Family', uid: 'x', entity: 'calendar.family' }; c._openEvent(ev, d); return true; });
+  const ok1 = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); const d = new Date(); d.setDate(d.getDate() + 9); d.setHours(9, 0, 0, 0); const ev = { title: 'Tidereef trip', start: d, end: new Date(d.getTime() + 3 * 86400000), allDay: false, colour: 'family', who: 'Family', uid: 'x', entity: 'calendar.family' }; c._openEvent(ev, d); return true; });
   await page.waitForTimeout(600);
   const sheet = await page.locator('family-hub-card .evlists').textContent();
-  ok('0.38.52: the event sheet lists its packing list with what is left', /Pack for Exmouth/.test(sheet) && /5 to go/.test(sheet), sheet.replace(/\s+/g, ' ').slice(0, 120));
+  ok('0.38.52: the event sheet lists its packing list with what is left', /Pack for Tidereef/.test(sheet) && /5 to go/.test(sheet), sheet.replace(/\s+/g, ' ').slice(0, 120));
   await page.locator('family-hub-card [data-act=ev-pack]').click(); await page.waitForTimeout(700);
   const ed = await N(page, (n) => n?._edit && { kind: n._edit.kind, title: n._edit.title, ev: n._edit.event?.title });
-  ok('0.38.52: Add a packing list opens Notes with a list for the event', ed && ed.kind === 'list' && ed.title === 'Pack for Exmouth trip' && ed.ev === 'Exmouth trip', ed);
+  ok('0.38.52: Add a packing list opens Notes with a list for the event', ed && ed.kind === 'list' && ed.title === 'Pack for Tidereef trip' && ed.ev === 'Tidereef trip', ed);
   await N(page, (n) => n._close()); await page.locator('family-hub-card .dock [data-nav=cart]').click(); await page.waitForTimeout(300); await page.locator('family-hub-card .dock [data-nav=note]').click(); await page.waitForTimeout(400);
   ok('0.38.52: the draft is taken once: back on Notes later, no editor opens by itself', !(await N(page, (n) => !!n._edit)));
   await shut(page); }
