@@ -188,6 +188,43 @@ for (const [w, h, wall] of [[1920, 1080, true], [1180, 820, false]]) for (const 
   await S.locator('[data-musichome] .schips button').first().click(); await page.waitForTimeout(200);
   ok('0.38.57: choosing one narrows it, and says so', /Music anywhere else/.test(await S.locator('[data-musichome] .shint').first().innerText()) && await S.evaluate((el) => (el._draft.music_home ?? []).length) === 1);
   await shut(page); }
+// 11d. (batch 18, R-006) House info, the page made for a stranger, keeps three minutes, music or no music, and the page under it is not changed;
+//      the Medicine sheet keeps the plain 30 seconds
+const playOnly = (page, id) => page.evaluate((id) => { const c = document.querySelector('family-hub-card'); c._config = { ...c._config, music_home: ['media_player.kitchen'] };
+  for (const [k, x] of Object.entries(c.hass.states)) if (k.startsWith('media_player.')) x.state = k === id ? 'playing' : 'paused'; if (id && c.hass.states[id]) c.hass.states[id].attributes = { ...c.hass.states[id].attributes, source: '' }; c.hass = { ...c.hass }; }, id);
+const walk = async (page, ms) => { await page.clock.runFor(ms); await page.waitForTimeout(400); };
+{ const page = await open('page=planner&home=30');
+  await playOnly(page, 'media_player.kitchen'); await card(page, (c) => { c._sheet = 'sitter'; c._lastTouch = Date.now(); }); await walk(page, 36_000);
+  const at36 = await card(page, (c) => c._page + '/' + (c._sheet || '-'));
+  ok('batch 18: House info, left with the kitchen playing, is still open at 36 seconds', at36.endsWith('/sitter'), at36);
+  ok('batch 18: and the page under it is unchanged (the planner)', at36.startsWith('planner/'), at36);
+  await walk(page, 149_000);
+  ok('batch 18: House info is closed at 3 minutes 5 seconds (guard)', await card(page, (c) => c._sheet) !== 'sitter', await card(page, (c) => c._page + '/' + (c._sheet || '-')));
+  await card(page, (c) => { c._page = 'weather'; c._sheet = 'meds'; c._lastTouch = Date.now(); }); await walk(page, 36_000);
+  ok('batch 18: the Medicine sheet is closed at 36 seconds (guard)', await card(page, (c) => c._sheet) !== 'meds', await card(page, (c) => c._page + '/' + (c._sheet || '-')));
+  await shut(page); }
+// 11e. (batch 18, N13) a page the panel changes to by itself while idle is drawn whole at once: no entrance for the idle pause to hold at opacity 0
+// (the week's other days rest at half strength while idle, by design: "drawn" is the body at 1 and nothing held near 0 by an entrance)
+const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector('.fh > .body'); const els = [...b.querySelectorAll('.card, .col, section')].filter((x) => x.getClientRects().length);
+  return { page: c._page, idle: c._idle, art: !!c._art.on, body: Number(getComputedStyle(b).opacity), low: Math.min(1, ...els.map((x) => Number(getComputedStyle(x).opacity))), n: els.length }; });
+{ const page = await open('page=music&home=30');
+  await playOnly(page, 'media_player.kitchen'); await card(page, (c) => { c._lastTouch = Date.now(); }); await walk(page, 80_000);
+  await playOnly(page, ''); await walk(page, 31_000); const d = await drawn(page);
+  ok('batch 18: the planner that comes back after the music stops is drawn whole while idle', d.page === 'planner' && d.body === 1 && d.low > 0.1 && d.idle === true, d);
+  await shut(page); }
+{ const page = await open('page=planner&home=30&timer=0', { time: '06:28' });
+  await playOnly(page, ''); await card(page, (c) => { c._lastTouch = Date.now(); }); await walk(page, 160_000); const d = await drawn(page);
+  ok('batch 18: the morning board, 40 seconds after its window opens on an untouched planner, is drawn whole while idle', d.page === 'morning' && d.body === 1 && d.low > 0.1 && d.idle === true, d);
+  await shut(page); }
+{ const page = await open('page=planner&home=30&art=1&artn=3&timer=0', { time: '06:28' });
+  await playOnly(page, ''); await walk(page, 160_000); const d = await drawn(page);
+  ok('batch 18: the same with the screensaver up when the window opens: the board is drawn whole', d.page === 'morning' && !d.art && d.body === 1 && d.low > 0.1, d);
+  await shut(page); }
+{ const page = await open('page=weather&home=30');
+  await playOnly(page, ''); await card(page, (c) => { c._sheet = 'sitter'; c._lastTouch = Date.now(); }); await walk(page, 185_000); const d = await drawn(page);
+  ok('batch 18: House info left three minutes: the page it returns to is drawn whole while idle', d.page === 'planner' && d.body === 1 && d.low > 0.1 && d.idle === true, d);
+  await shut(page); }
+
 // 11c. (3 Dec, 0.38.49) on a school morning the leaving clock is in the header of every page but the morning board, and a tap opens the board
 { const page = await open('page=planner', { time: '07:20' });
   const chip = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; const b = r.querySelector('.capsule [data-kind="leave"]'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });

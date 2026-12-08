@@ -68,6 +68,26 @@ for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,s
   ok(`${look}: More holds Doodle, Music, Weather, Home and Dinner, and the header has no More of its own`, ['Doodle', 'Music', 'Weather', 'Home', 'Dinner'].every((x) => m.places.includes(x)) && m.headMore === 'none', m);
   await page.close();
 }
+// (batch 18, R-105) a phone, and a screen marked a parent's own, never go home by themselves; an open Medicine sheet still closes at 30 seconds
+{ const at = async (qs, { w = 390, h = 844, own = false } = {}) => {
+    const c2 = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: w < 600, hasTouch: true, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+    const p = await c2.newPage(); p.on('pageerror', (e) => errs.push('going home: ' + String(e)));
+    if (own) await p.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); localStorage.removeItem('fh-wall'); });
+    await p.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') });
+    await p.goto(`http://localhost:${PORT}/?${qs}`); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(400); return p; };
+  const C = (p, f) => p.evaluate(`(${f})(document.querySelector('family-hub-card'))`);
+  const playing = (p, id) => p.evaluate((id) => { const c = document.querySelector('family-hub-card'); c._config = { ...c._config, music_home: ['media_player.kitchen'] };
+    for (const [k, x] of Object.entries(c.hass.states)) if (k.startsWith('media_player.')) x.state = k === id ? 'playing' : 'paused'; if (id) c.hass.states[id].attributes = { ...c.hass.states[id].attributes, source: '' }; c.hass = { ...c.hass }; }, id);
+  const walk = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeout(400); };
+  { const p = await at('home=30'); await playing(p, ''); await C(p, (c) => { c._view = 'month'; c._lastTouch = Date.now(); }); await walk(p, 40_000);
+    ok('batch 18: on a phone, 40 seconds untouched on the Month view stays on Month', await C(p, (c) => c._page + '/' + c._view) === 'planner/month', await C(p, (c) => c._page + '/' + c._view)); await p.context().close(); }
+  { const p = await at('home=30'); await playing(p, 'media_player.kitchen'); await C(p, (c) => { c._lastTouch = Date.now(); }); await walk(p, 40_000);
+    ok('batch 18: on a phone, with the kitchen playing, 40 seconds untouched on the planner stays on the planner', await C(p, (c) => c._page) === 'planner', await C(p, (c) => c._page)); await p.context().close(); }
+  { const r = [];
+    for (const o of [{}, { w: 1920, h: 1080, own: true }]) { const p = await at('home=30&page=weather', o); await C(p, (c) => { c._sheet = 'meds'; c._lastTouch = Date.now(); }); await walk(p, 36_000);
+      r.push(await C(p, (c) => c._page + '/' + (c._sheet || '-'))); await p.context().close(); }
+    ok('batch 18: an open Medicine sheet is closed at 36 seconds, on a phone and on a parent’s own screen, and the page stays', r.every((x) => x === 'weather/-'), r); } }
+
 console.log(`${pass} passed, ${fails.length} failed`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 await browser.close(); srv.close();

@@ -27,7 +27,7 @@ export interface HealthRow { id: string; name: string; mark: Mark; words: string
 export interface HealthGroup { id: string; title: string; rows: HealthRow[] }
 export interface LogLine { day: string; screen: string; words: string }
 /** What had to be asked for. `undefined`: not answered yet; 'error': could not be read. */
-export interface HealthReads { at: number; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error' }
+export interface HealthReads { at: number; /** the wall's frame counts, newest first, at most nine (batch 18) */ frames?: string[] | 'error'; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error' }
 /** What this screen knows of its calendars (the card's own record of when each was last read). */
 export interface CalSeen { seen: Record<string, number>; since: number }
 
@@ -58,6 +58,28 @@ const dateOf = (ymd: string): Date => { const [y, m, d] = ymd.split('-').map(Num
 const LINE = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) ((?:reloaded|held back).*)$/;
 export const parseLogLine = (summary: string): LogLine | null => { const m = LINE.exec(summary.trim()); return m ? { day: m[1], screen: m[2], words: m[3] } : null; };
 
+/* ---------------- the frame count (batch 18 of the December review, from R-119) ---------------- */
+// On the wall only: a press on the health sheet closes Settings, waits 3 s, counts frames for 5 s on whatever page shows, and writes one line
+// to the health log. Its words start "frames at", so the reload rows never read it. Removed at the release candidate, once the readings round
+// batch 11 are in the state document.
+export interface FrameReading { n: number; gap: number; page: string; look: string; dark: boolean; calm: boolean; reduce: boolean; at: number }
+export const FRAME_MS = 5000, FRAME_WAIT_MS = 3000, FRAME_KEEP = 9;
+const FRAMES = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) (frames at .*)$/;
+const hhmm = (d: Date): string => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+export const frameWords = (r: FrameReading): string => `frames at ${hhmm(new Date(r.at))}: ${r.n} in 5 s (${Math.round(r.n / (FRAME_MS / 1000))} a second), longest gap ${r.gap} ms, on ${r.page} (${r.look}, ${r.dark ? 'dark' : 'light'}${r.calm ? ', calm' : ''}${r.reduce ? ', reduced motion' : ''})`;
+/** Counts frames for `ms` (and the longest gap between two); gives up a few seconds late if the page is hidden and draws nothing. */
+export const countFrames = (ms = FRAME_MS): Promise<{ n: number; gap: number }> => new Promise((res) => {
+  let n = 0, gap = 0, done = false; const start = performance.now(); let last = start;
+  const end = (): void => { if (!done) { done = true; res({ n, gap: Math.round(gap) }); } };
+  const step = (t: number): void => { if (done) return; n++; gap = Math.max(gap, t - last); last = t; if (t - start >= ms) end(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step); window.setTimeout(end, ms + 3000);
+});
+export async function writeFrames(hass: Hass, cfg: FamilyHubConfig, r: FrameReading): Promise<boolean> {
+  const list = logList(cfg); if (!list) return false;
+  await hass.callService('todo', 'add_item', { item: `${ymdOf(new Date(r.at))} ${screenId()} ${frameWords(r)}`, description: JSON.stringify({ v: 1, k: 'frames', ...r }) }, { entity_id: list });
+  return true;
+}
+
 /* ---------------- what must be asked for ---------------- */
 
 /** The list the health log is written to (as the watchdog writes it): `health.log`, else the use log. */
@@ -83,9 +105,11 @@ export async function readHealth(hass: Hass | undefined, cfg: FamilyHubConfig, n
     if (!hass || !houseUp()) { out.log = 'error'; return; }
     try {
       const from = ymdOf(new Date(now - 6 * DAY_MS));
-      out.log = (await items(log)).map((i) => parseLogLine(i.summary)).filter((l): l is LogLine => !!l && l.day >= from).reverse()
+      const all = await items(log);
+      out.log = all.map((i) => parseLogLine(i.summary)).filter((l): l is LogLine => !!l && l.day >= from).reverse()
         .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, 8);
-    } catch { out.log = 'error'; }
+      if (isWall()) out.frames = all.map((i) => FRAMES.exec(i.summary.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => `${m[1]}, ${m[3]}`).reverse().slice(0, FRAME_KEEP);
+    } catch { out.log = 'error'; if (isWall()) out.frames = 'error'; }
   })());
   jobs.push(within(readMedia(), 4000).then((m) => { out.media = m; }, () => { /* the rows say Checking… */ }));
   jobs.push((async () => {
@@ -246,6 +270,14 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     : wish ? { id: 'watch', name: 'Its watchdog', mark: 'wait', words: `Will reload (${WHY_SAY[wish]})${wait ? `, waiting ${WAIT_SAY[wait] ?? wait}` : ''}.` }
       : { id: 'watch', name: 'Its watchdog', mark: 'ok', words: 'Watching: nothing to do.' });
   screen.push(...mediaRows(cfg, reads?.media, me.cam, me.seenCam, me.seenMic, now, me.wall));
+  // (batch 18) the wall's frame counts, newest first; the kill criterion in force is the touch bloom taking the wall under 50 a second
+  if (me.wall && logList(cfg)) {
+    const fr = reads?.frames, low = Array.isArray(fr) && fr.length > 0 && Number(/\((\d+) a second\)/.exec(fr[0])?.[1] ?? 99) < 50;
+    screen.push(fr === undefined ? { id: 'frames', name: 'Frame count', mark: 'wait', words: 'Checking…' }
+      : fr === 'error' ? { id: 'frames', name: 'Frame count', mark: 'wait', words: 'The health log couldn’t be read just now.' }
+        : !fr.length ? { id: 'frames', name: 'Frame count', mark: 'ok', words: 'Not counted yet. Press “Count frames”, then leave the screen as it is (or tap, or draw) for eight seconds.' }
+          : { id: 'frames', name: 'Frame count', mark: low ? 'warn' : 'ok', words: `${fr.join('; ')}.${low ? ' The newest is under 50 a second.' : ''}` });
+  }
   groups.push({ id: 'screen', title: 'This screen', rows: screen });
 
   // the health log: what every screen has written this week

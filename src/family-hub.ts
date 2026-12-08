@@ -16,7 +16,8 @@ import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft }
 import { nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
-import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock } from './pin';
+import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice } from './pin';
+import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
 import { AI_NOTE } from './chat';
 import './settings';
@@ -78,9 +79,11 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.60';
+const VERSION = '0.38.61';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
+/** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
+const MEDS_CLOSE_MS = 30_000;
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -672,7 +675,12 @@ export class FamilyHubCard extends LitElement {
    *  board on a school morning, as Planner's place in the dock is then), closing any sheet; not while the screensaver is up. Something a person
    *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
   private _goHome(idleFor: number, idle: number): void {
-    if (idle <= 0 || this._art.on || this._fingerDown) return;
+    if (this._art.on || this._fingerDown) return;
+    // (batch 18 of the December review's plan, R-105) the owner's asks of 2 to 4 Dec were for the wall: a phone-sized screen, and a screen marked
+    // a parent's own, never go home by themselves. One thing still closes there: an open Medicine sheet, whose record was read when it opened,
+    // so a sheet left for hours would show an old record that looks live
+    if (getShape() === 'phone' || ownDevice()) { if (this._sheet === 'meds' && idleFor > MEDS_CLOSE_MS) this._sheet = ''; return; }
+    if (idle <= 0) return;
     // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
     // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
     const music = this._musicPlaying();
@@ -681,12 +689,24 @@ export class FamilyHubCard extends LitElement {
     if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
     // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
-    const wait = music ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : idle;
+    // (R-006) the page is never changed under an open sheet before the plain wait: More keeps its 30 s even while music plays; House info keeps three minutes
+    const wait = music && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : music ? Math.max(idle, (this._config?.music_home_seconds ?? 15) * 1000) : idle;
     if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
     if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
   private _musicHeld = 0;
+  /** (batch 18) the wall's frame count, asked for from the health sheet: Settings closes, 3 s pass, frames are counted for 5 s on whatever page
+   *  shows, and one line goes to the health log (health.ts). Removed at the release candidate. */
+  private async _countFrames(): Promise<void> {
+    this._sheet = '';
+    await new Promise((r) => window.setTimeout(r, FRAME_WAIT_MS));
+    const { n, gap } = await countFrames();
+    const fh = this.renderRoot.querySelector<HTMLElement>('.fh');
+    const r: FrameReading = { n, gap, page: this._page === 'planner' ? `planner (${this._view})` : this._page, look: this._lk, dark: !!fh?.hasAttribute('data-dark'), calm: !!fh?.hasAttribute('data-calm'), reduce: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, at: Date.now() };
+    let kept = false; try { kept = !!this.hass && await writeFrames(this.hass, this._config, r); } catch { /* said below */ }
+    this._say(`${Math.round(n / (FRAME_MS / 1000))} frames a second, longest gap ${gap} ms.${kept ? ' Written to the health log.' : ' It couldn’t be written to the health log.'}`, 8000);
+  }
   /** Something is playing on one of the speakers that bring the panel to Music (`music_home`; without it, any of the Music page's own speakers: its room list, the configured players, the main player), the TV's sound aside. */
   private _musicPlaying(): boolean {
     const h = this.hass; if (!h) return false;
@@ -697,7 +717,8 @@ export class FamilyHubCard extends LitElement {
     return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !tv(x); });
   }
   private _midWay(): boolean {
-    if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall'].includes(this._sheet)) return true;
+    // (R-006) House info, the page made for a stranger reading slowly (an address read out to 000), keeps the three minutes too
+    if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall', 'sitter'].includes(this._sheet)) return true;
     const d = this._page === 'doodle' ? this.renderRoot.querySelector('fh-doodle') as unknown as { _blank?: boolean } | null : null;
     return !!d && d._blank === false;
   }
@@ -788,8 +809,11 @@ export class FamilyHubCard extends LitElement {
     this.renderRoot.querySelectorAll('.scrolly').forEach(scrollCue);
     { const d = this.renderRoot.querySelector<HTMLElement>('nav.dock'); d?.toggleAttribute('data-more', d.scrollWidth - d.scrollLeft - d.clientWidth > 6); }
     // one entrance for a change of page or planner view (waking from the night screen is not a change of page)
-    if (ch.has('_page') || ch.has('_kid') || ch.has('_view')) { const b = this.renderRoot.querySelector<HTMLElement>('.fh > .body'); if (b) { b.removeAttribute('data-in'); void b.offsetWidth; b.setAttribute('data-in', ''); } }
-    if ((ch.has('_page') && ch.get('_page') !== undefined) || (ch.has('_kid') && ch.get('_kid') !== undefined)) requestAnimationFrame(() => this._cascade());
+    // (N13) a page that arrives while the panel is idle, or under the screensaver, gets no entrance: the idle pause (.fh.idle *) would hold it at
+    // opacity 0 until a touch. Neither the idle mark nor the last touch is written, so going home and the screensaver keep their clocks
+    const quietly = this._idle || this._art.on;
+    if (ch.has('_page') || ch.has('_kid') || ch.has('_view')) { const b = this.renderRoot.querySelector<HTMLElement>('.fh > .body'); if (b) { b.removeAttribute('data-in'); if (!quietly) { void b.offsetWidth; b.setAttribute('data-in', ''); } } }
+    if (!quietly && ((ch.has('_page') && ch.get('_page') !== undefined) || (ch.has('_kid') && ch.get('_kid') !== undefined))) requestAnimationFrame(() => this._cascade());
     // what lies behind an open sheet or the PIN pad is out of reach of the keyboard and of a screen reader
     { const behind = !!this._sheet || !!this._pinAsk || this._art.on; this.renderRoot.querySelectorAll<HTMLElement>('.fh > header, .fh > .body, .fh > nav.dock').forEach((x) => { x.inert = behind; }); }
     // the PIN pad has gone and a sheet is open: focus goes into the sheet, not back to the header behind it
@@ -2162,7 +2186,7 @@ export class FamilyHubCard extends LitElement {
   private _sheetView(s: Sheet, out: boolean): TemplateResult | typeof nothing {
     if (!s) return nothing;
     const close = () => { this._sheet = ''; };
-    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
+    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-frames=${() => void this._countFrames()} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
       @pin=${(e: CustomEvent<{ reason: string; run: () => void; cancel?: () => void; strict?: boolean; sheet?: string }>) => { this._pinAsk = { ...e.detail }; }}></fh-settings>`;
     if (s === 'add') return html`<fh-add-event .hass=${this.hass} .calendars=${this._config.calendars ?? []} .defaultCal=${this._config.add_calendar ?? ''} .edit=${this._editEv} .scope=${this._editEv ? this._editScope : ''} .places=${this._config.address_search !== false}
       ?data-closing=${out} @click=${close} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
@@ -2452,7 +2476,7 @@ export class FamilyHubCard extends LitElement {
           @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
           @keydown=${(ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.repeat) this._sosDown(); }} @keyup=${() => this._sosUp()} @contextmenu=${(ev: Event) => ev.preventDefault()}>
           <i aria-hidden="true"></i><span aria-hidden="true" style="line-height:0">${icon('alert', 30)}</span>
-          <span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sos === 'sent' ? 'Hold again to send another' : 'Press and hold'}</small></span></button>` : nothing}
+          <span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sos === 'sent' ? 'Hold again to send another' : 'Hold to send an alert to their phones'}</small></span></button>` : nothing}
       </div>
       <span id="sosnote" role="status" class="sosnote">${this._sosNote}</span>
       <div class="info2">${secs.map((x) => html`<div class="icol">${x}</div>`)}</div>`;

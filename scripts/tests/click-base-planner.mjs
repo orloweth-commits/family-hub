@@ -30,6 +30,7 @@ await page.close();
 page = await open('look=glass&sheet=sitter', '18:20');
 const sos = page.locator('family-hub-card .sosbtn');
 console.log('info: contacts:', await page.locator('family-hub-card .irow').count(), '| address:', await page.locator('family-hub-card .sosaddr').innerText(), '| button:', await sos.getAttribute('aria-label'));
+{ const sub = (await page.locator('family-hub-card .sosbtn small').innerText()).trim(); console.log('info: (batch 18) the Alert button says what it does: "' + sub + '"', ok(sub === 'Hold to send an alert to their phones')); }
 await page.evaluate(() => { window.__calls = []; });
 await sos.dispatchEvent('pointerdown'); await page.waitForTimeout(400); await sos.dispatchEvent('pointerup'); await page.waitForTimeout(200);
 console.log('info: a short press sends:', await page.evaluate(() => (window.__calls || []).filter((c) => /notify/.test(c)).length), '|', await page.locator('family-hub-card .sosnote').innerText());
