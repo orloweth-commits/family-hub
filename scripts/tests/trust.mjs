@@ -34,7 +34,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   await page.evaluate(() => { window.__calFail = ['calendar.sam']; });
   await page.clock.runFor('12:00'); await page.waitForTimeout(300);
   ok('one calendar missing two polls is not yet a warning (the limit is 30 minutes)', await card.locator('.calnote[data-warn]').count() === 0, await card.locator('.legend .calnote').allInnerTexts());
-  ok('the quiet line counts from the calendar that is furthest behind', /^Updated 1[0-4] min ago$/.test((await card.locator('.legend [data-act="cal-age"]').innerText()).trim()), await card.locator('.legend .calnote').allInnerTexts());
+  // (batch 9, R-068) a calendar that was not read is named, with the time its kept rows were read, rather than counted as "N min ago"
+  ok('the quiet line names the calendar that was not read, with the time of the last full read', /^Updated 4:20 pm · Sam calendar not read$/.test((await card.locator('.legend [data-act="cal-age"]').innerText()).replace(/\s+/g, ' ').trim()), await card.locator('.legend .calnote').allInnerTexts());
   await page.clock.runFor('21:00'); await page.waitForTimeout(300);
   const warn = (await card.locator('.calnote[data-warn] > span').innerText().catch(() => '')).trim();
   ok('a calendar that has not answered for half an hour gets a plain warning, by name', /^The Sam calendar hasn’t updated for 3\d min\. What’s shown may be out of date\.$/.test(warn), warn);
@@ -51,6 +52,20 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   ok('a calendar Home Assistant calls unavailable is named at once', down === 'The Riley calendar can’t be reached. What’s shown may be out of date.', down);
   await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._nightManual = true; c._art.enter(); await c.updateComplete; });
   ok('no warning at night', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._isNight() && !c.shadowRoot.querySelector('.calnote[data-warn]'); }));
+  await page.context().close(); }
+// (batch 9, R-068) a calendar whose request never answers: the week is drawn from what this screen kept at once, the other calendars come in,
+// the silent one keeps its kept rows after the 12-second limit, and the note names it with the time of the last full read
+{ const page = await open('look=glass&page=planner&trust=1', '16:18'); const card = C(page);
+  const read = () => page.evaluate(() => { const c = document.querySelector('family-hub-card'), by = {}; for (const e of c._events ?? []) by[e.entity] = (by[e.entity] ?? 0) + 1; return { n: (c._events ?? []).length, by, note: (c.shadowRoot.querySelector('.legend [data-act="cal-age"]')?.textContent ?? '').replace(/\s+/g, ' ').trim() }; }); // (the time's own space is a narrow one)
+  const full = await read();
+  await page.addInitScript(() => { window.__calHang = ['calendar.sam']; });
+  await page.reload(); await page.waitForFunction('window.__ready === true');
+  const first = await read();
+  ok('batch 9: a fresh page draws the week this screen kept at once, while a calendar has not answered', full.n > 0 && first.n === full.n, { full: full.n, atOnce: first.n });
+  await page.clock.runFor(13_000); await page.waitForTimeout(300);
+  const later = await read();
+  ok('batch 9: within 13 seconds the week holds every other calendar\'s events and the silent calendar\'s kept rows', later.n === full.n && Object.keys(full.by).every((k) => later.by[k] === full.by[k]) && (full.by['calendar.sam'] ?? 0) > 0, { full: full.by, later: later.by });
+  ok('batch 9: the note names it, with the time of the last full read: "Updated 4:18 pm · Sam calendar not read"', later.note === 'Updated 4:18 pm · Sam calendar not read', later.note);
   await page.context().close(); }
 { const page = await open('look=glass&page=planner&trust=1&calmin=10'); await page.evaluate(() => { window.__calFail = ['calendar.family']; }); await page.clock.runFor('11:30'); await page.waitForTimeout(300);
   ok('the limit comes from the configuration (health.calendar_minutes)', /^The Family calendar hasn’t updated for 1\d min\./.test((await C(page).locator('.calnote[data-warn] > span').innerText().catch(() => '')).trim()));

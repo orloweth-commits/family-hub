@@ -26,11 +26,15 @@ let page = await open('');
 await tapEv(page, 'Pizza night');
 ok('an event in a calendar that allows it has Delete and Change', await act(page, 'ev-delete').count() === 1 && await act(page, 'ev-edit').count() === 1);
 { const b = await act(page, 'ev-delete').boundingBox(), e = await act(page, 'ev-edit').boundingBox(); ok('both are full-size touch targets', b.height >= 44 && e.height >= 44, [b.height, e.height]); }
+const closeAt = await act(page, 'ev-close').boundingBox();
 await act(page, 'ev-delete').click(); await page.waitForTimeout(300);
 ok('Delete asks for the parent PIN first', await C(page).locator('fh-pin').count() === 1);
 ok('nothing sent yet', (await calls(page, 'calendar/event/delete')).length === 0);
 await pin(page);
 ok('then it asks before deleting', await act(page, 'ev-del-all').count() === 1 && /Delete this event/.test(await C(page).locator('.evask .evq').innerText()));
+// (batch 9, R-102) a hand going back to where Close was finds "Keep it", not the red Delete
+{ const k = await act(page, 'ev-keep').boundingBox(), d = await act(page, 'ev-del-all').boundingBox(), x = closeAt.x + closeAt.width / 2, y = closeAt.y + closeAt.height / 2, at = (b) => !!b && x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
+  ok('batch 9: after Delete and the PIN, "Keep it" sits where Close was and the red Delete does not', at(k) && !at(d), { close: [Math.round(x), Math.round(y)], keep: k && [Math.round(k.x), Math.round(k.x + k.width)], del: d && [Math.round(d.x), Math.round(d.x + d.width)] }); }
 await act(page, 'ev-keep').click(); await page.waitForTimeout(200);
 ok('Keep it goes back, nothing sent', await act(page, 'ev-delete').count() === 1 && (await calls(page, 'calendar/event/delete')).length === 0);
 await act(page, 'ev-delete').click(); await page.waitForTimeout(300); await pin(page); await act(page, 'ev-del-all').click(); await page.waitForTimeout(900);

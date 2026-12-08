@@ -10,6 +10,11 @@ import type { Hass } from './types';
  *  - making a picture (the AI Task action), squaring it, and keeping it
  * ------------------------------------------------------------------ */
 
+/** (batch 9, R-081) Is this player carrying the TV's sound (a Sonos on its TV or HDMI input)? Then it is not music: the panel does not go to
+ *  Music for it, the rail shows it as "TV · <room>" with a volume control only, and the header has no music chip for it. One test for all three. */
+export const isTvSound = (x: { attributes: Record<string, unknown> } | undefined): boolean =>
+  !!x && (/^(tv|hdmi)/i.test(String(x.attributes.source ?? '')) || String(x.attributes.media_content_id ?? '').startsWith('x-sonos-htastream'));
+
 const LOCAL = 'media-source://media_source/local';
 let hassRef: Hass | undefined;
 /** The card hands the connection over; pictures anywhere in the panel use it. */

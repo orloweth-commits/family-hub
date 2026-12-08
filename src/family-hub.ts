@@ -22,7 +22,7 @@ import './chat';
 import { AI_NOTE } from './chat';
 import './settings';
 import { configError } from './validate';
-import { mediaUrl, setMediaHass } from './media';
+import { isTvSound, mediaUrl, setMediaHass } from './media';
 import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
@@ -45,7 +45,7 @@ import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, y
 import { NOTE_MAX, NOTICED, leaveNote, noteClean, notesReady } from './noticed';
 import { answerAsk, approveOn, askList, askPhones, askParse, askReady, haApprove, openAsks, type Ask } from './approve';
 import { BEAT_MS, USE_FLUSH_MS, UseLog, agoWords, calHealth, calWarning, haTrust, isWall, restoreCalls, snapParse, snapText, snapshotOf, useTotals, type HaTrust } from './trust';
-import { BINS, isBin, askByChild, askFor, calShows, kidEntities, num, slotVar, type CalEvent, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type PersonConfig } from './types';
+import { BINS, isBin, askByChild, askFor, calShows, kidEntities, num, slotVar, type CalEvent, type CalendarConfig, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type PersonConfig } from './types';
 import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
@@ -79,7 +79,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.62';
+const VERSION = '0.38.63';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -241,6 +241,8 @@ export class FamilyHubCard extends LitElement {
   private _calError = false;
   /** when the oldest calendar row on screen was read, when some are kept copies (Home Assistant was not answering); 0 when all are fresh */
   private _calKept = 0;
+  /** (batch 9, R-068) the calendars the last week read could not read (their names), and when every calendar last answered in one read */
+  private _calMissed: string[] = []; private _calFull = 0;
   /** trust guards (trust.ts): when each calendar last answered, when this screen last stamped the heartbeat, and today's opens and taps */
   private _calSeen: Record<string, number> = {}; private _calSince = Date.now(); private _calTick = 0;
   /** the same record for the health sheet (R1.5): one object, so Settings is not drawn again for it */
@@ -713,8 +715,7 @@ export class FamilyHubCard extends LitElement {
     const home = this._config?.music_home ?? [];
     const ids = home.length ? home : [...rooms(h, this._config?.music_players ?? []).map((p) => p.entity_id), ...(this._config?.music_players ?? []), this._config?.music_player ?? ''];
     // the TV's sound through the lounge's Sonos is not music: the panel should not jump to Music every time the TV is on
-    const tv = (x: { attributes: Record<string, unknown> }): boolean => /^(tv|hdmi)/i.test(String(x.attributes.source ?? '')) || String(x.attributes.media_content_id ?? '').startsWith('x-sonos-htastream');
-    return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !tv(x); });
+    return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !isTvSound(x); });
   }
   private _midWay(): boolean {
     // (R-006) House info, the page made for a stranger reading slowly (an address read out to 000), keeps the three minutes too
@@ -1002,6 +1003,8 @@ export class FamilyHubCard extends LitElement {
     if (key === this._fetchedKey) return;
     const first = !this._fetchedKey && !this._dayKey;
     this._fetchedKey = key;
+    // (batch 9, R-068) a range not drawn yet shows what this screen last read for it at once; the read then replaces it
+    if (this._evKey !== key) { const kept = this._keptEvents(a, b); if (kept.length) { this._events = kept; this._evKey = key; } }
     this._loadEvents(a, b).then((ev) => { if (ev && !(this._calError && this._events.length && this._evKey === key)) { this._events = ev; this._evKey = key; } }); // a failed poll keeps the last good week on screen
     this._loadWeather();
     this._loadReminders();
@@ -1041,12 +1044,35 @@ export class FamilyHubCard extends LitElement {
     const gen = soon ? 0 : ++this._fetchGen;
     const out: CalEvent[] = [];
     let failed = 0, keptAt = 0;
+    const missed: string[] = [];
     await Promise.all(cals.map(async (c) => {
+      const name = c.name ?? this.hass!.states[c.entity]?.attributes.friendly_name ?? c.entity;
       try {
         // a calendar that cannot be read just now shows the rows it last had for these days (house.ts), so a poll while Home Assistant is away keeps the week
+        // (batch 9, R-068) and one that does not answer at all is given up after the 12 seconds every other call has, so it cannot hold the week back
         let rows: any[] | null = null;
-        try { rows = await this.hass!.callApi<any[]>('GET', `calendars/${c.entity}?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`); this._calSeen[c.entity] = Date.now(); keepRange(c.entity, soon ? 'soon' : this._view, a, b, rows ?? []); }
-        catch (e) { const k = keptRange(c.entity, ['soon', 'day', 'week', 'month'], a, b); if (!k) throw e; rows = k.rows; keptAt = keptAt ? Math.min(keptAt, k.at) : k.at; noteKept(k.at); console.warn('Family Hub: calendar fetch failed, showing what was kept', c.entity, e); }
+        try { rows = await inTime(this.hass!.callApi<any[]>('GET', `calendars/${c.entity}?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`)); this._calSeen[c.entity] = Date.now(); keepRange(c.entity, soon ? 'soon' : this._view, a, b, rows ?? []); }
+        catch (e) { missed.push(String(name)); const k = keptRange(c.entity, ['soon', 'day', 'week', 'month'], a, b); if (!k) throw e; rows = k.rows; keptAt = keptAt ? Math.min(keptAt, k.at) : k.at; noteKept(k.at); console.warn('Family Hub: calendar fetch failed, showing what was kept', c.entity, e); }
+        this._calRows(c, rows ?? [], a, b, out);
+      } catch (e) { failed++; console.warn('Family Hub: calendar fetch failed', c.entity, e); }
+    }));
+    this._calError = failed === cals.length; this._calTick++;
+    if (!soon) { this._calKept = this._calError ? 0 : keptAt; this._calMissed = cals.map((c) => String(c.name ?? this.hass!.states[c.entity]?.attributes.friendly_name ?? c.entity)).filter((n) => missed.includes(n)); if (!missed.length) this._calFull = Date.now(); }
+    if (!soon && gen !== this._fetchGen) return null; // a newer request won
+    out.sort((x, y) => Number(y.allDay) - Number(x.allDay) || x.start.getTime() - y.start.getTime());
+    return out;
+  }
+
+  /** (batch 9, R-068) the week as this screen last read it, from the kept rows alone, drawn at once on a fresh page while the calendars are asked */
+  private _keptEvents(a: Date, b: Date): CalEvent[] {
+    const out: CalEvent[] = [];
+    for (const c of this._config.calendars ?? []) { const k = keptRange(c.entity, ['soon', 'day', 'week', 'month'], a, b); if (k) this._calRows(c, k.rows as any[], a, b, out); }
+    out.sort((x, y) => Number(y.allDay) - Number(x.allDay) || x.start.getTime() - y.start.getTime());
+    return out;
+  }
+
+  /** one calendar's rows for [a, b) as the planner's events, into `out` */
+  private _calRows(c: CalendarConfig, rows: any[], a: Date, b: Date, out: CalEvent[]): void {
         const who = c.name ?? this.hass!.states[c.entity]?.attributes.friendly_name ?? c.entity;
         for (const r of rows ?? []) {
           if (!calShows(c, String(r?.summary ?? ''))) continue;
@@ -1058,13 +1084,6 @@ export class FamilyHubCard extends LitElement {
           if (start >= b || end <= a) continue; // (a kept row from a wider stretch of days)
           out.push({ title: String(r.summary ?? '').trim() || '(busy)', start, end, allDay, colour: c.colour, who, location: String(r.location ?? '').trim() || undefined, description: String(r.description ?? '').trim() || undefined, entity: c.entity, uid: r.uid ? String(r.uid) : undefined, recurrenceId: r.recurrence_id ? String(r.recurrence_id) : undefined, repeats: !!(r.rrule || r.recurrence_id), rrule: r.rrule ? String(r.rrule) : undefined });
         }
-      } catch (e) { failed++; console.warn('Family Hub: calendar fetch failed', c.entity, e); }
-    }));
-    this._calError = failed === cals.length; this._calTick++;
-    if (!soon) this._calKept = this._calError ? 0 : keptAt;
-    if (!soon && gen !== this._fetchGen) return null; // a newer request won
-    out.sort((x, y) => Number(y.allDay) - Number(x.allDay) || x.start.getTime() - y.start.getTime());
-    return out;
   }
 
   private async _loadWeather(): Promise<void> {
@@ -1194,12 +1213,13 @@ export class FamilyHubCard extends LitElement {
         <button class="pill tap" data-act="ev-keep" @click=${() => { this._evAsk = ''; }}>Cancel</button>
         <button class="pill tap" data-act="ev-edit-one" @click=${() => edit('one')}>Just this one</button>
         <button class="pill tap" data-act="ev-edit-future" @click=${() => edit('future')}>This and later ones</button></div>`;
+    // (batch 9, R-102) "Keep it" takes Close's place (the last, filled button), so a hand going back to where Close was keeps the event; the red Delete stands left of it
     if (this._evAsk === 'delete') return html`<div class="sfoot evask ${ev.repeats ? 'rep' : ''}" role="group" aria-label="Delete this event?">
         <span class="muted evq">${ev.repeats ? 'This one repeats. Which should be deleted?' : 'Delete this event? It comes off everyone’s calendar.'}</span>
-        <button class="pill tap" data-act="ev-keep" ?disabled=${busy} @click=${() => { this._evAsk = ''; }}>Keep it</button>
         ${series ? html`<button class="pill tap evdel" data-act="ev-del-one" ?disabled=${busy} @click=${() => void this._deleteEvent('one')}>Just this one</button>
           <button class="pill tap evdel" data-act="ev-del-future" ?disabled=${busy} @click=${() => void this._deleteEvent('future')}>This and later ones</button>` : nothing}
-        <button class="lead tap evgo" data-act="ev-del-all" ?disabled=${busy} aria-busy=${String(busy)} @click=${() => void this._deleteEvent('all')}>${busy ? 'Deleting…' : ev.repeats ? 'All of them' : 'Delete'}</button></div>`;
+        <button class="pill tap evgo" data-act="ev-del-all" ?disabled=${busy} aria-busy=${String(busy)} @click=${() => void this._deleteEvent('all')}>${busy ? 'Deleting…' : ev.repeats ? 'All of them' : 'Delete'}</button>
+        <button class="lead tap" data-act="ev-keep" ?disabled=${busy} @click=${() => { this._evAsk = ''; }}>Keep it</button></div>`;
     return html`<div class="sfoot"><span class="muted">${!can.del && !can.edit ? 'This calendar can only be changed in its own app.' : ev.repeats ? 'This one repeats.' : ''}</span>
         ${can.del ? html`<button class="pill tap evdel" data-act="ev-delete" @click=${() => this._evGuard('Delete this event?', () => { this._evAsk = 'delete'; })}>${icon('bin', 20)}Delete</button>` : nothing}
         ${can.edit ? html`<button class="pill tap" data-act="ev-edit" @click=${() => this._evGuard('Change this event?', () => { if (series) this._evAsk = 'edit'; else edit(''); })}>${icon('pencil', 20)}Change</button>` : nothing}
@@ -1786,7 +1806,7 @@ export class FamilyHubCard extends LitElement {
       chips.push([3, html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(next.who, next.colour)}<span class="ell">${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`]);
     }
     const m = c.music_player ? this.hass?.states[c.music_player] : undefined;
-    if (m?.state === 'playing' && this._page !== 'music' && this._page !== 'planner') chips.push([6, html`<button class="cap tap" data-kind="music" data-p="6" aria-label=${`Playing: ${m.attributes.media_title ?? 'music'}. Open Music`} @click=${() => { this._page = 'music'; }}>${icon('music', 20)}<span class="ell">${m.attributes.media_title ?? 'Playing'}</span></button>`]);
+    if (m?.state === 'playing' && !isTvSound(m) && this._page !== 'music' && this._page !== 'planner') chips.push([6, html`<button class="cap tap" data-kind="music" data-p="6" aria-label=${`Playing: ${m.attributes.media_title ?? 'music'}. Open Music`} @click=${() => { this._page = 'music'; }}>${icon('music', 20)}<span class="ell">${m.attributes.media_title ?? 'Playing'}</span></button>`]);
     // the header says two things at most, the first two in the one order; _fitHeader then takes out whole chips that do not fit the row
     // a school morning's leaving clock comes first and is never one of the two: the timer and a dose keep their places beside it (0.38.49)
     { const hc = this._page !== 'planner' || getShape() === 'phone' ? this._holChip() : null; if (hc) chips.push([2.6, hc]); }
@@ -1930,6 +1950,9 @@ export class FamilyHubCard extends LitElement {
     const h = calHealth(this.hass, cals, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), warn = this._isNight() ? '' : calWarning(h);
     if (warn) return html`<span class="calnote" data-warn role="status">${icon('alert', 18)}<span>${warn}</span><button class="pill tap" data-act="cal-retry" @click=${() => { this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}>Try again</button></span>`;
     // (batch 8, R-114) it takes a tap: its hit area is 44 px high, by padding that the negative margin gives back, so the words stay as they are
+    // (batch 9, R-068) a calendar the last read missed is named, with the time of the oldest reading on screen (its kept rows), never "just now"
+    if (this._calMissed.length) { const at = this._calKept || this._calFull, who = this._calMissed.length < 2 ? this._calMissed[0] : `${this._calMissed.slice(0, -1).join(', ')} and ${this._calMissed[this._calMissed.length - 1]}`;
+      return html`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${at ? `Updated ${sameDay(new Date(at), new Date()) ? fmtTime(new Date(at)) : `${fmtDow(new Date(at))} ${fmtTime(new Date(at))}`} · ` : ''}${who} calendar${this._calMissed.length > 1 ? 's' : ''} not read</span>`; }
     return h.age === null ? nothing : html`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${agoWords(h.age)}</span>`;
   }
   private _wifiAsk(): void {
@@ -2030,7 +2053,11 @@ export class FamilyHubCard extends LitElement {
     const timerOk = !!this.hass?.states['timer.kitchen'], cut = Math.max(0, this._reminders.length - this._remShow);
     return html`<aside>
       ${this._holCard()}
-      ${m ? html`<section class="glass card np ${playing ? 'playing' : ''}" aria-label=${`${playing ? 'Now playing' : 'Music'}, ${m.attributes.friendly_name ?? ''}`}>
+      ${m && playing && isTvSound(m) ? html`<section class="glass card np tvsound" aria-label=${`TV sound, ${m.attributes.friendly_name ?? ''}`}>
+        ${/* (batch 9, R-081) the TV's sound is not music: one plain line and its volume, no track buttons */ nothing}
+        <div class="np-main" style="display:flex;align-items:center;gap:10px">${icon('tv', 22)}<span class="np-tv" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">TV · ${m.attributes.friendly_name ?? 'Speaker'}</span></div>
+        <label class="ctl" style="gap:10px;min-height:44px">${icon('volume', 20)}<input type="range" class="np-vol" min="0" max="100" step="2" aria-label=${`Volume, ${m.attributes.friendly_name ?? 'TV sound'}`} .value=${String(Math.round(Number(m.attributes.volume_level ?? 0) * 100))} style="flex:1;min-width:0;height:44px;accent-color:var(--accent)" @change=${(e: Event) => { const v = Number((e.target as HTMLInputElement).value) / 100; void this._call('media_player', 'volume_set', { entity_id: c.music_player, volume_level: v }); }}></label>
+      </section>` : m ? html`<section class="glass card np ${playing ? 'playing' : ''}" aria-label=${`${playing ? 'Now playing' : 'Music'}, ${m.attributes.friendly_name ?? ''}`}>
         <div class="np-main" style="display:flex;align-items:center;gap:10px">
           <div class="art" style=${m.attributes.entity_picture ? `--pic:url(${m.attributes.entity_picture})` : ''}></div>
           <div class="np-row" style="display:flex;flex-direction:column;gap:1px;min-width:0;flex:1">
