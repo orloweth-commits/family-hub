@@ -338,7 +338,7 @@ export class FhNotes extends LitElement {
         </div>
         <div class="nbody scrolly">
           <div class="npaper">
-            ${this._field$('title', n.kind === 'list' ? 'What is the list for? (Pack for Exmouth)' : 'Title (if you like)', n.title)}
+            ${this._field$('title', n.kind === 'list' ? 'What is the list for? (Pack for Tidereef)' : 'Title (if you like)', n.title)}
             ${n.kind === 'note' ? this._field$('text', 'Write the note…', n.text, true) : html`
               ${n.text ? this._field$('text', 'A line about it', n.text, true) : nothing}
               <ul class="eitems">${n.items.map((it, k) => html`<li><button class="ntick tap" role="checkbox" aria-checked=${String(it.d)} aria-label=${it.t} @click=${() => set(() => { it.d = !it.d; })}><span class="nbox" aria-hidden="true">${it.d ? icon('check', 18) : nothing}</span><span class="nt">${it.t}</span></button><button class="round tap sm" aria-label=${`Take ${it.t} off the list`} @click=${() => set(() => { n.items = n.items.filter((_, j) => j !== k); })}>${icon('close', 16)}</button></li>`)}</ul>

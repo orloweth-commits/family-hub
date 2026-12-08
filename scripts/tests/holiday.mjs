@@ -24,10 +24,10 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
   const page = await open(`look=${look}&page=planner&trip=1`);
   const r = await R(page, (r) => { const card = r.querySelector('.holcard'); const cols = [...r.querySelectorAll('.week .col')];
     return { num: card?.querySelector('.holnum')?.textContent.trim(), words: card?.textContent.replace(/\s+/g, ' ').trim(), holi: cols.map((c) => c.classList.contains('holi')), strips: cols.map((c) => c.querySelector('.holstrip')?.textContent.replace(/\s+/g, ' ').trim() ?? ''),
-      tripCards: [...r.querySelectorAll('.week .ev')].filter((e) => /Exmouth/.test(e.textContent)).length, scenes: r.querySelectorAll('.col.holi .holfloor svg.hs').length }; });
-  ok(`0.38.56 ${look}: the planner's card says 4 sleeps to Exmouth trip`, r.num === '4' && /Exmouth trip/.test(r.words), r);
+      tripCards: [...r.querySelectorAll('.week .ev')].filter((e) => /Tidereef/.test(e.textContent)).length, scenes: r.querySelectorAll('.col.holi .holfloor svg.hs').length }; });
+  ok(`0.38.56 ${look}: the planner's card says 4 sleeps to Tidereef trip`, r.num === '4' && /Tidereef trip/.test(r.words), r);
   ok(`0.38.56 ${look}: Saturday and Sunday are holiday days, the rest of the week is not`, r.holi.join() === 'false,false,false,false,false,true,true', r.holi);
-  ok(`0.38.56 ${look}: Saturday's strip names the trip and the sleeps, Sunday's is day 2; the trip is not a card on each day`, /Exmouth trip/.test(r.strips[5]) && /4 sleeps/.test(r.strips[5]) && /Day 2/.test(r.strips[6]) && r.tripCards === 0 && r.scenes === 2, r);
+  ok(`0.38.56 ${look}: Saturday's strip names the trip and the sleeps, Sunday's is day 2; the trip is not a card on each day`, /Tidereef trip/.test(r.strips[5]) && /4 sleeps/.test(r.strips[5]) && /Day 2/.test(r.strips[6]) && r.tripCards === 0 && r.scenes === 2, r);
   await shut(page); }
 
 // 2. the month: the nine days washed in the theme, its emoji in each
@@ -48,7 +48,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
 // 4. the header chip on the other pages, and on a child's page; not on the planner, which has its card
 { const page = await open('look=glass&page=groceries&trip=1');
   const chip = await R(page, (r) => r.querySelector('.capsule .holcap')?.textContent.replace(/\s+/g, ' ').trim());
-  ok('0.38.56: Groceries: the header says 4 sleeps to Exmouth trip', /4 sleeps to Exmouth trip/.test(chip ?? ''), chip);
+  ok('0.38.56: Groceries: the header says 4 sleeps to Tidereef trip', /4 sleeps to Tidereef trip/.test(chip ?? ''), chip);
   await R(page, (r) => { r.host._page = 'kid'; r.host._kid = 0; });
   await page.waitForTimeout(500);
   ok('0.38.56: a child\'s page has the chip too', await R(page, (r) => !!r.querySelector('.capsule .holcap')));
@@ -63,13 +63,13 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
   ok('0.38.56: on the trip the card says day 5 of 9', r.num === '5' && /day of 9/.test(r.tag), r);
   await shut(page); }
 
-// 6. making one: a trip's sheet offers it, guesses the reef for Exmouth, and keeps it on the notes list as a ticked item (off the board and its count)
+// 6. making one: a trip's sheet offers it, guesses the reef for Tidereef, and keeps it on the notes list as a ticked item (off the board and its count)
 { const page = await open('look=glass&page=planner&trip=plain');
   ok('0.38.56: an ordinary trip has no holiday card', await R(page, (r) => !r.querySelector('.holcard')));
-  await page.locator('family-hub-card .week .ev', { hasText: 'Exmouth' }).first().click(); await page.waitForTimeout(500);
+  await page.locator('family-hub-card .week .ev', { hasText: 'Tidereef' }).first().click(); await page.waitForTimeout(500);
   await page.locator('family-hub-card [data-act="hol-make"]').click(); await page.waitForTimeout(300);
   const picked = await R(page, (r) => r.querySelector('.holtheme[aria-checked="true"]')?.textContent.trim());
-  ok('0.38.56: Exmouth is guessed to be a coral reef', /Coral reef/.test(picked ?? ''), picked);
+  ok('0.38.56: Tidereef is guessed to be a coral reef', /Coral reef/.test(picked ?? ''), picked);
   await page.locator('family-hub-card [data-act="hol-save"]').click(); await page.waitForTimeout(900);
   const c = await calls(page, 'todo\\.(add|update)_item');
   ok('0.38.56: it is added to the notes list and ticked', c.some((x) => /add_item/.test(x) && /family holiday/.test(x)) && c.some((x) => /update_item/.test(x) && /completed/.test(x)), c);
@@ -77,7 +77,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) {
   ok('0.38.56: the sheet now says it is a family holiday, and the planner has its card', /family holiday/i.test(r.row ?? '') && r.card === '4', r);
   await R(page, (r) => { r.host._sheet = ''; r.host._page = 'notes'; }); await page.waitForTimeout(700);
   const board = await R(page, (r) => { const n = r.querySelector('fh-notes').shadowRoot; return [...n.querySelectorAll('.note')].map((x) => x.textContent).join('|'); });
-  ok('0.38.56: the Notes board does not show it', !/family holiday|Exmouth trip \(/.test(board), board.slice(0, 120));
+  ok('0.38.56: the Notes board does not show it', !/family holiday|Tidereef trip \(/.test(board), board.slice(0, 120));
   await shut(page); }
 
 // 7. Holiday pages: words stay readable over the scene. Measured by the letters themselves, never by a box or a declared colour: each text is
@@ -187,7 +187,7 @@ for (const [where, phone, looks] of [['wall', false, LOOKS6], ['phone', true, ['
   await shut(hol); await shut(plain); }
 
 // a full holiday day gives the scene no room, and costs the events nothing: on Tuesday 10 November the house-like Saturday is full.
-// The events' box and the last card's cut, in screen px, as 0.38.57 drew them (it had no floor in the flow): no shorter, and no larger.
+// The events' box and the last card's cut, in screen px, as 0.38.57 drew them (it had no floor in the flow), printed beside today's reading.
 const FULL = { glass: [459, 49], 'glass-dark': [459, 49], fridge: [457, 0], orbit: [481, 6], sports: [459, 0], obsidian: [462, 64] };
 for (const look of LOOKS6) {
   const page = await openAt(`${lookQ(look)}&page=planner&house=1&trip=1`, { view: 'week' });
@@ -195,8 +195,9 @@ for (const look of LOOKS6) {
     const fl = col.querySelector('.holfloor'), inFlow = getComputedStyle(fl).position !== 'absolute';
     return { floor: inFlow ? Math.round(fl.getBoundingClientRect().height) : 'behind the cards', evs: Math.round(evs.height), cut: Math.round(Math.max(0, last.bottom - evs.bottom)) }; }, SAT);
   console.log(`     ${look}: the full Saturday: ${JSON.stringify(g)}`);
-  // (where 0.38.57 drew the last card whole, as in Fridge door and Home Ground, the day is not full there, and the floor rightly has the room left)
-  ok(`holiday pages ${look}: a full day gives the scene no room (the floor 0 high where the last card was cut; the events' box and the last card's cut as before)`, (FULL[look][1] > 0 ? g.floor === 0 : g.floor !== 'behind the cards') && g.evs >= FULL[look][0] && g.cut <= FULL[look][1], g);
+  // (batch 8, N1: until 0.38.61 the fit pass forgot the holiday strip, so where FULL has a cut the last card ran past the events' box. Now the
+  // cards that fit are drawn whole, the pill counts the rest, and the scene, still in the flow under them, has only the room they leave.)
+  ok(`holiday pages ${look}: a full day draws no cut card, and the scene takes only the room the cards leave`, g.floor !== 'behind the cards' && g.cut === 0, { ...g, before: FULL[look] });
   await shut(page); }
 
 // the scene is never drawn larger than 0.38.57 drew it, on holiday days with none, one and three events, and its sand sits on the column's foot
@@ -209,6 +210,48 @@ for (const [n, qs, load, day, col] of [['none', 'trip=1', '10', 18, 0], ['one', 
   console.log(`     ${n}: ${JSON.stringify(g)}`);
   ok(`holiday pages: the scene is never larger than before (a holiday day with ${n === 'none' ? 'no events' : n === 'one' ? 'one event' : 'three events'}), and its sand sits on the column's foot`, g.scale <= SCALE[n] + 0.005 && g.sand >= -0.5 && g.sand <= 4, { ...g, before: SCALE[n] });
   await shut(page); }
+// (batch 8, N1) the holiday's first day with four events, seen on Tuesday 10 November at 4:20 pm: no card runs past the events' box, and where a
+// card had to fold the pill says so. Glass light, Glass dark, Obsidian and Orbit cut the last card on 0.38.61; Fridge door and Home Ground are guards.
+for (const look of LOOKS6) {
+  const page = await openAt(`${lookQ(look)}&page=planner&house=1&trip=1`, { view: 'week' });
+  const g = await page.evaluate((i) => { const col = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col')][i], z = col.getBoundingClientRect().width / col.offsetWidth;
+    const at = (e) => { let y = 0; for (let n = e; n && n !== col; n = n.offsetParent) { y += n.offsetTop; if (n.offsetParent && n.offsetParent !== col) y += n.offsetParent.clientTop; } return { t: y, b: y + e.offsetHeight }; };
+    const evs = col.querySelector('.evs'), box = at(evs), cards = [...evs.querySelectorAll(':scope > .ev')], shown = cards.filter((e) => e.style.display !== 'none' && e.offsetParent);
+    const pill = col.querySelector('.more .mpill'), pillOn = !!pill && !!pill.offsetParent && pill.getBoundingClientRect().height > 0;
+    return { events: cards.length, shown: shown.length, over: Math.round(Math.max(0, ...shown.map((e) => at(e).b - box.b)) * z), pill: pillOn ? pill.textContent.trim() : '' }; }, SAT);
+  const guard = look === 'fridge' || look === 'sports';
+  ok(`batch 8 ${look}: the holiday's first day keeps its cards inside the events' box, and the pill shows where one folded${guard ? ' (guard)' : ''}`, g.events === 4 && g.over <= 1 && (g.shown === g.events || /\d/.test(g.pill)), g);
+  await shut(page); }
+
+// (batch 8, R-120) a device that asks for reduced motion: the scene stands still as calm mode leaves it, with every swimmer in its set place.
+// The phone is WebKit at 390 x 844; the rail card's line is at the wall, where the card is wide enough to show the turtle and the fish.
+{ const SURF = { sheet: '.holsheet', card: '.holcard', week: '.week .col.holi' };
+  const read = (page) => page.evaluate((surf) => { const r = document.querySelector('family-hub-card').shadowRoot, out = {};
+    const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    for (const [k, sel] of Object.entries(surf)) { const host = r.querySelector(sel), svg = host?.querySelector('svg.hs'); if (!svg) continue;
+      const anims = [...svg.querySelectorAll('*')].flatMap((e) => e.getAnimations());
+      const sc = box(svg), hb = box(host), vis = { l: Math.max(sc.l, hb.l), t: Math.max(sc.t, hb.t), r: Math.min(sc.r, hb.r), b: Math.min(sc.b, hb.b) };
+      const swim = [...svg.querySelectorAll('.hs-swim, .hs-whale, .hs-manta')].map((e) => ({ kind: e.classList.contains('hs-whale') ? 'whale' : e.classList.contains('hs-manta') ? 'manta' : e.querySelector('.hs-paddle') ? 'turtle' : 'fish', ...box(e) }));
+      const words = [...host.querySelectorAll(k === 'sheet' ? '.holnum, .holunit, .holdates' : '.holfg .holnum, .holfg .holtx > *')].filter((e) => e.offsetParent && !e.closest('.init')).map((e) => ({ w: e.className || e.tagName, ...box(e) }));
+      out[k] = { n: anims.length, running: anims.filter((a) => a.playState !== 'paused').map((a) => `${a.animationName ?? '?'}:${a.playState}`).slice(0, 4), vis, swim, words }; }
+    return out; }, SURF);
+  const meet = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const phone = async (rm, calm) => { const day = await openAt(`look=glass&page=planner&trip=1${calm ? '&calm=1' : ''}`, { phone: true, day: 18, view: 'day', rm });
+    await day.waitForTimeout(1500); const a = await read(day);
+    await day.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.holday').click()); await day.waitForTimeout(1500); const b = await read(day); await shut(day);
+    const wkp = await openAt(`look=glass&page=planner&trip=1${calm ? '&calm=1' : ''}`, { phone: true, day: 18, view: 'week', rm }); await wkp.waitForTimeout(1500); const c = await read(wkp); await shut(wkp);
+    return { card: a.card, sheet: b.sheet, week: c.week }; };
+  const still = await phone(true, false), calm = await phone(false, true);
+  ok('batch 8: reduced motion (phone): every animation in the scene is paused, on the sheet, the rail card and the week', ['sheet', 'card', 'week'].every((k) => still[k] && still[k].n > 0 && !still[k].running.length), Object.fromEntries(Object.entries(still).map(([k, v]) => [k, v && { n: v.n, running: v.running }])));
+  const whale = Object.fromEntries(['sheet', 'card', 'week'].map((k) => { const a = still[k]?.swim.find((x) => x.kind === 'whale'), b = calm[k]?.swim.find((x) => x.kind === 'whale');
+    return [k, a && b ? Math.round(Math.max(Math.abs(a.l - b.l), Math.abs(a.t - b.t), Math.abs(a.r - b.r), Math.abs(a.b - b.b)) * 10) / 10 : null]; }));
+  ok('batch 8: reduced motion (phone): the whale shark stands within 4 px of its calm-mode place, on the sheet, the rail card and the week', Object.values(whale).every((d) => d !== null && d <= 4), whale);
+  const wall = await openAt('look=glass&page=planner&trip=1', { day: 18, view: 'day', rm: true }); await wall.waitForTimeout(1500); const w = (await read(wall)).card; await shut(wall);
+  const inV = (x) => x.l >= w.vis.l - 1 && x.r <= w.vis.r + 1 && x.t >= w.vis.t - 1 && x.b <= w.vis.b + 1;
+  ok('batch 8: reduced motion (wall): on the rail card the turtle and at least one fish stand inside the visible scene', inV(w.swim.find((x) => x.kind === 'turtle')) && w.swim.some((x) => x.kind === 'fish' && inV(x)), w.swim.filter(inV).map((x) => x.kind));
+  const hits = [...['sheet', 'card'].map((k) => [`phone ${k}`, still[k]]), ['wall card', w]].flatMap(([k, v]) => v.swim.flatMap((s) => v.words.filter((t) => meet(s, t)).map((t) => `${k}: ${s.kind} meets ${t.w}`)));
+  ok('batch 8: reduced motion: no swimmer stands on the number, the unit, the dates or the card\'s words (phone sheet and card, wall card)', !hits.length && still.sheet.words.length >= 3 && w.words.length >= 3, hits.join('; ') || `${still.sheet.words.length} + ${still.card.words.length} + ${w.words.length} words`); }
+
 if (wk) await wk.close();
 
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
