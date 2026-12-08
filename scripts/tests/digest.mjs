@@ -88,6 +88,10 @@ const scenarios = [
   { name: 'holiday', now: '2026-11-17T19:30:00+08:00', states: { ...calStates, 'input_datetime.fh_panel_seen': st('2026-11-17 00:00:00', { timestamp: ts('2026-11-17T00:00:00+08:00') }) }, responses: { cal: { 'calendar.family': { events: [] } } } },
   { name: 'out-of-term', now: '2026-12-14T19:30:00+08:00', states: { ...calStates }, responses: { cal: { 'calendar.family': { events: [] } } } },
   { name: 'together', now: '2026-11-11T19:30:00+08:00', states: { ...calStates }, responses: { cal: { 'calendar.family': { events: [ev('Charlie excursion', '2026-11-12T10:30:00+08:00')] } } }, automation: built.same },
+  // (batch 10) a family event whose PLACE holds a private word, and one of Riley's own whose NOTES do, at 7 am
+  { name: 'private', now: '2026-11-11T19:30:00+08:00', states: { ...calStates }, responses: { cal: {
+    'calendar.family': { events: [{ summary: 'Appointment', location: 'Paediatrician rooms, 1 Example Street', start: '2026-11-12T16:00:00+08:00', end: '2026-11-12T16:30:00+08:00' }, ev('Assembly', '2026-11-12T09:00:00+08:00')] },
+    'calendar.riley': { events: [{ summary: 'Check-up', description: 'Paediatrician follow-up, bring the blue folder', start: '2026-11-12T07:00:00+08:00', end: '2026-11-12T07:30:00+08:00' }] } } } },
   { name: 'bare', now: '2026-11-10T19:30:00+08:00', states: {}, responses: {}, automation: built.bare }
 ];
 const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios }), encoding: 'utf8' });
@@ -127,6 +131,9 @@ else {
   ok('a panel last seen on another day is given its day', busy.includes('Check: the wall panel hasn’t checked in since Monday at 8:00 am.'), busy.find((l) => /wall panel/.test(l)));
   ok('a heartbeat no screen has ever stamped (it reads as midnight today) is not a panel that has stopped', !has('holiday', /wall panel/), L('holiday'));
   ok('calendars that could not be read at all are said so, not shown as an empty day', L('unread')[0] === 'Check: the calendars could not be read tonight.' && !has('unread', /Nothing in the calendars/), L('unread'));
+  { const pv = L('private');
+    ok('batch 10: an event whose place or notes hold a private word is left out of the message: no title, place or time', has('private', /^9:00 am Assembly$/) && !has('private', /Appointment|Example Street|Paediatrician|Check-up|folder|4:00 pm|7:00 am/), pv);
+    ok('batch 10: a child\'s own private event still moves his leaving time, and the line names no reason', pv.includes('Leave by: 6:45 am Riley; 7:30 am Max; 7:50 am Charlie.'), pv.find((l) => /^Leave/.test(l))); }
   ok('no leaving times before a public holiday or out of term', !has('holiday', /leave/i) && !has('out-of-term', /leave/i) && has('holiday', /^Nothing in the calendars\.$/), [L('holiday'), L('out-of-term')]);
   ok('everyone leaving together is one plain line', L('together').includes('Everyone leaves by 7:50 am.') && !has('together', /^Bins|^Medicine/), L('together'));
   ok('a household with nothing configured still gets a message that is never empty', typeof R.bare?.sent?.[0]?.message === 'string' && R.bare.sent[0].message.trim().length > 0, R.bare?.sent?.[0]?.message);

@@ -106,6 +106,12 @@ export interface GroceryRecipient { name: string; colour: ColourSlot; notify?: s
 /** A calendar on the planner. `only` keeps just the events whose title has one of these words; `hide` drops the events whose title has one of them (both ignore capitals). For a shared holidays calendar: `hide: [Canberra Day, Melbourne Cup]`. */
 export interface CalendarConfig { entity: string; colour: ColourSlot; name?: string; only?: string[]; hide?: string[] }
 /** Whether a calendar's own word filter lets an event through. */
+/** (batch 10, R-017) An event is private when one of the parents' private words is in its title, its place or its notes: then every shared
+ *  screen shows it as the padlock alone. The digest's template and the nightly's apply the same rule in Home Assistant. */
+export const isPrivate = (words: readonly string[] | undefined, e: { title: string; location?: string; description?: string }): boolean => {
+  const t = `${e.title}\n${e.location ?? ''}\n${e.description ?? ''}`.toLowerCase();
+  return (words ?? []).some((w) => !!w.trim() && t.includes(w.trim().toLowerCase()));
+};
 export const calShows = (c: Pick<CalendarConfig, 'only' | 'hide'>, title: string): boolean => {
   const t = title.toLowerCase(), has = (w: string): boolean => !!w.trim() && t.includes(w.trim().toLowerCase());
   if (c.only?.length && !c.only.some(has)) return false;
@@ -260,6 +266,8 @@ export interface CalEvent {
   uid?: string;
   recurrenceId?: string;
   repeats?: boolean;
+  /** (batch 10, N6) a child's own private event, shown to him as "Private" with its time only */
+  priv?: boolean;
   /** how it repeats, when the calendar says (an RRULE) */
   rrule?: string;
 }

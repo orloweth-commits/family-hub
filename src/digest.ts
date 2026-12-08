@@ -81,13 +81,15 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
   T.push(
     `{%- for c in CALS -%}{%- for e in (cal[c.e].events if (read and c.e in cal) else []) -%}`,
     `{%- set t = (e.summary | default('', true) | string | trim) -%}{%- set tl = t | lower -%}{%- set s = e.start | string -%}{%- set key = tl ~ '|' ~ s -%}`,
-    // (a private event is left out altogether: Oliver, 14 Nov 10:50 pm. The panel still shows its discreet chip)
-    `{%- if t and key not in ns.seen and (PRIV | select('in', tl) | list | count) == 0 and (not c.only or (c.only | select('in', tl) | list | count) > 0) and (c.hide | select('in', tl) | list | count) == 0 -%}`,
-    `{%- set ns.seen = ns.seen + [key] -%}{%- set allday = (s | length) <= 10 -%}{%- set priv = false -%}`,
+    // (a private event is left out of the list altogether: the owner, 14 Nov 10:50 pm. The panel still shows its discreet chip.)
+    // (batch 10, R-017) private by its title, its place or its notes; (N6) it is kept, marked, only to move its own child's leaving time, and never named
+    `{%- set pt = tl ~ '\n' ~ (e.location | default('', true) | string | lower) ~ '\n' ~ (e.description | default('', true) | string | lower) -%}{%- set priv = (PRIV | select('in', pt) | list | count) > 0 -%}`,
+    `{%- if t and key not in ns.seen and (priv or ((not c.only or (c.only | select('in', tl) | list | count) > 0) and (c.hide | select('in', tl) | list | count) == 0)) -%}`,
+    `{%- set ns.seen = ns.seen + [key] -%}{%- set allday = (s | length) <= 10 -%}`,
     `{%- set d = none if allday else (as_datetime(s) | as_local) -%}{%- set m = (d.hour * 60 + d.minute) if (d and d.strftime('%Y-%m-%d') == tom) else -1 -%}`,
     `{%- set ns.ev = ns.ev + [{'k': ('0' if allday else ('1' if m < 0 else '2' ~ ('%04d' % m))) ~ tl, 'a': allday, 'm': m, 't': ('Private event' if priv else t), 'tl': tl, 'w': c.who, 'p': priv}] -%}`,
     `{%- endif -%}{%- endfor -%}{%- endfor -%}`,
-    `{%- set evs = ns.ev | sort(attribute='k') -%}`,
+    `{%- set alls = ns.ev | sort(attribute='k') -%}{%- set evs = alls | rejectattr('p') | list -%}`,
     `{%- for e in evs[:${MAX_EVENTS}] -%}${say(`('All day: ' if e.a else ('Continues: ' if e.m < 0 else (t12(e.m) ~ ' '))) ~ e.t ~ ((' (' ~ e.w ~ ')') if (e.w and not e.p and (e.w | lower) not in e.tl) else '')`)}{%- endfor -%}`,
     `{%- if (evs | count) > ${MAX_EVENTS} -%}${say(`'+' ~ ((evs | count) - ${MAX_EVENTS}) ~ ' more'`)}{%- endif -%}`,
     `{%- if read and not evs -%}${say(`'Nothing in the calendars.'`)}{%- endif -%}`
@@ -98,7 +100,8 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
     `{%- if t0.weekday() < 5 and tom not in ${j(cfg.public_holidays ?? [])} and (not TERMS or (TERMS | selectattr('a', 'le', tom) | selectattr('z', 'ge', tom) | list | count) > 0) -%}`,
     `{%- set lv = namespace(g=[], why=false) -%}`,
     `{%- for k in KIDS -%}{%- set kl = k.n | lower -%}{%- set f = namespace(m=k.l, why='') -%}`,
-    `{%- for e in evs if (not e.a and not e.p and e.m >= 0 and e.m < 600 and (e.w == k.n or kl in e.tl)) -%}{%- if loop.first and e.m - ${cfg.morning?.travel ?? 15} < k.l -%}{%- set f.m = e.m - ${cfg.morning?.travel ?? 15} -%}{%- set f.why = e.t -%}{%- set lv.why = true -%}{%- endif -%}{%- endfor -%}`,
+    // (batch 10, N6) a child's own private event moves his time too, and names no reason; a private family event that names him does not count
+    `{%- for e in alls if (not e.a and e.m >= 0 and e.m < 600 and (e.w == k.n or (kl in e.tl and not e.p))) -%}{%- if loop.first and e.m - ${cfg.morning?.travel ?? 15} < k.l -%}{%- set f.m = e.m - ${cfg.morning?.travel ?? 15} -%}{%- set f.why = '' if e.p else e.t -%}{%- set lv.why = true -%}{%- endif -%}{%- endfor -%}`,
     `{%- set lv.g = lv.g + [{'m': f.m, 'n': k.n ~ ((' (' ~ f.why ~ ')') if f.why else '')}] -%}{%- endfor -%}`,
     `{%- set gs = lv.g | groupby('m') -%}`,
     `{%- if (gs | count) == 1 and not lv.why -%}${say(`('Everyone leaves' if (KIDS | count) > 1 else (KIDS[0].n ~ ' leaves')) ~ ' by ' ~ t12(gs[0].grouper) ~ '.'`)}`,

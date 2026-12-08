@@ -7,7 +7,7 @@ import { avatarCss, decodeLook, renderAvatar, unlocksBetween, growBetween, apply
 import { confetti, fxCss } from './fx';
 import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay } from './rewards';
-import { calShows, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
+import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
 import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
@@ -19,7 +19,8 @@ import './pin';
 import { askParse, askReady, jobsFrom, newAskId, sendAsk, type Ask } from './approve';
 import { notesFor, notesReady, type Note } from './noticed';
 
-interface KEvent { title: string; start: Date; end?: Date; allDay: boolean; family: boolean }
+/** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
+interface KEvent { title: string; start: Date; end?: Date; allDay: boolean; family: boolean; priv?: boolean }
 
 /** Picture-mode icons for common jobs (first keyword match wins). */
 const PICS: [RegExp, string][] = [
@@ -646,15 +647,16 @@ export class FhKid extends LitElement {
     const a = startOfDay(new Date()), b = addDays(a, 8), kid = this.kid.name;
     const cals = [{ id: this._e.calendar, family: false }, ...this.familyCalendars.map((id) => ({ id, family: true }))].filter((c) => this.hass!.states[c.id]);
     const out: KEvent[] = [];
-    const priv = this.privateWords.map((w) => w.toLowerCase());
     await Promise.all(cals.map(async (c) => {
       try {
         const rows = await this.hass!.callApi<any[]>('GET', `calendars/${c.id}?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`);
         for (const r of rows) {
           const title: string = String(r.summary ?? '').trim() || '(busy)';
-          if (priv.some((w) => title.toLowerCase().includes(w))) continue;
-          const rule = this.calRules.find((x) => x.entity === c.id); if (rule && !calShows(rule, title)) continue;
-          out.push({ title, start: r.start?.date ? new Date(`${r.start.date}T00:00:00`) : new Date(r.start.dateTime), end: r.end?.dateTime ? new Date(r.end.dateTime) : undefined, allDay: !!r.start?.date, family: c.family });
+          // (batch 10, N6) private by its title, place or notes: on his own calendar it stays as "Private" and its time; a family one is left out
+          const priv = isPrivate(this.privateWords, { title, location: String(r.location ?? ''), description: String(r.description ?? '') });
+          if (priv && c.family) continue;
+          const rule = this.calRules.find((x) => x.entity === c.id); if (!priv && rule && !calShows(rule, title)) continue;
+          out.push({ title: priv ? 'Private' : title, priv, start: r.start?.date ? new Date(`${r.start.date}T00:00:00`) : new Date(r.start.dateTime), end: r.end?.dateTime ? new Date(r.end.dateTime) : undefined, allDay: !!r.start?.date, family: c.family });
         }
       } catch { /* ignore */ }
     }));
@@ -1176,7 +1178,8 @@ export class FhKid extends LitElement {
       const sleeps = (d: Date): number => Math.max(0, Math.round((startOfDay(d).getTime() - startOfDay(today).getTime()) / 86_400_000));
       const words = (n: number): string => (n === 0 ? 'Today' : `${n} sleep${n > 1 ? 's' : ''}`);
       return html`${this._wind ? html`<span class="label">Coming up</span>` : nothing}
-        ${evs.length ? html`<div class="soon">${evs.slice(0, 3).map((e) => { const n = sleeps(e.start); return html`<button class="soonpic tap" aria-label="${e.title}: ${words(n)}" @click=${(x: Event) => { this._sound('tap'); say(`${e.title}. ${n === 0 ? 'Today!' : words(n) + '.'}`, x.currentTarget as Element); }}>
+        ${evs.length ? html`<div class="soon">${evs.slice(0, 3).map((e) => { const n = sleeps(e.start); if (e.priv) return html`<span class="soonpic" role="img" aria-label="Private: ${words(n)}${e.allDay ? '' : `, ${fmtTime(e.start)}`}"><span class="e" aria-hidden="true">🔒</span><span class="pt">Private</span>
+          <span class="moons" aria-hidden="true">${n === 0 ? '☀️' : n <= 7 ? Array.from({ length: n }, () => html`<span>🌙</span>`) : '🌙'}</span><span class="sl">${words(n)}</span></span>`; return html`<button class="soonpic tap" aria-label="${e.title}: ${words(n)}" @click=${(x: Event) => { this._sound('tap'); say(`${e.title}. ${n === 0 ? 'Today!' : words(n) + '.'}`, x.currentTarget as Element); }}>
           <span class="e" aria-hidden="true">${eventPic(e.title)}</span><span class="pt">${e.title.split(/\s[–—-]\s/)[0]}</span>
           <span class="moons" aria-hidden="true">${n === 0 ? '☀️' : n <= 7 ? Array.from({ length: n }, () => html`<span>🌙</span>`) : '🌙'}</span><span class="sl">${words(n)}</span></button>`; })}</div>`
           : html`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
