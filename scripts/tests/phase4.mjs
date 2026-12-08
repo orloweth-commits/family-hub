@@ -138,7 +138,6 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
 //    typographic apostrophe and the no-break space. The rows below are on main today; each names the batch that clears it.
 { const PAGES = fs.readFileSync(path.join(ROOT, 'scripts/tests/clearance.mjs'), 'utf8').match(/const PAGES = \(process\.env\.PAGES \|\| \[([\s\S]*?)\]\.join/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
   const KNOWN = [
-    { name: 'Settings, Medicines: "the medication sheet" (batch 24: one word, Medicine)', page: /pane=medicines/, rule: /^medication$/, where: /^fh-settings p\.sintro$/ },
     { name: 'Weather: the hour scale and "Since 9 am" write a time on the hour as "5 pm" (no batch: the January review)', page: /^weather$/, rule: /^clock time$/, where: /^fh-weather /, word: /^\d{1,2} [ap]m$/ },
     { name: 'Notes: a reminder chip reads "Tomorrow 9 am" (no batch: the January review)', page: /^notes$/, rule: /^clock time$/, where: /^fh-notes span\.nchip$/, word: /^\d{1,2} [ap]m$/ }];
   const scan = (page, picture) => page.evaluate((picture) => {

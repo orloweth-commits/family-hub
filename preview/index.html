@@ -370,6 +370,8 @@ if (q.get('asks') || q.get('note')) { const t0 = Date.now() - 600000, L = store[
 // &house=1: the preview shaped as the house is (plan section 3, item 6): a private lock on every day, a full week, the house's eight short
 // usuals, a named treat in the jar, and the voices only as a list (the house has no voice.voice: 0.38.28)
 if (q.get('privev')) el.setConfig({ ...el._config, private: [...(el._config.private ?? []), 'physio', 'orthodontist'] });
+// (batch 24) &medlog=1: the medicine record is a Home Assistant to-do list (todo.medicine_record), as on a house that has one, not this browser's storage
+if (q.get('medlog')) { store['todo.medicine_record'] = []; hass.states['todo.medicine_record'] = { entity_id: 'todo.medicine_record', state: '0', attributes: { friendly_name: 'Medicine record' } }; el.hass = { ...hass }; el.setConfig({ ...el._config, med_log: 'todo.medicine_record' }); }
 if (q.get('house')) { const c = el._config, mine = ['Physio', 'Dentist', 'Haircut', 'Accountant', 'Car service', 'Optometrist', 'Massage'];
   for (let d = 0; d < 7; d++) CAL['calendar.family'].push(ev(d, 8 + (d % 3), 30, mine[d], 60), ev(d, 15, 45, ['Pick-up', 'Tennis', 'Homework club', 'Band practice', 'Scooter park', 'Birthday party', 'Lunch with Grandad'][d], 75), ev(d, 17, 30, ['FaceTime call with Charles and Andrea', 'Swimming lessons', 'Clarinet lesson', 'Trumpet lesson', 'Footy training', 'Grocery run', 'Church'][d], 45));
   el.setConfig({ ...c, pin_minutes: q.has('unlock') ? Number(q.get('unlock')) : undefined, private: [...(c.private ?? []), ...mine], grocery_usuals: ['Milk', 'Bread', 'Eggs', 'Bananas', 'Apples', 'Cheese', 'Yoghurt', 'Coffee'], jar: { ...(c.jar ?? {}), reward: 'Afternoon tea at Yo-Chi' },

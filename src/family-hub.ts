@@ -79,7 +79,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.65';
+const VERSION = '0.38.66';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -100,7 +100,7 @@ export class FamilyHubCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
-    _medLog: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
+    _medLog: { state: true }, _medAsk: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
     _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
     _remState: { state: true }, _remShow: { state: true }, _mLines: { state: true }, _evKey: { state: true }, _compact: { state: true }, _top: { state: true }, _bot: { state: true }
@@ -178,7 +178,7 @@ export class FamilyHubCard extends LitElement {
     if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
     if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
     if (ch.has('_sheet') && this._sheet && !ch.get('_sheet')) { const f = this._focused(), inPad = !!f && ((f.getRootNode() as ShadowRoot).host?.localName === 'fh-pin'); this._opener = f && !inPad ? f : this._pinFrom; }
-    if (this._sheet !== 'meds') this._medPass = 0;
+    if (this._sheet !== 'meds') { this._medPass = 0; if (this._medAsk) this._medAsk = null; /* (batch 24) a sheet closed on the question records nothing */ }
     if (!this._config) return;
     if (this._lk !== getLook()) setLook(this._lk);
     if (ch.has('hass') || ch.has('_dkMode')) this._dkEval();
@@ -1401,16 +1401,17 @@ export class FamilyHubCard extends LitElement {
    * ("…dose not recorded: check before giving", plain) until the end of that part of the day (noon for a morning dose, 5 pm for an
    * afternoon one, midnight for an evening one), then nothing on the header: the 7:30 pm digest names it. The sheet still says Overdue all day.
    */
-  private _medStatus(id: string, time: string): { given: Date | null; by: string; due: boolean; late: boolean; soon: boolean; warm: boolean; quiet: boolean; missing: boolean } {
+  private _medStatus(id: string, time: string): { given: Date | null; by: string; due: boolean; late: boolean; soon: boolean; warm: boolean; quiet: boolean; past: boolean; missing: boolean } {
     const st = this.hass?.states[`input_datetime.fh_med_${id}`];
     const raw = this.hass?.states[`input_text.fh_med_${id}_by`]?.state ?? '';
     const by = ['unknown', 'unavailable'].includes(raw) ? '' : raw;
     const ts = st?.attributes.timestamp ? new Date(st.attributes.timestamp * 1000) : null;
     const neverSet = !!ts && !by && ts.getHours() === 0 && ts.getMinutes() === 0 && ts.getSeconds() === 0;
     const given = ts && !neverSet && sameDay(ts, new Date()) ? ts : null;
-    const n = minsNow(this._now), t = hm(time), off = Math.max(t + MED_WARM, medPartEnd(t));
+    // (batch 24, R-005) the plain header line lasts at least two hours after the amber ones, whatever the dose's time (a 10:30 am dose had none)
+    const n = minsNow(this._now), t = hm(time), off = Math.max(t + MED_WARM + 120, medPartEnd(t));
     return { given, by, due: !given && n >= t - 60, late: !given && n > t + 45, soon: !given && n >= t - 60 && n < t, warm: !given && n >= t && n < t + MED_WARM,
-      quiet: !given && n >= t + MED_WARM && n < off, missing: !st || st.state === 'unavailable' };
+      quiet: !given && n >= t + MED_WARM && n < off, past: !given && n >= t + MED_WARM, missing: !st || st.state === 'unavailable' };
   }
   /** Recording or taking back a dose, adding to or removing from the record, and "Later" are a parent's job, and always ask: the strict pad,
    *  which the unlock window does not pass and whose PIN opens no window (meds_pin: false turns this off). One PIN covers the action it was
@@ -1428,7 +1429,38 @@ export class FamilyHubCard extends LitElement {
     if (mins) { this._sheet = ''; this._say(`Medicine reminder back at ${fmtTime(new Date(this._medLater))}`); } else this.requestUpdate();
   }
   private _medBusy = ''; private _medBy = '';
-  private async _giveMed(id: string, by: string): Promise<void> {
+  /** (batch 24, R-002) between midnight and a dose's due hour a tap on "Given by" first asks which day's dose it is: the question, then the
+   *  strict pad, then the write. Today's records now, as any tick does; yesterday's leaves the dose's stamp alone (today's stays open) and
+   *  writes one line to the medicine record, "<day>'s dose, recorded late", at the time of the tap. */
+  private _medAsk: { id: string; by: string } | null = null;
+  private _medTap(id: string, time: string, by: string): void {
+    if (minsNow(new Date()) < hm(time) - 60) { sfx('tap'); this._medAsk = { id, by }; return; }
+    this._medGuard('Record this medicine?', () => { void this._giveMed(id, by); });
+  }
+  /** The question, in the dose's own card: the hour and the day, then two answers that each name their day and where it lies from now. */
+  private _medQuestion(time: string): TemplateResult {
+    const now = new Date(), day = now.toLocaleDateString('en-AU', { weekday: 'long' }), yday = addDays(now, -1).toLocaleDateString('en-AU', { weekday: 'long' });
+    const [h, mi] = time.split(':').map(Number), at = fmtTime(new Date(new Date(now).setHours(h, mi, 0, 0))), part = h < 12 ? 'this morning' : h < 17 ? 'this afternoon' : 'tonight';
+    return html`<div class="medask" role="group" aria-label="Which dose is this?" style="display:flex;flex-direction:column;gap:8px">
+      <span class="mq1" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">It is ${fmtTime(now)} on ${day}.</span><b style="font-size:var(--fs-3)">Which dose is this?</b>
+      <button class="pill tap" data-act="med-today" style="min-height:52px;padding:6px 18px;font-size:var(--fs-2);text-align:left;white-space:normal;justify-content:flex-start" @click=${() => this._medAnswer(true)}>${day}’s: it is due at ${at} ${part}</button>
+      <button class="pill tap" data-act="med-yesterday" style="min-height:52px;padding:6px 18px;font-size:var(--fs-2);text-align:left;white-space:normal;justify-content:flex-start" @click=${() => this._medAnswer(false)}>${yday}’s: it was due at ${at} yesterday</button>
+      <button class="pill tap ghost" data-act="med-ask-cancel" style="height:48px;padding:0 18px;font-size:var(--fs-2);align-self:flex-start" @click=${() => { this._medAsk = null; }}>Not now</button></div>`;
+  }
+  private _medAnswer(today: boolean): void {
+    const q = this._medAsk; if (!q) return; this._medAsk = null;
+    const now = new Date(), day = now.toLocaleDateString('en-AU', { weekday: 'long' }), yday = addDays(now, -1).toLocaleDateString('en-AU', { weekday: 'long' });
+    if (today) { this._medGuard('Record this medicine?', () => { void this._giveMed(q.id, q.by, day); }); return; }
+    const c = this._config, list = c.med_log && this.hass?.states[c.med_log] ? c.med_log : '';
+    if (!list) { this._say(`Nothing was written: there is no medicine record set up to note ${yday}’s dose in. ${day}’s is still to give.`, 9000); return; }
+    this._medGuard(`Note ${yday}’s dose as recorded late?`, () => { void this._lateMed(q.id, q.by, list, yday, day); });
+  }
+  private async _lateMed(id: string, by: string, list: string, yday: string, day: string): Promise<void> {
+    const d = (this._config.meds ?? []).find((m) => m.id === id), line = `${new Date().toISOString()}|${d?.who ?? ''}|${d?.label ?? 'Medicine'}: ${yday}’s dose, recorded late|${by}`;
+    try { await inTime(this.hass!.callService('todo', 'add_item', { item: line }, { entity_id: list })); sfx('tick'); this._say(`Noted for ${yday}, recorded late. ${day}’s is still to give.`, 10_000); await this._loadMedLog(); }
+    catch (e) { this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was written.` : 'That was not written: Home Assistant did not answer. Please try again.', 7000); }
+  }
+  private async _giveMed(id: string, by: string, day = ''): Promise<void> {
     const h = this.hass!;
     if (this._medBusy) return;
     this._medBusy = id; this._medBy = by; this.requestUpdate();
@@ -1443,7 +1475,7 @@ export class FamilyHubCard extends LitElement {
       h.callService('persistent_notification', 'dismiss', { notification_id: `fh_meds_${id.split('_').pop()}` }).catch(() => undefined);
       sfx('tick');
       const d = (this._config.meds ?? []).find((m) => m.id === id);
-      this._say(`Recorded${d?.who ? ` for ${d.who}` : ''}: ${d?.label ?? 'dose'}, given by ${by}`, 10_000, { label: 'Undo', run: () => void this._ungiveMed(id, was) }); // covered by the PIN that recorded it
+      this._say(day ? `Recorded for ${day}` : `Recorded${d?.who ? ` for ${d.who}` : ''}: ${d?.label ?? 'dose'}, given by ${by}`, 10_000, { label: 'Undo', run: () => void this._ungiveMed(id, was) }); // covered by the PIN that recorded it
     } catch (e) {
       // half a record is no record: whatever was written is put back, so the row is not left ticked or under the wrong name
       h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined);
@@ -2395,18 +2427,22 @@ export class FamilyHubCard extends LitElement {
         <div class="icol">
           <span class="label">Every day</span>
           ${(c.meds ?? []).map((d) => {
-            const s = this._medStatus(d.id, d.time);
+            const s = this._medStatus(d.id, d.time), medOpen = ownDevice() || Date.now() < this._medPass;
             return html`<div class="card" style="background:var(--chip);border-radius:18px;gap:8px">
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${icon('pill', 24)}</span>
                 <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${d.who ? `${d.who} – ` : ''}${d.label}</b><span class="muted">Due ${t12(d.time)}</span></span>
                 ${this._medBusy === d.id ? html`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>`
-                : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
+                : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
               ${s.missing ? html`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>`
-                : s.given && this._medBusy !== d.id ? nothing : html`<div style="display:flex;gap:8px;flex-wrap:wrap">${parents.map((p) => html`<button class="pill tap ${s.late ? 'primary' : 'ghost'}" data-act="given" style="height:52px;padding:0 18px;font-size:var(--fs-2)" ?disabled=${this._medBusy === d.id} @click=${() => this._medGuard('Record this medicine?', () => { void this._giveMed(d.id, p); })}>Given by ${p}</button>`)}</div>`}
+                : this._medAsk?.id === d.id ? this._medQuestion(d.time) : s.given && this._medBusy !== d.id ? nothing : html`
+                ${/* (batch 24, R-005) after the two amber hours: on a locked shared screen the row asks for care, with quiet buttons; on a parent's own
+                   screen, or in the 30 seconds after a PIN typed on this sheet, it asks to record it. The general unlock window changes nothing here. */ nothing}
+                ${s.past ? html`<span class="mnote" role="note" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${medOpen ? 'Not recorded today. If you gave it, record it now.' : 'Not recorded today. It may have been given: ask a parent before giving.'}</span>` : nothing}
+                <div style="display:flex;gap:8px;flex-wrap:wrap">${parents.map((p) => html`<button class="pill tap ${s.late && (!s.past || medOpen) ? 'primary' : 'ghost'}" data-act="given" style="height:52px;padding:0 18px;font-size:var(--fs-2)" ?disabled=${this._medBusy === d.id} @click=${() => this._medTap(d.id, d.time, p)}>Given by ${p}</button>`)}</div>`}
             </div>`;
           })}
           <span class="label">${local ? 'Kept on this screen only' : 'Given in the last two days'}</span>
-          ${recent.length ? recent.map((r) => html`<div class="irow" data-at=${r.at.toISOString()}><span style="min-width:0"><b>${r.who}</b> · ${r.what}<br><small class="muted">${r.at.toLocaleDateString('en-AU', { weekday: 'short' })} ${fmtTime(r.at)}${r.by ? ` · ${r.by}` : ''} · ${since(r.at)}</small></span>
+          ${recent.length ? recent.map((r) => html`<div class="irow" data-at=${r.at.toISOString()}><span style="min-width:0"><b>${r.who}</b> · ${r.what}<br><small class="muted">${/recorded late/.test(r.what) ? 'noted ' : ''}${r.at.toLocaleDateString('en-AU', { weekday: 'short' })} ${fmtTime(r.at)}${r.by ? ` · ${r.by}` : ''} · ${since(r.at)}</small></span>
             <button class="tap" style="width:44px;height:44px;border-radius:50%;flex-shrink:0" aria-label=${`Remove ${r.what} for ${r.who} from the record`} @click=${() => this._medGuard('Remove this from the record?', () => { void this._unlogMed(r); })}>${icon('close', 16)}</button></div>`)
             : html`<span class="iline muted">Nothing else has been given.</span>`}
         </div>

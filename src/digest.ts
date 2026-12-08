@@ -118,10 +118,10 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
       `{%- if bins -%}${say(`'Bins out ' ~ ('tonight' if off == 0 else 'tomorrow night') ~ ': ' ~ und(bins) ~ '.'`)}{%- endif -%}{%- endif -%}`
     );
   }
-  // medicine: a daily one that is due by now and has no record today. A helper never set reads as midnight with nobody's name: not a dose
+  // medicine: a daily one whose time has passed (batch 24, R-005: not the hour before it) and has no record today. A helper never set reads as midnight with nobody's name: not a dose
   if (meds.length) T.push(
     `{%- set md = namespace(w=[]) -%}{%- set nowm = now().hour * 60 + now().minute -%}`,
-    `{%- for m in ${j(meds)} -%}{%- set e = 'input_datetime.fh_med_' ~ m.id -%}{%- if has_value(e) and nowm >= m.t - 60 -%}`,
+    `{%- for m in ${j(meds)} -%}{%- set e = 'input_datetime.fh_med_' ~ m.id -%}{%- if has_value(e) and nowm >= m.t -%}`,
     `{%- set ts = state_attr(e, 'timestamp') | float(0) -%}{%- set at = ts | timestamp_custom('%Y-%m-%d %H:%M:%S') -%}`,
     `{%- set never = states('input_text.fh_med_' ~ m.id ~ '_by') in ['unknown', 'unavailable', ''] and at[11:] == '00:00:00' -%}`,
     `{%- if (ts <= 0 or never or at[:10] != today) and m.w not in md.w -%}{%- set md.w = md.w + [m.w] -%}{%- endif -%}`,

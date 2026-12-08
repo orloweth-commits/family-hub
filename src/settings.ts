@@ -969,7 +969,7 @@ export class FhSettings extends LitElement {
     const d = this._draft, meds = d.meds ?? [], kids = d.kids ?? [], extras = d.med_extras ?? ['Paracetamol', 'Ibuprofen'], S = this.hass?.states ?? {};
     const set = (fn: (l: MedConfig[]) => void): void => this._edit((x) => { fn(x.meds = x.meds ?? []); });
     const saved = new Set((this.config.meds ?? []).map((m) => m.id));
-    return html`<p class="sintro">Each shows on the medication sheet when it is due, and records who gave it. Only a name and a time: never an amount.</p>
+    return html`<p class="sintro">Each shows on the Medicine sheet when it is due, and records who gave it. Only a name and a time: never an amount.</p>
       <div class="scard"><h3>Daily medicines</h3>
         ${meds.map((m, n) => { const [dt, tx] = this._helpers(m), miss = [dt, tx].filter((id) => !S[id]), isNew = !saved.has(m.id);
           return html`<div class="sitem" data-med=${n} style="align-items:flex-start">
