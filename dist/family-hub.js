@@ -1746,7 +1746,7 @@ yo((a) => {
 });
 class At extends Error {
 }
-const tt = (a, t = ib) => new Promise((e, i) => {
+const X = (a, t = ib) => new Promise((e, i) => {
   const s = window.setTimeout(() => i(new At("no answer")), t);
   Promise.resolve(a).then((o) => {
     clearTimeout(s), e(o);
@@ -1762,7 +1762,7 @@ async function Na(a, t) {
   }, 250) : 0;
   try {
     if (!t) throw new Error("not connected");
-    return await tt(t), Vd = !1, !0;
+    return await X(t), Vd = !1, !0;
   } catch (i) {
     return Vd = i instanceof At, !1;
   } finally {
@@ -7602,7 +7602,7 @@ ${t.description ?? ""}`.toLowerCase();
 }, Cm = (a, t) => {
   const e = t.toLowerCase(), i = (s) => !!s.trim() && e.includes(s.trim().toLowerCase());
   return a.only?.length && !a.only.some(i) ? !1 : !(a.hide ?? []).some(i);
-}, Kr = (a) => (a ?? []).some((t) => t.ask !== void 0 || t.ask_minutes !== void 0), Fa = (a) => ({ mode: a.ask ?? (a.mode === "picture" ? "pictures" : "full"), minutes: Math.max(0, Number.isFinite(a.ask_minutes) ? Number(a.ask_minutes) : 15) }), D = (a) => a === "family" || a === void 0 ? "var(--p-family)" : `var(--p-${a})`, Mx = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_"), X = (a) => {
+}, Kr = (a) => (a ?? []).some((t) => t.ask !== void 0 || t.ask_minutes !== void 0), Fa = (a) => ({ mode: a.ask ?? (a.mode === "picture" ? "pictures" : "full"), minutes: Math.max(0, Number.isFinite(a.ask_minutes) ? Number(a.ask_minutes) : 15) }), D = (a) => a === "family" || a === void 0 ? "var(--p-family)" : `var(--p-${a})`, Mx = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_"), tt = (a) => {
   const t = Mx(a.id ?? a.name);
   return {
     chores: a.chores ?? `todo.${t}_chores`,
@@ -8540,7 +8540,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     const r = window.setTimeout(() => o({ busy: !0 }), 250);
     this._just = t.uid, window.setTimeout(() => {
       this._just === t.uid && (this._just = "");
-    }, 700), tt(this.hass?.callService("todo", "update_item", { item: t.uid, status: e }, { entity_id: this.entity })).then(() => "", (n) => n instanceof At ? "slow" : "no").then((n) => {
+    }, 700), X(this.hass?.callService("todo", "update_item", { item: t.uid, status: e }, { entity_id: this.entity })).then(() => "", (n) => n instanceof At ? "slow" : "no").then((n) => {
       clearTimeout(r);
       const l = this._tk[t.uid];
       if (!(!l || l.n !== i)) {
@@ -8581,7 +8581,7 @@ const Ix = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     if (!t.length) return;
     this._hidden = [];
     const e = t.length;
-    this._undo && (this._toast = "", this._undo = void 0), tt(this.hass?.callService("todo", "remove_item", { item: t }, { entity_id: this.entity })).catch((i) => {
+    this._undo && (this._toast = "", this._undo = void 0), X(this.hass?.callService("todo", "remove_item", { item: t }, { entity_id: this.entity })).catch((i) => {
       this.isConnected && this._say(i instanceof At ? `${nt} The ${e === 1 ? "ticked item is" : `${e} ticked items are`} still on the list.` : `Couldn’t clear the ${e === 1 ? "ticked item" : `${e} ticked items`}. Try again`, void 0, !0);
     });
   }
@@ -9665,7 +9665,7 @@ const jk = async (a, t, e) => {
   }
   return i;
 }, Sl = /* @__PURE__ */ new Map(), nf = ["Mixing the colours…", "Sketching your face…", "Finding the right hat…", "Painting very carefully…", "Adding the sparkle…", "Nearly there…"], Wk = (a, t, e, i) => {
-  const s = hg(X(t).slug, e), o = Sl.get(s);
+  const s = hg(tt(t).slug, e), o = Sl.get(s);
   if (o) return o.done;
   const r = (async () => {
     const n = await sk(a, Ki(a, i.painter), "Family Hub look", Mk(e, t.about), [t.sheet]), l = await Jm(await (await fetch(n.url)).blob(), 768, 1, 1 / 3);
@@ -9705,7 +9705,7 @@ const jk = async (a, t, e) => {
   }
   get _file() {
     const t = this._base;
-    return t.img && Is(this.d) === Is(Ul(t)) ? t.img : hg(X(this.kid).slug, this.d);
+    return t.img && Is(this.d) === Is(Ul(t)) ? t.img : hg(tt(this.kid).slug, this.d);
   }
   get _list() {
     return this.art.list || "todo.family_hub_art";
@@ -9730,7 +9730,7 @@ const jk = async (a, t, e) => {
   }
   /** Wear the look he has put together: at once when it has been painted before, else have it painted (half a minute or so). */
   async _wear() {
-    const t = this.d, e = this._file, i = this.hass, s = X(this.kid).avatar;
+    const t = this.d, e = this._file, i = this.hass, s = tt(this.kid).avatar;
     if (!i || this._wet) return;
     if (!i.states[s]) {
       this._say(`Create ${s} in Home Assistant to save looks`);
@@ -9795,7 +9795,7 @@ const jk = async (a, t, e) => {
     }
   }
   get _goal() {
-    return this.hass?.states[X(this.kid).goal]?.state ?? "";
+    return this.hass?.states[tt(this.kid).goal]?.state ?? "";
   }
   _pick(t, e, i = !1) {
     if (!this._wet) {
@@ -9813,7 +9813,7 @@ const jk = async (a, t, e) => {
     }
   }
   _setGoal(t) {
-    const e = X(this.kid).goal;
+    const e = tt(this.kid).goal;
     if (!this.hass?.states[e]) return;
     const i = this._goal === t[0] ? "" : t[0];
     this.hass.callService("input_text", "set_value", { entity_id: e, value: i }), q("coin"), this._say(i ? `Saving for ${t[1]} ♥` : "Goal cleared");
@@ -9831,7 +9831,7 @@ const jk = async (a, t, e) => {
     this._draft = t, this._jump++;
   }
   async _save() {
-    const t = X(this.kid).avatar;
+    const t = tt(this.kid).avatar;
     if (this.hass?.states[t])
       try {
         await this.hass.callService("input_text", "set_value", { entity_id: t, value: Do(this.d) });
@@ -10180,10 +10180,10 @@ const mp = 15, mg = (a) => {
 })))).filter((r) => r.status === "fulfilled").length), ug = async (a, t) => (await a.callWS({ type: "todo/item/list", entity_id: t })).items.filter((i) => i.status === "needs_action").map((i) => Yh(i.description)).filter((i) => !!i && !i.verdict).map((i) => i.ask).sort((i, s) => i.t - s.t), Pk = (a, t, e) => a.callApi("POST", "events/mobile_app_notification_action", { action: `${e ? "FH_OK_" : "FH_NO_"}${t}` }), Po = (a) => JSON.stringify(a), ci = (a, t = "todo.rewards_owed") => {
   if (!a || !Ao(a)) return null;
   const e = It(a), i = Bh(a), s = Object.fromEntries((a.kids ?? []).map((r) => {
-    const n = X(r);
+    const n = tt(r);
     return [n.slug, n.points];
   })), o = Object.fromEntries((a.kids ?? []).map((r) => {
-    const n = X(r);
+    const n = tt(r);
     return [n.slug, n.chores];
   }));
   return {
@@ -10461,7 +10461,7 @@ const mp = 15, mg = (a) => {
     const e = Xe(this.hass, this._e.points), i = { v: 1, id: qr(), k: "reward", kid: this._e.slug, who: this.kid.name, name: t.name, cost: t.cost, t: Date.now() };
     this._asking = !0, this._asked = [...this._asked, i];
     try {
-      const s = await tt(Sr(this.hass, this.asks, i, e));
+      const s = await X(Sr(this.hass, this.asks, i, e));
       this._sound("tap");
       const o = s ? "Asked! A parent will answer on their phone." : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && I(s ? `${t.name}. I have asked a parent.` : "Find a parent."), this._say(o);
@@ -10483,7 +10483,7 @@ const mp = 15, mg = (a) => {
     const e = { v: 1, id: qr(), k: "job", kid: this._e.slug, who: this.kid.name, name: t.summary, cost: t.pts, t: Date.now(), list: this._e.chores, uid: t.uid };
     this._asking = !0, this._asked = [...this._asked, e];
     try {
-      const i = await tt(Sr(this.hass, this.asks, e));
+      const i = await X(Sr(this.hass, this.asks, e));
       this._sound("tap");
       const s = i ? `Asked a parent to check: ${t.summary}.` : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && I(i ? `${t.summary}. I have asked a parent to check.` : "Find a parent."), this._say(s);
@@ -10521,7 +10521,7 @@ const mp = 15, mg = (a) => {
     super.disconnectedCallback(), this._unsub?.(), this._unsub = void 0, this._subFor = "", clearInterval(this._tick), clearTimeout(this._jarShut);
   }
   get _e() {
-    return X(this.kid);
+    return tt(this.kid);
   }
   get _star() {
     return this.kid.star ?? 10;
@@ -10712,7 +10712,7 @@ const mp = 15, mg = (a) => {
     }
     this._sound(e ? "untick" : t.lane === "job" ? "coin" : "tick");
     try {
-      if (await tt(this.hass.callService("todo", "update_item", { item: t.uid, status: r }, { entity_id: this._e.chores })), this._pending.delete(t.uid), await tt(this._award(t, e ? -1 : 1)), e) {
+      if (await X(this.hass.callService("todo", "update_item", { item: t.uid, status: r }, { entity_id: this._e.chores })), this._pending.delete(t.uid), await X(this._award(t, e ? -1 : 1)), e) {
         delete i[t.uid], me("fh-ticks", i);
         return;
       }
@@ -10818,7 +10818,7 @@ const mp = 15, mg = (a) => {
     }
     this._redeeming = !0, this._saving = t.name;
     try {
-      await tt(this.hass.callService("script", "fh_add_points", { kid: this._e.slug, points: -t.cost, lifetime: !1, reason: `reward: ${t.name}` }));
+      await X(this.hass.callService("script", "fh_add_points", { kid: this._e.slug, points: -t.cost, lifetime: !1, reason: `reward: ${t.name}` }));
     } catch (o) {
       this._say(o instanceof At ? nt : "That did not go through, so no points were spent. Try again in a moment.");
       return;
@@ -10851,7 +10851,7 @@ const mp = 15, mg = (a) => {
       const r = { v: 1, id: qr(), k: "chat", kid: this._e.slug, who: s, name: o, cost: 0, t: Date.now() };
       this._asked = [...this._asked, r];
       try {
-        await tt(Sr(this.hass, this.asks, r, 0, e));
+        await X(Sr(this.hass, this.asks, r, 0, e));
         return;
       } catch {
         this._asked = this._asked.filter((n) => n.id !== r.id);
@@ -11701,7 +11701,7 @@ const mv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
       this._opt = p;
     };
     try {
-      await tt(i()), s && this._tell(s), o && window.setTimeout(() => n(Object.keys(o)), 1500);
+      await X(i()), s && this._tell(s), o && window.setTimeout(() => n(Object.keys(o)), 1500);
     } catch (l) {
       o && n(Object.keys(o)), this._tell(l instanceof At ? nt : `${e} didn’t respond. Try again`);
     } finally {
@@ -12892,7 +12892,7 @@ const kg = async (a) => {
     return (!this._hx || Object.getPrototypeOf(this._hx) !== t) && (this._hx = Object.create(t), this._hx.callService = (e, i, s, o) => {
       const r = `${e}.${i} ${JSON.stringify(s ?? {})} ${JSON.stringify(o ?? {})}`, n = this._out.get(r);
       if (n) return n;
-      const l = this._watch(tt(t.callService(e, i, s, o))), p = () => {
+      const l = this._watch(X(t.callService(e, i, s, o))), p = () => {
         this._out.delete(r);
       };
       return this._out.set(r, l), l.then(p, p), l;
@@ -13322,7 +13322,7 @@ const kg = async (a) => {
   _face(t, e) {
     const i = this.kids.find((s) => s.name === t);
     if (i) {
-      const s = this.hass?.states[X(i).avatar]?.state, o = s || i.look ? yt(s, i.look ? yt(i.look) : {}) : null;
+      const s = this.hass?.states[tt(i).avatar]?.state, o = s || i.look ? yt(s, i.look ? yt(i.look) : {}) : null;
       if (o) return ne(o, { size: e, crop: "head", still: !0, label: t, age: i.age, ring: D(i.colour) });
     }
     return Sh([...this._everyone.map((s) => s.name), "Family"])[t] ?? t[0];
@@ -16380,7 +16380,7 @@ const ut = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   _face(t) {
     const e = this.kids.find((o) => o.name === t);
     if (!e) return d`<span class="avatar" style="background:var(--p-family)">${t[0]}</span>`;
-    const i = this.hass?.states[X(e).avatar]?.state, s = i || e.look ? yt(i, e.look ? yt(e.look) : {}) : null;
+    const i = this.hass?.states[tt(e).avatar]?.state, s = i || e.look ? yt(i, e.look ? yt(e.look) : {}) : null;
     return d`<span class="avatar" aria-hidden="true" style="background:${D(e.colour)}">${s ? ne(s, { size: 56, crop: "head", still: !0, label: e.name, age: e.age, ring: D(e.colour) }) : e.name[0]}</span>`;
   }
   render() {
@@ -17264,14 +17264,14 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
     Object.values(this._justT).forEach((t) => clearTimeout(t)), this._unsubs.forEach((t) => t()), this._unsubs = [], this._subKey = "";
   }
   shouldUpdate(t) {
-    return t.size === 1 && t.has("hass") ? Mn(t.get("hass"), this.hass, this.kids.map((e) => X(e).avatar)) : !0;
+    return t.size === 1 && t.has("hass") ? Mn(t.get("hass"), this.hass, this.kids.map((e) => tt(e).avatar)) : !0;
   }
   async _sub() {
     if (!this.hass?.connection) {
       setTimeout(() => this._sub(), 500);
       return;
     }
-    const t = this.kids.map((i) => X(i).chores), e = t.join("|");
+    const t = this.kids.map((i) => tt(i).chores), e = t.join("|");
     if (e !== this._subKey) {
       if (this._subKey = e, this._unsubs.forEach((i) => i()), this._unsubs = [], !this.isConnected) {
         this._subKey = "";
@@ -17283,7 +17283,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
     }
   }
   _list(t) {
-    return this._items[X(t).chores] ?? [];
+    return this._items[tt(t).chores] ?? [];
   }
   willUpdate(t) {
     t.has("kids") && this._subKey && this._sub();
@@ -17314,7 +17314,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
     return { c: (i && e.find((s) => s.uid === i.uid && s.status === "completed")) ?? e.find((s) => s.status !== "completed"), total: e.length };
   }
   _setStatus(t, e, i) {
-    const s = X(t).chores;
+    const s = tt(t).chores;
     this._items = { ...this._items, [s]: (this._items[s] ?? []).map((o) => o.uid === e ? { ...o, status: i } : o) };
   }
   _unhold(t, e) {
@@ -17335,7 +17335,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
       return;
     }
     if (!o && Gh(this.hass, this.asks) && e.lane !== "grow" && e.pts >= mg(this.asks)) {
-      const h = X(t), c = (f) => {
+      const h = tt(t), c = (f) => {
         this._msg = { ...this._msg, [t.name]: f }, window.setTimeout(() => {
           this._msg = { ...this._msg, [t.name]: "" };
         }, 4e3);
@@ -17346,7 +17346,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
           c("Asked. Waiting for a parent");
           return;
         }
-        await tt(Sr(this.hass, this.asks, { v: 1, id: qr(), k: "job", kid: h.slug, who: t.name, name: e.summary, cost: e.pts, t: Date.now(), list: h.chores, uid: e.uid })), q("tap"), c("Asked a parent to check");
+        await X(Sr(this.hass, this.asks, { v: 1, id: qr(), k: "job", kid: h.slug, who: t.name, name: e.summary, cost: e.pts, t: Date.now(), list: h.chores, uid: e.uid })), q("tap"), c("Asked a parent to check");
       } catch (f) {
         c(f instanceof At ? nt : "That did not send – find a parent");
       } finally {
@@ -17355,13 +17355,13 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
       return;
     }
     this._busy.add(e.uid);
-    const n = o ? "needs_action" : "completed", l = X(t);
+    const n = o ? "needs_action" : "completed", l = tt(t);
     this._pending.set(e.uid, n), this._setStatus(t, e.uid, n), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), Qy), Wt("tick", s.querySelector(".check") ?? s)), q(o ? "untick" : "tick");
     const p = window.setTimeout(() => {
       s.setAttribute("aria-busy", "true");
     }, 250);
     try {
-      await tt(this.hass.callService("todo", "update_item", { item: e.uid, status: n }, { entity_id: l.chores })), this._pending.delete(e.uid), e.pts && await tt(this.hass.callService("script", "fh_add_points", { kid: l.slug, points: (o ? -1 : 1) * e.pts, lifetime: !0, jar: 0, grow: 0, reason: `${o ? "un-ticked " : ""}${e.summary}` }));
+      await X(this.hass.callService("todo", "update_item", { item: e.uid, status: n }, { entity_id: l.chores })), this._pending.delete(e.uid), e.pts && await X(this.hass.callService("script", "fh_add_points", { kid: l.slug, points: (o ? -1 : 1) * e.pts, lifetime: !0, jar: 0, grow: 0, reason: `${o ? "un-ticked " : ""}${e.summary}` }));
       try {
         const h = JSON.parse(localStorage.getItem("fh-ticks") || "{}");
         o ? delete h[e.uid] : h[e.uid] = Date.now(), localStorage.setItem("fh-ticks", JSON.stringify(h));
@@ -17382,7 +17382,7 @@ const Ly = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], Bg = (a, t) => {
   }
   render() {
     if (!this.hass) return u;
-    const t = Pt(this._now), { legs: e, next: i, left: s, who: o } = Og(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords), r = (g) => it(new Date(new Date(this._now).setHours(Math.floor(g / 60), g % 60, 0, 0))), n = this._now, l = this._team(), p = l.total > 0 && l.done === l.total, h = (g) => yt(this.hass.states[X(g).avatar]?.state, g.look ? yt(g.look) : {}), c = (g) => ne(h(g), { size: 36, crop: "head", still: !0, age: g.age, ring: D(g.colour), name: g.name }), f = this.kids.map((g) => ({ k: g, n: this._list(g).filter((w) => Zl(w) && w.status !== "completed").length })).filter((g) => g.n > 0), m = this.events.filter((g) => Bg(g, n) && g.colour === "family" && !Rn(this.privateWords, g) && !this.kids.some((w) => g.who === w.name || g.title.toLowerCase().includes(w.name.toLowerCase()))).map((g, w) => ({ ev: g, i: w, k: _e(g, n).sort })).sort((g, w) => g.k - w.k || g.i - w.i).map((g) => g.ev);
+    const t = Pt(this._now), { legs: e, next: i, left: s, who: o } = Og(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords), r = (g) => it(new Date(new Date(this._now).setHours(Math.floor(g / 60), g % 60, 0, 0))), n = this._now, l = this._team(), p = l.total > 0 && l.done === l.total, h = (g) => yt(this.hass.states[tt(g).avatar]?.state, g.look ? yt(g.look) : {}), c = (g) => ne(h(g), { size: 36, crop: "head", still: !0, age: g.age, ring: D(g.colour), name: g.name }), f = this.kids.map((g) => ({ k: g, n: this._list(g).filter((w) => Zl(w) && w.status !== "completed").length })).filter((g) => g.n > 0), m = this.events.filter((g) => Bg(g, n) && g.colour === "family" && !Rn(this.privateWords, g) && !this.kids.some((w) => g.who === w.name || g.title.toLowerCase().includes(w.name.toLowerCase()))).map((g, w) => ({ ev: g, i: w, k: _e(g, n).sort })).sort((g, w) => g.k - w.k || g.i - w.i).map((g) => g.ev);
     return d`
       <section class="glass board">
         <div style="flex:1"><h1 class="t-title">Out the door</h1>
@@ -18180,7 +18180,7 @@ const s1 = 10 * 6e4, n5 = (a, t) => {
   d: i,
   jar: Vs(a, bo),
   kids: Object.fromEntries((t.kids ?? []).map((s) => {
-    const o = X(s);
+    const o = tt(s);
     return [o.slug, { p: Vs(a, o.points), l: Vs(a, o.lifetime), s: Vs(a, o.streak), g: Vs(a, o.grow), w: o1(a, o.week), goal: o1(a, o.goal) }];
   })),
   owed: [...e]
@@ -18194,7 +18194,7 @@ const s1 = 10 * 6e4, n5 = (a, t) => {
 }, h5 = (a, t, e = [], i = "todo.rewards_owed") => {
   const s = [{ domain: "input_number", service: "set_value", data: { value: a.jar }, target: { entity_id: bo } }];
   for (const r of t.kids ?? []) {
-    const n = X(r), l = a.kids[n.slug];
+    const n = tt(r), l = a.kids[n.slug];
     if (l) {
       for (const [p, h] of [[n.points, l.p], [n.lifetime, l.l], [n.streak, l.s], [n.grow, l.g]]) s.push({ domain: "input_number", service: "set_value", data: { value: h }, target: { entity_id: p } });
       for (const [p, h] of [[n.week, l.w], [n.goal, l.goal]]) s.push({ domain: "input_text", service: "set_value", data: { value: h }, target: { entity_id: p } });
@@ -18207,7 +18207,7 @@ const s1 = 10 * 6e4, n5 = (a, t) => {
   }
   return s;
 }, Mt = (a) => `'${a.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`, r1 = (a, t = "todo.rewards_owed", e = 35, i = 62) => {
-  const s = a.health ?? {}, o = (a.kids ?? []).map((l) => X(l)), r = { helpers: [], automations: {}, scripts: {} }, n = (l, p, h) => [
+  const s = a.health ?? {}, o = (a.kids ?? []).map((l) => tt(l)), r = { helpers: [], automations: {}, scripts: {} }, n = (l, p, h) => [
     { action: "todo.get_items", target: { entity_id: l }, response_variable: h },
     { repeat: { for_each: `{{ ${h}[${Mt(l)}]['items'] | map(attribute='summary') | select('match', '^[0-9]{4}-[0-9]{2}-[0-9]{2}') | select('lt', (now() - timedelta(days=${p})).strftime('%Y-%m-%d')) | list }}`, sequence: [{ action: "todo.remove_item", target: { entity_id: l }, data: { item: "{{ repeat.item }}" } }] } }
   ];
@@ -18855,7 +18855,7 @@ const Hp = "family_hub_term", Xl = "input_number.family_jar", oi = (a) => {
 }, ic = (a) => [...new Set((a?.school_terms ?? []).map(([, t]) => t).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t))))].sort(), H5 = (a) => oi(a) > 0 && ic(a).length > 0 && (a?.kids ?? []).length > 0, E5 = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === Hp), hr = (a) => JSON.stringify(a), xo = (a) => {
   if (!a || !H5(a)) return null;
   const t = oi(a), e = (a.kids ?? []).map((i) => {
-    const s = X(i);
+    const s = tt(i);
     return { n: i.name, k: s.slug, p: s.points };
   });
   return {
@@ -18973,7 +18973,7 @@ const Hp = "family_hub_term", Xl = "input_number.family_jar", oi = (a) => {
   return { only: hn(e?.only), hide: hn(e?.hide) };
 }, r4 = (a, t) => {
   const e = (a.calendars ?? []).map((h) => {
-    const c = (a.kids ?? []).find((f) => X(f).calendar === h.entity || h.name && f.name.toLowerCase() === h.name.toLowerCase());
+    const c = (a.kids ?? []).find((f) => tt(f).calendar === h.entity || h.name && f.name.toLowerCase() === h.name.toLowerCase());
     return { e: h.entity, n: h.name ?? "", only: hn(h.only), hide: hn(h.hide), who: c?.name ?? "" };
   }), i = a.morning?.leave_by ?? "08:15", s = (a.kids ?? []).map((h) => ({ n: h.name, l: wi(h.leave_by ?? i, wi(i, 495)) })), o = a.bins, r = a.health ?? {}, n = (a.meds ?? []).map((h) => ({ id: h.id, w: h.who ?? h.label, t: wi(h.time, 0) })), l = [], p = (h) => `{%- set ns.L = ns.L + [${h}] -%}`;
   if (l.push(
@@ -19356,7 +19356,7 @@ class th extends Error {
     super(t), this.why = t;
   }
 }
-const lu = async (a) => tt(a.callWS({ type: "lovelace/config", url_path: Qn(a), force: !1 })), du = (a, t) => {
+const lu = async (a) => X(a.callWS({ type: "lovelace/config", url_path: Qn(a), force: !1 })), du = (a, t) => {
   if (!a || typeof a != "object" || !Array.isArray(a.views)) throw new th("nocard");
   const e = k4(a), i = e.find((s) => Js(s.card, t));
   if (i) return { ...i, stale: !1 };
@@ -19381,7 +19381,7 @@ const lu = async (a) => tt(a.callWS({ type: "lovelace/config", url_path: Qn(a), 
   const o = await lu(a), r = du(o, t);
   if (r.stale) throw new nu(r.card);
   const n = Xp(o, r.path, e);
-  n[ou] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: nc(t) }, await tt(a.callWS({ type: "lovelace/config/save", url_path: Qn(a), config: n })), _4(t, i);
+  n[ou] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: nc(t) }, await X(a.callWS({ type: "lovelace/config/save", url_path: Qn(a), config: n })), _4(t, i);
 }, eh = () => {
   try {
     const a = JSON.parse(localStorage.getItem(ru) || "[]");
@@ -19815,7 +19815,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
     if (!(!this.hass || this._dgBusy)) {
       this._dgBusy = "now", this._tick++;
       try {
-        await tt(this.hass.callService("automation", "trigger", { skip_condition: !0 }, { entity_id: t })), this._say("Sent. It should be on the phone in a few seconds.");
+        await X(this.hass.callService("automation", "trigger", { skip_condition: !0 }, { entity_id: t })), this._say("Sent. It should be on the phone in a few seconds.");
       } catch {
         this._say("Home Assistant did not send it. Try again.", { bad: !0 });
       } finally {
@@ -20070,7 +20070,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
       </div>`;
   }
   _wantLists() {
-    const t = (this._draft?.kids ?? [])[this._kid], i = t && (this._pane === "children" && this._ktab === "jobs" || this._pane === "morning") ? X(this.config.kids?.[this._kid] ?? t).chores : "";
+    const t = (this._draft?.kids ?? [])[this._kid], i = t && (this._pane === "children" && this._ktab === "jobs" || this._pane === "morning") ? tt(this.config.kids?.[this._kid] ?? t).chores : "";
     i && i !== this._listFor ? (this._listFor = i, this._loadList(i)) : i || (this._listFor = "");
   }
   async _loadList(t) {
@@ -20079,7 +20079,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
       return;
     }
     try {
-      const e = await tt(this.hass.callWS({ type: "todo/item/list", entity_id: t }));
+      const e = await X(this.hass.callWS({ type: "todo/item/list", entity_id: t }));
       this._lists = { ...this._lists, [t]: (e.items ?? []).filter((i) => i && typeof i.summary == "string") };
     } catch {
       this._lists = { ...this._lists, [t]: "fail" };
@@ -20089,7 +20089,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
     if (this._busy) return !1;
     this._busy = "job";
     try {
-      return await tt(e()), await this._loadList(t), this._busy = "", sd(null), this._say(i), s ? (this._jobUndo = s, this._jobUndoId = t) : this._jobUndo = null, !0;
+      return await X(e()), await this._loadList(t), this._busy = "", sd(null), this._say(i), s ? (this._jobUndo = s, this._jobUndoId = t) : this._jobUndo = null, !0;
     } catch (o) {
       return this._busy = "", this._say(o instanceof At ? `${nt} The list was not changed.` : "That did not save: Home Assistant did not answer. The list was not changed.", { bad: !0 }), !1;
     }
@@ -20116,7 +20116,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
   }
   /** The job list of the child being edited. `only` keeps it to the morning routine, exactly what the Out the door board shows (the Mornings pane). */
   _jobs(t, e) {
-    const i = X(this.config.kids?.[this._kid] ?? t).chores, s = this._lists[i], o = this.hass?.states[i];
+    const i = tt(this.config.kids?.[this._kid] ?? t).chores, s = this._lists[i], o = this.hass?.states[i];
     if (s === "fail") return d`<div class="snote ro" role="note"><span><b>${t.name}’s job list could not be read.</b> Home Assistant has ${o ? "not answered for" : "no to-do list called"} <code>${i}</code>. ${o ? "Try again in a moment." : "Make a to-do list with that name in Home Assistant (Settings, Devices and services, Helpers, To-do list), then come back."}</span></div>`;
     if (!s) return d`<span class="shint" role="status">Reading ${t.name}’s list…</span>`;
     const r = s, n = Number(o?.attributes.supported_features ?? 0), l = (n & 8) === 8, p = this._ro, h = ft() === "phone", c = [["am", "Morning"], ["after", "After school"], ["bed", "Bedtime"], ["any", "Any time"]], f = { routine: "Routine", job: "Job", grow: "Practice" }, m = (U) => U.lane === "routine" && U.slot === "am", g = r.map((U, N) => ({ c: U, i: N, f: $4(U) })), w = e ? g.filter((U) => m(U.f)) : g, v = e ? [w] : c.map(([U]) => w.filter((N) => N.f.slot === U)), b = (U) => {
@@ -20413,11 +20413,11 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
     this._busy = `mk:${t.id}`;
     try {
       if (!s[e]) {
-        const o = await tt(this.hass.callWS({ type: "input_datetime/create", name: `fh_med_${t.id}`, has_date: !0, has_time: !0, icon: "mdi:pill" }));
+        const o = await X(this.hass.callWS({ type: "input_datetime/create", name: `fh_med_${t.id}`, has_date: !0, has_time: !0, icon: "mdi:pill" }));
         if (o?.id && o.id !== `fh_med_${t.id}`) throw new Error("name taken");
       }
       if (!s[i]) {
-        const o = await tt(this.hass.callWS({ type: "input_text/create", name: `fh_med_${t.id}_by`, max: 100, icon: "mdi:account-check" }));
+        const o = await X(this.hass.callWS({ type: "input_text/create", name: `fh_med_${t.id}_by`, max: 100, icon: "mdi:account-check" }));
         if (o?.id && o.id !== `fh_med_${t.id}_by`) throw new Error("name taken");
       }
       this._say(`Made the helpers for ${t.label}. It can be recorded now.`);
@@ -20759,7 +20759,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
       <div class="scard"><h3>${od("kid", 20)}The children’s characters</h3>
         <span class="shint">A character sheet gives a child his painted character and studio looks. The sheet and words stay in Home Assistant.</span>
         ${(e.kids ?? []).map((y, F) => d`<div class="sitem" style="align-items:flex-start;flex-wrap:wrap">
-          <span class="spic">${yt(s[X(y).avatar]?.state, y.look ? yt(y.look) : {}).img ? d`<fh-pic .media=${yt(s[X(y).avatar]?.state, y.look ? yt(y.look) : {}).img}></fh-pic>` : y.name[0]}</span>
+          <span class="spic">${yt(s[tt(y).avatar]?.state, y.look ? yt(y.look) : {}).img ? d`<fh-pic .media=${yt(s[tt(y).avatar]?.state, y.look ? yt(y.look) : {}).img}></fh-pic>` : y.name[0]}</span>
           <span style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px"><b>${y.name}</b>
             ${this._txt(`sheet.${F}`, `${y.name}’s character sheet, a file in Home Assistant’s media`, y.sheet ?? "", (U) => this._edit((N) => {
       const R = N.kids[F];
@@ -20913,7 +20913,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
     this._busy = "test", this._sure = "";
     const e = await Promise.allSettled(t.notify.map((s) => {
       const [o, r] = s.includes(".") ? s.split(".") : ["notify", s];
-      return tt(this.hass.callService(o, r, { title: "Family Hub test", message: "This is only a test of the alert button on the family panel. Nothing is wrong." }));
+      return X(this.hass.callService(o, r, { title: "Family Hub test", message: "This is only a test of the alert button on the family panel. Nothing is wrong." }));
     })), i = e.filter((s) => s.status === "rejected").length;
     this._busy = "", this._say(i ? `${i} of ${e.length} phones did not get the test. Check the names below.` : `Test sent to ${e.length} phone${e.length === 1 ? "" : "s"}.`, { bad: !!i });
   }
@@ -21037,7 +21037,7 @@ const y1 = () => Rr && Date.now() < Rr.until ? Rr : null, sd = (a) => {
       <div class="scard"><h3>Wired up in YAML</h3>
         <div class="sadv">${C4.filter(([n]) => t[n] !== void 0).map(([n, l]) => d`<b>${l}</b><span><code>${n}</code>: ${s(t[n])}</span>`)}
           ${i.map((n) => {
-      const l = X(n);
+      const l = tt(n);
       return d`<b>${n.name}’s helpers</b><span>${[l.chores, l.points, l.lifetime, l.streak, l.avatar, l.calendar].map((p) => d`<code>${p}</code>${this.hass?.states[p] ? "" : " (missing)"} `)}</span>`;
     })}</div>
         <span class="shint">Adding or removing a child, a calendar or a speaker is also done in YAML: each needs entities in Home Assistant first.</span>
@@ -22072,11 +22072,14 @@ fh:`, o6 = (a) => {
 }, x6 = (a) => [...new Set(String(a ?? "").split(/\s*(?:,|;|\band\b)\s*/i).map((t) => t.trim()).filter((t) => t.length > 1).map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].slice(0, 12), k6 = d`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="120" cy="32" r="14"></circle><path d="M120 6v6M120 52v6M94 32h6M140 32h6M102 14l4 4M134 46l4 4M102 50l4-4M134 18l4-4"></path>
   <path d="M28 60l24-30 16 24-28 14zM52 30l-12 38M28 60l40-6"></path><path d="M40 68c3 9-9 11-5 20s14 5 19 12"></path>
-  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, br = 120, v6 = 30, y6 = 3 * 6e4, _6 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, K6 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", A6 = [
+  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, br = 120, v6 = 30, y6 = 3 * 6e4, _6 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, K6 = (a, t) => {
+  const e = ["unknown", "unavailable"].includes(t) ? "" : t, i = a ? new Date(a * 1e3) : null;
+  return !i || !e && i.getHours() === 0 && i.getMinutes() === 0 && i.getSeconds() === 0 ? null : pt(i, /* @__PURE__ */ new Date()) ? { at: i, by: e } : null;
+}, A6 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", U6 = [
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], U6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, q6 = 5e3, lh = "0.38.66", S6 = 4e3, md = "fh-settings-after", M6 = 3e4, F1 = "family-hub-theme", R1 = "family-hub-sounds", gd = {
+], q6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, S6 = 5e3, lh = "0.38.67", M6 = 4e3, md = "fh-settings-after", $6 = 3e4, F1 = "family-hub-theme", R1 = "family-hub-sounds", gd = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22092,7 +22095,7 @@ fh:`, o6 = (a) => {
   sunny: "Sunny",
   windy: "Windy",
   "windy-variant": "Windy"
-}, $6 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Tt = class Tt extends St {
+}, F6 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Tt = class Tt extends St {
   constructor() {
     super(...arguments), this.fitCtl = new De(this), this.lookCtl = new de(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new r5(), this._useAt = Date.now() - s1 + 6e4, this._wifiUntil = 0, this._vis = () => {
       document.visibilityState === "hidden" && this._use.flush(this.hass, this._config?.health?.use_log);
@@ -22157,7 +22160,7 @@ fh:`, o6 = (a) => {
       } catch {
         return 0;
       }
-    })(), this._medBusy = "", this._medBy = "", this._medAsk = null, this._medLog = [], this._mx = { what: "", other: "", who: "", ago: 0, by: "", caps: !0 }, this._asksAt = 0, this._tapWhat = "", this._tapMark = (t) => {
+    })(), this._medBusy = "", this._medBy = "", this._medAlready = null, this._medAsk = null, this._medLog = [], this._mx = { what: "", other: "", who: "", ago: 0, by: "", caps: !0 }, this._asksAt = 0, this._tapWhat = "", this._tapMark = (t) => {
       this._asksAt = $c(), this._tapWhat = "";
       let e = null;
       for (const i of t.composedPath())
@@ -22232,7 +22235,7 @@ fh:`, o6 = (a) => {
       const e = this._focused(), i = !!e && e.getRootNode().host?.localName === "fh-pin";
       this._opener = e && !i ? e : this._pinFrom;
     }
-    this._sheet !== "meds" && (this._medPass = 0, this._medAsk && (this._medAsk = null)), this._config && (this._lk !== ie() && Xn(this._lk), (t.has("hass") || t.has("_dkMode")) && this._dkEval(), t2(this._darkNow, this._dkFade), om(this._kp ? { full: 1, soft: 0.35, off: 0 }[this._kp.sound] : 1), Mc(this._kidOn?.theme ?? this._theme), !this._recOn && this.hass && !globalThis.__fhSfxFiles && (this._recOn = !0, yh(async (e) => {
+    this._sheet !== "meds" && (this._medPass = 0, this._medAsk && (this._medAsk = null), this._medAlready && (this._medAlready = null)), this._config && (this._lk !== ie() && Xn(this._lk), (t.has("hass") || t.has("_dkMode")) && this._dkEval(), t2(this._darkNow, this._dkFade), om(this._kp ? { full: 1, soft: 0.35, off: 0 }[this._kp.sound] : 1), Mc(this._kidOn?.theme ?? this._theme), !this._recOn && this.hass && !globalThis.__fhSfxFiles && (this._recOn = !0, yh(async (e) => {
       try {
         const i = await Ko(`fhsfx-${e}.mp3`);
         if (!i) return null;
@@ -22296,7 +22299,7 @@ fh:`, o6 = (a) => {
     if (!(!this.hass || this._waitBusy)) {
       this._waitBusy = t.id, this.requestUpdate();
       try {
-        await tt(Pk(this.hass, t.id, e)), this._waiting = this._waiting.filter((i) => i.id !== t.id), this._say(t.k === "chat" ? `Seen: ${t.who}.` : `${e ? "Approved" : "Not yet"}: ${t.who}, ${t.name}.`), this._waiting.length || (this._sheet = "");
+        await X(Pk(this.hass, t.id, e)), this._waiting = this._waiting.filter((i) => i.id !== t.id), this._say(t.k === "chat" ? `Seen: ${t.who}.` : `${e ? "Approved" : "Not yet"}: ${t.who}, ${t.name}.`), this._waiting.length || (this._sheet = "");
       } catch (i) {
         this._say(i instanceof At ? nt : "Home Assistant did not take that. It needs an administrator’s screen.");
       } finally {
@@ -22306,7 +22309,7 @@ fh:`, o6 = (a) => {
   }
   /** a child's face for a row, as the dock draws it (a letter in a look with no faces) */
   _faceOf(t, e, i) {
-    const s = (this._config.kids ?? []).find((n) => X(n).slug === e || n.name === t), o = s ? this.hass?.states[X(s).avatar]?.state : void 0, r = s && (o || s.look) ? yt(o, s.look ? yt(s.look) : {}) : null;
+    const s = (this._config.kids ?? []).find((n) => tt(n).slug === e || n.name === t), o = s ? this.hass?.states[tt(s).avatar]?.state : void 0, r = s && (o || s.look) ? yt(o, s.look ? yt(s.look) : {}) : null;
     return d`<span class="avatar wface" aria-hidden="true" style="width:${i}px;height:${i}px;background:${s ? D(s.colour) : "var(--chip-strong)"}">${r && s ? ne(r, { size: i, crop: "head", still: !0, label: s.name, age: s.age, ring: D(s.colour) }) : (s?.name ?? t).slice(0, 1)}</span>`;
   }
   /**
@@ -22315,7 +22318,7 @@ fh:`, o6 = (a) => {
    * screen it is one line, "1 private message, on your phone", with no name, face or Seen; a phone-sized screen (a parent's own) shows the rows.
    */
   _waitingBody() {
-    const t = this._waiting, e = ft() === "phone", i = t.filter((o) => o.k === "chat").length, s = A6.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
+    const t = this._waiting, e = ft() === "phone", i = t.filter((o) => o.k === "chat").length, s = U6.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
     return d`${this._sheetHead("Waiting for a parent", t.length ? "Each one waits here and on a parent’s phone until it is answered." : "", "bell")}
       <div class="waitlist">${s.map((o) => d`<section class="waitgrp" data-kind=${o.k} aria-label=${o.title}>
         <div class="wgh"><span class="wgi" aria-hidden="true">${K(o.ic, 20)}</span><span class="wgt"><b>${o.title}</b><span>${o.say}</span></span></div>
@@ -22355,7 +22358,7 @@ fh:`, o6 = (a) => {
     if (!(!this.hass || t.busy || !t.day)) {
       this._dn = { ...t, busy: !0 }, this.requestUpdate();
       try {
-        await tt(w6(this.hass, e, t.day, t.text, this._dinners[t.day]));
+        await X(w6(this.hass, e, t.day, t.text, this._dinners[t.day]));
         const s = rs(t.text) ? x6(t.buy) : [];
         let o = 0;
         if (s.length && this.hass.states[i]) {
@@ -22394,7 +22397,7 @@ fh:`, o6 = (a) => {
     if (!(!e || !this.hass || this._nt.busy || !go(t))) {
       this._nt = { ...this._nt, busy: !0 }, this.requestUpdate();
       try {
-        await tt(tv(this.hass, i, { slug: X(e).slug, name: e.name }, t)), this._nt = { text: "", caps: !0, busy: !1 }, this._sheet = "", this._say(`Left on ${e.name}’s page. It stays until ${e.name} taps Thanks.`);
+        await X(tv(this.hass, i, { slug: tt(e).slug, name: e.name }, t)), this._nt = { text: "", caps: !0, busy: !1 }, this._sheet = "", this._say(`Left on ${e.name}’s page. It stays until ${e.name} taps Thanks.`);
       } catch (s) {
         this._nt = { ...this._nt, busy: !1 }, this._say(s instanceof At ? nt : "That note was not kept. Try again.");
       }
@@ -22504,7 +22507,7 @@ fh:`, o6 = (a) => {
     const t = this.hass, e = t?.connection;
     if (!(!t || !e?.ping || t.connected === !1 || document.hidden))
       try {
-        await tt(e.ping(), 1e4), this._pingMiss = 0, this._houseEval();
+        await X(e.ping(), 1e4), this._pingMiss = 0, this._houseEval();
       } catch {
         if (++this._pingMiss < 2) return;
         if (xr(!1), Date.now() - this._kickAt > 12e4) {
@@ -22624,7 +22627,7 @@ fh:`, o6 = (a) => {
   _goHome(t, e) {
     if (this._art.on || this._fingerDown) return;
     if (ft() === "phone" || Ce()) {
-      this._sheet === "meds" && t > M6 && (this._sheet = "");
+      this._sheet === "meds" && t > $6 && (this._sheet = "");
       return;
     }
     if (e <= 0) return;
@@ -22703,7 +22706,7 @@ fh:`, o6 = (a) => {
     }
     if (t.size === 1 && t.has("hass") && this._config) {
       const e = t.get("hass");
-      return this.renderRoot?.querySelectorAll($6).forEach((i) => {
+      return this.renderRoot?.querySelectorAll(F6).forEach((i) => {
         i.hass = this.hass;
       }), Mn(e, this.hass, this._watch());
     }
@@ -22721,7 +22724,7 @@ fh:`, o6 = (a) => {
       "input_text.fh_panel_message",
       "input_number.family_jar",
       ...(t.people ?? []).map((e) => e.entity),
-      ...(t.kids ?? []).map((e) => X(e).avatar),
+      ...(t.kids ?? []).map((e) => tt(e).avatar),
       ...(t.meds ?? []).flatMap((e) => [`input_datetime.fh_med_${e.id}`, `input_text.fh_med_${e.id}_by`])
     ].filter((e) => !!e);
   }
@@ -22965,7 +22968,7 @@ fh:`, o6 = (a) => {
       try {
         let f = null;
         try {
-          f = await tt(this.hass.callApi("GET", `calendars/${h.entity}?start=${encodeURIComponent(t.toISOString())}&end=${encodeURIComponent(e.toISOString())}`)), this._calSeen[h.entity] = Date.now(), w2(h.entity, i ? "soon" : this._view, t, e, f ?? []);
+          f = await X(this.hass.callApi("GET", `calendars/${h.entity}?start=${encodeURIComponent(t.toISOString())}&end=${encodeURIComponent(e.toISOString())}`)), this._calSeen[h.entity] = Date.now(), w2(h.entity, i ? "soon" : this._view, t, e, f ?? []);
         } catch (m) {
           p.push(String(c));
           const g = Uc(h.entity, ["soon", "day", "week", "month"], t, e);
@@ -23109,7 +23112,7 @@ fh:`, o6 = (a) => {
     const s = { type: "calendar/event/delete", entity_id: i.entity, uid: i.uid };
     i.recurrenceId && t !== "all" && (s.recurrence_id = i.recurrenceId, t === "future" && (s.recurrence_range = "THISANDFUTURE"));
     try {
-      await tt(this.hass.callWS(s), 15e3), this._evBusy = !1, this._evAsk = "", this._sheet === "event" && (this._sheet = ""), this._say(`Deleted: ${i.title}${i.repeats ? { all: " (all of them)", one: " (just this one)", future: " (this and later ones)" }[t] : ""}`), this._fetchedKey = "", this._refresh(), this._loadSoon();
+      await X(this.hass.callWS(s), 15e3), this._evBusy = !1, this._evAsk = "", this._sheet === "event" && (this._sheet = ""), this._say(`Deleted: ${i.title}${i.repeats ? { all: " (all of them)", one: " (just this one)", future: " (this and later ones)" }[t] : ""}`), this._fetchedKey = "", this._refresh(), this._loadSoon();
     } catch {
       this._evBusy = !1, q("error"), this._say(`${i.title} was not deleted: Home Assistant did not answer. Please try again.`, 8e3);
     }
@@ -23237,7 +23240,7 @@ fh:`, o6 = (a) => {
       this._holBusy = !0;
       const r = { title: t.title.replace(/\s*\((family )?holiday\)\s*$/i, "").slice(0, 60), start: e, end: zt(s < t.start ? t.start : s), theme: this._holPick || "beach", event: { title: t.title, day: e } };
       try {
-        await tt(M1(this.hass, this._notesList, r), 15e3), q("done"), this._holPick = "", this._holKey = "";
+        await X(M1(this.hass, this._notesList, r), 15e3), q("done"), this._holPick = "", this._holKey = "";
         const n = await fd(this.hass, this._notesList);
         n && (this._holidays = n), this._say(`${ee(r.theme).emoji} ${r.title} is a family holiday!`);
       } catch {
@@ -23261,7 +23264,7 @@ fh:`, o6 = (a) => {
       const m = async () => {
         if (!(!s.uid || !this.hass))
           try {
-            await tt(n6(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((g) => g.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
+            await X(n6(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((g) => g.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
           } catch {
             q("error"), this._say("That didn’t change: Home Assistant did not answer.", 8e3);
           }
@@ -23270,7 +23273,7 @@ fh:`, o6 = (a) => {
     }, f = async (m) => {
       if (!(!s.uid || !this.hass || m === s.theme))
         try {
-          await tt(M1(this.hass, this._notesList, { ...s, theme: m }), 15e3), q("on");
+          await X(M1(this.hass, this._notesList, { ...s, theme: m }), 15e3), q("on");
           const g = await fd(this.hass, this._notesList);
           g && (this._holidays = g);
         } catch {
@@ -23486,7 +23489,7 @@ fh:`, o6 = (a) => {
   async _lateMed(t, e, i, s, o) {
     const r = (this._config.meds ?? []).find((l) => l.id === t), n = `${(/* @__PURE__ */ new Date()).toISOString()}|${r?.who ?? ""}|${r?.label ?? "Medicine"}: ${s}’s dose, recorded late|${e}`;
     try {
-      await tt(this.hass.callService("todo", "add_item", { item: n }, { entity_id: i })), q("tick"), this._say(`Noted for ${s}, recorded late. ${o}’s is still to give.`, 1e4), await this._loadMedLog();
+      await X(this.hass.callService("todo", "add_item", { item: n }, { entity_id: i })), q("tick"), this._say(`Noted for ${s}, recorded late. ${o}’s is still to give.`, 1e4), await this._loadMedLog();
     } catch (l) {
       this._say(l instanceof At ? `${nt} Nothing was written.` : "That was not written: Home Assistant did not answer. Please try again.", 7e3);
     }
@@ -23496,16 +23499,30 @@ fh:`, o6 = (a) => {
     if (this._medBusy) return;
     this._medBusy = t, this._medBy = e, this.requestUpdate();
     const o = { ts: s.states[`input_datetime.fh_med_${t}`]?.attributes.timestamp, by: s.states[`input_text.fh_med_${t}_by`]?.state ?? "" }, r = Math.floor(rt(/* @__PURE__ */ new Date()).getTime() / 1e3), n = ["unavailable", ""].includes(o.by) ? "unknown" : o.by;
-    let l = 0;
+    let l = 0, p = !1;
     try {
-      await tt(s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: e })), l = 1, await tt(s.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: Math.floor(Date.now() / 1e3) })), l = 2, s.callService("persistent_notification", "dismiss", { notification_id: `fh_meds_${t.split("_").pop()}` }).catch(() => {
+      const h = await X(Promise.all([s.callApi("GET", `states/input_datetime.fh_med_${t}`), s.callApi("GET", `states/input_text.fh_med_${t}_by`)])), c = K6(Number(h[0]?.attributes?.timestamp ?? 0), h[1]?.state ?? "");
+      if (c) {
+        this._medAlready = { id: t, ...c };
+        return;
+      }
+      if (s.states["script.fh_med_record"]) {
+        const g = (await X(s.callWS({ type: "call_service", domain: "script", service: "fh_med_record", service_data: { dose: t, by: e }, return_response: !0 })))?.response;
+        if (!g?.ok) {
+          g?.reason === "already" && g.at ? this._medAlready = { id: t, at: new Date(g.at * 1e3), by: g.by ?? "" } : this._say("That was not recorded: Home Assistant did not say it was. Please try again.", 7e3);
+          return;
+        }
+        l = 2;
+      } else
+        p = !0, await X(s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: e })), l = 1, await X(s.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: Math.floor(Date.now() / 1e3) })), l = 2;
+      s.callService("persistent_notification", "dismiss", { notification_id: `fh_meds_${t.split("_").pop()}` }).catch(() => {
       }), q("tick");
-      const p = (this._config.meds ?? []).find((h) => h.id === t);
-      this._say(i ? `Recorded for ${i}` : `Recorded${p?.who ? ` for ${p.who}` : ""}: ${p?.label ?? "dose"}, given by ${e}`, 1e4, { label: "Undo", run: () => void this._ungiveMed(t, o) });
-    } catch (p) {
-      s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: n }).catch(() => {
+      const f = (this._config.meds ?? []).find((m) => m.id === t);
+      this._say(i ? `Recorded for ${i}` : `Recorded${f?.who ? ` for ${f.who}` : ""}: ${f?.label ?? "dose"}, given by ${e}`, 1e4, { label: "Undo", run: () => void this._ungiveMed(t, o) });
+    } catch (h) {
+      p && s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: n }).catch(() => {
       }), l === 1 && s.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: o.ts ?? r }).catch(() => {
-      }), this._say(p instanceof At ? `${nt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
+      }), this._say(h instanceof At ? `${nt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
     } finally {
       this._medBusy = "", this._medBy = "", this.requestUpdate();
     }
@@ -23545,7 +23562,7 @@ fh:`, o6 = (a) => {
     }
     const i = new Date(Date.now() - t.ago * 6e4), s = `${i.toISOString()}|${t.who}|${e}|${t.by}`, o = this._config.med_log;
     try {
-      if (o && this.hass?.states[o]) await tt(this.hass.callService("todo", "add_item", { item: s }, { entity_id: o }));
+      if (o && this.hass?.states[o]) await X(this.hass.callService("todo", "add_item", { item: s }, { entity_id: o }));
       else {
         const r = JSON.parse(localStorage.getItem(Tt.MED_KEY) ?? "[]");
         localStorage.setItem(Tt.MED_KEY, JSON.stringify([s, ...r].slice(0, 60)));
@@ -23883,7 +23900,7 @@ fh:`, o6 = (a) => {
       } else if (m.length && !b)
         i.push([2, d`<button class="cap tap" data-kind="med" data-p="2" aria-label=${`Medicine: ${m.length} due`} @click=${v}>${bt("pill", 22)}<span style="white-space:nowrap">${m.length} due</span></button>`]);
       else if (g.length && !b) {
-        const k = K6(kt(g[0].m.time)), _ = `${g.length === 1 ? `${k} dose` : `${g.length} ${k.toLowerCase()} doses`} not recorded`;
+        const k = A6(kt(g[0].m.time)), _ = `${g.length === 1 ? `${k} dose` : `${g.length} ${k.toLowerCase()} doses`} not recorded`;
         i.push([3.5, d`<button class="cap tap" data-kind="med" data-quiet data-p="3" aria-label=${`Medicine: ${_}: check before giving`} @click=${v}>${bt("pill", 22)}<span class="mq"><b>${_}</b><span>Check before giving</span></span></button>`]);
       } else !f.length && !m.length && !g.length && w.length && this._now.getHours() < 12 && i.push([5, d`<button class="cap tap ok" data-kind="med" data-p="5" aria-label=${`Medication given${w.length === 1 ? ` at ${it(w[0].s.given)}` : `: ${w.length}`}`} @click=${v}>${bt("pill", 22)}${K("check", 18)}<span>${w.length === 1 ? it(w[0].s.given) : `${w.length} given`}</span></button>`]);
     }
@@ -24181,7 +24198,7 @@ fh:`, o6 = (a) => {
         ${$1(this.hass, It(t)) ? d`<button class="rem tap dinline" data-act="dinner" aria-label=${this._dinnerTonight ? `Dinner tonight: ${this._dinnerTonight}. Tap for the week` : "No dinner set for tonight. Tap to plan the week"} @click=${() => {
       this._dn = { ...this._dn, day: "", ok: !1 }, this._sheet = "dinner";
     }}>
-          <span class="dinmark" aria-hidden="true">${U6}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : u}
+          <span class="dinmark" aria-hidden="true">${q6}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : u}
         ${this._remState !== "ok" ? d`<span class="muted remfail" role="alert" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600);line-height:1.3">${this._remState === "missing" ? "The reminders list is not in Home Assistant. Check the card settings." : "Can’t load the reminders."}</span>
           ${this._remState === "failed" ? d`<button class="pill tap" style="align-self:flex-start" @click=${() => {
       this._loadReminders();
@@ -24238,7 +24255,7 @@ fh:`, o6 = (a) => {
       q("nav"), l();
     }}>${bt(r, 26, i)}<span class="lb" data-t=${n}>${n}</span></button>`, o = this._config.kids ?? [];
     if (this._page === "kid" && o[this._kid]) {
-      const r = o[this._kid], n = X(r), l = this.hass?.states[n.avatar]?.state, p = l || r.look ? yt(l, r.look ? yt(r.look) : {}) : null;
+      const r = o[this._kid], n = tt(r), l = this.hass?.states[n.avatar]?.state, p = l || r.look ? yt(l, r.look ? yt(r.look) : {}) : null;
       return d`<nav class="glass dock" data-kid aria-label="Main" @click=${this._btnJust}>
         <button class="item kidbtn tap" style="--kidc:${D(r.colour)}" aria-current="page"><span class="avatar" style="width:44px;height:44px;background:${D(r.colour)}">${p ? ne(p, { size: 44, crop: "head", still: !0, label: r.name, age: r.age, ring: D(r.colour) }) : r.name[0]}</span><span class="lb kn" data-t=${r.name}>${r.name}</span></button>
         <span class="sep" aria-hidden="true"></span>
@@ -24252,7 +24269,7 @@ fh:`, o6 = (a) => {
       n.toggleAttribute("data-more", n.scrollWidth - n.scrollLeft - n.clientWidth > 6);
     }}>
       ${o.map((r, n) => {
-      const l = X(r), p = this.hass?.states[l.avatar]?.state, h = p || r.look ? yt(p, r.look ? yt(r.look) : {}) : null, c = this._page === "kid" && this._kid === n;
+      const l = tt(r), p = this.hass?.states[l.avatar]?.state, h = p || r.look ? yt(p, r.look ? yt(r.look) : {}) : null, c = this._page === "kid" && this._kid === n;
       return d`<button class="item kidbtn tap" style="--kidc:${D(r.colour)}" aria-current=${c ? "page" : "false"} @click=${() => {
         q("nav"), this._kid = n, this._page = "kid";
       }}>
@@ -24359,7 +24376,7 @@ fh:`, o6 = (a) => {
     if (!_t()) return !0;
     let t = 0;
     if (!await Promise.race([sa.checkBuild(), new Promise((i) => {
-      t = window.setTimeout(() => i(""), S6);
+      t = window.setTimeout(() => i(""), M6);
     })]).catch(() => "").finally(() => clearTimeout(t))) return !0;
     this._say("This screen is on another version. Reloading.");
     try {
@@ -24388,7 +24405,7 @@ fh:`, o6 = (a) => {
       if (!o?.agent) return u;
       const p = this._asker, h = p ? l.find((g) => g.name === p) : void 0, c = h ? Fa(h) : void 0, f = c?.mode === "pictures", m = p === null ? d`<div class="askwho" role="group" aria-label="Who is asking?">
           ${l.filter((g) => Fa(g).mode !== "off").map((g) => {
-        const w = X(g), v = this.hass?.states[w.avatar]?.state, b = v || g.look ? yt(v, g.look ? yt(g.look) : {}) : null;
+        const w = tt(g), v = this.hass?.states[w.avatar]?.state, b = v || g.look ? yt(v, g.look ? yt(g.look) : {}) : null;
         return d`<button class="whobtn tap" data-who=${w.slug} style="--kidc:${D(g.colour)}" @click=${() => {
           q("tap"), this._asker = g.name;
         }}>
@@ -24408,7 +24425,7 @@ fh:`, o6 = (a) => {
         <section class="glass sheet chatsheet" tabindex="-1" role="dialog" aria-modal="true" aria-label=${n} ?data-who=${p === null}>${this._sheetHead(n, p === null ? "Who is asking?" : f ? "Tap a picture." : "Ask a question, or tap a picture.")}
           <p class="ainote">${Om}</p>
           ${p === null ? m : $e(p, d`<fh-chat .hass=${this.hass} ?low=${f || this._page === "kid" && this._kidOn?.mode === "picture"} .agent=${o.agent} .pipeline=${o.pipeline ?? ""} .tts=${o.tts ?? r?.tts ?? ""} .ttsVoice=${o.tts ? o.tts_voice ?? "" : r?.voice ?? ""} .ttsLanguage=${o.tts ? o.tts_language ?? "" : r?.language ?? ""} .helper=${n} .pin=${!!this._config.parent_pin}
-            .mode=${f ? "pictures" : "full"} .who=${h ? X(h).slug : ""} .minutes=${c?.minutes ?? 0} @close=${i} @pin=${(g) => {
+            .mode=${f ? "pictures" : "full"} .who=${h ? tt(h).slug : ""} .minutes=${c?.minutes ?? 0} @close=${i} @pin=${(g) => {
         this._pinAsk = { ...g.detail, sheet: "chat" };
       }}></fh-chat>`)}</section></div>`;
     }
@@ -24423,7 +24440,7 @@ fh:`, o6 = (a) => {
   _wallDown(t) {
     !Re() || !t.isPrimary || (clearTimeout(this._wallHoldT), this._wallAt = { x: t.clientX, y: t.clientY }, this._wallHoldT = window.setTimeout(() => {
       this._wallAt = void 0, this._wallOpen();
-    }, q6));
+    }, S6));
   }
   _wallMove(t) {
     this._wallAt && Math.hypot(t.clientX - this._wallAt.x, t.clientY - this._wallAt.y) > 24 && this._wallUp();
@@ -24582,7 +24599,10 @@ fh:`, o6 = (a) => {
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${K("pill", 24)}</span>
                 <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${b.who ? `${b.who} – ` : ""}${b.label}</b><span class="muted">Due ${c(b.time)}</span></span>
                 ${this._medBusy === b.id ? d`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>` : d`<b class="mstate" ?data-late=${!k.given && !k.missing && !!k.late && !k.past} style="font-size:var(--fs-2);color:${k.given ? "var(--ok)" : k.late && !k.past ? "var(--danger, #dc2626)" : "var(--ink2)"}">${k.given ? `✓ ${it(k.given)}${k.by ? ` · ${k.by}` : ""}` : k.missing ? "Not set up" : k.past ? "Not recorded" : k.late ? "Overdue" : "Not yet"}</b>`}</div>
-              ${k.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAsk?.id === b.id ? this._medQuestion(b.time) : k.given && this._medBusy !== b.id ? u : d`
+              ${k.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAlready?.id === b.id ? d`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${it(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ""}. Nothing was changed.</b>
+                  <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => {
+        this._medAlready = null, this._sheet = "";
+      }}>Close</button></div>` : this._medAsk?.id === b.id ? this._medQuestion(b.time) : k.given && this._medBusy !== b.id ? u : d`
                 ${/* (batch 24, R-005) after the two amber hours: on a locked shared screen the row asks for care, with quiet buttons; on a parent's own
       screen, or in the 30 seconds after a PIN typed on this sheet, it asks to record it. The general unlock window changes nothing here. */
       u}
@@ -24637,7 +24657,7 @@ fh:`, o6 = (a) => {
   /** In words, who is home and who is away. */
   /** Who is home, as a face: a child's own avatar, or the picture Home Assistant holds for the person. With no picture, the name (never a lone initial: that is a code). */
   _face(t, e) {
-    const i = this._config, s = (i.kids ?? []).findIndex((p) => p.name === t.name), o = s >= 0 ? i.kids[s] : void 0, r = o ? this.hass?.states[X(o).avatar]?.state : "", n = o && (r || o.look) ? yt(r, o.look ? yt(o.look) : {}) : null, l = String(this.hass?.states[t.entity]?.attributes.entity_picture ?? "");
+    const i = this._config, s = (i.kids ?? []).findIndex((p) => p.name === t.name), o = s >= 0 ? i.kids[s] : void 0, r = o ? this.hass?.states[tt(o).avatar]?.state : "", n = o && (r || o.look) ? yt(r, o.look ? yt(o.look) : {}) : null, l = String(this.hass?.states[t.entity]?.attributes.entity_picture ?? "");
     return n ? d`<span class="pface ${e ? "" : "away"}" aria-hidden="true" style="--c:${D(t.colour)}">${ne(n, { size: 36, crop: "head", still: !0, label: t.name, age: o.age, ring: D(t.colour) })}</span>` : l ? d`<span class="pface ${e ? "" : "away"}" aria-hidden="true" style="--c:${D(t.colour)}"><img src=${l} alt="" draggable="false" @error=${(p) => {
       p.target.hidden = !0;
     }}></span>` : d`<span class="pname ${e ? "" : "away"}" aria-hidden="true" style="--c:${D(t.colour)}">${t.name.split(" ")[0]}${e ? "" : " · out"}</span>`;
@@ -24705,6 +24725,7 @@ Tt.styles = [Et, Ui, lt`${Dt(fs)}`, lt`${Dt(s6)}`, m6], Tt.properties = {
   _soon: { state: !0 },
   _medLog: { state: !0 },
   _medAsk: { state: !0 },
+  _medAlready: { state: !0 },
   _mx: { state: !0 },
   _theme: { state: !0 },
   _dkMode: { state: !0 },

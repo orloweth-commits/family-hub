@@ -1,0 +1,83 @@
+# Family Hub: record a dose (batch 24b, R-003). One record a day for each daily dose, whichever screen or build writes it.
+#
+# Paste into Settings > Automations & scenes > Scripts > (new script) > Edit in YAML, saved with the id fh_med_record,
+# so the panel finds script.fh_med_record. The panel calls it with return_response and reads the answer; it never relies on an error.
+#
+# Every path ends in `stop` with an answer: { ok, reason, by, at }.
+#   ok: true,  reason: recorded  -> the two helpers now say today, now, by <by>
+#   ok: false, reason: already   -> today was already recorded; by and at say when and by whom; nothing was changed
+#   ok: false, reason: missing   -> the dose's helpers do not exist; nothing was changed
+# It never writes an older day. The example dose below (morning_dose) is a made-up name: the panel passes its own dose ids.
+alias: "Family Hub: record a dose"
+description: >-
+  Records one daily dose for the Family Hub panel: who gave it, and now. Refuses when today is already recorded for that dose.
+  Written for the panel: change it there (the repo's docs/home-assistant/fh_med_record.yaml), not here.
+mode: queued
+max: 10
+fields:
+  dose:
+    name: Dose
+    description: "The dose's id: its helpers are input_datetime.fh_med_<dose> and input_text.fh_med_<dose>_by"
+    required: true
+    example: morning_dose
+    selector:
+      text: {}
+  by:
+    name: Given by
+    description: Who gave it
+    required: true
+    example: A parent
+    selector:
+      text: {}
+sequence:
+  - variables:
+      dt: "input_datetime.fh_med_{{ dose }}"
+      bt: "input_text.fh_med_{{ dose }}_by"
+  - if:
+      - condition: template
+        value_template: "{{ not has_value(dt) or (states.input_text | selectattr('entity_id', 'eq', bt) | list | count) == 0 or states(bt) == 'unavailable' }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: missing
+      - stop: The dose's helpers are missing
+        response_variable: answer
+  - variables:
+      ts: "{{ state_attr(dt, 'timestamp') | float(0) }}"
+      who: "{{ states(bt) }}"
+      at: "{{ (state_attr(dt, 'timestamp') | float(0)) | timestamp_custom('%Y-%m-%d %H:%M:%S') }}"
+  - variables:
+      # a helper never set reads as midnight with nobody's name: that is not a dose
+      done_today: "{{ ts > 0 and not (who in ['unknown', 'unavailable', ''] and at[11:] == '00:00:00') and at[:10] == now().strftime('%Y-%m-%d') }}"
+  - if:
+      - condition: template
+        value_template: "{{ done_today }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: already
+            by: "{{ who }}"
+            at: "{{ ts | int }}"
+      - stop: Already recorded today
+        response_variable: answer
+  # the name is written before the time: the row only reads as given once the time is in
+  - action: input_text.set_value
+    target:
+      entity_id: "{{ bt }}"
+    data:
+      value: "{{ by }}"
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: "{{ dt }}"
+    data:
+      timestamp: "{{ now().timestamp() | int }}"
+  - variables:
+      answer:
+        ok: true
+        reason: recorded
+        by: "{{ by }}"
+        at: "{{ now().timestamp() | int }}"
+  - stop: Recorded
+    response_variable: answer

@@ -444,6 +444,37 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     ok('batch 24: a 10:30 am dose shows the plain header line at 12:35 pm (it lasts at least two hours)', !!quiet && quiet.quiet, quiet);
     await page.context().close(); } }
 
+// (batch 24b, R-003) one record a day, whichever screen writes it: after the PIN and just before the write the helpers are read fresh.
+// The preview has one page per Home Assistant, so a second screen is window.__behind(): it changes a helper without handing this page a copy.
+{ const at = async (qs = '') => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('meds24b: ' + String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T08:10:00+08:00') }); await page.goto(`http://localhost:${PORT}/?look=glass&page=planner&timer=0${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400); return page; };
+  const card = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.sheet .med2 .card')].find((c) => c.textContent.includes('Riley'))?.textContent.replace(/\s+/g, ' ').trim() ?? '');
+  { const page = await at(); await page.evaluate(() => { window.__calls = []; });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300);
+    await page.evaluate(() => { const ts = Math.floor(new Date('2026-11-10T07:20:00+08:00').getTime() / 1000); window.__behind('input_datetime.fh_med_riley_am', '2026-11-10 07:20:00', { timestamp: ts, has_date: true, has_time: true }); window.__behind('input_text.fh_med_riley_am_by', 'Sam'); });
+    await pin(page); await page.waitForTimeout(800);
+    const c = await calls(page, 'api.GET states/|set_value|set_datetime'), t = await card(page), close = await C(page).locator('.sheet [data-act="med-already-close"]').count(), gives = await C(page).locator('.sheet .med2 .card', { hasText: 'Riley' }).locator('[data-act="given"]').count();
+    ok('batch 24b: a dose another screen recorded at 7:20 am while the pad was open is not written again: the fresh read, no write, "Already recorded today at 7:20 am by Sam. Nothing was changed." with Close only', c.some((x) => /GET states\/input_datetime\.fh_med_riley_am/.test(x)) && !c.some((x) => /set_value|set_datetime/.test(x)) && /Already recorded today at 7:20\s?am by Sam\. Nothing was changed\./.test(t) && close === 1 && gives === 0, { calls: c, card: t.slice(0, 140), close, gives });
+    await page.context().close(); }
+  { const page = await at(); await page.evaluate(() => { window.__calls = []; window.__stateHang = true; });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page);
+    await page.clock.runFor(13_000); await page.waitForTimeout(400);
+    const c = await calls(page, 'set_value|set_datetime|fh_med_record'), t = await toast(page);
+    ok('batch 24b: with the read made never to answer, nothing is written and the away line shows at 13 seconds', c.length === 0 && /Nothing was recorded/.test(t), { calls: c, toast: t });
+    await page.context().close(); }
+  { const page = await at('&medscript=1'); await page.evaluate(() => { window.__calls = []; window.__medScript = 'already'; });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(800);
+    const c = await calls(page, 'fh_med_record|set_value|set_datetime'), t = await card(page);
+    ok('batch 24b: with the house\'s script answering "not ok, already recorded", the card writes nothing and shows the message from the answer', c.some((x) => /^script\.fh_med_record/.test(x)) && !c.some((x) => /set_value|set_datetime/.test(x)) && /Already recorded today at 7:20\s?am by Sam\. Nothing was changed\./.test(t), { calls: c, card: t.slice(0, 140) });
+    await page.evaluate(() => { window.__medScript = ''; }); await page.context().close(); }
+  { const page = await at('&medscript=1'); await page.evaluate(() => { window.__calls = []; });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(800);
+    const c = await calls(page, 'fh_med_record'), t = await card(page), h = await page.evaluate(() => document.querySelector('family-hub-card').hass.states['input_text.fh_med_riley_am_by'].state);
+    ok('batch 24b: with the script answering ok, the dose is recorded through it once', c.length === 1 && /^✓|✓/.test(t) && h === 'Alex', { calls: c, by: h, card: t.slice(0, 80) });
+    await page.context().close(); } }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
