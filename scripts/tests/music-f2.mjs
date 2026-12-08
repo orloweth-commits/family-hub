@@ -408,6 +408,20 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
   const g = await mus(page, (m) => { const r = m.shadowRoot.querySelector('fh-music-scene')?.shadowRoot ?? m.shadowRoot, all = [...r.querySelectorAll('.agrab')]; return { grabs: all.length, drawn: all.filter((e) => e.querySelector('svg path')).length }; });
   ok('the Scene\'s volume grab is drawn as up and down arrows (batch 5)', g.grabs > 0 && g.drawn === g.grabs, g);
   await shut(page); }
+// (batch 9, R-081) the TV's sound is not music: the rail shows "TV · Lounge" with a volume control only, and no page's header has a music chip for it.
+// The header is cleared of its two stronger chips (the kitchen timer, the next event) so the music chip would show if it were offered.
+{ const page = await open('page=planner');
+  const set = (tv) => page.evaluate(async (tv) => { const c = document.querySelector('family-hub-card'), id = c._config.music_player, s = c.hass.states[id], t = c.hass.states['timer.kitchen'];
+    const attrs = tv ? { friendly_name: s.attributes.friendly_name, source: 'TV', volume_level: 0.3 } : { friendly_name: s.attributes.friendly_name, media_title: 'ABC Jazz', media_artist: 'Radio', volume_level: 0.3 };
+    c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...s, state: 'playing', attributes: attrs }, 'timer.kitchen': { ...t, state: 'idle', attributes: { ...t.attributes, finishes_at: undefined, remaining: '0:00:00' } } } }; c._soon = []; c._page = 'planner'; await c.updateComplete; }, tv);
+  const rail = () => page.evaluate(() => { const np = document.querySelector('family-hub-card').shadowRoot.querySelector('aside > .card.np'); if (!np) return null; const r = np.getBoundingClientRect(), vol = np.querySelector('input[type="range"]');
+    return { text: np.textContent.replace(/\s+/g, ' ').trim(), vol: !!vol && vol.getBoundingClientRect().width > 40 && !!vol.getAttribute('aria-label'), prev: np.querySelectorAll('[aria-label="Previous track"]').length, next: np.querySelectorAll('[aria-label="Next track"]').length, h: Math.round(r.height) }; });
+  const chip = () => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'groceries'; await c.updateComplete; await new Promise((r) => setTimeout(r, 300)); const n = c.shadowRoot.querySelectorAll('.capsule [data-kind="music"]').length; c._page = 'planner'; await c.updateComplete; return n; });
+  await set(true); await page.waitForTimeout(300); const t = await rail(), tc = await chip();
+  ok('batch 9: with the lounge on the TV the rail reads "TV · Lounge" with a volume control, and no previous or next', !!t && t.text === 'TV · Lounge' && t.vol && t.prev === 0 && t.next === 0, t);
+  await set(false); await page.waitForTimeout(300); const m = await rail(), mc = await chip();
+  ok('batch 9: and no header has a music chip for the TV, where a song has one and the rail its buttons as before (guard)', tc === 0 && mc === 1 && !!m && /ABC Jazz/.test(m.text) && m.prev === 1 && m.next === 1, { tv: tc, song: mc, rail: m });
+  await shut(page); }
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 
