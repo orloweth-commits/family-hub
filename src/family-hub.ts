@@ -67,6 +67,12 @@ const HOME_AFTER_S = 30;
 const MIDWAY_MS = 3 * 60_000;
 /** the end of a dose's part of the day, in minutes: noon for a morning dose, 5 pm for an afternoon one, midnight for an evening one */
 const medPartEnd = (t: number): number => (t < 720 ? 720 : t < 1020 ? 1020 : 1440);
+/** (batch 24b) a dose's two helpers as Home Assistant has them: recorded today (when, by whom), or null. A helper never set reads as midnight with nobody's name: not a dose. */
+const medToday = (ts: number, rawBy: string): { at: Date; by: string } | null => {
+  const by = ['unknown', 'unavailable'].includes(rawBy) ? '' : rawBy, at = ts ? new Date(ts * 1000) : null;
+  if (!at || (!by && at.getHours() === 0 && at.getMinutes() === 0 && at.getSeconds() === 0)) return null;
+  return sameDay(at, new Date()) ? { at, by } : null;
+};
 const medPart = (t: number): string => (t < 720 ? 'Morning' : t < 1020 ? 'Afternoon' : 'Evening');
 /** the bell's three kinds of row, in the order they are shown, each with what its buttons do */
 const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say: string }[] = [
@@ -79,7 +85,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.66';
+const VERSION = '0.38.67';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -100,7 +106,7 @@ export class FamilyHubCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
-    _medLog: { state: true }, _medAsk: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
+    _medLog: { state: true }, _medAsk: { state: true }, _medAlready: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
     _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
     _remState: { state: true }, _remShow: { state: true }, _mLines: { state: true }, _evKey: { state: true }, _compact: { state: true }, _top: { state: true }, _bot: { state: true }
@@ -178,7 +184,7 @@ export class FamilyHubCard extends LitElement {
     if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
     if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
     if (ch.has('_sheet') && this._sheet && !ch.get('_sheet')) { const f = this._focused(), inPad = !!f && ((f.getRootNode() as ShadowRoot).host?.localName === 'fh-pin'); this._opener = f && !inPad ? f : this._pinFrom; }
-    if (this._sheet !== 'meds') { this._medPass = 0; if (this._medAsk) this._medAsk = null; /* (batch 24) a sheet closed on the question records nothing */ }
+    if (this._sheet !== 'meds') { this._medPass = 0; if (this._medAsk) this._medAsk = null; if (this._medAlready) this._medAlready = null; /* (batch 24) a sheet closed on the question records nothing */ }
     if (!this._config) return;
     if (this._lk !== getLook()) setLook(this._lk);
     if (ch.has('hass') || ch.has('_dkMode')) this._dkEval();
@@ -1429,6 +1435,8 @@ export class FamilyHubCard extends LitElement {
     if (mins) { this._sheet = ''; this._say(`Medicine reminder back at ${fmtTime(new Date(this._medLater))}`); } else this.requestUpdate();
   }
   private _medBusy = ''; private _medBy = '';
+  /** (batch 24b) a dose another screen already recorded today: its card says so, with Close only */
+  private _medAlready: { id: string; at: Date; by: string } | null = null;
   /** (batch 24, R-002) between midnight and a dose's due hour a tap on "Given by" first asks which day's dose it is: the question, then the
    *  strict pad, then the write. Today's records now, as any tick does; yesterday's leaves the dose's stamp alone (today's stays open) and
    *  writes one line to the medicine record, "<day>'s dose, recorded late", at the time of the tap. */
@@ -1465,22 +1473,43 @@ export class FamilyHubCard extends LitElement {
     if (this._medBusy) return;
     this._medBusy = id; this._medBy = by; this.requestUpdate();
     // what the helpers said before, so a slip can be taken back
-    const was = { ts: h.states[`input_datetime.fh_med_${id}`]?.attributes.timestamp as number | undefined, by: h.states[`input_text.fh_med_${id}_by`]?.state ?? '' };
-    const midnight = Math.floor(startOfDay(new Date()).getTime() / 1000), oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
-    let step = 0;
+    // (batch 24b) what the helpers said before is taken from the fresh read below, not this screen's copy, so Undo or a clean-up puts back what Home Assistant had
+    const was: { ts?: number; by: string } = { ts: h.states[`input_datetime.fh_med_${id}`]?.attributes.timestamp as number | undefined, by: h.states[`input_text.fh_med_${id}_by`]?.state ?? '' };
+    const midnight = Math.floor(startOfDay(new Date()).getTime() / 1000); let oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
+    let viaScript = false;
+    let step = 0, tried = false;
     try {
+      // (batch 24b, R-003) one record a day, whichever screen writes it. After the PIN and just before the write, the two helpers are read
+      // fresh from Home Assistant (this screen's copy is stale on a phone just woken): if today is already recorded, nothing is written.
+      // A read that fails or does not answer writes nothing (a tap is refused, not queued).
+      const fresh = await inTime(Promise.all([h.callApi<{ state: string; attributes: Record<string, unknown> }>('GET', `states/input_datetime.fh_med_${id}`), h.callApi<{ state: string }>('GET', `states/input_text.fh_med_${id}_by`)]));
+      was.ts = Number(fresh[0]?.attributes?.timestamp ?? 0) || undefined; was.by = fresh[1]?.state ?? ''; oldBy = ['unavailable', ''].includes(was.by) ? 'unknown' : was.by;
+      const already = medToday(Number(fresh[0]?.attributes?.timestamp ?? 0), fresh[1]?.state ?? '');
+      if (already) { this._medAlready = { id, ...already }; return; }
+      // with the house's script, the record is one call that refuses the same way, whatever screen or build calls it; its answer decides
+      if (h.states['script.fh_med_record']) {
+        viaScript = true;
+        const r = await inTime(h.callWS<{ response?: { ok?: boolean; reason?: string; by?: string; at?: number } }>({ type: 'call_service', domain: 'script', service: 'fh_med_record', service_data: { dose: id, by }, return_response: true }));
+        const ans = r?.response;
+        if (!ans?.ok) { if (ans?.reason === 'already' && ans.at) this._medAlready = { id, at: new Date(ans.at * 1000), by: ans.by ?? '' }; else this._say('That was not recorded: Home Assistant did not say it was. Please try again.', 7000); return; }
+        step = 2;
+      } else {
+      tried = true;
       // the name is written before the time: the row only reads as given once the time is in, so a slow link can never show the time beside the person who gave it yesterday
       await inTime(h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: by })); step = 1;
       await inTime(h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: Math.floor(Date.now() / 1000) })); step = 2;
+      }
       h.callService('persistent_notification', 'dismiss', { notification_id: `fh_meds_${id.split('_').pop()}` }).catch(() => undefined);
       sfx('tick');
       const d = (this._config.meds ?? []).find((m) => m.id === id);
       this._say(day ? `Recorded for ${day}` : `Recorded${d?.who ? ` for ${d.who}` : ''}: ${d?.label ?? 'dose'}, given by ${by}`, 10_000, { label: 'Undo', run: () => void this._ungiveMed(id, was) }); // covered by the PIN that recorded it
     } catch (e) {
       // half a record is no record: whatever was written is put back, so the row is not left ticked or under the wrong name
-      h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined);
+      if (tried) h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined); // (batch 24b) a read that failed wrote nothing, so nothing is put back
       if (step === 1) h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: was.ts ?? midnight }).catch(() => undefined);
-      this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was recorded.` : 'That was not recorded: Home Assistant did not answer. Please try again.', 7000);
+      // (batch 24b) the house's script runs queued: a call that timed out or failed may still have recorded, so the row is to be checked, not retried blind
+      if (viaScript) this._say(e instanceof SlowError ? 'Home Assistant is slow: this may still be recorded. Check the row before trying again.' : 'Home Assistant did not say whether it was recorded. Check the row before trying again.', 9000);
+      else this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was recorded.` : 'That was not recorded: Home Assistant did not answer. Please try again.', 7000);
     } finally { this._medBusy = ''; this._medBy = ''; this.requestUpdate(); }
   }
 
@@ -2434,6 +2463,8 @@ export class FamilyHubCard extends LitElement {
                 ${this._medBusy === d.id ? html`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>`
                 : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
               ${s.missing ? html`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>`
+                : this._medAlready?.id === d.id && sameDay(this._medAlready.at, this._now) && !s.given ? html`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${fmtTime(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ''}. Nothing was changed.</b>
+                  <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => { this._medAlready = null; this._sheet = ''; }}>Close</button></div>`
                 : this._medAsk?.id === d.id ? this._medQuestion(d.time) : s.given && this._medBusy !== d.id ? nothing : html`
                 ${/* (batch 24, R-005) after the two amber hours: on a locked shared screen the row asks for care, with quiet buttons; on a parent's own
                    screen, or in the 30 seconds after a PIN typed on this sheet, it asks to record it. The general unlock window changes nothing here. */ nothing}
