@@ -148,6 +148,18 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
   ok('a face for more than one job carries the count, and a face for one has none', f.every((x) => (x.n ? Number(x.n) > 1 && x.b === x.n : x.b === '')) && f.some((x) => x.n), f);
   await page.context().close(); }
 
+// (batch 10, N6) the eldest's own private 8:00 am event (&privev=1: "Orthodontist" at "Smile Studio, 9 Sample Street"): his leaving time moves,
+// and at 7:10 am nothing on the board, in its words or its controls' names, holds the title or the place; his card says "Private"
+{ const read = async (qs) => { const page = await open(`look=glass&page=morning${qs}`); const r = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot;
+      const names = [...r.querySelectorAll('[aria-label],[title]')].map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`).join(' ');
+      const k = r.querySelector('.kcol[data-kid="Riley"]');
+      return { all: `${r.textContent} ${names}`.replace(/\s+/g, ' '), card: (k?.textContent ?? '').replace(/\s+/g, ' ').trim(), head: k?.querySelector('.khead')?.getAttribute('aria-label') ?? '' }; }); await page.context().close(); return r; };
+  const plain = await read(''), priv = await read('&privev=1');
+  const at = (x) => /leaves at ([\d:]+\s?[ap]m)/i.exec(x.head.replace(/\s/g, ' '))?.[1] ?? '';
+  ok('batch 10: the eldest\'s own private 8:00 am event moves his leaving time (7:45 am)', /^7:45/.test(at(priv)) && at(priv) !== at(plain), { without: at(plain), with: at(priv) });
+  const leak = /orthodontist|smile studio|sample street/i;
+  ok('batch 10: at 7:10 am the board holds neither its title nor its place, in its words or its names, and his card says "Private"', !leak.test(priv.all) && /Private/.test(priv.card), { leak: priv.all.match(leak)?.[0] ?? 'clean', card: priv.card.slice(0, 160) }); }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

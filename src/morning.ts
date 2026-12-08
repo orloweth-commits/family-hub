@@ -6,7 +6,7 @@ import { LookController, getLook, lookArt } from './looks';
 import { confetti, fxCss } from './fx';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
-import { kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
+import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sfx, SlowError, SLOW_SAY, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
 import { picFor } from './kid';
@@ -39,10 +39,13 @@ export const clockWords = (mins: number): string => {
   if (W[m]) return `${W[m]} past ${hr}`; if (W[60 - m]) return `${W[60 - m]} to ${nx}`;
   return `${m} minutes past ${hr}`;
 };
-/** A child's own events today: his calendar, or family events that name him; private ones left out. */
+/** A child's own events today: his calendar, or family events that name him. A private one (batch 10, N6: a private word in its title, place
+ *  or notes) on his own calendar keeps its time under the one word "Private", with no place or notes, and is marked `priv`: it still moves his
+ *  leaving time, and nothing is brought or worn for it. A private family event that names him is left out, as before. */
 export const ownEvents = (k: KidConfig, events: CalEvent[], now: Date, privateWords: string[] = []): CalEvent[] => {
-  const n = k.name.toLowerCase(), priv = privateWords.map((w) => w.toLowerCase());
-  return events.filter((ev) => onDay(ev, now) && !priv.some((w) => ev.title.toLowerCase().includes(w)) && (ev.who === k.name || ev.title.toLowerCase().includes(n)));
+  const n = k.name.toLowerCase();
+  return events.filter((ev) => onDay(ev, now) && (ev.who === k.name || ev.title.toLowerCase().includes(n)))
+    .flatMap((ev) => !isPrivate(privateWords, ev) ? [ev] : ev.who === k.name ? [{ ...ev, title: 'Private', location: undefined, description: undefined, priv: true }] : []);
 };
 /** Leave time in minutes since midnight: his first own event before 10am less the travel time, else his usual time. */
 export const leaveOf = (k: KidConfig, events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = []): { at: number; why: string } => {
@@ -228,7 +231,7 @@ export class FhMorning extends LitElement {
   private _bring(k: KidConfig, evs: CalEvent[]): string[] {
     const out = new Set<string>(k.bring?.[DOW[this._now.getDay()]] ?? []);
     // family events only count when they mention this child by name
-    const text = evs.filter((e) => e.who === k.name || e.title.toLowerCase().includes(k.name.toLowerCase())).map((e) => e.title.toLowerCase()).join(' | ');
+    const text = evs.filter((e) => !e.priv && (e.who === k.name || e.title.toLowerCase().includes(k.name.toLowerCase()))).map((e) => e.title.toLowerCase()).join(' | ');
     for (const r of this.rules) {
       if (r.kid && r.kid !== k.name) continue;
       if (new RegExp(r.match, 'i').test(text)) out.add(r.item);
@@ -307,14 +310,13 @@ export class FhMorning extends LitElement {
     const { legs, next, left, who } = nextLeave(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords);
     const t12 = (m: number): string => fmtTime(new Date(new Date(this._now).setHours(Math.floor(m / 60), m % 60, 0, 0)));
     const today = this._now;
-    const priv = this.privateWords.map((w) => w.toLowerCase());
     const team = this._team(), ready = team.total > 0 && team.done === team.total;
     const lookOf = (k: KidConfig) => decodeLook(this.hass!.states[kidEntities(k).avatar]?.state, k.look ? decodeLook(k.look) : {});
     const face = (k: KidConfig): TemplateResult => renderAvatar(lookOf(k), { size: 36, crop: 'head', still: true, age: k.age, ring: slotVar(k.colour), name: k.name });
     // whose the jobs to go are: a face for each one, in the children's own order
     const togo = this.kids.map((k) => ({ k, n: this._list(k).filter((c) => isAm(c) && c.status !== 'completed').length })).filter((g) => g.n > 0);
     // what the whole family has on (the family calendar, not naming one child) is said once across the top
-    const fam = this.events.filter((ev) => onDay(ev, today) && ev.colour === 'family' && !priv.some((w) => ev.title.toLowerCase().includes(w)) && !this.kids.some((k) => ev.who === k.name || ev.title.toLowerCase().includes(k.name.toLowerCase())))
+    const fam = this.events.filter((ev) => onDay(ev, today) && ev.colour === 'family' && !isPrivate(this.privateWords, ev) && !this.kids.some((k) => ev.who === k.name || ev.title.toLowerCase().includes(k.name.toLowerCase())))
       .map((ev, i) => ({ ev, i, k: whenOn(ev, today).sort })).sort((x, y) => x.k - y.k || x.i - y.i).map((x) => x.ev);
     return html`
       <section class="glass board">

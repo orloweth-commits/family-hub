@@ -38,6 +38,9 @@ const CAL = {
 // &events=many|none|long: a crowded Tuesday, an empty week, or very long titles; &empty=1 empties the shopping list and reminders
 // &hol=1|hide|only: a shared holidays calendar with other places' days in it, shown as it is, with a `hide` list, or with an `only` list
 // (0.38.56) &trip=1: a nine-day family trip (Tidereef, Saturday to the Sunday week) made a family holiday; &trip=plain: the same trip, not yet a holiday; &trip=<theme>: made one in that theme
+// (batch 10) &privev=1: private words ('physio', 'orthodontist') and three events they catch: today at 5 pm "Appointment" whose PLACE holds one;
+// the eldest's own 8:00 am "Orthodontist" today (it moves his leaving time); and next Wednesday's "Appointment", alone on its day
+if (q.get('privev')) { CAL['calendar.family'].push(ev(1, 17, 0, 'Appointment', 45, 'Physio Plus, 3 Example Road'), ev(9, 10, 0, 'Appointment', 45, 'Physio Plus, 3 Example Road')); CAL['calendar.riley'].push(ev(1, 8, 0, 'Orthodontist', 30, 'Smile Studio, 9 Sample Street')); }
 if (q.get('trip')) CAL['calendar.family'].push({ summary: 'Tidereef trip', location: 'Tidereef WA', start: { date: ymd(at(5, 0)) }, end: { date: ymd(at(14, 0)) } });
 if (q.get('hol')) CAL['calendar.holidays'] = [ev(1,9,0,'Canberra Day',60), ev(2,9,0,'Western Australia Day',60), ev(3,9,0,'Melbourne Cup',60)];
 if (q.get('events') === 'none') for (const k of Object.keys(CAL)) CAL[k] = [];
@@ -366,6 +369,7 @@ if (q.get('asks') || q.get('note')) { const t0 = Date.now() - 600000, L = store[
   hass.states['todo.family_hub_asks'] = { ...hass.states['todo.family_hub_asks'], state: String(L.length), last_updated: new Date().toISOString() }; }
 // &house=1: the preview shaped as the house is (plan section 3, item 6): a private lock on every day, a full week, the house's eight short
 // usuals, a named treat in the jar, and the voices only as a list (the house has no voice.voice: 0.38.28)
+if (q.get('privev')) el.setConfig({ ...el._config, private: [...(el._config.private ?? []), 'physio', 'orthodontist'] });
 if (q.get('house')) { const c = el._config, mine = ['Physio', 'Dentist', 'Haircut', 'Accountant', 'Car service', 'Optometrist', 'Massage'];
   for (let d = 0; d < 7; d++) CAL['calendar.family'].push(ev(d, 8 + (d % 3), 30, mine[d], 60), ev(d, 15, 45, ['Pick-up', 'Tennis', 'Homework club', 'Band practice', 'Scooter park', 'Birthday party', 'Lunch with Grandad'][d], 75), ev(d, 17, 30, ['FaceTime call with Charles and Andrea', 'Swimming lessons', 'Clarinet lesson', 'Trumpet lesson', 'Footy training', 'Grocery run', 'Church'][d], 45));
   el.setConfig({ ...c, pin_minutes: q.has('unlock') ? Number(q.get('unlock')) : undefined, private: [...(c.private ?? []), ...mine], grocery_usuals: ['Milk', 'Bread', 'Eggs', 'Bananas', 'Apples', 'Cheese', 'Yoghurt', 'Coffee'], jar: { ...(c.jar ?? {}), reward: 'Afternoon tea at Yo-Chi' },

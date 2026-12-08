@@ -201,6 +201,41 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
     const b = await page.evaluate(() => { const n = document.querySelector('family-hub-card').shadowRoot.querySelector('[data-act="cal-age"]'); return n ? { w: n.offsetWidth, h: n.offsetHeight, text: n.textContent.trim() } : null; });
     ok('batch 8: "Updated just now" takes a tap: its box is at least 44 card px both ways', !!b && b.w >= 44 && b.h >= 44, b); await page.context().close(); } }
 
+// (batch 10, R-017 and R-020) private means private on a shared screen, and a parent's own screen can still read it. &privev=1 adds today's 5 pm
+// "Appointment" whose PLACE holds a private word ("Physio Plus"), and next Wednesday's, alone on its day.
+{ const look = async (own) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
+    if (own) await ctx.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+    const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push('privev: ' + String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto(`http://localhost:${PORT}/?page=planner&look=glass&privev=1`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(1200); return page; };
+  const secret = /appointment|physio|example road/i;
+  const words = (page, sel) => page.evaluate((sel) => { const r = document.querySelector('family-hub-card').shadowRoot, el = r.querySelector(sel); if (!el) return null;
+    const names = [...el.querySelectorAll('[aria-label],[title]')].map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`).join(' '); return `${el.textContent} ${el.getAttribute('aria-label') ?? ''} ${names}`.replace(/\s+/g, ' '); }, sel);
+  { const page = await look(false);
+    const col = await words(page, '.week > .col.today'), lock = await page.evaluate(() => document.querySelectorAll && document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week > .col.today .dayhead .pchip').length);
+    ok('batch 10: an event whose PLACE holds a private word is the padlock chip in the week, and the column holds neither its title nor its place', lock === 1 && !secret.test(col ?? ''), { lock, leak: (col ?? '').match(secret)?.[0] ?? '' });
+    await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.week > .col.today .dayhead .pchip')?.click()); await page.waitForTimeout(400);
+    const still = await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), r = c.shadowRoot, a = { sheet: !!r.querySelector('.sheet'), view: c._view }; c._anchor = new Date(); c._view = 'day'; await c.updateComplete; await new Promise((z) => setTimeout(z, 300)); r.querySelector('.dayrow.priv')?.click(); await new Promise((z) => setTimeout(z, 300)); return { ...a, row: !!r.querySelector('.dayrow.priv'), rowTag: r.querySelector('.dayrow.priv')?.localName, after: !!r.querySelector('.sheet') }; });
+    ok('batch 10: on a shared screen a tap on the padlock, in the week or the day, opens nothing', !still.sheet && still.view === 'week' && still.row && still.rowTag === 'div' && !still.after, still);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._view = 'week'; await c.updateComplete; }); await page.waitForTimeout(300);
+    const cap = await words(page, '.capsule'); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'sitter'; await c.updateComplete; }); await page.waitForTimeout(500);
+    const sit = await words(page, '.sheet');
+    ok('batch 10: the header\'s next chip and House info do not name it', !secret.test(cap ?? '') && !!sit && !secret.test(sit), { cap: (cap ?? '').match(secret)?.[0] ?? 'clean', sitter: sit ? ((sit.match(secret)?.[0]) ?? 'clean') : 'no sheet' });
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._view = 'month'; await c.updateComplete; }); await page.waitForTimeout(600);
+    const cell = await page.evaluate(() => { const b = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.month .cell')].find((x) => /^18 November/.test(x.getAttribute('aria-label') ?? '') || /Wednesday 18 November/.test(x.getAttribute('aria-label') ?? '')); return b ? { label: b.getAttribute('aria-label'), lock: !!b.querySelector('.mlock'), text: b.textContent.replace(/\s+/g, ' ').trim() } : null; });
+    ok('batch 10: a Month day whose only event is private shows a padlock, counts it, and is not "nothing on"', !!cell && cell.lock && !/nothing on/i.test(cell.label) && /1 event/.test(cell.label) && !secret.test(cell.text + cell.label), cell);
+    await page.context().close(); }
+  { const page = await look(true);
+    await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.week > .col.today .dayhead .pchip')?.click()); await page.waitForTimeout(500);
+    await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.dayrow.priv')].find((e) => /5:00/.test(e.getAttribute('aria-label') ?? ''))?.click()); await page.waitForTimeout(500);
+    const sheet = await words(page, '.sheet');
+    ok('batch 10: on a parent\'s own screen the week\'s padlock opens the day, and a tap on its padlock row opens the event, its title and place', !!sheet && /Appointment/.test(sheet) && /Physio Plus/.test(sheet), sheet ? sheet.slice(0, 120) : 'no sheet');
+    await page.context().close(); }
+  { const page = await look(false);
+    await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; [...r.querySelectorAll('.week > .col.today .dayhead .pchip, .week > .col.today .ev')].forEach((e) => e.click?.()); }); await page.waitForTimeout(400);
+    const sheet = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.sheet')?.textContent ?? '');
+    ok('batch 10: without the mark, no tap anywhere in today\'s column opens it', !/Physio|Appointment/.test(sheet), sheet.slice(0, 80) || 'nothing open');
+    await page.context().close(); } }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

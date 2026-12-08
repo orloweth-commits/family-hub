@@ -330,6 +330,13 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
   ok('Sports at 1024 x 768: the timer pills are 15 px, on one line, 6 px clear of the ring', q.length === 3 && q.every((x) => x.lines === 1 && x.gap >= 6 && x.fs >= 15 && x.h >= 44), q.map((x) => `${x.text} ${x.fs}px ${x.gap}`));
   await page.context().close(); }
 
+// (batch 10, N6) on the eldest's own page his private 8:00 am event (&privev=1) reads "Private" beside its time, with no title and no place
+{ const page = await open('look=glass&page=kid&kid=0&privev=1', '07:00'); if (await K(page).locator('.tab[data-tab="week"]').count()) await tab(page, 'week');
+  const t = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot; const names = [...r.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ');
+    return { row: [...r.querySelectorAll('.wk')].map((w) => w.textContent.replace(/\s+/g, ' ').trim()).find((x) => /Private/.test(x)) ?? '', all: `${r.textContent} ${names}`.replace(/\s+/g, ' ') }; });
+  ok('batch 10: his own page shows his private event as "Private · 8:00 am", and holds neither its title nor its place', /Private · 8:00\s?am/.test(t.row) && !/orthodontist|smile studio|sample street/i.test(t.all), { row: t.row, leak: t.all.match(/orthodontist|smile studio|sample street/i)?.[0] ?? 'clean' });
+  await page.context().close(); }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
