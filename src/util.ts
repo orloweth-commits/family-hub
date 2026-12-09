@@ -272,6 +272,11 @@ export async function watched(el: Element | null | undefined, p: Promise<unknown
   try { if (!p) throw new Error('not connected'); await inTime(p); slowLast = false; return true; } catch (e) { slowLast = e instanceof SlowError; return false; }
   finally { clearTimeout(t); el?.removeAttribute('data-busy'); el?.removeAttribute('aria-busy'); }
 }
+/** (batch 12) The rule for a job just ticked, shared by a child's page and the morning board.
+ *  TICK_HOLD_MS: a picture-mode child's ticked job stays in the Now place this long (the board: on his card).
+ *  TICK_SETTLE_MS: the Now card is deaf this long after a tick, and a picture-mode child's next job listens only once
+ *  the Now place has gone this long with no press (each press dropped before then starts it again). */
+export const TICK_HOLD_MS = 5000, TICK_SETTLE_MS = 1500;
 /** A motion token of the panel in milliseconds (--m-1 … --m-5), and whether things may travel (calm mode and reduce-motion say no). */
 export const motion = (el: Element, token = '--m-3'): { ms: number; travel: boolean } => {
   const cs = getComputedStyle(el), raw = cs.getPropertyValue(token).trim(), n = parseFloat(raw) || 0;

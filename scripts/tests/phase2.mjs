@@ -337,6 +337,35 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
   ok('batch 10: his own page shows his private event as "Private · 8:00 am", and holds neither its title nor its place', /Private · 8:00\s?am/.test(t.row) && !/orthodontist|smile studio|sample street/i.test(t.all), { row: t.row, leak: t.all.match(/orthodontist|smile studio|sample street/i)?.[0] ?? 'clean' });
   await page.context().close(); }
 
+// (batch 12, R-052) one tap, one job. A picture-mode child's tick stays in the Now place for five seconds and a press on it is dropped;
+// the next job listens once the place has gone 1.5 s with no press. A reader's Now card is deaf for 1.5 s, then the next job comes in
+{ const count = (page, list) => page.evaluate((list) => { const c = window.__calls ?? [], has = (re) => c.filter((x) => re.test(x)).length;
+    return { tick: has(new RegExp(`^todo\\.update_item ${list} .*"status":"completed"`)), untick: has(new RegExp(`^todo\\.update_item ${list} .*"status":"needs_action"`)), pts: has(/^script\.fh_add_points /) }; }, list);
+  const point = async (page, sel) => { const b = await K(page).locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const taps = async (page, p, times) => { let t = 0; for (const at of times) { if (at > t) await page.clock.runFor(at - t); t = at; await page.mouse.click(p.x, p.y); await page.waitForTimeout(60); } };
+  const since = (a, b) => ({ tick: b.tick - a.tick, untick: b.untick - a.untick, pts: b.pts - a.pts });
+  // the youngest at bedtime, three jobs left
+  let page = await open('look=glass&page=kid&kid=2', '18:30'); let p = await point(page, '.focus .pic.big'), a = await count(page, 'todo.max_chores');
+  await taps(page, p, [0, 300, 1500, 2500, 4000]); let d = since(a, await count(page, 'todo.max_chores'));
+  ok('batch 12, picture mode: taps at 0, 0.3, 1.5, 2.5 and 4 s on the Now card send exactly one tick and one points call', d.tick === 1 && d.pts === 1, d);
+  ok('…and no un-tick: the held card is his picture, ticked', d.untick === 0 && (await K(page).locator('.focus .pic.big.done').count()) === 1, { ...d, held: await K(page).locator('.focus .pic.big.done').count() });
+  await page.clock.runFor(2700); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200); d = since(a, await count(page, 'todo.max_chores'));
+  ok('…after 1.5 s with no press, one tap ticks the next job', d.tick === 2 && d.pts === 2 && d.untick === 0, d);
+  await page.context().close();
+  page = await open('look=glass&page=kid&kid=2', '18:30'); p = await point(page, '.focus .pic.big'); a = await count(page, 'todo.max_chores');
+  await taps(page, p, Array.from({ length: 21 }, (_, i) => i * 700)); d = since(a, await count(page, 'todo.max_chores'));
+  ok('batch 12, picture mode: taps every 700 ms from 0 to 14 s at one point send exactly one tick and one points call', d.tick === 1 && d.pts === 1 && d.untick === 0, d);
+  await page.context().close();
+  // a reading child with one job at a time: his routine first, then the job worth points comes into the Now place
+  page = await open('look=glass&page=kid&kid=0&nownext=1'); p = await point(page, '.focus .job.big .check');
+  await page.mouse.click(p.x, p.y); await page.clock.runFor(2500); await page.waitForTimeout(200);
+  a = await count(page, 'todo.riley_chores');
+  await taps(page, p, [0, 300]); await page.waitForTimeout(200); d = since(a, await count(page, 'todo.riley_chores'));
+  ok('batch 12, a reader one at a time: taps at 0 and 0.3 s send one tick and one points call', d.tick === 1 && d.pts === 1 && d.untick === 0, d);
+  await page.clock.runFor(2200); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200); d = since(a, await count(page, 'todo.riley_chores'));
+  ok('…and a tap at 2.5 s sends the second pair', d.tick === 2 && d.pts === 2 && d.untick === 0, d);
+  await page.context().close(); }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
