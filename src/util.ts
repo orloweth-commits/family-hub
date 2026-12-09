@@ -167,7 +167,8 @@ const sayOwn = (text: string, by?: Element | null, local = false, done?: () => v
       voice = pickVoice(vs);
       if (!vs.length) voice = undefined;
     }
-    const v = local && voice && voice.localService === false ? pickVoice(speechSynthesis.getVoices().filter((x) => x.localService)) : voice;
+    // `local`: only a voice that lives on the screen (Home Assistant away, or an internet voice that failed); with none in English, the best there is
+    const v = local && voice && voice.localService === false ? pickVoice(speechSynthesis.getVoices().filter((x) => x.localService !== false)) ?? voice : voice;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
@@ -207,7 +208,8 @@ const beingSaid = (now: number): boolean => !!line && line.end === undefined && 
  */
 export const say = (text: string, by?: Element | null): void => {
   const now = Date.now(), touch = now - touchedAt < 1000;
-  if (line && line.text === text && (beingSaid(now) || now - line.at < 3000)) {
+  // (a line nobody tapped for, such as a second child's tick on the board, is held back only while it is still being said)
+  if (line && line.text === text && (beingSaid(now) || (touch && now - line.at < 3000))) {
     // a repeat: the control still shows that the press was taken
     keep({ at: now, text, path: 'repeat', touch, cut: false });
     if (by && speaker !== by) { by.setAttribute('data-speaking', ''); window.setTimeout(() => { if (speaker !== by) by.removeAttribute('data-speaking'); }, beingSaid(now) ? Math.max(300, lineUntil - now) : 300); }
@@ -222,17 +224,17 @@ export const say = (text: string, by?: Element | null): void => {
   const over = (): void => { if (mine.end === undefined) mine.end = Date.now(); };
   if (!houseUp()) { sayOwn(text, by, true, over); return; }
   if (!houseVoice() || !voiceAllowed(text)) { sayOwn(text, by, false, over); return; }
-  heard('house');
+  heard('house'); lineUntil = now + 6000 + saidFor(text);
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ }
   if (by) { speaker = by; by.setAttribute('data-speaking', ''); }
   const end = (): void => { if (by && speaker === by) { by.removeAttribute('data-speaking'); speaker = null; } over(); };
-  const own = (): void => { if (n !== saying) return; sound = null; sayOwn(text, by, !houseUp(), over); };
+  const own = (): void => { if (n !== saying) return; sound = null; lineUntil = Date.now() + saidFor(text); sayOwn(text, by, !houseUp(), over); };
   void voiceUrl(text, houseVoice(), 6000).then((u) => {
     if (n !== saying) return;
     if (!u.url) { own(); return; }
     try {
       const a = new Audio(u.url); sound = a;
-      a.addEventListener('playing', () => voiceSpent(text), { once: true });
+      a.addEventListener('playing', () => { voiceSpent(text); if (n === saying) lineUntil = Date.now() + saidFor(text); }, { once: true });
       a.addEventListener('ended', () => { if (sound === a) { sound = null; end(); } });
       a.addEventListener('error', () => { if (sound === a) own(); });
       a.play().catch(() => { if (sound === a) own(); });
@@ -248,6 +250,9 @@ export const FAIL_SAY = {
   spend: 'That didn’t work. Your stars are safe. Ask a parent.',
   send: 'That didn’t send. Ask a parent.',
 } as const;
+/** Speak a failure on a picture-mode child's page (and his Studio); nothing on a reader's. While Home Assistant is away a save or a
+ *  send says so; a spend keeps its own line, which says his stars are safe. */
+export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say(kind !== 'spend' && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
 
 /** Stops whatever `say` is reading out. */
 export const hush = (): void => { if (line && beingSaid(Date.now())) { line.cut = true; line.end = Date.now(); } line = null; saying++; stopSound(); speaker?.removeAttribute('data-speaking'); speaker = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ } };

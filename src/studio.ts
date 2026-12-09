@@ -3,7 +3,7 @@ import { styles } from './styles';
 import { LookController } from './looks';
 import { icon } from './icons';
 import { avatarCss, applyItem, decodeLook, encodeLook, isUnlocked, isWorn, levelInfo, nextUnlock, prevThreshold, renderAvatar, type Category, type Item, type Look } from './avatar';
-import { FitController, linger, say, scrollCue, sfx } from './util';
+import { FitController, linger, say, sayFailed, scrollCue, sfx } from './util';
 import { confetti, fxCss } from './fx';
 import { kidEntities, num, slotVar, type Hass, type KidConfig } from './types';
 import { catalogueOf, itemEmoji, lookFile, lookKey, lookPrompt, wardrobeLook } from './wardrobe';
@@ -193,14 +193,14 @@ export class FhStudio extends LitElement {
     const look = this.d, file = this._file, hass = this.hass, id = kidEntities(this.kid).avatar;
     if (!hass || this._wet) return;
     if (!hass.states[id]) { this._say(`Create ${id} in Home Assistant to save looks`); return; }
-    const put = async (): Promise<boolean> => { try { await hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook({ ...look, img: file }) }); return true; } catch { this._say('Couldn’t save – try again'); return false; } };
+    const put = async (): Promise<boolean> => { try { await hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook({ ...look, img: file }) }); return true; } catch { this._say('Couldn’t save – try again'); sayFailed('save', this._picMode); return false; } };
     if (!this._files?.has(file) && file !== this._base.img) {
       if (this._cannot) { sfx('locked'); this._say(this._cannot); return; }
       this._wet = file; this._tickN = 0; sfx('tap');
       if (this._picMode) say('Painting your new look. It takes a little while.');
       this._wetT = window.setInterval(() => { this._tickN++; }, 1000);
       try { await paintLook(hass, this.kid, look, this.art); }
-      catch (e) { console.warn('Family Hub: the look could not be painted', e); this._say('The painter couldn’t finish that one. Try again in a minute.'); return; }
+      catch (e) { console.warn('Family Hub: the look could not be painted', e); this._say('The painter couldn’t finish that one. Try again in a minute.'); sayFailed('save', this._picMode); return; }
       finally { clearInterval(this._wetT); this._wet = ''; void this._loadPainted(true); }
       this._files = new Set([...(this._files ?? []), file]);
     }
@@ -270,7 +270,7 @@ export class FhStudio extends LitElement {
     const id = kidEntities(this.kid).avatar;
     if (this.hass?.states[id]) {
       try { await this.hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook(this.d) }); }
-      catch { this._say('Couldn’t save – try again'); return; }
+      catch { this._say('Couldn’t save – try again'); sayFailed('save', this._picMode); return; }
     } else { this._say(`Create ${id} in Home Assistant to save looks`); return; }
     this._confetti++;
     setTimeout(() => this.dispatchEvent(new CustomEvent('close')), 900);

@@ -9,7 +9,7 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
@@ -880,8 +880,11 @@ export class FhKid extends LitElement {
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       // only this job goes back to how it was: the others ticked meanwhile keep their ticks
-      if (this._pending.delete(c.uid)) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
-      this._failed('save', err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again');
+      const undone = this._pending.delete(c.uid);
+      if (undone) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
+      // (the tick itself saved and only its points failed: he is not told it didn't work)
+      const m = err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again';
+      if (undone) this._failed('save', m); else this._say(m);
     } finally { this._busy.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
@@ -1046,7 +1049,7 @@ export class FhKid extends LitElement {
   private _msgTimer?: number;
   /** Something failed: the printed words as before, and on a picture-mode page one spoken line that ends on what he can do
    *  (batch 14a; never spoken on a reader's page). While Home Assistant is away a save or a send says so; a spend keeps its own. */
-  private _failed(kind: keyof typeof FAIL_SAY, m: string): void { this._say(m); if (this._picMode) say(kind !== 'spend' && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); }
+  private _failed(kind: keyof typeof FAIL_SAY, m: string): void { this._say(m); sayFailed(kind, this._picMode); }
   private _say(m: string): void { this._msg = m; clearTimeout(this._msgTimer); this._msgTimer = window.setTimeout(() => { this._msg = ''; }, 2800); }
 
   /** The little picture of something to unlock: the drawn avatar wearing it, or (a painted character) the thing's own picture. */

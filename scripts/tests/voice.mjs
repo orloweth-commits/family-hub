@@ -218,20 +218,22 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
 // (the speech stand-in's own record, and the card's kept log, window.__fhSaid) and play nothing.
 const SPOKE = (vs) => { window.__spoke = []; window.__cancels = 0;
   if (vs) { const list = vs; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => list, addEventListener() {}, cancel() { window.__cancels++; }, speak(u) { window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); } } }); }
-  else try { speechSynthesis.speak = (u) => { window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); }; speechSynthesis.cancel = () => { window.__cancels++; }; } catch { /* no speech */ } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => list, addEventListener() {}, cancel() { window.__cancels++; }, speak(u) { window.__lastU = u; window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); } } }); }
+  else try { speechSynthesis.speak = (u) => { window.__lastU = u; window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); }; speechSynthesis.cancel = () => { window.__cancels++; }; } catch { /* no speech */ } };
 const spoke = (page) => page.evaluate(() => window.__spoke);
-const handed = (page) => page.evaluate(() => (window.__fhSaid ?? []).filter((l) => l.path !== 'repeat' && l.path !== 'muted').map((l) => ({ text: l.text, path: l.path, cut: l.cut })));
+const handed = (page) => page.evaluate(() => (window.__fhSaid ?? []).filter((l) => l.path !== 'repeat' && l.path !== 'muted').map((l) => ({ text: l.text, path: l.path, cut: l.cut, touch: l.touch })));
 // Home Assistant held away, and its sound request never answers
 const awayHung = (page) => page.evaluate(async () => { window.__haDown(true); await new Promise((r) => setTimeout(r, 80)); const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callApi;
   c.hass = { ...h, callApi: (m, p, b) => p === 'tts_get_url' ? new Promise(() => {}) : real.call(h, m, p, b) }; await c.updateComplete; window.__spoke = []; window.__cancels = 0; });
 const NOW = 'family-hub-card fh-kid .pic.big';
-const fold = (s) => String(s ?? '').replace(/[’]/g, "'").replace(/ /g, ' ');
 const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }).then(async (page) => { await page.evaluate(() => { window.__spoke = []; window.__cancels = 0; }); return page; });
 { const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
   await awayHung(page); const t0 = await page.evaluate(() => Date.now()); await page.locator(NOW).click(); await page.waitForTimeout(700);
   const s = await spoke(page);
-  ok('14a: Home Assistant away (its sound never answering): a tap on his job hands one line, and it asks for a parent', s.length === 1 && /parent/.test(s[0].text), s);
+  ok('14a: Home Assistant away (its sound never answering): a tap on his job hands one line within 500 ms, and it asks for a parent', s.length === 1 && /parent/.test(s[0].text) && s[0].at - t0 < 500, s.map((x) => [x.text, x.at - t0]));
+  await page.clock.runFor(Math.max(4000, s[0]?.text.length * 110) + 3300); await page.locator(NOW).click(); await page.waitForTimeout(400);
+  const s3 = await spoke(page);
+  ok('14a: a line with no button of its own counts as said only up to its bound: the same tap after it hands the line again', s3.length === 2 && s3[1].text === s3[0].text, s3.length);
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
   await awayHung(page); const t0 = await page.evaluate(() => Date.now()); await page.locator(JOBS).click(); await page.waitForTimeout(700);
@@ -256,8 +258,11 @@ const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }
   for (let i = 0; i < 5; i++) { await page.locator(JOBS).click(); await page.waitForTimeout(350); }
   const s = await spoke(page);
   ok('14a: five taps in 2 s on one speaking control hand the voice one line', s.length === 1, s.length);
-  const busy = await page.locator(JOBS + '[data-speaking]').count();
-  ok('14a: …and the control still shows that the presses were taken', busy === 1, busy);
+  // the voice says it has ended: a tap within 3 s is still refused, and still marks the control
+  await page.evaluate(() => window.__lastU?.onend?.({})); await page.waitForTimeout(100);
+  const was = await page.locator(JOBS + '[data-speaking]').count(); await page.locator(JOBS).click();
+  const busy = await page.locator(JOBS + '[data-speaking]').count(), s2 = await spoke(page);
+  ok('14a: after the line ends, a tap within 3 s hands nothing again but the control shows the press was taken', was === 0 && busy === 1 && s2.length === 1, [was, busy, s2.length]);
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
   await page.locator(JOBS).click(); await page.waitForTimeout(200); const first = await spoke(page);
@@ -272,8 +277,19 @@ const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }
   const s = await spoke(page), c = await page.evaluate(() => window.__cancels);
   const tick = s.filter((x) => /Done!/.test(x.text));
   ok('14a (a guard): tick his Now job and tap the held card at 1.5 and 2.5 s: the tick’s line once, and nothing after it to cut it short', tick.length === 1 && s.length === 1 && s.indexOf(tick[0]) === 0, [s.map((x) => x.text), c]);
-  const h = await handed(page);
-  ok('14a: the kept log holds that line once, asked for by a touch, not cut short', h.filter((l) => /Done!/.test(l.text)).length === 1 && h.every((l) => !l.cut), h);
+  const h = await handed(page), tl = h.filter((l) => /Done!/.test(l.text));
+  ok('14a: the kept log holds that line once, asked for by a touch, not cut short', tl.length === 1 && tl[0].touch && h.every((l) => !l.cut), h);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService; c.hass = { ...h, callService: (d, sv, data, t) => d === 'todo' && sv === 'update_item' ? Promise.reject(new Error('refused')) : real.call(h, d, sv, data, t) }; await c.updateComplete; window.__spoke = []; });
+  await page.locator(NOW).click(); await page.waitForTimeout(600);
+  const s = await spoke(page);
+  ok('14a: a tick that did not save is said: “That didn’t work. Try again, or ask a parent.”', s.length >= 1 && s[s.length - 1].text === 'That didn’t work. Try again, or ask a parent.', s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=0&calm=1', { before: SPOKE });
+  await awayHung(page); await page.locator('family-hub-card fh-kid .job.row .hit').first().click(); await page.waitForTimeout(600);
+  const s = await spoke(page), msg = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._msg);
+  ok('14a (a guard): a reader’s page prints the failure and speaks nothing', s.length === 0 && /isn.t answering/.test(msg), [s.length, msg]);
   await page.context().close(); }
 // the standing test (kept by every later batch that adds a spoken line: 14b, 15, 33, 40, 41): every control on the youngest's page,
 // by day, in wind-down and with Home Assistant away, hands the voice at most one line a tap
@@ -285,11 +301,19 @@ for (const [when, time, away] of [['by day', '2026-11-10T16:20', false], ['in wi
     const btn = await page.evaluateHandle((i) => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button:not([disabled])')][i], i);
     const el = btn.asElement(); if (!el || !(await el.isVisible().catch(() => false))) continue;
     const name = await el.evaluate((b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 30));
-    await page.evaluate(() => { window.__spoke = []; }); await el.click({ timeout: 1500 }).catch(() => {}); tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
+    await page.evaluate(() => { window.__spoke = []; }); if (!(await el.click({ timeout: 1500 }).then(() => true, () => false))) { await page.keyboard.press('Escape'); continue; } tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
     const s = await spoke(page); if (s.length > 1) bad.push(`${name}: ${s.map((x) => x.text).join(' | ')}`);
     await page.keyboard.press('Escape'); await page.clock.runFor(3200);
   }
   ok(`14a standing: ${when}, each tap on his page hands the voice at most one line`, bad.length === 0 && tapped > 4, bad.length ? bad : tapped);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE });
+  // his column: the youngest is the preview's Max, the board's third column; his job three times (a tick, then the held card), then his name (it opens his page)
+  const bad = []; let tapped = 0;
+  for (const sel of ['.jobbtn', '.jobbtn', '.jobbtn', '.khead']) { const b = page.locator(`family-hub-card fh-morning button${sel}[aria-label^="Max"]`).first();
+    await page.evaluate(() => { window.__spoke = []; }); if (!(await b.click({ timeout: 1500, force: true }).then(() => true, () => false))) continue; tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
+    const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
+  ok('14a standing: his column of the morning board, each tap hands the voice at most one line', bad.length === 0 && tapped === 4, bad.length ? bad : tapped);
   await page.context().close(); }
 // an untouched page reports that its sounds wait for a first touch (no autoplay flag here: the wall's own browser has none)
 { const b2 = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] }); const ctx = await b2.newContext({ viewport: { width: 1920, height: 1080 } }); const page = await ctx.newPage();
