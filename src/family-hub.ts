@@ -600,7 +600,9 @@ export class FamilyHubCard extends LitElement {
     if (hit('canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum, .artm, [data-nofx]')) return;
     const press = hit('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a, .tap');
     const lk = this._lk, kid = this._kidOn, variant = lk === 'obsidian' ? 'obsidian' : lk === 'fridge' || lk === 'orbit' || lk === 'sports' ? lk : `glass:${themeById(kid?.theme ?? this._theme).id}`;
-    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || !!hit('[data-deaf]') }); // (batch 12) a press a child's page drops draws the soft bloom
+    // (batch 12) a press a child's page will drop draws the soft bloom: asked at the moment of the touch
+    const kidPage = hit('fh-kid') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
+    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf });
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = dock?.querySelector('svg');

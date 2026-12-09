@@ -358,6 +358,11 @@ export class FhKid extends LitElement {
   private _gate: { uid: string; at: number; ms: number; quiet: boolean } | null = null;
   /** the last press dropped on the Now place */
   private _dropAt = 0;
+  /** the job shown in the Next place, and the last tick or dropped press there: the Next place is a second spot to tap, and keeps the same rule */
+  private _nextUid = '';
+  private _nextAt = 0;
+  /** a picture-mode child's last job: "all done" waits until its hold ends */
+  private _doneAfterHold = '';
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, _notes: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
@@ -559,7 +564,7 @@ export class FhKid extends LitElement {
     super.connectedCallback();
     this._tick = window.setInterval(() => { this._now = new Date(); this._checkPractice(); }, 1000);
   }
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -610,7 +615,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = lsGet(`fh-practice-${e.slug}`, null);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._nextAt = 0; this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
     { const l = this.notes ? this.hass.states[this.notes] : undefined, key = `${this.kid.name}|${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._notesSeen) { this._notesSeen = key; void this._loadNotes(); } }
@@ -623,8 +628,7 @@ export class FhKid extends LitElement {
   private _drawWait = false;
   protected willUpdate(ch: PropertyValues): void { if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) this._drawn = false; }
   /** Pointer-down on a job: the tile answers now (data-just), whatever the click does a moment later. */
-  // a press that will be dropped (batch 12) is marked, so the card's touch draws its soft bloom
-  private _press(e: Event): void { const el = e.currentTarget as HTMLElement; if (el.dataset.uid && this._deaf(el.dataset.uid)) { el.setAttribute('data-deaf', ''); window.setTimeout(() => el.removeAttribute('data-deaf'), 700); } el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
+  private _press(e: Event): void { const el = e.currentTarget as HTMLElement; el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
   private _nope(uid: string): void { const el = this.renderRoot.querySelector(`[data-uid="${CSS.escape(uid)}"]`); if (!el) return; el.removeAttribute('data-nope'); void (el as HTMLElement).offsetWidth; el.setAttribute('data-nope', ''); window.setTimeout(() => el.removeAttribute('data-nope'), 450); }
 
   /* ---------------- unlock celebrations (high-water marks, never replay) ---------------- */
@@ -703,17 +707,30 @@ export class FhKid extends LitElement {
 
   /** (batch 12, R-052) one tap, one job: a press on the Now place while it is held or not yet listening is taken and dropped (no sound, no answer: the card's touch still blooms). */
   private _dropped(c: ParsedChore): boolean {
-    if (this._deaf(c.uid)) { this._dropAt = Date.now(); return true; }
+    if (this._deaf(c.uid)) {
+      const now = Date.now();
+      if (this._focusOn() && c.uid === this._nextUid && this._hold?.uid !== c.uid && this._gate?.uid !== c.uid) { if (this._picMode) this._nextAt = now; }
+      else this._dropAt = now;
+      return true;
+    }
     if (this._gate?.uid === c.uid) this._gate = null;
     return false;
   }
-  private _deaf(uid: string): boolean {
-    if (!this.oneAtATime || this._showAll) return false;
+  private _focusOn(): boolean { return this.oneAtATime && !this._showAll; }
+  /** Would a press on this job be dropped now? (Also asked by the card, so its touch draws the soft bloom.) */
+  isDeaf(uid: string | null | undefined): boolean {
+    if (!uid) return false;
+    const c = this._chores.find((x) => x.uid === uid), now = Date.now();
+    // a picture-mode child never takes back a tick he made in the last five seconds, whatever the view
+    if (this._picMode && c?.status === 'completed' && now - (lsGet<Record<string, number>>('fh-ticks', {})[uid] ?? 0) < TICK_HOLD_MS) return true;
+    if (!this._focusOn()) return false;
     if (this._hold?.uid === uid) return true;
     const g = this._gate;
-    if (!g || g.uid !== uid) return false;
-    return Date.now() - (g.quiet ? Math.max(g.at, this._dropAt) : g.at) < g.ms;
+    if (g && g.uid === uid) return now - (g.quiet ? Math.max(g.at, this._dropAt) : g.at) < g.ms;
+    if (uid === this._nextUid) return now - this._nextAt < TICK_SETTLE_MS;
+    return false;
   }
+  private _deaf(uid: string): boolean { return this.isDeaf(uid); }
   /** a tick from the Now place holds the job there; when the hold ends the next job comes in, and listens by the rule above */
   private _holdNow(uid: string): void {
     const ms = this._picMode ? TICK_HOLD_MS : TICK_SETTLE_MS;
@@ -728,8 +745,9 @@ export class FhKid extends LitElement {
     const host = this.renderRoot.querySelector('.focus') ?? this;
     // a reader's next job is deaf for the page's rise (none in calm mode); a picture-mode child's waits for the quiet
     this._gate = next ? { uid: next, at: Date.now(), ms: this._picMode ? TICK_SETTLE_MS : motion(host, '--m-4').travel ? 400 : 0, quiet: this._picMode } : null;
+    if (this._doneAfterHold === uid) { this._doneAfterHold = ''; this._maybeAllDone(); }
   }
-  private _letGo(uid: string): void { if (this._hold?.uid !== uid) return; clearTimeout(this._holdT); this._hold = null; }
+  private _letGo(uid: string): void { if (this._doneAfterHold === uid) this._doneAfterHold = ''; if (this._hold?.uid !== uid) return; clearTimeout(this._holdT); this._hold = null; }
 
   private _toggle(c: ParsedChore, viaPin = false): void {
     if (!this.hass) return;
@@ -759,7 +777,8 @@ export class FhKid extends LitElement {
     const slow = window.setTimeout(() => { const r = rowOf(); r?.setAttribute('data-busy', ''); r?.setAttribute('aria-busy', 'true'); }, 250);
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
     this._pending.set(c.uid, to);
-    if (!done && this.oneAtATime && !this._showAll && c.uid === this._nowUid) this._holdNow(c.uid);
+    if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
+    else if (!done && this._focusOn() && c.uid === this._nextUid) this._nextAt = Date.now();
     this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: to } : x);
     // the sound and the spark answer the touch, not Home Assistant
     if (!done) { const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`), at = row?.querySelector('.check') ?? row;
@@ -780,7 +799,8 @@ export class FhKid extends LitElement {
       const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? '★'.repeat(Math.max(1, Math.round(c.pts / this._star))) : `+${c.pts}`) : '✓';
       if (this._picMode || !c.pts) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
       if (this._picMode) say(`${c.summary}. Done! ${c.pts && !this._wind ? 'Here’s a star!' : ''}`);
-      this._maybeAllDone();
+      // a picture-mode child's party waits for his ticked card to go (batch 12)
+      if (this._picMode && this._hold?.uid === c.uid) this._doneAfterHold = c.uid; else this._maybeAllDone();
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       // only this job goes back to how it was: the others ticked meanwhile keep their ticks
@@ -1028,7 +1048,10 @@ export class FhKid extends LitElement {
       <div class="list"><div class="wind" data-act="nolist" role="status"><span style="color:var(--ink2)">${icon('alert', 44)}</span><span>Your jobs can’t be read just now. They will come back by themselves.</span></div></div></section>`;
     const { bt, slot, routineNow, jobs, grow, later, visible, todo, done, total } = this._block();
     // the one thing to do now: the first job that is not ticked yet
-    this._nowUid = this._hold && this._chores.some((x) => x.uid === this._hold!.uid) ? this._hold.uid : todo[0]?.uid ?? '';
+    // (batch 12) the job held in the Now place; one gone from the list while held lets the next one in by the same rule
+    const held = this._hold ? this._chores.find((x) => x.uid === this._hold!.uid && x.status === 'completed') : undefined;
+    if (this._hold && !held) { const u = this._hold.uid; queueMicrotask(() => { clearTimeout(this._holdT); this._release(u); }); }
+    this._nowUid = held?.uid ?? todo[0]?.uid ?? '';
     const left = total - done;
     const C = 2 * Math.PI * 22, frac = total ? done / total : 0;
     const sub = this._night ? 'Morning jobs start when you get up 🌙' : this._wind ? (left ? `Bedtime jobs: ${left} left · bed at ${t12(bt)}` : 'All set for bed. Sleep well 🌙')
@@ -1046,7 +1069,7 @@ export class FhKid extends LitElement {
           <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frac)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${done}/${total}</b></div>`}
       </div>
       ${lookArt(getLook(), 'steps', { done, total })}
-      ${one ? this._focusList(todo, done, later.length) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
+      ${one ? this._focusList(todo, done, later.length, held) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
         ${this._picMode ? html`<div class="pics">${routineNow.map((c) => this._pic(c))}</div>${routineNow.length ? html`<div class="readrow">${this._reader()}</div>` : nothing}`
           : html`
             ${routineNow.length ? html`<div class="sec"><h2>${SLOT_NAME[slot]} routine</h2>${plain ? nothing : html`<span>just what we do</span>`}</div>${routineNow.map((c) => this._row(c))}` : nothing}
@@ -1059,10 +1082,10 @@ export class FhKid extends LitElement {
   }
 
   /** One job at a time: Now, Next, and the rest tucked away. */
-  private _focusList(todo: ParsedChore[], done: number, laterToday: number): TemplateResult {
+  private _focusList(todo: ParsedChore[], done: number, laterToday: number, held?: ParsedChore): TemplateResult {
     // (batch 12) a job just ticked stays in the Now place, ticked, until its hold ends
-    const held = this._hold ? this._chores.find((x) => x.uid === this._hold!.uid && x.status === 'completed') : undefined;
     const [now, next, ...rest] = held ? [held, ...todo] : todo;
+    if (next?.uid !== this._nextUid) { this._nextUid = next?.uid ?? ''; }
     // a child who cannot read gets a picture, not an empty card: his own character celebrating, and one big button to look back
     if (!now && this._picMode && done && !this._wind) return html`<div class="focus"><div class="allset">
       <div class="party"><svg class="burstart" viewBox="0 0 340 276" aria-hidden="true">${[[40, 60, 30, '#f5b301'], [300, 50, 26, '#ef476f'], [20, 170, 22, '#06d6a0'], [318, 180, 28, '#f5b301'], [80, 240, 18, '#118ab2'], [262, 244, 20, '#ef476f'], [170, 14, 20, '#06d6a0']].map(([x, y, s, c]) => svg`<path transform="translate(${x} ${y}) scale(${(s as number) / 24}) translate(-12 -12)" d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z" fill=${c} stroke="rgba(0,0,0,.25)" stroke-width="1"></path>`)}</svg>
@@ -1080,7 +1103,7 @@ export class FhKid extends LitElement {
       ${next ? html`<span class="label">Next</span>${this._picMode ? this._pic(next, 'small') : this._row(next, false, true)}` : nothing}
       <span style="flex:1"></span>
       ${more || done ? html`<button class="later tap" @click=${() => { this._showAll = true; this._sound('tap'); }}>
-        <span>${more ? `Later: ${more} more` : 'That’s the last one!'}${done ? ` · ${done} done ✓` : ''}</span><span>Show all</span></button>` : nothing}
+        <span>${more ? `Later: ${more} more` : held && !next ? '' : 'That’s the last one!'}${done ? `${more || !held || next ? ' · ' : ''}${done} done ✓` : ''}</span><span>Show all</span></button>` : nothing}
     </div>`;
   }
 
