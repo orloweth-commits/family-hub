@@ -277,6 +277,14 @@ export async function watched(el: Element | null | undefined, p: Promise<unknown
  *  TICK_SETTLE_MS: the Now card is deaf this long after a tick, and a picture-mode child's next job listens only once
  *  the Now place has gone this long with no press (each press dropped before then starts it again). */
 export const TICK_HOLD_MS = 5000, TICK_SETTLE_MS = 1500;
+/** (batch 13, R-051) The youngest's reach line on the wall: a y on a 1080-high wall panel, his shoulder height less the height of
+ *  the screen's bottom edge (on a step, if he uses one). What he must press goes below it. Not a keep-out line: his stretched arm
+ *  reaches the whole screen. UNMEASURED: 540 is the plan's default until the owner's measurement (question 19) changes this number.
+ *  NOW_TALL and NOW_MIN are the Now card's height on the wall, in screen pixels: as tall as the room under the line allows, up to
+ *  NOW_TALL, and never under NOW_MIN (41 mm). */
+export const REACH_Y = 540, REACH_OF = 1080, NOW_TALL = 275, NOW_MIN = 150;
+/** The reach line on this screen, in screen pixels from the top (the wall's line, scaled to this screen's height). */
+export const reachLine = (): number => (window.innerHeight * REACH_Y) / REACH_OF;
 /** A motion token of the panel in milliseconds (--m-1 … --m-5), and whether things may travel (calm mode and reduce-motion say no). */
 export const motion = (el: Element, token = '--m-3'): { ms: number; travel: boolean } => {
   const cs = getComputedStyle(el), raw = cs.getPropertyValue(token).trim(), n = parseFloat(raw) || 0;

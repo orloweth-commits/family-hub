@@ -26,6 +26,11 @@ const said = (page) => page.evaluate(() => window.__said ?? []);
 const pin = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
 const kidEl = 'document.querySelector("family-hub-card").shadowRoot.querySelector("fh-kid")';
 const tab = async (page, id) => { await K(page).locator(`.tab[data-tab="${id}"]`).click(); await page.waitForTimeout(250); };
+// (batch 13) the youngest's "Show all" opens only for a parent: a window is opened, never assumed (&unlock=5 only sets the minutes), so a
+// line that needs it types one right PIN for Looks first and reads the open padlock
+const parentOpen = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
+  await pin(page); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
+  return /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? ''); };
 const NOTE = 'Answers come from an AI helper on the internet. It can be wrong. Ask a parent about anything important.';
 
 // 1. two measures on the page: today's ring and the family jar. Nothing else is counted there
@@ -55,8 +60,9 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const kid of [0,
     await page.context().close(); } }
 
 // 2. Now / Next is every child's default, "Show all" one tap away
-for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
+for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1${kid === 2 ? '&unlock=5' : ''}`);
   ok(`child ${kid}: opens on Now / Next`, (await K(page).locator('.focus').count()) === 1 && (await K(page).locator('.list').count()) === 0 && (await K(page).locator('.focus .label').first().innerText()).trim().toLowerCase() === 'now');
+  if (kid === 2) ok('child 2 (picture mode, batch 13): a parent window is open first', await parentOpen(page));
   await K(page).getByRole('button', { name: /Show all/ }).click(); await page.waitForTimeout(300);
   ok(`child ${kid}: "Show all" is one tap away, and "One at a time" brings it back`, (await K(page).locator('.list').count()) === 1 && (await K(page).getByRole('button', { name: 'One at a time' }).count()) === 1);
   await K(page).getByRole('button', { name: 'One at a time' }).click(); await page.waitForTimeout(300);
@@ -74,11 +80,12 @@ for (const [kid, want] of [[0, ['📅 My week', '🎁 Rewards']], [1, ['📅 My 
   const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => b.textContent.trim()));
   ok(`child ${kid}: the two buttons read his week, then rewards`, JSON.stringify(tabs) === JSON.stringify(want), tabs);
   await page.context().close(); }
-for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const page = await open(`look=${look}&page=kid&kid=2`);
+for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const page = await open(`look=${look}&page=kid&kid=2&unlock=5`);
   const r = await page.evaluate(`(() => { const k = ${kidEl}.shadowRoot, card = k.querySelector('.pic.big'), t = card.querySelector('.tick'), cs = getComputedStyle(t), b = t.getBoundingClientRect(), c = card.getBoundingClientRect(), z = b.width / t.offsetWidth;
     return { off: t.hasAttribute('data-off'), shown: cs.display !== 'none', w: Math.round(t.offsetWidth), ring: parseFloat(cs.borderTopWidth), fill: cs.backgroundColor, inside: b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom, z }; })()`);
   if (look === 'sports') ok('sports: the Now card keeps its own "I did it!" alone (no second circle)', r.off && !r.shown, r);
   else ok(`${look}: the youngest's Now card has a large hollow circle inside it`, r.off && r.shown && r.w >= 52 && r.ring >= 2.5 && /rgba\(0, 0, 0, 0\)|transparent/.test(r.fill) && r.inside, r);
+  ok(`${look}: a parent window is open first (batch 13: his "Show all" is a parent's)`, await parentOpen(page));
   await K(page).getByRole('button', { name: /Show all/ }).click(); await page.waitForTimeout(300);
   const g = await page.evaluate(`(() => [...${kidEl}.shadowRoot.querySelectorAll('.pics .pic')].map((p) => ({ t: p.querySelector('.pt').textContent.trim(), done: p.classList.contains('done'), off: p.querySelector('.tick')?.hasAttribute('data-off'), tick: !!p.querySelector('.tick svg'), w: p.querySelector('.tick')?.offsetWidth })))()`);
   ok(`${look}: every picture card has the circle: hollow to do, filled with a tick when done`, g.length >= 2 && g.every((x) => x.done ? x.off === false && x.tick : x.off === true && !x.tick && x.w >= 44), g);
@@ -364,10 +371,10 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
   t = await taps(page, p, [t + 1600], t); d = since(a, await count(page, 'todo.max_chores'));
   ok('batch 12, picture mode: taps every 700 ms from 0 to 14 s at one point send exactly one tick and one points call (and 1.6 s after the last, one tap ticks the next)', flurry && d.tick === 2 && d.pts === 2, { flurry, ...d });
   await page.context().close();
-  // the Next card is a second place to tap: tapping it fast does not march either
+  // the Next card is a second place to tap: since batch 13 it only reads (it says what comes after), so tapping it fast ticks nothing at all
   page = await paused('look=glass&page=kid&kid=2', '18:30'); p = await point(page, '.focus .pic.small'); a = await count(page, 'todo.max_chores');
   await taps(page, p, [0, 300, 700, 1100]); d = since(a, await count(page, 'todo.max_chores'));
-  ok('batch 12, picture mode: four fast taps on the Next card tick one job', d.tick === 1 && d.pts === 1 && d.untick === 0, d);
+  ok('batch 13, picture mode: four fast taps on the Next card tick no job (Next only reads)', d.tick === 0 && d.pts === 0 && d.untick === 0, d);
   await page.context().close();
   // a reading child with one job at a time: his routine first, then the job worth points comes into the Now place
   page = await paused('look=glass&page=kid&kid=0&nownext=1', '16:20'); p = await point(page, '.focus .job.big .check');

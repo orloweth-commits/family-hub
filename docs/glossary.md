@@ -63,6 +63,16 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 
 A toast is a sentence and ends with a full stop.
 
+## A picture-mode child's jobs
+
+| Say | Not | Notes |
+|---|---|---|
+| Now, Next | | The two cards a child who cannot read sees, side by side on the wall: Now is the one he ticks; Next is a picture that ticks nothing. |
+| After that, (the job). | | Spoken when he taps Next, e.g. "After that, Teeth." |
+| One more after this. | | Spoken when he taps the bar under Next on a shared screen: how many jobs come after the one in the Now place, as a word up to ten ("Two more after this."). |
+| That’s the last one! | | Shown on the bar, and spoken from it, when nothing comes after. |
+| Show all | | On his page only for a parent: on a parent's own screen, or inside a parent's unlock. |
+
 ## Music and calls
 
 | Say | Not | Notes |
