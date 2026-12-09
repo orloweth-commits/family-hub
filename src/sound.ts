@@ -444,7 +444,14 @@ let ctx: AudioContext | null = null, master: GainNode | null = null, masterLevel
 let muted = false, level = 1, mode: 'on' | 'quiet' | 'off' = 'on';
 let soundLook = '', soundTheme = 'sea';
 const lastAt: Partial<Record<Sfx, number>> = {};
-let asks = 0;
+let asks = 0, touched = false;
+/** One sound asked for (the kept log the tests read): which, when, at what level, and played or why not (batch 14a). */
+export interface SoundLine { at: number; s: Sfx; level: number; played: boolean; why?: 'muted' | 'off' | 'silent here' | 'too soon' | 'waiting for a first touch' | 'asleep' | 'no audio' }
+const heardLog: SoundLine[] = [];
+/** The kept log of sounds asked for, newest last (at most 200). */
+export const soundLog = (): readonly SoundLine[] => heardLog;
+try { (globalThis as { __fhSounds?: SoundLine[] }).__fhSounds = heardLog; } catch { /* no window */ }
+const note = (l: SoundLine): SoundLine => { heardLog.push(l); if (heardLog.length > 200) heardLog.splice(0, heardLog.length - 200); return l; };
 const nowMs = (): number => { try { return performance.now(); } catch { return Date.now(); } };
 /** how soon the same sound may come again, so quick taps never machine-gun */
 const GAP: Record<SoundClass, number> = { key: 35, step: 35, tap: 45, mid: 90, sheet: 120, error: 250, reward: 150, done: 400, alarm: 1200, own: 300 };
@@ -476,18 +483,19 @@ const live = (): AudioContext | null => {
   } catch { return null; }
 };
 /** Start (or wake) the context on the first touch or key, so the first sound is not late. */
-const wake = (): void => { try { const a = live(); if (a && a.state === 'suspended') void a.resume().catch(() => { /* still asleep */ }); } catch { /* no audio */ } };
+const wake = (): void => { touched = true; try { const a = live(); if (a && a.state === 'suspended') void a.resume().catch(() => { /* still asleep */ }); } catch { /* no audio */ } };
 try { for (const ev of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(ev, wake, { capture: true, passive: true }); } catch { /* no window */ }
 
-const start = (p: PaletteId, s: Sfx, scale: number, indoors: boolean): void => {
-  const a = live(); if (!a || !master) return;
+const start = (p: PaletteId, s: Sfx, scale: number, indoors: boolean, l?: SoundLine): void => {
+  const a = live(); if (!a || !master) { if (l) { l.played = false; l.why = 'no audio'; } return; }
   const go = (): void => { try {
     const rec = indoors ? null : recorded(p, s);
     if (rec) { stats.recorded++; playRecorded(a, master!, s, rec, scale); return; }
     const { vs, gain } = plan(p, s, indoors); build(a, master!, vs, a.currentTime + 0.004, gain * scale); } catch { /* never throw for a sound */ } };
   if (a.state === 'running') { go(); return; }
   // asleep (no touch yet, or the tab was put away): wake it, and play only if it wakes at once, so stale sounds never arrive in a bunch
-  const t = nowMs(); a.resume().then(() => { if (nowMs() - t < 250) go(); }, () => { /* not allowed yet */ });
+  if (l) { l.played = false; l.why = touched ? 'asleep' : 'waiting for a first touch'; }
+  const t = nowMs(); a.resume().then(() => { if (nowMs() - t < 250) { if (l) { l.played = true; delete l.why; } go(); } }, () => { /* not allowed yet */ });
 };
 /** Play an interaction sound in the palette on screen. Never throws; silent where the quiet rules say so. */
 export const sfx = (s: Sfx): void => {
@@ -495,12 +503,14 @@ export const sfx = (s: Sfx): void => {
     asks++; const asked = nowMs();
     const cls = CLASS[s]; if (!cls) return;
     const always = s === 'alarm';
-    if (!always && (muted || mode === 'off' || level <= 0)) return;
+    const at = Date.now();
+    if (!always && (muted || mode === 'off' || level <= 0)) { note({ at, s, level: 0, played: false, why: muted ? 'muted' : 'off' }); return; }
     const p = soundPalette(), m = MATERIALS[p];
-    if (m.hush?.includes(s)) return; // this look says nothing here
-    const was = lastAt[s]; if (was !== undefined && asked - was < GAP[cls]) return;
+    if (m.hush?.includes(s)) { note({ at, s, level: 0, played: false, why: 'silent here' }); return; } // this look says nothing here
+    const was = lastAt[s]; if (was !== undefined && asked - was < GAP[cls]) { note({ at, s, level: 0, played: false, why: 'too soon' }); return; }
     lastAt[s] = asked; stats.played++; stats.last = s;
-    start(p, s, always ? 1 : level * (m.level ?? 1) * (mode === 'quiet' ? 0.4 : 1), always && muted);
+    const scale = always ? 1 : level * (m.level ?? 1) * (mode === 'quiet' ? 0.4 : 1);
+    start(p, s, scale, always && muted, note({ at, s, level: +scale.toFixed(2), played: true }));
   } catch { /* audio is a nicety */ }
 };
 /** For the audition page: any palette, any sound, no quiet rules. */

@@ -159,8 +159,8 @@ export const ownVoice = (): { name: string; lang: string; local: boolean } | nul
 };
 /** The screen's own voice: what everything falls back to. Some of a browser's voices are made on the internet (Edge's natural
  *  voices, Chrome's Google voices): when one of those fails, the words are said again in a voice that lives on the screen. */
-const sayOwn = (text: string, by?: Element | null, local = false): void => {
-  if (!('speechSynthesis' in window)) { if (speaker === by) { by?.removeAttribute('data-speaking'); speaker = null; } return; }
+const sayOwn = (text: string, by?: Element | null, local = false, done?: () => void): void => {
+  if (!('speechSynthesis' in window)) { if (speaker === by) { by?.removeAttribute('data-speaking'); speaker = null; } done?.(); return; }
   try {
     if (voice === undefined) {
       const vs = speechSynthesis.getVoices();
@@ -172,27 +172,61 @@ const sayOwn = (text: string, by?: Element | null, local = false): void => {
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
     u.lang = v?.lang ?? 'en-AU'; u.rate = 0.95; u.pitch = 1.1;
-    const end = (): void => { if (by && speaker === by) { by.removeAttribute('data-speaking'); speaker = null; } };
+    const end = (): void => { if (by && speaker === by) { by.removeAttribute('data-speaking'); speaker = null; } done?.(); };
     let again = false;
     // a voice from the internet that cannot be reached fails at once ('network', 'synthesis-failed'): once, in a voice on the screen
-    u.onerror = (e: SpeechSynthesisErrorEvent) => { if (!local && !again && v && v.localService === false && e.error !== 'interrupted' && e.error !== 'canceled') { again = true; sayOwn(text, by, true); } else end(); };
-    if (by) { speaker = by; by.setAttribute('data-speaking', ''); u.onend = end; window.setTimeout(end, Math.max(4000, text.length * 110)); }
+    u.onerror = (e: SpeechSynthesisErrorEvent) => { if (!local && !again && v && v.localService === false && e.error !== 'interrupted' && e.error !== 'canceled') { again = true; heard('on-screen'); sayOwn(text, by, true, done); } else end(); };
+    u.onend = end;
+    if (by) { speaker = by; by.setAttribute('data-speaking', ''); window.setTimeout(end, saidFor(text)); }
+    heard(v && v.localService === false ? 'internet' : 'on-screen', v?.name);
     speechSynthesis.speak(u);
-  } catch { /* speech unavailable */ }
+  } catch { done?.(); /* speech unavailable */ }
 };
+/** How long a line counts as being said, from when it was handed over: the voice does not reliably report its end. */
+const saidFor = (text: string): number => Math.max(4000, text.length * 110);
+/** One line handed to a voice (the kept log the tests read; nothing in it is played). `path`: `house` (Home Assistant's sound),
+ *  `internet` or `on-screen` (the screen's own voices), `repeat` (refused: the same line was being said), `muted`. */
+export interface SaidLine { at: number; text: string; path: 'house' | 'internet' | 'on-screen' | 'repeat' | 'muted'; voice?: string; touch: boolean; cut: boolean; end?: number }
+const said: SaidLine[] = [];
+try { (globalThis as { __fhSaid?: SaidLine[] }).__fhSaid = said; } catch { /* no window */ }
+/** The kept log of what was handed to a voice, newest last (at most 200 lines). */
+export const saidLog = (): readonly SaidLine[] => said;
+let line: SaidLine | null = null, lineUntil = 0;
+let touchedAt = -Infinity;
+try { for (const ev of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(ev, () => { touchedAt = Date.now(); }, { capture: true, passive: true }); } catch { /* no window */ }
+const keep = (l: SaidLine): SaidLine => { said.push(l); if (said.length > 200) said.splice(0, said.length - 200); return l; };
+/** The voice that is speaking the current line (its path changes when it falls back). */
+const heard = (path: SaidLine['path'], voice?: string): void => { if (line) { line.path = path; if (voice) line.voice = voice; } };
+const beingSaid = (now: number): boolean => !!line && line.end === undefined && now < lineUntil;
 /**
  * Says something aloud on this screen. With a house voice set it is spoken in that voice, through Home Assistant; if that
  * voice is over its daily allowance, slow or failing, the screen's own voice says it instead, so nothing is ever left unsaid.
+ * While Home Assistant is known to be away it is not asked: the best voice that lives on the screen says it at once (batch 14a).
+ * A line that is being said is not started again by another tap, and the same line is not said twice within 3 seconds; a line
+ * counts as being said for at most `saidFor()` from when it was handed over, whatever the voice reports.
  */
 export const say = (text: string, by?: Element | null): void => {
+  const now = Date.now(), touch = now - touchedAt < 1000;
+  if (line && line.text === text && (beingSaid(now) || now - line.at < 3000)) {
+    // a repeat: the control still shows that the press was taken
+    keep({ at: now, text, path: 'repeat', touch, cut: false });
+    if (by && speaker !== by) { by.setAttribute('data-speaking', ''); window.setTimeout(() => { if (speaker !== by) by.removeAttribute('data-speaking'); }, beingSaid(now) ? Math.max(300, lineUntil - now) : 300); }
+    return;
+  }
+  if (line && beingSaid(now)) { line.cut = true; line.end = now; }
   speaker?.removeAttribute('data-speaking'); speaker = null;
   const n = ++saying; stopSound();
-  if (isMuted()) return;
-  if (!houseVoice() || !voiceAllowed(text)) { sayOwn(text, by); return; }
+  if (isMuted()) { keep({ at: now, text, path: 'muted', touch, cut: false }); line = null; return; }
+  const mine = keep({ at: now, text, path: 'on-screen', touch, cut: false });
+  line = mine; lineUntil = now + saidFor(text);
+  const over = (): void => { if (mine.end === undefined) mine.end = Date.now(); };
+  if (!houseUp()) { sayOwn(text, by, true, over); return; }
+  if (!houseVoice() || !voiceAllowed(text)) { sayOwn(text, by, false, over); return; }
+  heard('house');
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ }
   if (by) { speaker = by; by.setAttribute('data-speaking', ''); }
-  const end = (): void => { if (by && speaker === by) { by.removeAttribute('data-speaking'); speaker = null; } };
-  const own = (): void => { if (n !== saying) return; sound = null; sayOwn(text, by); };
+  const end = (): void => { if (by && speaker === by) { by.removeAttribute('data-speaking'); speaker = null; } over(); };
+  const own = (): void => { if (n !== saying) return; sound = null; sayOwn(text, by, !houseUp(), over); };
   void voiceUrl(text, houseVoice(), 6000).then((u) => {
     if (n !== saying) return;
     if (!u.url) { own(); return; }
@@ -206,8 +240,17 @@ export const say = (text: string, by?: Element | null): void => {
   });
 };
 
+/** What a picture-mode child hears when something fails: one short line that ends on what he can do (batch 14a). Spoken only on
+ *  his page; the printed words are batch 31's. */
+export const FAIL_SAY = {
+  away: 'That didn’t work. Try again soon, or ask a parent.',
+  save: 'That didn’t work. Try again, or ask a parent.',
+  spend: 'That didn’t work. Your stars are safe. Ask a parent.',
+  send: 'That didn’t send. Ask a parent.',
+} as const;
+
 /** Stops whatever `say` is reading out. */
-export const hush = (): void => { saying++; stopSound(); speaker?.removeAttribute('data-speaking'); speaker = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ } };
+export const hush = (): void => { if (line && beingSaid(Date.now())) { line.cut = true; line.end = Date.now(); } line = null; saying++; stopSound(); speaker?.removeAttribute('data-speaking'); speaker = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ } };
 
 /** Read a JSON panel message from input_text.fh_panel_message. */
 export interface PanelMsg { t: string; ttl?: number; ts?: number; alarm?: number; parent?: number }
