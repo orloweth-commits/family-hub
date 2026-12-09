@@ -226,9 +226,11 @@ const handed = (page) => page.evaluate(() => (window.__fhSaid ?? []).filter((l) 
 const awayHung = (page) => page.evaluate(async () => { window.__haDown(true); await new Promise((r) => setTimeout(r, 80)); const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callApi;
   c.hass = { ...h, callApi: (m, p, b) => p === 'tts_get_url' ? new Promise(() => {}) : real.call(h, m, p, b) }; await c.updateComplete; window.__spoke = []; window.__cancels = 0; });
 const NOW = 'family-hub-card fh-kid .pic.big';
+// timing lines pause the page's clock: a line handed before any page time has passed was handed at once, however busy the machine
+const still = async (page) => { const t = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t + 50); return page.evaluate(() => Date.now()); };
 const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }).then(async (page) => { await page.evaluate(() => { window.__spoke = []; window.__cancels = 0; }); return page; });
 { const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
-  await awayHung(page); const t0 = await page.evaluate(() => Date.now()); await page.locator(NOW).click(); await page.waitForTimeout(700);
+  await awayHung(page); const t0 = await still(page); await page.locator(NOW).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
   const s = await spoke(page);
   ok('14a: Home Assistant away (its sound never answering): a tap on his job hands one line within 500 ms, and it asks for a parent', s.length === 1 && /parent/.test(s[0].text) && s[0].at - t0 < 500, s.map((x) => [x.text, x.at - t0]));
   await page.clock.runFor(Math.max(4000, s[0]?.text.length * 110) + 3300); await page.locator(NOW).click(); await page.waitForTimeout(400);
@@ -236,10 +238,10 @@ const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }
   ok('14a: a line with no button of its own counts as said only up to its bound: the same tap after it hands the line again', s3.length === 2 && s3[1].text === s3[0].text, s3.length);
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
-  await awayHung(page); const t0 = await page.evaluate(() => Date.now()); await page.locator(JOBS).click(); await page.waitForTimeout(700);
+  await awayHung(page); const t0 = await still(page); await page.locator(JOBS).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
   const s = await spoke(page);
   ok('14a: …and a spoken button is heard within 500 ms, not after the house voice’s six seconds', s.length === 1 && s[0].at - t0 < 500, s.map((x) => x.at - t0));
-  await page.waitForTimeout(2300); await page.locator(JOBS).click(); await page.waitForTimeout(700);
+  await page.clock.runFor(2300); await page.locator(JOBS).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
   const s2 = await spoke(page);
   ok('14a: a second tap 3 s later does not hold the line back again: one line, handed within 500 ms of the first tap', s2.length === 1 && s2[0].at - t0 < 500, s2.map((x) => x.at - t0));
   await page.context().close(); }
