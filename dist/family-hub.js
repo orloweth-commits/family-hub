@@ -11378,7 +11378,7 @@ vn.styles = [Et, dt`
     .nowcol { container-type: inline-size; }
     @container (max-width: 370px) {
       :host([data-look='sports']) .focus.reach .pic.big { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; padding: 10px 12px 12px; text-align: center; row-gap: 4px; }
-      :host([data-look='sports']) .focus.reach .pic.big .e { grid-area: auto; font-size: var(--fs-d3); }
+      :host([data-look='sports']) .focus.reach .pic.big .e { grid-area: auto; font-size: var(--fs-d3) !important; }
       :host([data-look='sports']) .focus.reach .pic.big .pt { grid-area: auto; text-align: center; font-size: var(--fs-4); }
       :host([data-look='sports']) .focus.reach .pic.big .stars { grid-area: auto; justify-content: center; }
       :host([data-look='sports']) .focus.reach .pic.big::after { grid-area: auto; justify-self: stretch; margin: 4px 84px 0 0; height: 52px; }
@@ -11386,11 +11386,17 @@ vn.styles = [Et, dt`
     .focus.reach .label { margin-top: 0; }
     :host(:not([data-phone]):not([data-shape='tall']):not([data-n3])) .focus.reach .picwrap { flex: none; height: var(--now-h, 204px); min-height: 0; max-height: none; }
     :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .picwrap { flex: none; }
+    /* the picture takes what the card's height leaves after its name, its stars and its padding, so nothing sits outside the card by day */
+    :host(:not([data-phone]):not([data-shape='tall']):not([data-n3])) .focus.reach .pic.big .e { font-size: clamp(64px, calc(var(--now-h, 204px) - 108px), 124px); line-height: 1; }
+    /* Obsidian's Jost sets a taller line under the name: its picture gives back another 12 px */
+    :host([data-look='obsidian']:not([data-phone]):not([data-shape='tall']):not([data-n3])) .focus.reach .pic.big .e { font-size: clamp(56px, calc(var(--now-h, 204px) - 120px), 112px); }
     .focus.reach .nextcol .pic.small { flex: 1 1 0; min-height: 72px; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 12px; }
-    .focus.reach .nextcol .pic.small .e { font-size: var(--fs-d4); line-height: 1.1; }
+    .focus.reach .nextcol .pic.small .e { font-size: var(--fs-d3); line-height: 1; }
+    :host([data-look='obsidian']) .focus.reach .nextcol .pic.small .e { font-size: var(--fs-d2); }
     .focus.reach .nextcol .pic.small .pt { font-size: var(--fs-4); text-align: center; }
     .focus.reach .nonext { flex: 1 1 0; }
     .focus.reach .nextcol button.later { flex: none; min-height: 72px; flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
+    .focus.reach .nextcol button.later[data-act='later-count'] { align-items: center; text-align: center; }
     /* a phone, an upright screen and a narrow one: Now over Next, as before */
     :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .rgap { display: none; }
     :host(:is([data-phone], [data-shape='tall'], [data-n3])) .nowrow { display: flex; flex-direction: column; gap: 10px; }
