@@ -7,7 +7,7 @@ import { confetti, fxCss } from './fx';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
-import { changed, FitController, hm, inTime, minsNow, parseChore, say, sfx, SlowError, SLOW_SAY, type Chore, type ParsedChore } from './util';
+import { changed, FitController, hm, inTime, minsNow, parseChore, say, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
 import { picFor } from './kid';
 import { spark } from './sparks';
@@ -17,8 +17,8 @@ const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** Is this event on that day? The planner's own rule, so an event that began yesterday and is still running (a camp) shows here too. */
 const onDay = (ev: CalEvent, d: Date): boolean => { const s = startOfDay(d), e = addDays(s, 1); return ev.start < e && ev.end > s && !(ev.allDay && ev.end.getTime() === s.getTime()); };
 const tickSvg = html`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`;
-/** A job ticked on the board stays on its card, shown as done, for this long: tapping it again in that time (but not in the first moment, which is a double tap) takes the tick back. */
-const HOLD_MS = 5000, DOUBLE_MS = 1500;
+/** A job ticked on the board stays on its card, shown as done, for this long: tapping it again in that time (but not in the first moment, which is a double tap) takes the tick back. The two are shared with a child's page (batch 12). */
+const HOLD_MS = TICK_HOLD_MS, DOUBLE_MS = TICK_SETTLE_MS;
 /** How much later than the family's clock one child leaves, in the words on his card. */
 export const laterWords = (mins: number): string => mins >= 60 && mins % 60 === 0 ? `${mins / 60} hour${mins === 60 ? '' : 's'} later` : `${mins} minute${mins === 1 ? '' : 's'} later`;
 const isAm = (c: ParsedChore): boolean => c.lane === 'routine' && c.slot === 'am';
