@@ -9,13 +9,13 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
-import './pin';
+import { onUnlock, parentUnlocked, unlockLeft } from './pin';
 import { askParse, askReady, jobsFrom, newAskId, sendAsk, type Ask } from './approve';
 import { notesFor, notesReady, type Note } from './noticed';
 
@@ -31,6 +31,8 @@ const PICS: [RegExp, string][] = [
   [/homework|school|spelling|maths/i, '✏️'], [/tidy|clean|room/i, '🧹'], [/scooter|bike/i, '🛴'], [/swim/i, '🏊'], [/soccer|footy|training|sport/i, '⚽'],
   [/dog|cat|pet|feed/i, '🐾'], [/plant|garden|water/i, '🪴'], [/bin|rubbish|recycling/i, '🗑️'], [/light/i, '💡']
 ];
+/** (batch 13) how many are left, said to a child who cannot read */
+const NUM_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten' };
 /** A job's picture: the one chosen for it, else the first keyword match. */
 export const picFor = (s: string | { summary: string; pic?: string }): string => (typeof s === 'string' ? undefined : s.pic) ?? PICS.find(([re]) => re.test(typeof s === 'string' ? s : s.summary))?.[1] ?? '⭐';
 /** Pictures for what is coming up, for a child who cannot read (first keyword match wins). */
@@ -177,6 +179,56 @@ export class FhKid extends LitElement {
     .picwrap > .pic { flex: 1; width: 100%; min-height: 0; }
     .readme { position: absolute; right: 14px; bottom: 14px; width: 72px; height: 72px; border-radius: 50%; background: var(--chip-strong); color: var(--ink); box-shadow: inset 0 0 0 2.500px var(--ink2), 0 4px 10px rgba(0,0,0,.14); display: flex; align-items: center; justify-content: center; z-index: 1; }
     .readrow { display: flex; justify-content: flex-end; }
+    /* (batch 13, R-051) the youngest's Now and Next sit side by side under his reach line, on the page's foot: Now large on the left,
+       Next small on the right with the bar under it. Now's height is set from the line (--now-h, _fitReach) and is the same with
+       three, two and one job left. The band above them is out of his easy reach and holds nothing to press */
+    .focus.reach { justify-content: flex-end; }
+    .focus.reach .rgap { flex: 1 1 0; min-height: 0; }
+    .nowrow { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 14px; flex: none; }
+    .nowcol, .nextcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+    .nowcol { justify-content: flex-end; }
+    /* Home Ground's Now card lays its picture beside its words and its "I did it!" button: in a narrow Now column (an iPad, a small
+       laptop) it stacks them, as on a phone, with the picture a step smaller so the card keeps its height */
+    .nowcol { container-type: inline-size; }
+    @container (max-width: 370px) {
+      :host([data-look='sports']) .focus.reach .pic.big { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; padding: 10px 12px 12px; text-align: center; row-gap: 4px; }
+      :host([data-look='sports']) .focus.reach .pic.big .e { grid-area: auto; font-size: var(--fs-d3); }
+      :host([data-look='sports']) .focus.reach .pic.big .pt { grid-area: auto; text-align: center; font-size: var(--fs-4); }
+      :host([data-look='sports']) .focus.reach .pic.big .stars { grid-area: auto; justify-content: center; }
+      :host([data-look='sports']) .focus.reach .pic.big::after { grid-area: auto; justify-self: stretch; margin: 4px 84px 0 0; height: 52px; }
+    }
+    .focus.reach .label { margin-top: 0; }
+    :host(:not([data-phone]):not([data-shape='tall']):not([data-n3])) .focus.reach .picwrap { flex: none; height: var(--now-h, 204px); min-height: 0; max-height: none; }
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .picwrap { flex: none; }
+    .focus.reach .nextcol .pic.small { flex: 1 1 0; min-height: 72px; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 12px; }
+    .focus.reach .nextcol .pic.small .e { font-size: var(--fs-d4); line-height: 1.1; }
+    .focus.reach .nextcol .pic.small .pt { font-size: var(--fs-4); text-align: center; }
+    .focus.reach .nonext { flex: 1 1 0; }
+    .focus.reach .nextcol button.later { flex: none; min-height: 72px; flex-direction: column; justify-content: center; align-items: stretch; gap: 2px; }
+    /* a phone, an upright screen and a narrow one: Now over Next, as before */
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .rgap { display: none; }
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .nowrow { display: flex; flex-direction: column; gap: 10px; }
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .nextcol .pic.small { flex: 0 0 112px; flex-direction: row; justify-content: flex-start; gap: 16px; padding: 10px 20px; }
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .nextcol .pic.small .pt { text-align: left; }
+    :host(:is([data-phone], [data-shape='tall'], [data-n3])) .focus.reach .nonext { display: none; }
+    /* a tap on Next points at Now: Next nods, and Now's ring pulses once (calm mode: the ring only) */
+    .pic[data-nudge] .e { animation: nextnod var(--m-4, 400ms) ease; }
+    @keyframes nextnod { 30% { transform: translateX(calc(-8px * var(--m-d, 1))); } 70% { transform: translateX(calc(4px * var(--m-d, 1))); } }
+    .pic.big[data-point] { animation: nowpoint var(--m-5, 900ms) ease; }
+    @keyframes nowpoint { 0%, 100% { box-shadow: 0 0 0 4px var(--kid); } 40% { box-shadow: 0 0 0 4px var(--kid), inset 0 0 0 8px var(--kid); } }
+    /* (batch 13, R-056) on a picture-mode child's page every button he can press is at least 72 px: the tabs, the bar, the jar, the
+       chat pill and the read-the-question buttons take the page's own floor */
+    :host([data-pic]) .tab { height: 72px; }
+    :host([data-pic]) button.later { min-height: 72px; }
+    :host([data-pic]) .jar { min-height: 72px; }
+    :host([data-pic]) .feelcard .pill, :host([data-pic]) .wchat .pill { height: 72px !important; }
+    :host([data-pic]) .round[data-act='readq'] { width: 72px; height: 72px; flex-shrink: 0; }
+    :host([data-pic]) .notecard [data-act='note-thanks'] { height: 72px; }
+    :host([data-pic]) .rw { min-height: 72px; } :host([data-pic]) .rw button { height: 72px; }
+    /* the feelings card keeps its height on the wall (its padding gives the speaker's extra 28 px back), so the two tabs above it stay in the lower half */
+    :host([data-pic]:not([data-phone])) .side.low > .feelcard { padding-top: 8px; padding-bottom: 8px; gap: 4px; }
+    /* wind-down on a short panel: the column's last step gives back the 72 px chat pill's room from the cards' padding */
+    :host([data-pic]) .side[data-fit='3'] > .card:not(.jarcard) { padding-top: 6px; padding-bottom: 6px; }
     .readrow .readme { position: static; }
     .pic.big .e { font-size: 124px; line-height: 1; } :host([data-phone]) .pic.big .e { margin-top: 6px; }
     .pic.big .pt { font-size: var(--fs-5); }
@@ -459,7 +511,7 @@ export class FhKid extends LitElement {
         <p class="t-title nwords" data-note=${n.id}>${n.text}</p>
         <div class="nfoot">
           ${more > 0 ? html`<span class="muted nmore">${more === 1 ? 'One more note after this' : `${more} more notes after this`}</span>` : nothing}
-          ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" aria-label="Read the note" @click=${(e: Event) => say(n.text, e.currentTarget as Element)}>🔊</button>` : nothing}
+          ${this._picMode ? html`<button class="round tap" data-act="readq" style="font-size:var(--fs-4)" aria-label="Read the note" @click=${(e: Event) => say(n.text, e.currentTarget as Element)}>🔊</button>` : nothing}
           <button class="pill tap primary" data-act="note-thanks" @click=${() => this._noteThanks(n)}>Thanks!</button></div>
       </div></div>`;
   }
@@ -563,8 +615,16 @@ export class FhKid extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this._tick = window.setInterval(() => { this._now = new Date(); this._checkPractice(); }, 1000);
+    // (batch 13) a parent's unlock opens the youngest's "Show all"; the page's size moves his Now card to stay under the reach line
+    this._unlockOff = onUnlock(() => this.requestUpdate());
+    if (typeof ResizeObserver !== 'undefined') { this._reachRo = new ResizeObserver(() => this._fitReach()); this._reachRo.observe(this); }
   }
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; }
+  private _unlockOff?: () => void;
+  private _lapseT?: number;
+  private _showAllByParent = false;
+  private _nudgeT?: number;
+  private _reachRo?: ResizeObserver;
+  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -607,6 +667,10 @@ export class FhKid extends LitElement {
     this._fitSoon();
     // near bedtime and in quiet hours his page keeps quiet: plain buttons make no sound either
     this.toggleAttribute('data-hush', !!this.quiet || !!this._wind);
+    // (batch 13, R-056) a picture-mode child's page: every button he can press is at least 72 px
+    this._fitReach();
+    // a parent's window that runs out tells no one: look again when it ends
+    clearTimeout(this._lapseT); if (this._picMode && unlockLeft() > 0) this._lapseT = window.setTimeout(() => this.requestUpdate(), unlockLeft() + 50);
     const e = this._e;
     if (this._subFor !== e.chores && this.hass.connection) {
       this._unsub?.(); this._unsub = undefined; this._subFor = e.chores; this._chores = [];
@@ -626,7 +690,13 @@ export class FhKid extends LitElement {
   }
 
   private _drawWait = false;
-  protected willUpdate(ch: PropertyValues): void { if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) this._drawn = false; }
+  protected willUpdate(ch: PropertyValues): void {
+    // (batch 13) set before FitController measures this draw: the 72 px floor changes what fits
+    if (this.kid) this.toggleAttribute('data-pic', this._picMode);
+    // (batch 13, R-051) his "Show all" is a parent's: it closes when the parent's window ends (a list he cannot leave strands him), and a
+    // list opened from "See what I did" closes once there are jobs to do again
+    if (this.kid && this._picMode && this._showAll && this.oneAtATime && !parentUnlocked() && (this._showAllByParent || this._block().todo.length)) { this._showAll = false; this._showAllByParent = false; }
+    if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) this._drawn = false; }
   /** Pointer-down on a job: the tile answers now (data-just), whatever the click does a moment later. */
   private _press(e: Event): void { const el = e.currentTarget as HTMLElement; el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
   private _nope(uid: string): void { const el = this.renderRoot.querySelector(`[data-uid="${CSS.escape(uid)}"]`); if (!el) return; el.removeAttribute('data-nope'); void (el as HTMLElement).offsetWidth; el.setAttribute('data-nope', ''); window.setTimeout(() => el.removeAttribute('data-nope'), 450); }
@@ -727,7 +797,7 @@ export class FhKid extends LitElement {
     if (this._hold?.uid === uid) return true;
     const g = this._gate;
     if (g && g.uid === uid) return now - (g.quiet ? Math.max(g.at, this._dropAt) : g.at) < g.ms;
-    if (uid === this._nextUid) return now - this._nextAt < TICK_SETTLE_MS;
+    if (uid === this._nextUid) return !this._picMode && now - this._nextAt < TICK_SETTLE_MS; // (batch 13) a picture-mode child's Next only reads: a press on it is answered
     return false;
   }
   private _deaf(uid: string): boolean { return this.isDeaf(uid); }
@@ -1016,7 +1086,7 @@ export class FhKid extends LitElement {
         const askOn = this._picMode && this.ask;
         return html`${wait ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then ${this._picMode ? 'my look' : 'studio'}</span>` : nothing}
           <div class="lowrow" style=${wait ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}>${icon('ask', 40)}<span>Ask</span></button>` : nothing}
-          <button class="pill tap studio" ?data-locked=${wait} aria-label=${wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
+          <button class="pill tap studio" ?data-locked=${wait} aria-label=${wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
             if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
@@ -1097,6 +1167,7 @@ export class FhKid extends LitElement {
       <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? 'See you in the morning.' : this._wind ? 'Sleep well.' : done ? (laterToday ? 'More later. Enjoy your free time!' : 'Great work today.') : 'Enjoy!'}</span>
       ${done ? html`<button class="pill tap" @click=${() => { this._showAll = true; }}>See what I did</button>` : nothing}</div></div>`;
     const more = rest.length;
+    if (this._picMode) return this._reachFocus(now, next, more, done, held);
     return html`<div class="focus" data-fits>
       <span class="label">Now</span>
       ${this._picMode ? html`<div class="picwrap">${this._pic(now, 'big')}${this._reader()}</div>` : this._row(now, true)}
@@ -1105,6 +1176,60 @@ export class FhKid extends LitElement {
       ${more || done ? html`<button class="later tap" @click=${() => { this._showAll = true; this._sound('tap'); }}>
         <span>${more ? `Later: ${more} more` : held && !next ? '' : 'That’s the last one!'}${done ? `${more || !held || next ? ' · ' : ''}${done} done ✓` : ''}</span><span>Show all</span></button>` : nothing}
     </div>`;
+  }
+
+  /** (batch 13, R-051) the youngest's Now and Next, side by side under his reach line: Now large on the left with "Read my jobs" in its
+   *  corner, Next small on the right with the bar under it. Now keeps one box with three, two and one job left. Next only reads (a tap
+   *  says what comes after); on a locked shared screen the bar opens nothing and says how many are left. A parent's own screen, or a
+   *  parent's unlock, keeps "Show all". */
+  private _reachFocus(now: ParsedChore, next: ParsedChore | undefined, more: number, done: number, held?: ParsedChore): TemplateResult {
+    const open = parentUnlocked(), after = (next ? 1 : 0) + more;
+    // the bar's words say what its tap says: how many come after the job in the Now place
+    const lead = after ? `${after} more after this` : held ? '' : 'That’s the last one!';
+    const words = html`${lead}${done ? `${lead ? ' · ' : ''}${done} done ✓` : ''}`;
+    return html`<div class="focus reach" data-fits>
+      <span class="rgap"></span>
+      <div class="nowrow">
+        <div class="nowcol"><span class="label">Now</span><div class="picwrap">${this._pic(now, 'big')}${this._reader()}</div></div>
+        <div class="nextcol">
+          ${next ? html`<span class="label">Next</span>${this._pic(next, 'small', true)}` : html`<span class="label" aria-hidden="true">&nbsp;</span><span class="nonext"></span>`}
+          ${more || done ? (open ? html`<button class="later tap" @click=${() => { this._showAll = true; this._showAllByParent = true; this._sound('tap'); }}><span>${words}</span><span>Show all</span></button>`
+            : html`<button class="later tap" data-act="later-count" @pointerdown=${this._press} @click=${(e: Event) => this._laterTap(after, !!held && !next, e.currentTarget as Element)}><span>${words}</span></button>`) : nothing}
+        </div>
+      </div>
+    </div>`;
+  }
+  /** (batch 13) on a locked shared screen the youngest's bar says how many jobs come after the one in the Now place, and opens nothing */
+  private _laterTap(after: number, wasLast: boolean, by: Element): void {
+    this._sound('tap');
+    say(after ? `${NUM_WORDS[after] ?? after} more after this.` : wasLast ? 'That was the last one!' : 'That’s the last one!', by);
+  }
+  /** (batch 13) a tap on the youngest's Next card ticks nothing: it says what comes after, and points at the Now card */
+  private _nextTap(c: ParsedChore, by: Element): void {
+    this._sound('tap');
+    say(`After that, ${c.summary.trim().replace(/[.!?…]+$/, '')}.`, by);
+    clearTimeout(this._nudgeT);
+    by.removeAttribute('data-nudge'); void (by as HTMLElement).offsetWidth; by.setAttribute('data-nudge', '');
+    const now = this.renderRoot.querySelector('.focus .pic.big');
+    now?.removeAttribute('data-point'); void (now as HTMLElement | null)?.offsetWidth; now?.setAttribute('data-point', '');
+    this._nudgeT = window.setTimeout(() => { by.removeAttribute('data-nudge'); now?.removeAttribute('data-point'); }, 900);
+  }
+  /** (batch 13, R-051) the Now card sits on the page's foot and stays wholly under the reach line: as tall as the room under the line
+   *  allows, up to NOW_TALL screen pixels and never under NOW_MIN. Below a line at about y 750 nothing fits under it, and Now keeps the
+   *  lowest slot the page has. A phone, an upright screen and a narrow one stack Now over Next as before. */
+  private _fitReach(): void {
+    const f = this.renderRoot.querySelector<HTMLElement>('.focus.reach');
+    if (!f) return;
+    const stack = this.hasAttribute('data-phone') || this.getAttribute('data-shape') === 'tall' || this.hasAttribute('data-n3');
+    if (stack) { if (f.style.getPropertyValue('--now-h')) { f.style.removeProperty('--now-h'); fitBox(f); } return; }
+    const b = f.getBoundingClientRect();
+    if (!b.height || !f.offsetWidth) return;
+    const z = b.width / f.offsetWidth, label = f.querySelector<HTMLElement>('.nowcol > .label');
+    const gap = parseFloat(getComputedStyle(f).rowGap) || 0;
+    const foot = b.bottom - 6 * z, room = b.height - (12 + gap + (label ? label.offsetHeight + 6 : 0)) * z;
+    const h = Math.min(room, Math.max(NOW_MIN, Math.min(NOW_TALL, foot - reachLine())));
+    const v = `${Math.max(0, h / z).toFixed(2)}px`;
+    if (f.style.getPropertyValue('--now-h') !== v) { f.style.setProperty('--now-h', v); fitBox(f); }
   }
 
   private _row(c: ParsedChore, big = false, soon = false): TemplateResult {
@@ -1124,8 +1249,11 @@ export class FhKid extends LitElement {
     </div>`;
   }
 
-  private _pic(c: ParsedChore, size: '' | 'big' | 'small' = ''): TemplateResult {
+  /** `reads`: (batch 13) the youngest's Next card, which ticks nothing: a picture with no circle to press, and a tap says what comes after */
+  private _pic(c: ParsedChore, size: '' | 'big' | 'small' = '', reads = false): TemplateResult {
     const d = c.status === 'completed', stars = Math.max(1, Math.round(c.pts / this._star));
+    if (reads) return html`<button class="pic tap ${size}" data-uid=${c.uid} data-reads aria-label=${`Next: ${c.summary}`} @pointerdown=${this._press} @click=${(e: Event) => this._nextTap(c, e.currentTarget as Element)}>
+      <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt" aria-hidden="true">${c.summary}</span></button>`;
     return html`<button class="pic tap ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${size}" data-uid=${c.uid} aria-pressed=${String(d)} @pointerdown=${this._press} @click=${() => this._toggle(c)}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>
       ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label="${stars} star${stars === 1 ? '' : 's'}">${Array.from({ length: stars }, () => starSvg(true, size === 'big' ? 26 : 20))}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
@@ -1206,12 +1334,12 @@ export class FhKid extends LitElement {
     const ask = FEEL_ASK[kind];
     return html`<section class="glass card feelcard" aria-label="How are you feeling">
       ${this._feel ? html`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${ask}</span>
-            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" aria-label="Read the question" @click=${(e: Event) => say(ask, e.currentTarget as Element)}>🔊</button>` : nothing}</div>
+            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say(ask, e.currentTarget as Element)}>🔊</button>` : nothing}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${kind === 'up'
           ? html`<button class="pill tap" style=${big} @click=${() => this._feelReply('share')}>💬 Leave a note</button><button class="pill tap" style=${big} @click=${() => this._feelReply('ok')}>👍 All good</button>`
           : html`<button class="pill tap" style=${big} @click=${() => this._feelReply('hug')}>🤗 Hug</button><button class="pill tap" style=${big} @click=${() => this._feelReply('chat')}>💬 Chat later</button><button class="pill tap" style=${big} @click=${() => this._feelReply('ok')}>I’m OK</button>`}</div>`
         : html`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="label">How are you feeling?</span>
-            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" aria-label="Read the question" @click=${(e: Event) => say('How are you feeling?', e.currentTarget as Element)}>🔊</button>` : nothing}</div>
+            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say('How are you feeling?', e.currentTarget as Element)}>🔊</button>` : nothing}</div>
           <div class="feel ${this._picMode ? 'three' : ''}">${faces.map(([e, w]) => html`<button class="tap" aria-label=${w} @click=${() => this._feelPick(w)}>${e}</button>`)}</div>`}
     </section>`;
   }
@@ -1225,7 +1353,7 @@ export class FhKid extends LitElement {
 
   /** Worries often come up at bedtime: a quiet way to ask for a parent during wind-down. */
   private _windChat(): TemplateResult {
-    return html`<section class="glass card" aria-label="Ask for a parent"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
+    return html`<section class="glass card wchat" aria-label="Ask for a parent"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
       <button class="pill tap" style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat'); }}>💬 Ask for a chat</button></section>`;
   }
 

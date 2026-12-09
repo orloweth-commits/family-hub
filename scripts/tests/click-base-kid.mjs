@@ -260,4 +260,74 @@ await section('owner’s decisions of 13 November (0.27.0)', async () => {
   console.log('D3 rank in the child’s own studio only (not on his page) | own studios:', own.join(' ; '), out.join(' '), '| a rank read on any other page:', seen.join(' ; ') || 'none', ok(!seen.length), '| other source files that read ranks:', src.join(', ') || 'none', ok(!src.length)); await p.context().close(); }
 });
 
+await section('batch 13 (R-051, R-056). picture mode: Now in reach, Next only reads, ', async () => {
+// (batch 13, R-051) picture mode: Now in reach, Next only reads, nothing strands him. On the wall the youngest's Now card sits wholly between
+// his reach line and the dock (y 540, REACH_Y in src/util.ts: the plan's default, unmeasured), at least 275 px tall, the same box with three,
+// two and one job left; Next is a small picture on its right that ticks nothing and says what comes after; on a locked shared screen the bar
+// opens nothing and says how many are left. The reach lines are tested at the wall's size only; the iPad and the phone test order and size.
+// (R-056) every button on his page is at least 72 by 72 card px, by day (4:20 pm) and in wind-down (7:10 pm), each hour in its own context.
+const LINE = 540;
+const HEAR = () => { window.__said = []; try { speechSynthesis.speak = (u) => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; } catch { /* no speech here */ } };
+const at = async (w, h, qs, time) => { const c = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
+  await p.addInitScript(HEAR); await p.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await p.goto('http://localhost:' + PORT + '/?' + qs); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(900); return p; };
+const boxes = (p) => p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot, d = document.querySelector('family-hub-card').shadowRoot.querySelector('nav.dock');
+  const b = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom), r: Math.round(r.right) }; };
+  const now = k.querySelector('.focus .pic.big'), next = k.querySelector('.focus .pic.small');
+  return { now: b(now), next: b(next), dock: Math.round(d.getBoundingClientRect().top), first: now && next ? !!(now.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+    tickable: [...k.querySelectorAll('.pic:not(.done):not([data-reads])')].map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }) }; });
+const said = (p) => p.evaluate(() => window.__said ?? []);
+const todo = (p) => p.evaluate(() => (window.__calls ?? []).filter((c) => /^todo\.update_item todo\.max_chores/.test(c)).length);
+const settle = async (p) => { await p.clock.runFor(7000); await p.waitForTimeout(300); };
+// three, two and one job left at bedtime (7:10 pm): Now is one box under the line
+{ const p = await at(1920, 1080, 'look=glass&page=kid&kid=2', '19:10');
+  const three = await boxes(p);
+  console.log('batch 13: Now is at least 275 px and wholly between the reach line and the dock:', JSON.stringify({ now: three.now, dock: three.dock }), ok(!!three.now && three.now.h >= 275 && three.now.y >= LINE && three.now.b <= three.dock));
+  console.log('batch 13: Now on the left, Next on its right, and Now first in reading order:', JSON.stringify({ now: three.now, next: three.next, first: three.first }), ok(!!three.next && three.first === true && three.next.x >= three.now.r && three.next.y >= LINE && three.next.b <= three.dock));
+  const n0 = await todo(p), nx = three.next; await p.mouse.click(nx.x + nx.w / 2, nx.y + nx.h / 2);
+  const shown = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot; return !!k.querySelector('.pic[data-nudge], .pic[data-point]'); });
+  await p.waitForTimeout(300); const heard = await said(p), n1 = await todo(p);
+  console.log('batch 13: a tap on Next sends no tick, says "After that, Teeth." and changes something on screen:', JSON.stringify({ ticks: n1 - n0, heard, shown }), ok(n1 === n0 && heard.includes('After that, Teeth.') && shown));
+  const bar = await p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.focus button.later')?.textContent.replace(/\s+/g, ' ').trim() ?? 'NO BAR');
+  // tick Now; once its hold has gone, Now is the second job and one job comes after it
+  await p.mouse.click(three.now.x + three.now.w / 2, three.now.y + 40); await settle(p);
+  const two = await boxes(p); await p.evaluate(() => { window.__said = []; });
+  await p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.focus button.later')?.click()); await p.waitForTimeout(300);
+  const one = (await said(p)).join(' | '), list = await p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('.pics').length);
+  console.log('batch 13: on a locked screen the bar holds no "Show all", and with one job after Now its tap says "One more after this." and opens nothing:', JSON.stringify({ bar, heard: one, list }), ok(!/Show all/.test(bar) && one === 'One more after this.' && list === 0));
+  await p.mouse.click(two.now.x + two.now.w / 2, two.now.y + 40); await settle(p);
+  const last = await boxes(p), same = (a, b) => !!a && !!b && Math.abs(a.x - b.x) <= 4 && Math.abs(a.y - b.y) <= 4 && Math.abs(a.w - b.w) <= 4 && Math.abs(a.h - b.h) <= 4;
+  console.log('batch 13: Now is the same box (within 4 px) with three, two and one job left:', JSON.stringify([three.now, two.now, last.now]), ok(same(three.now, two.now) && same(three.now, last.now) && !last.next));
+  await p.context().close(); }
+// after a tap on each button below the line on his page, a job he can tick is still below it
+{ const p = await at(1920, 1080, 'look=glass&page=kid&kid=2', '19:10'); const bad = [], seen = [];
+  const below = () => p.evaluate((line) => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button')].map((e, i) => { const r = e.getBoundingClientRect(); return { i, name: (e.getAttribute('aria-label') || e.textContent).replace(/\s+/g, ' ').trim().slice(0, 24), y: r.top + r.height / 2, x: r.left + r.width / 2, h: r.height }; }).filter((e) => e.h > 0 && e.y > line), LINE);
+  for (const b of await below()) { seen.push(b.name);
+    await p.mouse.click(b.x, b.y); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await settle(p);
+    const j = (await boxes(p)).tickable; if (!j.some((y) => y > LINE)) bad.push(`${b.name}: ${JSON.stringify(j)}`); }
+  console.log('batch 13: after a tap on each button below the line, a job he can tick is still below it:', seen.join(', '), ok(seen.length >= 4 && !bad.length), bad.join(' | '));
+  await p.context().close(); }
+// his "Show all" is a parent's: inside a parent's window it opens the list, and when the parent locks again the list closes and Now is back under the line
+// (a window is opened, never assumed: &unlock=5 only sets the minutes, so one right PIN is typed for Looks and the open padlock read first)
+{ const p = await at(1920, 1080, 'look=glass&page=kid&kid=2&unlock=5', '19:10'); const card = p.locator('family-hub-card');
+  await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await card.locator('.sheet[data-sheet="more"] [data-act="looks"]').click(); await p.waitForTimeout(400);
+  for (const d of '1234') await card.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(500);
+  await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await p.waitForTimeout(300);
+  const open = /^Unlocked for parents/.test(await card.locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? '');
+  await p.locator('fh-kid').getByRole('button', { name: /Show all/ }).click(); await p.waitForTimeout(400); const list = await p.locator('fh-kid .pics').count();
+  await card.locator('header [data-act="lock"]').click(); await p.waitForTimeout(500); const after = await p.locator('fh-kid .pics').count(), r = await boxes(p);
+  console.log('batch 13: inside a parent\u2019s window "Show all" opens his list; locking again closes it and Now is back under the line:', JSON.stringify({ open, list, after, now: r.now }), ok(open && list === 1 && after === 0 && !!r.now && r.now.y >= LINE));
+  await p.context().close(); }
+// the iPad and the phone: Now first, then Next, and Now the bigger card
+for (const [w, h, name] of [[1180, 820, 'iPad'], [390, 844, 'phone']]) { const p = await at(w, h, 'look=glass&page=kid&kid=2', '19:10'); const r = await boxes(p);
+  const order = !!r.now && !!r.next && r.first === true && (r.next.x >= r.now.r - 1 || r.next.y >= r.now.b - 1), size = !!r.now && !!r.next && r.now.h >= 150 && r.now.w * r.now.h > r.next.w * r.next.h;
+  console.log(`batch 13 (${name === 'iPad' ? 'fails on main: not side by side' : 'a guard: true on main'}): on the ${name} Now comes first, then Next, and Now is the bigger card${name === 'iPad' ? ', side by side' : ''}:`, JSON.stringify(r), ok(order && size && (name !== 'iPad' || r.next.x >= r.now.r - 1)));
+  await p.context().close(); }
+// (R-056) the 72 px floor, at the wall's size and the phone's, by day and in wind-down
+for (const [w, h] of [[1920, 1080], [390, 844]]) { const small = [];
+  for (const t of ['16:20', '19:10']) { const p = await at(w, h, 'look=glass&page=kid&kid=2', t);
+    const s = await p.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button')].filter((b) => b.offsetHeight > 0 && !b.closest('fh-studio')).filter((b) => b.offsetWidth < 71.5 || b.offsetHeight < 71.5).map((b) => `${(b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim().slice(0, 18)} ${b.offsetWidth}x${b.offsetHeight}`));
+    small.push(...s.map((x) => `${t} ${x}`)); await p.context().close(); }
+  console.log(`batch 13 (R-056): at ${w}x${h} every button on his page is at least 72 by 72 card px, by day and in wind-down:`, ok(!small.length), small.join(' | ') || 'none under 72'); }
+});
+
 await finish();
