@@ -235,7 +235,7 @@ export class FhKid extends LitElement {
     :host([data-pic]) .rw { min-height: 72px; } :host([data-pic]) .rw button { height: 72px; }
     /* (batch 15, R-050) the Undo arrow: 72 px, at the top of his page (above the reach line on the wall), with Home's hold ring and the
        words that say a hold is needed. No callout, no selection, no menu under a long press */
-    .undoarr { position: relative; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .undoarr { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
     :host([data-pic]) .jobs > div:first-child { min-height: 72px; }
     .undo { position: relative; width: 72px; height: 72px; border-radius: 50%; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
@@ -244,7 +244,7 @@ export class FhKid extends LitElement {
     .undo .uring .trk { stroke: var(--track); }
     .undo .uring .arc { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; }
     .undo:not([data-holding]) .uring .arc { stroke-dashoffset: 1 !important; }
-    .uwords { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+    .uwords { margin-top: 2px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
     .pic.done { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .pic[data-holding] { outline: 4px dashed var(--accent); outline-offset: 3px; }
     /* the feelings card keeps its height on the wall (its padding gives the speaker's extra 28 px back), so the two tabs above it stay in the lower half */
