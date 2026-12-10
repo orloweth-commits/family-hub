@@ -341,19 +341,20 @@ const preTick = (page, names) => page.evaluate(async (names) => { const c = docu
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T09:30', before: SPOKE });
   const s = await tickNow(page);
-  ok('14b: on his page the morning’s last job hands exactly one line, and it says “morning”', s.length === 1 && /morning/.test(s[0].text) && /Done!/.test(s[0].text), s.map((x) => x.text));
+  ok('14b: on his page the morning’s last job hands exactly one line, and it says “whole morning”', s.length === 1 && /whole morning/.test(s[0].text) && /^Breakfast\. Done!/.test(s[0].text), s.map((x) => x.text));
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T16:20', before: SPOKE });
   const s = await tickNow(page);
-  ok('14b: after school the last job hands exactly one line, with both “star” and “All done”', s.length === 1 && /star/.test(s[0].text) && /All done/.test(s[0].text), s.map((x) => x.text));
+  ok('14b: after school the last job hands exactly one line, with both “star” and “All done”', s.length === 1 && /star/.test(s[0].text) && /All done, Max!/.test(s[0].text), s.map((x) => x.text));
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T19:10', before: SPOKE });
   await preTick(page, ['Bath', 'Teeth']); const s = await tickNow(page);
-  ok('14b: at bedtime, in wind-down, the last job hands exactly one line: “bed” in it, no “star”', s.length === 1 && /bed/.test(s[0].text) && !/star/i.test(s[0].text), s.map((x) => x.text));
+  ok('14b: at bedtime, in wind-down, the last job hands exactly one line: “All ready for bed” in it, no “star”', s.length === 1 && /All ready for bed/.test(s[0].text) && !/star/i.test(s[0].text), s.map((x) => x.text));
   await page.context().close(); }
 { const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T16:20', before: SPOKE });
   await page.locator(NOW).click(); await page.waitForTimeout(200);
-  await page.clock.runFor(1300); await page.locator(NOW).click(); await page.clock.runFor(1000); await page.locator(NOW).click(); await page.waitForTimeout(200); await page.clock.runFor(6000); await page.waitForTimeout(200);
+  // on the page's own clock from the tick: taps at 1.5 and 2.5 s (the held card is deaf to them), then past the hold's end
+  await page.clock.runFor(1500); await page.locator(NOW).click(); await page.clock.runFor(1000); await page.locator(NOW).click(); await page.waitForTimeout(200); await page.clock.runFor(6000); await page.waitForTimeout(200);
   const h = await handed(page), done = h.filter((l) => /Done!/.test(l.text));
   ok('14b: tick the last job and tap the held card at 1.5 and 2.5 s: the joined line is in the log once, not cut short, and nothing follows it', done.length === 1 && /All done/.test(done[0].text) && h.length === 1 && !done[0].cut, h);
   await page.context().close(); }
@@ -362,6 +363,35 @@ for (const [when, time] of [['by day', '2026-11-10T16:20'], ['in wind-down', '20
   await page.locator('family-hub-card fh-kid button.jar').click(); await page.waitForTimeout(400);
   const s = await spoke(page);
   ok(`14b: ${when}, a tap on the jar says his own line: “This is the family jar. When it is full, we all get the treat.”`, s.length === 1 && s[0].text === 'This is the family jar. When it is full, we all get the treat.', s.map((x) => x.text));
+  await page.context().close(); }
+// the block's end waits for the last save: two morning jobs on the board, the first one's save held back by Home Assistant
+const holdSave = (page, job, fail) => page.evaluate(async ([job, fail]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
+  const m = c.shadowRoot.querySelector('fh-morning'), it = (m._items['todo.max_chores'] ?? []).find((x) => x.summary === job);
+  await real.call(h, 'todo', 'update_item', { item: it.uid, status: 'needs_action' }, { entity_id: 'todo.max_chores' });
+  c.hass = { ...h, callService: (d, sv, data, t) => d === 'todo' && sv === 'update_item' && data.item === it.uid && data.status === 'completed' ? new Promise((ok, no) => { window.__release = () => (fail ? no(new Error('refused')) : real.call(h, d, sv, data, t).then(ok, no)); }) : real.call(h, d, sv, data, t) };
+  await c.updateComplete; await new Promise((r) => setTimeout(r, 300)); window.__spoke = []; }, [job, fail]);
+for (const fail of [false, true]) {
+  const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE }); await holdSave(page, 'Shoes on', fail);
+  await BOARD(page).click({ force: true }); await page.waitForTimeout(300); await page.clock.runFor(6500); await page.waitForTimeout(300); // Shoes on, its save held; then past its hold
+  await BOARD(page).click({ force: true }); await page.waitForTimeout(400); await page.clock.runFor(1000); // Breakfast, saved at once
+  const before = (await spoke(page)).map((x) => x.text);
+  await page.evaluate(() => window.__release()); await page.waitForTimeout(400); await page.clock.runFor(4000);
+  const s = (await spoke(page)).map((x) => x.text), end = s.filter((t) => /whole morning/.test(t));
+  if (!fail) ok('14b: with an earlier tick’s save still on its way, the board says the morning’s end once, with the last save, not before', before.every((t) => !/whole morning/.test(t)) && end.length === 1 && s[s.length - 1] === end[0], s);
+  else ok('14b: …and when that save fails, the morning’s end is never said, and the failure is', s.every((t) => !/whole morning/.test(t)) && s.some((t) => /didn’t work/.test(t)), s);
+  await page.context().close(); }
+// a reader (a child who reads) hears nothing new: on the board, Home Assistant away and a last morning job; and at his jar
+{ const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE });
+  const R = page.locator('family-hub-card fh-morning button.jobbtn[aria-label^="Riley"]').first();
+  await R.click({ force: true }); await page.waitForTimeout(400); await page.clock.runFor(6500); const s1 = await spoke(page);
+  await awayHung(page); await page.clock.runFor(1000); await page.locator('family-hub-card fh-morning button.jobbtn[aria-label^="Charlie"]').first().click({ force: true }); await page.waitForTimeout(400); await page.clock.runFor(1500);
+  const s2 = await spoke(page);
+  ok('14b (a guard): a reader’s column of the board speaks nothing: his last morning job, or a tap with Home Assistant away', s1.length === 0 && s2.length === 0, [s1, s2].map((s) => s.map((x) => x.text)));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=0&calm=1', { before: SPOKE });
+  await page.locator('family-hub-card fh-kid button.jar').click(); await page.waitForTimeout(400);
+  const s = await spoke(page);
+  ok('14b (a guard): a reader’s jar opens how it fills and speaks nothing', s.length === 0 && await page.locator('family-hub-card fh-kid .jarwhy').count() === 1, s.map((x) => x.text));
   await page.context().close(); }
 // the standing test, with what 14b adds: his column of the board with Home Assistant away, and with his jobs going to a parent's phone
 for (const [when, qs, away] of [['with Home Assistant away', '', true], ['with his jobs going to a parent’s phone', '&approve=1&jobsfrom=10', false]]) {

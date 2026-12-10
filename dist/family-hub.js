@@ -10592,7 +10592,7 @@ const Mp = 15, zg = (a) => {
     }, 1e3), this._unlockOff = Vg(() => this.requestUpdate()), typeof ResizeObserver < "u" && (this._reachRo = new ResizeObserver(() => this._fitReach()), this._reachRo.observe(this));
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), this._unlockOff?.(), this._unlockOff = void 0, this._reachRo?.disconnect(), this._reachRo = void 0, clearTimeout(this._lapseT), clearTimeout(this._nudgeT), this._unsub?.(), this._unsub = void 0, this._subFor = "", clearInterval(this._tick), clearTimeout(this._jarShut), clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "";
+    super.disconnectedCallback(), this._unlockOff?.(), this._unlockOff = void 0, this._reachRo?.disconnect(), this._reachRo = void 0, clearTimeout(this._lapseT), clearTimeout(this._nudgeT), this._unsub?.(), this._unsub = void 0, this._subFor = "", clearInterval(this._tick), clearTimeout(this._jarShut), clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "", this._saidAll = "";
   }
   get _e() {
     return et(this.kid);
@@ -10647,7 +10647,7 @@ const Mp = 15, zg = (a) => {
         i === this._subGen && (this._chores = [], this._noList = !0);
       }), this._practice = Me(`fh-practice-${e.slug}`, null);
     }
-    this._evFor !== this.kid.name && (this._evFor = this.kid.name, this._tab = "rewards", this._tabPicked = !1, this._showAll = !1, this._feel = "", this._days = !1, this._spend = "", this._held = "", this._owed = [], this._owedSeen = "", this._asked = [], this._asksSeen = "", this._notes = [], this._notesSeen = "", this._lines = [], this._lookSaid = !1, clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "", this._nextAt = 0, this._loadWeek());
+    this._evFor !== this.kid.name && (this._evFor = this.kid.name, this._tab = "rewards", this._tabPicked = !1, this._showAll = !1, this._feel = "", this._days = !1, this._spend = "", this._held = "", this._owed = [], this._owedSeen = "", this._asked = [], this._asksSeen = "", this._notes = [], this._notesSeen = "", this._lines = [], this._lookSaid = !1, clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "", this._saidAll = "", this._nextAt = 0, this._loadWeek());
     {
       const i = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ""}`;
       i !== this._owedSeen && (this._owedSeen = i, this._loadOwed());
@@ -10852,7 +10852,7 @@ const Mp = 15, zg = (a) => {
   /** Is this part of his day finished, and not yet celebrated today? (Asked at the tick, so its spoken line can carry the end too.) */
   _endsBlock() {
     const t = Ic(Qe(this.kid.bedtime, this._now), this._now), e = this._chores.filter((r) => r.lane === "routine" && r.slot === t), i = this._chores.filter((r) => r.lane === "job"), s = e.length ? e : i;
-    if (!s.length || s.some((r) => r.status !== "completed") || this._block().todo.length) return null;
+    if (!s.length || s.some((r) => r.status !== "completed") || this._pending.size || this._block().todo.length) return null;
     const o = `fh-alldone-${this._e.slug}-${(/* @__PURE__ */ new Date()).toDateString()}-${t}`;
     return Me(o, !1) ? null : { slot: t, key: o };
   }
@@ -17589,7 +17589,7 @@ const f5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], pu = (a, t) => {
           return;
         }
         const m = await tt(Lr(this.hass, this.asks, { v: 1, id: Cr(), k: "job", kid: c.slug, who: t.name, name: e.summary, cost: e.pts, t: Date.now(), list: c.chores, uid: e.uid }));
-        q("tap"), f("Asked a parent to check"), n && G(Om(e.summary, !!m));
+        q("tap"), f(m ? "Asked a parent to check" : "It is on the list, but no phone took the message. Find a parent."), n && G(Om(e.summary, !!m));
       } catch (m) {
         f(m instanceof At ? dt : "That did not send – find a parent"), ui("send", n);
       } finally {
@@ -17611,8 +17611,13 @@ const f5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], pu = (a, t) => {
       } catch {
       }
       if (!o && n) {
-        const c = this._list(t).filter(mr);
-        G(Ym(e.summary, !!e.pts, c.length && c.every((f) => f.status === "completed") ? "am" : null, t.name));
+        const c = this._list(t).filter(mr), f = `fh-alldone-${p.slug}-${(/* @__PURE__ */ new Date()).toDateString()}-am`;
+        let m = c.length > 0 && c.every((g) => g.status === "completed" && !this._pending.has(g.uid));
+        try {
+          m && localStorage.getItem(f) && (m = !1), m && localStorage.setItem(f, "true");
+        } catch {
+        }
+        G(Ym(e.summary, !!e.pts, m ? "am" : null, t.name));
       }
     } catch (c) {
       console.warn("Family Hub: chore update failed", c), this._pending.delete(e.uid) && (this._setStatus(t, e.uid, e.status), this._unhold(t.name, e.uid), ui("save", n)), this._msg = { ...this._msg, [t.name]: c instanceof At ? dt : "Couldn’t save that one – try again" }, window.setTimeout(() => {

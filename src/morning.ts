@@ -272,7 +272,7 @@ export class FhMorning extends LitElement {
       try {
         if ((await openAsks(this.hass, this.asks!.list ?? 'todo.family_hub_asks')).some((a) => a.k === 'job' && a.uid === c.uid)) { tell('Asked. Waiting for a parent'); return; }
         const n = await inTime(sendAsk(this.hass, this.asks!, { v: 1, id: newAskId(), k: 'job', kid: e.slug, who: k.name, name: c.summary, cost: c.pts, t: Date.now(), list: e.chores, uid: c.uid }));
-        sfx('tap'); tell('Asked a parent to check'); if (pic) say(askedSay(c.summary, !!n));
+        sfx('tap'); tell(n ? 'Asked a parent to check' : 'It is on the list, but no phone took the message. Find a parent.'); if (pic) say(askedSay(c.summary, !!n));
       } catch (err) { tell(err instanceof SlowError ? SLOW_SAY : 'That did not send – find a parent'); sayFailed('send', pic); }
       finally { this._busy.delete(c.uid); }
       return;
@@ -292,7 +292,11 @@ export class FhMorning extends LitElement {
       // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
       try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
       // his last morning job says the morning's end with it, as one line
-      if (!done && pic) { const am = this._list(k).filter(isAm); say(doneSay(c.summary, !!c.pts, am.length && am.every((x) => x.status === 'completed') ? 'am' : null, k.name)); }
+      // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
+      if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
+        let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
+        try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
+        say(doneSay(c.summary, !!c.pts, end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
