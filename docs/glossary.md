@@ -76,6 +76,10 @@ A toast is a sentence and ends with a full stop.
 | That didn’t work. Try again, or ask a parent. | | Spoken there when a tick or a save failed. |
 | That didn’t work. Your stars are safe. Ask a parent. | | Spoken there when a spend failed. |
 | That didn’t send. Ask a parent. | | Spoken there when an ask to a parent could not be sent. |
+| (The job). Done! Here’s a star! | | Spoken when he ticks a job worth a star, on his page and on the morning board alike. No star in wind-down. The failure lines above are spoken on the board too. |
+| You did your whole morning, (name)! · All done, (name)! · All ready for bed, (name). Sleep well! | | Joined to the last job's line of the morning, after school or at bedtime, as one line ("Teeth. Done! All ready for bed, Max. Sleep well!"), so neither cuts the other off. On the board his last morning job says the morning's. |
+| (The job). I have asked a parent to check. | | Spoken when a job goes to a parent's phone, on his page and on the board; "Find a parent." when no phone took it. |
+| This is the family jar. When it is full, we all get the treat. | | Spoken when he taps the jar: no count, and no promise of a marble while nothing on his page adds one. The card still opens how it fills. |
 
 ## Music and calls
 

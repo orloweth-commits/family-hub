@@ -7,7 +7,7 @@ import { confetti, fxCss } from './fx';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
-import { changed, FitController, hm, inTime, minsNow, parseChore, say, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
+import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
 import { picFor } from './kid';
 import { spark } from './sparks';
@@ -261,18 +261,19 @@ export class FhMorning extends LitElement {
   /** Ticks a child's morning job from the board (or, within a few seconds, takes the tick back), exactly as his own page does: the list in Home Assistant, then his points. */
   private async _tick(k: KidConfig, c: ParsedChore, ev: Event): Promise<void> {
     if (!this.hass || this._busy.has(c.uid)) return;
-    const el = ev.currentTarget as HTMLElement, done = c.status === 'completed', j = this._just[k.name];
+    const el = ev.currentTarget as HTMLElement, done = c.status === 'completed', j = this._just[k.name], pic = k.mode === 'picture';
+    // (batch 14b, R-053) a picture-mode child hears on the board what his own page says to him, from the same lines in util.ts
     if (done && (!j || j.uid !== c.uid || Date.now() - j.at < DOUBLE_MS)) return;
-    if (!houseUp()) { sfx('error'); this._msg = { ...this._msg, [k.name]: SLOW_SAY }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 5000); return; } // (Home Assistant is not answering: nothing is ticked that could not be kept)
+    if (!houseUp()) { sfx('error'); this._msg = { ...this._msg, [k.name]: SLOW_SAY }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 5000); sayFailed('away', pic); return; } // (Home Assistant is not answering: nothing is ticked that could not be kept)
     // a job worth enough points waits for a parent, as on his own page: the tick and the points come with the yes
     if (!done && askReady(this.hass, this.asks) && c.lane !== 'grow' && c.pts >= jobsFrom(this.asks)) {
       const e = kidEntities(k), tell = (m: string): void => { this._msg = { ...this._msg, [k.name]: m }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); };
       this._busy.add(c.uid);
       try {
         if ((await openAsks(this.hass, this.asks!.list ?? 'todo.family_hub_asks')).some((a) => a.k === 'job' && a.uid === c.uid)) { tell('Asked. Waiting for a parent'); return; }
-        await inTime(sendAsk(this.hass, this.asks!, { v: 1, id: newAskId(), k: 'job', kid: e.slug, who: k.name, name: c.summary, cost: c.pts, t: Date.now(), list: e.chores, uid: c.uid }));
-        sfx('tap'); tell('Asked a parent to check');
-      } catch (err) { tell(err instanceof SlowError ? SLOW_SAY : 'That did not send – find a parent'); }
+        const n = await inTime(sendAsk(this.hass, this.asks!, { v: 1, id: newAskId(), k: 'job', kid: e.slug, who: k.name, name: c.summary, cost: c.pts, t: Date.now(), list: e.chores, uid: c.uid }));
+        sfx('tap'); tell(n ? 'Asked a parent to check' : 'It is on the list, but no phone took the message. Find a parent.'); if (pic) say(askedSay(c.summary, !!n));
+      } catch (err) { tell(err instanceof SlowError ? SLOW_SAY : 'That did not send – find a parent'); sayFailed('send', pic); }
       finally { this._busy.delete(c.uid); }
       return;
     }
@@ -290,10 +291,15 @@ export class FhMorning extends LitElement {
       if (c.pts) await inTime(this.hass.callService('script', 'fh_add_points', { kid: e.slug, points: (done ? -1 : 1) * c.pts, lifetime: true, jar: 0, grow: 0, reason: `${done ? 'un-ticked ' : ''}${c.summary}` }));
       // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
       try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
-      if (!done && k.mode === 'picture') say(`${c.summary}. Done!`);
+      // his last morning job says the morning's end with it, as one line
+      // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
+      if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
+        let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
+        try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
+        say(doneSay(c.summary, !!c.pts, end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
-      if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); }
+      if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
       this._msg = { ...this._msg, [k.name]: err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
       window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000);
     } finally { this._busy.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
