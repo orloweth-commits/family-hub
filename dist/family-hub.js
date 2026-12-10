@@ -22,7 +22,7 @@ let I1 = class {
     return this.cssText;
   }
 };
-const Zt = (a) => new I1(typeof a == "string" ? a : a + "", void 0, qh), dt = (a, ...t) => {
+const Zt = (a) => new I1(typeof a == "string" ? a : a + "", void 0, qh), lt = (a, ...t) => {
   const e = a.length === 1 ? a[0] : t.reduce((i, s, o) => i + ((r) => {
     if (r._$cssResult$ === !0) return r.cssText;
     if (typeof r == "number") return r;
@@ -1804,10 +1804,10 @@ function Be(a, t, e, i = 160) {
   }, i)), [o.last, !0]) : [e, !1];
 }
 const kb = 12e3;
-let lt = "Home Assistant is slow. Try again.";
-const vb = lt;
+let nt = "Home Assistant is slow. Try again.";
+const vb = nt;
 Mo((a) => {
-  lt = a ? vb : N2;
+  nt = a ? vb : N2;
 });
 class At extends Error {
 }
@@ -4117,7 +4117,7 @@ const Us = (a, t) => a.replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{([^{}
   return `${e} {${t(a.vars)}}
 ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 ` : ""}`;
-}, Jb = Zt(Pb + Hb + Ca.map(Eb).join("") + Us(Yb, "glass") + Us(Ob, "fridge") + Us(Db, "orbit") + Tb() + Us(Zb, "sports") + Us(Ib, "obsidian")), Jt = dt`
+}, Jb = Zt(Pb + Hb + Ca.map(Eb).join("") + Us(Yb, "glass") + Us(Ob, "fridge") + Us(Db, "orbit") + Tb() + Us(Zb, "sports") + Us(Ib, "obsidian")), Jt = lt`
   :host { display: block; height: 100%;
     /* The type scale: six sizes for words and five for numerals and pictures. Every font-size in the card names a step
        (scripts/check-type.mjs keeps it that way), so a page never shows a seventh size by accident. */
@@ -4926,7 +4926,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   <path d="M33 3Q40 0 44 5Q45 9 41 11Q35 11 33 3z" fill="#2a2623"/><path d="M36 2Q38-3.5 42.5-1.500Q40 0 39.5 3z" fill="#1f1c1a"/><ellipse cx="39" cy="7.6" rx="2.3" ry="1.8" fill="#e9e2cf"/><path d="M43 4.500Q47.5 5 46 10.500Q44 9 43 8z" fill="#6a645c"/><circle cx="41.2" cy="5" r=".8" fill="#7a2e22"/>
   <g class="bush-wng" style="--d:-${i}s;--wb:.47s"><path d="M12 7Q16-18 35-23Q32-8 28 6z" fill="#221f1c"/><path d="M17-6Q24-16 33-20M15 0Q22-8 31-12M14 5Q20 0 29-3" stroke="#4f4841" stroke-width=".8" fill="none"/></g></g>`, h0 = (a, t, e) => x`<g transform="translate(${a} ${t})"><g class="bush-und" style="--d:-${e}s"><path d="M2 6L-25 3.500L-27 8L2 9.500z" fill="#2f7f5a"/><path d="M-12 5L-25 3.500L-27 8L-12 8z" fill="#2a5fa8"/><path d="M0 6Q10 0 26 1Q34 2 36 6Q30 11 18 11Q8 11 0 6z" fill="#3f9a4a"/><path d="M4 5Q14 1 28 2.5" stroke="#7fcc7a" stroke-width="1" fill="none" opacity=".8"/><path d="M12 9.500Q22 12.5 31 8Q26 11.5 18 11.500z" fill="#e6d23a"/>
   <path d="M30 1Q37-2 41 3Q42 7 38 8.500Q32 8 30 1z" fill="#1a1a1c"/><path d="M30 1.500Q33.5 5 32.5 9.500L30.5 9Q31 5 29 2.500z" fill="#f0d430"/><ellipse cx="36" cy="5.8" rx="2" ry="1.3" fill="#3a6fd0"/><path d="M39.5 1.300l2.3 1l-1.6 1z" fill="#d2362e"/><path d="M41 3.600Q43.8 4.4 42.4 7.200Q41 6.8 40.6 5.600z" fill="#cfd3d0"/><circle cx="38.3" cy="3.6" r=".7" fill="#6a3a20"/>
-  <g class="bush-pw" style="--d:-${e}s"><path d="M8 5Q10-14 26-17Q26-6 22 5z" fill="#2f8a44"/><path d="M21-15Q26-17 26-8L24 0z" fill="#2a5fa8"/><path d="M11-2Q16-10 23-13" stroke="#7fcc7a" stroke-width=".8" fill="none"/></g></g></g>`, Bo = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0Q9 10 4 34Q-5 16 0 0z" fill="#7c9460"/><path d="M0 0Q2 16 4 34Q-5 16 0 0z" fill="#56703f"/></g>`, rw = dt`
+  <g class="bush-pw" style="--d:-${e}s"><path d="M8 5Q10-14 26-17Q26-6 22 5z" fill="#2f8a44"/><path d="M21-15Q26-17 26-8L24 0z" fill="#2a5fa8"/><path d="M11-2Q16-10 23-13" stroke="#7fcc7a" stroke-width=".8" fill="none"/></g></g></g>`, Bo = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0Q9 10 4 34Q-5 16 0 0z" fill="#7c9460"/><path d="M0 0Q2 16 4 34Q-5 16 0 0z" fill="#56703f"/></g>`, rw = lt`
   .bush-a { position: absolute; pointer-events: none; }
   .bush-p { transform-box: fill-box; }
   /* sky */
@@ -5425,7 +5425,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   Ms("fr-gtk", [[0, 0], [5, -12], [10, 12], [15, -12], [20, 8], [30, 3], [34, -10], [38, 10], [42, 0], [60, 6], [75, -5], [86, 0], [90, -12], [94, 12], [100, 0]].map(([a, t]) => [a, `rotate(${t}deg)`]))
 ].join(`
 `), Dm = {
-  css: dt`
+  css: lt`
     ${Zt(cw)}
     /* always there */
     .fr-win, .fr-eve, .fr-glow, .fr-dust, .fr-web, .fr-xmas { position: absolute; pointer-events: none; }
@@ -5734,13 +5734,13 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
       <g class="fr-mw fr-mw2"><path d="M24 15Q34 2 45 4q3 8-2 15-8 6-19 2z" fill="#8a7458"/><path d="M24 15Q34 2 45 4q-8 2-12 8z" fill="#a8916f"/><path d="M24 21q8 2 13 9-7 5-13-2z" fill="#cdbb9b"/><path d="M40 9q-5 0-9 5M42 14q-5 1-8 4" style=${V("#5c4a35", 1.3)}/><circle cx="35" cy="12" r="1.8" fill="#e2d2b3"/></g>
       <ellipse cx="24" cy="19" rx="3.6" ry="10" fill="#6a563f"/><ellipse cx="24" cy="13" rx="4.4" ry="4.6" fill="#93805f"/><path d="M22.5 9.5q1.5-1.5 3 0" style=${V("#c9b792", 1)}/><path d="M23 8Q20 3 15 2M25 8q3-5 8-6" style=${V("#6a563f", 1)}/></svg>` }
   ]
-}, P = (a, t, e, i = 0, s = 1, o = "") => x`<linearGradient id=${a} x2=${i} y2=${s}><stop stop-color=${t}/>${o ? x`<stop offset=".5" stop-color=${o}/>` : u}<stop offset="1" stop-color=${e}/></linearGradient>`, Yt = (a, t, e, i = 0.5, s = 0.4, o = 0.7) => x`<radialGradient id=${a} cx=${i} cy=${s} r=${o}><stop stop-color=${t}/><stop offset="1" stop-color=${e}/></radialGradient>`, Ot = (a, t, e = 2, i = "#c9b27a") => x`<circle cx=${a} cy=${t} r=${e} fill="#16181b" stroke=${i} stroke-width=${e * 0.36}/><circle cx=${a - e * 0.3} cy=${t - e * 0.36} r=${e * 0.3} fill="#fff" opacity=".85"/>`, xt = (a, t, e, i, s = 1) => x`<g transform="translate(${a} ${t}) scale(${e * s} ${e})">${i}</g>`, Gt = (a, t, e, i, s = {}) => x`${P(a, t, e)}
+}, I = (a, t, e, i = 0, s = 1, o = "") => x`<linearGradient id=${a} x2=${i} y2=${s}><stop stop-color=${t}/>${o ? x`<stop offset=".5" stop-color=${o}/>` : u}<stop offset="1" stop-color=${e}/></linearGradient>`, Yt = (a, t, e, i = 0.5, s = 0.4, o = 0.7) => x`<radialGradient id=${a} cx=${i} cy=${s} r=${o}><stop stop-color=${t}/><stop offset="1" stop-color=${e}/></radialGradient>`, Ot = (a, t, e = 2, i = "#c9b27a") => x`<circle cx=${a} cy=${t} r=${e} fill="#16181b" stroke=${i} stroke-width=${e * 0.36}/><circle cx=${a - e * 0.3} cy=${t - e * 0.36} r=${e * 0.3} fill="#fff" opacity=".85"/>`, xt = (a, t, e, i, s = 1) => x`<g transform="translate(${a} ${t}) scale(${e * s} ${e})">${i}</g>`, Gt = (a, t, e, i, s = {}) => x`${I(a, t, e)}
   <path class=${s.d === "" ? "" : "reef-wa"} style="transform-origin:100% 50%;--r:17deg;--d:${s.d ?? ".33s"}" d="M11 10L1 2Q4.5 10 1 18Z" fill=${s.tail ?? i}/>
   <path d="M30 3.2Q24-2.6 15 5.5ZM25 17Q21 22.6 15 15.5Z" fill=${i} opacity=".9"/>
   <path d="M40 10C36 4 28 1.6 22 2.6C16 3.6 12 7 9.5 9L9.5 11C12 13 16 16.4 22 17.4C28 18.4 36 16 40 10Z" fill="url(#${a})"/>
   ${s.stripe ? x`<path d="M37 9Q24 5.4 10 9.5L10 10.7Q24 8.6 37 10.5Z" fill=${s.stripe}/>` : u}
   <path d="M38 11.6Q28 16.6 12 11.6Q24 19.4 38 11.6Z" fill="#fff" opacity=".3"/><path d="M31.5 5.6Q29.6 10 31.5 14.8" stroke="#000" stroke-opacity=".2" stroke-width=".8" fill="none"/>
-  <path d="M29 10.6q-6 .5-8 5q6 .5 9-2.5z" fill=${i} opacity=".75"/>${Ot(35, 8.4, 1.7)}${s.extra ?? u}`, fe = (a, t, e, i) => x`<circle class="reef-bub" style=${i} cx=${a} cy=${t} r=${e} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.85)" stroke-width=${Math.max(1, e * 0.3)}/>`, fw = "M10 4q8-4 12 4l8 3v3l-9 1q2 6-2 10q8 8 2 18q-4 8-12 6q-6-2-4-8q2-4 6-2q2 2 0 4q4 0 5-5q2-8-6-14q-8-8-4-20z", Yo = (a, t, e, i, s, o, r) => xt(t, e, i, x`${P(a, s, o, 1, 0)}<path d="M8 5L4 0l8 3zM7 9l-5-2 4 5z" fill=${r}/><path class="reef-wa" style="transform-origin:100% 50%;--r:14deg;--d:.21s" d="M11 25q-9 1-9 8q7 2 10-3z" fill=${s} opacity=".8"/><path d=${fw} fill="url(#${a})"/><path d="M12 15l8 1M11 20l9 1M12 25l9 2M14 30l9 1M17 35l7 0M18 40l5-1M15 45l5 0" stroke=${r} stroke-width="1" opacity=".65"/><path d="M11 6q6-2 9 3" stroke="#fff" stroke-width="1.4" fill="none" opacity=".35"/>${Ot(17, 9, 1.9, "#e9d28a")}`), Oo = "M128 30q-9-2-13 5q-5 11-20 13q-16 2-25 11q-10 9-26 8q-13-1-24 4", ve = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0L-1-8" stroke="#8c7a2a" stroke-width="1.3"/><path d="M-1-7C-10-10-11-22-5-30C-2-27 1-28 3-32C8-24 7-12-1-7Z" fill="url(#rsdL)"/><path d="M-1-8Q-2-19-1-29M-1-14l-5-5M-1-18l4-5" stroke="#6f6a22" stroke-width=".7" fill="none" opacity=".7"/></g>`, ul = (a, t) => x`<g transform="translate(${a} ${t})"><ellipse cy="14" rx="10" ry="2.2" fill="#000" opacity=".16"/><path d="M-6 4l-5 4-1 6M-3 6l-2 4 0 4M3 6l2 4 0 4M6 4l5 4 1 6" stroke="#e9dcc2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M-11 8h.1M-5 10h.1M5 10h.1M11 8h.1" stroke="#7a4fa0" stroke-width="2.8" stroke-linecap="round"/><circle r="7.6" fill="url(#rscA)"/><path d="M-5-3q5-4 10 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".5" stroke-linecap="round"/><path d="M-3 5q3 2 6 0" stroke="#5d86ad" stroke-width="1" fill="none"/><path d="M-2.4-6.5v-3M2.4-6.5v-3" stroke="#3c5a78" stroke-width="1.1"/><circle cx="-2.4" cy="-10" r="1.2" fill="#15171a"/><circle cx="2.4" cy="-10" r="1.2" fill="#15171a"/><path d="M-4 3l-2 5M4 3l2 5" stroke="#f3ead6" stroke-width="2.2" stroke-linecap="round"/></g>`, bl = (a, t, e) => x`<g transform="translate(${a} ${t})"><path d="M-4 7l-5 7 6-3zM4 7l5 7-6-3z" fill="#3a4750"/><path class="reef-fp" style="animation-delay:${e}s" d="M-5-4Q-12-12-17-11Q-14-5-9 0ZM5-4Q12-12 17-11Q14-5 9 0Z" fill="#46555f"/><path d="M-3-9Q0-15 3-9Q2-6 0-6Q-2-6-3-9Z" fill="#55666f"/><ellipse rx="6.6" ry="8.6" fill="url(#rhtA)"/><path d="M0-8v16M-5-3l5 3 5-3M-5 4l5-3 5 3" stroke="#8fa3ad" stroke-width=".7" fill="none" opacity=".8"/><ellipse rx="6.6" ry="8.6" fill="none" stroke="#b9c9d0" stroke-width=".9"/><circle cx="-1.6" cy="-10.5" r=".7" fill="#111"/><circle cx="1.6" cy="-10.5" r=".7" fill="#111"/></g>`, K0 = (a, t) => xt(a, t, 1, x`<g class="reef-wa" style="transform-origin:50% 0;--r:11deg;--d:.31s"><path d="M-4 0l-5 6 1 7" stroke="#b5482a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="reef-wa" style="transform-origin:50% 0;--r:11deg;--d:.31s;--dl:-.31s"><path d="M3 1l3 6-2 6M9 0l6 5 0 7" stroke="#c9542f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`), A0 = (a, t) => xt(a, t, 1, x`<path d="M-6-2Q0-9 8-4Q10 2 4 5Q-4 6-6-2Z" fill="url(#rhcA)"/><path d="M5-1Q14-6 20 0Q21 4 16 5L12 3L15 8Q8 9 5 3Z" fill="url(#rhcA)"/><path d="M12 3L18 3" stroke="#7a2c16" stroke-width=".8"/><path d="M8-2q5-3 9 0" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/>`), U0 = (a, t) => xt(a, t, 1, x`<path d="M0 0L-1-9M6 0L8-8" stroke="#d9603a" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="-1" cy="-10" rx="1.7" ry="2.2" fill="#15171a"/><ellipse cx="8.2" cy="-9" rx="1.7" ry="2.2" fill="#15171a"/><circle cx="-1.5" cy="-10.8" r=".6" fill="#fff"/><circle cx="7.7" cy="-9.8" r=".6" fill="#fff"/>`), q0 = (a) => x`${P(a, "#2c4658", "#57768a")}<g class="reef-wa" style="transform-origin:100% 50%;--r:8deg;--d:3.7s"><path d="M78 53L58 57L78 67Z" fill="#35536a"/><path d="M62 58C50 46 34 40 16 42C26 48 30 54 30 60C28 68 20 76 12 82C30 82 50 74 62 62Z" fill="#2c4658"/><path d="M30 60q14-2 30 0" stroke="#fff" stroke-opacity=".12" stroke-width="2" fill="none"/></g><path d="M286 56C284 44 262 36 226 34C180 32 120 40 76 54C74 58 74 62 76 66C120 78 190 84 240 78C268 74 286 68 286 56Z" fill="url(#${a})"/><path d="M286 60C270 76 222 84 172 80C212 76 252 70 286 60Z" fill="#d3dfe5" opacity=".85"/><path d="M280 64Q240 76 190 77M276 68Q244 78 206 79M284 60Q250 70 200 73" stroke="#7f98a6" stroke-width=".9" fill="none"/><path d="M132 43q7-9 15-4l4 5z" fill="#2c4658"/><path d="M268 44h.1M260 41h.1M274 49h.1M252 39h.1M266 50h.1" stroke="#4d6b7f" stroke-width="3" stroke-linecap="round"/><path d="M110 46Q180 34 250 38" stroke="#fff" stroke-opacity=".14" stroke-width="4" fill="none" stroke-linecap="round"/>${Ot(256, 56, 1.8, "#3a556a")}<g class="reef-wa" style="transform-origin:95% 0;--r:6deg;--d:4.3s"><path d="M214 68C208 92 188 108 160 113C157 106 168 98 178 86C184 78 190 70 198 65Z" fill="#dbe5ea"/><path d="M212 70C204 90 186 104 162 110" stroke="#9fb3bf" stroke-width="1.2" fill="none"/><path d="M214 68q-10-2-16-3" stroke="#35536a" stroke-width="2.4" fill="none"/></g>`, S0 = (a, t, e) => x`${P(a, t, e, 0, 1, t)}<g class="reef-wa" style="transform-origin:100% 40%;--r:13deg;--d:.62s"><path d="M26 24L14 28L24 34Z" fill=${t}/><path d="M16 29C10 22 4 20-4 21C2 25 3 28 2 31C0 36-2 40-6 44C4 43 12 38 16 32Z" fill=${t}/></g><path d="M112 23C108 21 104 20 100 20C96 14 88 10 76 9C72 9 68 9 64 10C60 4 54 1 46 0C50 5 50 9 48 12C34 16 22 22 14 28L24 33C40 38 60 38 76 34C92 30 104 27 112 23Z" fill="url(#${a})"/><path d="M24 33C40 38 60 38 76 34C90 30 102 27 110 24C92 27 60 33 24 33Z" fill="#eef3f6" opacity=".9"/><path d="M40 16Q64 8 96 19" stroke="#fff" stroke-opacity=".2" stroke-width="3" fill="none" stroke-linecap="round"/><path class="reef-wa" style="transform-origin:100% 0;--r:9deg;--d:1.24s" d="M72 33C70 42 64 48 56 49C58 43 60 37 64 32Z" fill=${t}/><path d="M112 23q-7 2-12 1" stroke="#22323f" stroke-width=".8" fill="none"/>${Ot(93, 20.5, 1.4, "#3d5263")}`, mw = ((a) => Array.from({ length: 17 }, () => `M${(12 + a() * 104).toFixed(0)} ${(4 + a() * 46).toFixed(0)}q-4-3.6-9 0l-4-3q1.5 3 0 6l4-3q5 3.6 9 0z`).join(""))(Oe(11)), M0 = (a, t, e) => {
+  <path d="M29 10.6q-6 .5-8 5q6 .5 9-2.5z" fill=${i} opacity=".75"/>${Ot(35, 8.4, 1.7)}${s.extra ?? u}`, fe = (a, t, e, i) => x`<circle class="reef-bub" style=${i} cx=${a} cy=${t} r=${e} fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.85)" stroke-width=${Math.max(1, e * 0.3)}/>`, fw = "M10 4q8-4 12 4l8 3v3l-9 1q2 6-2 10q8 8 2 18q-4 8-12 6q-6-2-4-8q2-4 6-2q2 2 0 4q4 0 5-5q2-8-6-14q-8-8-4-20z", Yo = (a, t, e, i, s, o, r) => xt(t, e, i, x`${I(a, s, o, 1, 0)}<path d="M8 5L4 0l8 3zM7 9l-5-2 4 5z" fill=${r}/><path class="reef-wa" style="transform-origin:100% 50%;--r:14deg;--d:.21s" d="M11 25q-9 1-9 8q7 2 10-3z" fill=${s} opacity=".8"/><path d=${fw} fill="url(#${a})"/><path d="M12 15l8 1M11 20l9 1M12 25l9 2M14 30l9 1M17 35l7 0M18 40l5-1M15 45l5 0" stroke=${r} stroke-width="1" opacity=".65"/><path d="M11 6q6-2 9 3" stroke="#fff" stroke-width="1.4" fill="none" opacity=".35"/>${Ot(17, 9, 1.9, "#e9d28a")}`), Oo = "M128 30q-9-2-13 5q-5 11-20 13q-16 2-25 11q-10 9-26 8q-13-1-24 4", ve = (a, t, e, i = 1) => x`<g transform="translate(${a} ${t}) rotate(${e}) scale(${i})"><path d="M0 0L-1-8" stroke="#8c7a2a" stroke-width="1.3"/><path d="M-1-7C-10-10-11-22-5-30C-2-27 1-28 3-32C8-24 7-12-1-7Z" fill="url(#rsdL)"/><path d="M-1-8Q-2-19-1-29M-1-14l-5-5M-1-18l4-5" stroke="#6f6a22" stroke-width=".7" fill="none" opacity=".7"/></g>`, ul = (a, t) => x`<g transform="translate(${a} ${t})"><ellipse cy="14" rx="10" ry="2.2" fill="#000" opacity=".16"/><path d="M-6 4l-5 4-1 6M-3 6l-2 4 0 4M3 6l2 4 0 4M6 4l5 4 1 6" stroke="#e9dcc2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M-11 8h.1M-5 10h.1M5 10h.1M11 8h.1" stroke="#7a4fa0" stroke-width="2.8" stroke-linecap="round"/><circle r="7.6" fill="url(#rscA)"/><path d="M-5-3q5-4 10 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".5" stroke-linecap="round"/><path d="M-3 5q3 2 6 0" stroke="#5d86ad" stroke-width="1" fill="none"/><path d="M-2.4-6.5v-3M2.4-6.5v-3" stroke="#3c5a78" stroke-width="1.1"/><circle cx="-2.4" cy="-10" r="1.2" fill="#15171a"/><circle cx="2.4" cy="-10" r="1.2" fill="#15171a"/><path d="M-4 3l-2 5M4 3l2 5" stroke="#f3ead6" stroke-width="2.2" stroke-linecap="round"/></g>`, bl = (a, t, e) => x`<g transform="translate(${a} ${t})"><path d="M-4 7l-5 7 6-3zM4 7l5 7-6-3z" fill="#3a4750"/><path class="reef-fp" style="animation-delay:${e}s" d="M-5-4Q-12-12-17-11Q-14-5-9 0ZM5-4Q12-12 17-11Q14-5 9 0Z" fill="#46555f"/><path d="M-3-9Q0-15 3-9Q2-6 0-6Q-2-6-3-9Z" fill="#55666f"/><ellipse rx="6.6" ry="8.6" fill="url(#rhtA)"/><path d="M0-8v16M-5-3l5 3 5-3M-5 4l5-3 5 3" stroke="#8fa3ad" stroke-width=".7" fill="none" opacity=".8"/><ellipse rx="6.6" ry="8.6" fill="none" stroke="#b9c9d0" stroke-width=".9"/><circle cx="-1.6" cy="-10.5" r=".7" fill="#111"/><circle cx="1.6" cy="-10.5" r=".7" fill="#111"/></g>`, K0 = (a, t) => xt(a, t, 1, x`<g class="reef-wa" style="transform-origin:50% 0;--r:11deg;--d:.31s"><path d="M-4 0l-5 6 1 7" stroke="#b5482a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="reef-wa" style="transform-origin:50% 0;--r:11deg;--d:.31s;--dl:-.31s"><path d="M3 1l3 6-2 6M9 0l6 5 0 7" stroke="#c9542f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`), A0 = (a, t) => xt(a, t, 1, x`<path d="M-6-2Q0-9 8-4Q10 2 4 5Q-4 6-6-2Z" fill="url(#rhcA)"/><path d="M5-1Q14-6 20 0Q21 4 16 5L12 3L15 8Q8 9 5 3Z" fill="url(#rhcA)"/><path d="M12 3L18 3" stroke="#7a2c16" stroke-width=".8"/><path d="M8-2q5-3 9 0" stroke="#fff" stroke-width="1" fill="none" opacity=".4"/>`), U0 = (a, t) => xt(a, t, 1, x`<path d="M0 0L-1-9M6 0L8-8" stroke="#d9603a" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="-1" cy="-10" rx="1.7" ry="2.2" fill="#15171a"/><ellipse cx="8.2" cy="-9" rx="1.7" ry="2.2" fill="#15171a"/><circle cx="-1.5" cy="-10.8" r=".6" fill="#fff"/><circle cx="7.7" cy="-9.8" r=".6" fill="#fff"/>`), q0 = (a) => x`${I(a, "#2c4658", "#57768a")}<g class="reef-wa" style="transform-origin:100% 50%;--r:8deg;--d:3.7s"><path d="M78 53L58 57L78 67Z" fill="#35536a"/><path d="M62 58C50 46 34 40 16 42C26 48 30 54 30 60C28 68 20 76 12 82C30 82 50 74 62 62Z" fill="#2c4658"/><path d="M30 60q14-2 30 0" stroke="#fff" stroke-opacity=".12" stroke-width="2" fill="none"/></g><path d="M286 56C284 44 262 36 226 34C180 32 120 40 76 54C74 58 74 62 76 66C120 78 190 84 240 78C268 74 286 68 286 56Z" fill="url(#${a})"/><path d="M286 60C270 76 222 84 172 80C212 76 252 70 286 60Z" fill="#d3dfe5" opacity=".85"/><path d="M280 64Q240 76 190 77M276 68Q244 78 206 79M284 60Q250 70 200 73" stroke="#7f98a6" stroke-width=".9" fill="none"/><path d="M132 43q7-9 15-4l4 5z" fill="#2c4658"/><path d="M268 44h.1M260 41h.1M274 49h.1M252 39h.1M266 50h.1" stroke="#4d6b7f" stroke-width="3" stroke-linecap="round"/><path d="M110 46Q180 34 250 38" stroke="#fff" stroke-opacity=".14" stroke-width="4" fill="none" stroke-linecap="round"/>${Ot(256, 56, 1.8, "#3a556a")}<g class="reef-wa" style="transform-origin:95% 0;--r:6deg;--d:4.3s"><path d="M214 68C208 92 188 108 160 113C157 106 168 98 178 86C184 78 190 70 198 65Z" fill="#dbe5ea"/><path d="M212 70C204 90 186 104 162 110" stroke="#9fb3bf" stroke-width="1.2" fill="none"/><path d="M214 68q-10-2-16-3" stroke="#35536a" stroke-width="2.4" fill="none"/></g>`, S0 = (a, t, e) => x`${I(a, t, e, 0, 1, t)}<g class="reef-wa" style="transform-origin:100% 40%;--r:13deg;--d:.62s"><path d="M26 24L14 28L24 34Z" fill=${t}/><path d="M16 29C10 22 4 20-4 21C2 25 3 28 2 31C0 36-2 40-6 44C4 43 12 38 16 32Z" fill=${t}/></g><path d="M112 23C108 21 104 20 100 20C96 14 88 10 76 9C72 9 68 9 64 10C60 4 54 1 46 0C50 5 50 9 48 12C34 16 22 22 14 28L24 33C40 38 60 38 76 34C92 30 104 27 112 23Z" fill="url(#${a})"/><path d="M24 33C40 38 60 38 76 34C90 30 102 27 110 24C92 27 60 33 24 33Z" fill="#eef3f6" opacity=".9"/><path d="M40 16Q64 8 96 19" stroke="#fff" stroke-opacity=".2" stroke-width="3" fill="none" stroke-linecap="round"/><path class="reef-wa" style="transform-origin:100% 0;--r:9deg;--d:1.24s" d="M72 33C70 42 64 48 56 49C58 43 60 37 64 32Z" fill=${t}/><path d="M112 23q-7 2-12 1" stroke="#22323f" stroke-width=".8" fill="none"/>${Ot(93, 20.5, 1.4, "#3d5263")}`, mw = ((a) => Array.from({ length: 17 }, () => `M${(12 + a() * 104).toFixed(0)} ${(4 + a() * 46).toFixed(0)}q-4-3.6-9 0l-4-3q1.5 3 0 6l4-3q5 3.6 9 0z`).join(""))(Oe(11)), M0 = (a, t, e) => {
   const i = Math.floor(a / 44);
   return x`<path d="M20 ${a}${"q-15-22 0-44t0-44".repeat(i / 2)}" stroke=${t} stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M19 ${a}${"q-15-22 0-44t0-44".repeat(i / 2)}" stroke="#fff" stroke-opacity=".14" stroke-width="1.6" fill="none"/>${Array.from({ length: i }, (s, o) => {
     const r = o % 2 === 0, n = r ? 12 : 28, l = a - 22 - o * 44;
@@ -5756,9 +5756,9 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   <path class="reef-br" d="M14 36C6 16 24 2 44 8C58 12 62 26 56 38C48 48 24 48 14 36Z" fill="url(#${a})"/>
   <path d="M46 30Q58 20 70 27Q79 36 75 48Q66 57 52 53Q44 44 46 30Z" fill=${t}/><path d="M48 44Q60 54 74 46Q66 56 52 53Z" fill=${e} opacity=".7"/>
   <path d="M20 22h.1M30 14h.1M40 20h.1M26 32h.1M38 34h.1M48 24h.1M56 40h.1M64 44h.1M34 26h.1M18 34h.1" stroke=${i} stroke-width="3.4" stroke-linecap="round" opacity=".55"/>
-  <path d="M22 16Q32 8 44 12" stroke="#fff" stroke-width="2.4" fill="none" opacity=".28" stroke-linecap="round"/>`, F0 = (a) => x`${P(a, "#f2bd2c", "#fbf8ee", 1, 0, "#fbf8ee")}<path class="reef-wa" style="transform-origin:100% 50%;--r:15deg;--d:.36s" d="M10 17L1 10Q3.5 17 1 24Z" fill="#f2bd2c"/><path d="M38 17C34 6 22 2 13 7C7 11 6 22 12 27C21 33 34 28 38 19L45 18Z" fill="url(#${a})"/><path d="M12 7C16 2 24 1 30 5L26 8Q20 5 12 9ZM12 27C17 32 24 33 30 30L26 27Q20 30 13 26Z" fill="#f2bd2c"/><path d="M34 6Q31 17 34 28L31 29Q27.5 17 31 5Z" fill="#1c1c1c"/><path d="M27 8l-9 9 9 9M22 7l-8 9 7 10M17 9l-5 7 4 8" stroke="#6b6b6b" stroke-width=".7" fill="none" opacity=".7"/><path d="M14 9q4-4 9-3" stroke="#1c1c1c" stroke-width="1.6" fill="none"/><path d="M36 21Q26 28 14 24Q24 31 36 21Z" fill="#000" opacity=".1"/>${Ot(32.4, 15, 1.5, "#e8e8e8")}`, R0 = (a) => Gt(a, "#d9b62a", "#f8eeb0", "#e6c84a", { extra: x`<path d="M30 3.4v13.6M24 2.8v14.6M18 4v12" stroke="#33312a" stroke-width="1.6" opacity=".7"/>` }), Do = (a, t) => Gt(a, "#2f7fc4", "#dfeef4", "#f2c230", { stripe: "#f2c230", d: t }), tp = [
+  <path d="M22 16Q32 8 44 12" stroke="#fff" stroke-width="2.4" fill="none" opacity=".28" stroke-linecap="round"/>`, F0 = (a) => x`${I(a, "#f2bd2c", "#fbf8ee", 1, 0, "#fbf8ee")}<path class="reef-wa" style="transform-origin:100% 50%;--r:15deg;--d:.36s" d="M10 17L1 10Q3.5 17 1 24Z" fill="#f2bd2c"/><path d="M38 17C34 6 22 2 13 7C7 11 6 22 12 27C21 33 34 28 38 19L45 18Z" fill="url(#${a})"/><path d="M12 7C16 2 24 1 30 5L26 8Q20 5 12 9ZM12 27C17 32 24 33 30 30L26 27Q20 30 13 26Z" fill="#f2bd2c"/><path d="M34 6Q31 17 34 28L31 29Q27.5 17 31 5Z" fill="#1c1c1c"/><path d="M27 8l-9 9 9 9M22 7l-8 9 7 10M17 9l-5 7 4 8" stroke="#6b6b6b" stroke-width=".7" fill="none" opacity=".7"/><path d="M14 9q4-4 9-3" stroke="#1c1c1c" stroke-width="1.6" fill="none"/><path d="M36 21Q26 28 14 24Q24 31 36 21Z" fill="#000" opacity=".1"/>${Ot(32.4, 15, 1.5, "#e8e8e8")}`, R0 = (a) => Gt(a, "#d9b62a", "#f8eeb0", "#e6c84a", { extra: x`<path d="M30 3.4v13.6M24 2.8v14.6M18 4v12" stroke="#33312a" stroke-width="1.6" opacity=".7"/>` }), Do = (a, t) => Gt(a, "#2f7fc4", "#dfeef4", "#f2c230", { stripe: "#f2c230", d: t }), tp = [
   // a green turtle strokes in on its long fore-flippers, hangs in the open water, turns its head to look at you, blinks twice and rows on
-  { id: "turtle", ms: 32e3, move: "reef-go", weight: 3, y: [0, 1], art: d`<svg class="reef-s" viewBox="0 0 152 94" width="124"><g class="reef-pit">${P("rtA", "#8f8552", "#4a4829")}${P("rtB", "#7a8254", "#414b2c")}${P("rtC", "#ddd3a2", "#a39760")}
+  { id: "turtle", ms: 32e3, move: "reef-go", weight: 3, y: [0, 1], art: d`<svg class="reef-s" viewBox="0 0 152 94" width="124"><g class="reef-pit">${I("rtA", "#8f8552", "#4a4829")}${I("rtB", "#7a8254", "#414b2c")}${I("rtC", "#ddd3a2", "#a39760")}
     <path class="reef-stk" style="animation-delay:-.22s" d="M100 50C104 62 96 78 80 89C76 89 76 85 78 82C86 72 88 60 90 50Z" fill="#3c4729"/>
     <path d="M36 50q-10 8-22 10q-2-4 4-8q8-4 14-6z" fill="#3c4729"/><path d="M27 44.5l-10 3 9 3z" fill="#5d6238"/>
     <path class="reef-wa" style="transform-origin:100% 0;--r:7deg;--d:1.6s" d="M40 48q-8 12-24 16q-4-3 0-8q10-6 16-12z" fill="url(#rtB)"/>
@@ -5770,7 +5770,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <g class="reef-hd" style="transform-origin:0 60%"><path d="M114 38C122 32 134 30 141 33C147 36 148 43 144 47C138 51 124 50 114 46Z" fill="url(#rtC)"/><path d="M124 34.5l6-2 5 3-5 4zM132.5 40l5.5-2 4 3-5 3.4zM121 40.5l7 0 2.5 5.5-8-.4zM117 37l5-1.5 1 3.5-5 1z" fill="#5a5832" opacity=".9"/><path d="M146 42.5q-5 2-10 1" stroke="#4b4a2a" stroke-width=".9" fill="none"/>${Ot(139, 37, 2, "#7a7446")}<circle class="reef-bl" cx="139" cy="37" r="2.9" fill="#a39760"/></g>
     <g class="reef-stk"><path d="M96 47L112 46C116 60 108 78 92 91C87 92 86 88 88 84C96 72 96 58 94 50Z" fill="url(#rtB)"/><path d="M101 52q4 14-7 30" stroke="#c9c08a" stroke-width="5" stroke-dasharray="1.2 4.5" fill="none" opacity=".45"/><path d="M111 47C114 60 107 77 93 89" stroke="#fff" stroke-opacity=".2" stroke-width="1.4" fill="none"/></g></g></svg>` },
   // the anemonefish who lives in the anemone darts out, looks about, darts home, tries again further out, takes fright and bolts back in
-  { id: "clown", ms: 15e3, move: "reef-hm", weight: 3, flip: !1, art: d`<svg class="reef-s" viewBox="0 0 60 36" width="50"><g class="reef-fc"><g class="reef-wa" style="--r:4deg;--d:.3s">${P("rcA", "#f79a36", "#d95f14")}
+  { id: "clown", ms: 15e3, move: "reef-hm", weight: 3, flip: !1, art: d`<svg class="reef-s" viewBox="0 0 60 36" width="50"><g class="reef-fc"><g class="reef-wa" style="--r:4deg;--d:.3s">${I("rcA", "#f79a36", "#d95f14")}
     <path class="reef-wa" style="transform-origin:100% 50%;--r:20deg;--d:.3s;--dl:-.1s" d="M13 18Q5 8 1 12Q4 18 1 24Q5 28 13 18Z" fill="#ef7d20" stroke="#2a1a12" stroke-width=".9"/>
     <path d="M41 7Q35-1 27 4Q22 1 17 9ZM31 30Q27 36 20 28Z" fill="#ef7d20" stroke="#2a1a12" stroke-width=".8"/>
     <path d="M56 18C52 9 42 5 32 6C22 7 15 12 12 16L12 20C15 24 22 29 32 30C42 31 52 27 56 18Z" fill="url(#rcA)"/>
@@ -5778,7 +5778,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M54 20Q40 30 16 22Q34 32 54 20Z" fill="#7a2a06" opacity=".22"/><path d="M22 9Q36 4 50 12" stroke="#fff" stroke-width="1.6" fill="none" opacity=".3" stroke-linecap="round"/>
     <path class="reef-wa" style="transform-origin:100% 20%;--r:18deg;--d:.24s" d="M41 19q-8 0-10 7q8 1 11-3z" fill="#f9a650" stroke="#2a1a12" stroke-width=".6"/>${Ot(49, 15, 2.2, "#f0a24a")}<path d="M55 19q-2 1-3 0" stroke="#7a2a06" stroke-width=".8" fill="none"/></g></g></svg>` },
   // a porcupinefish minding its own business; a small fish swims straight into it; it blows up into a ball of spines; the small fish slinks off underneath; it slowly lets the water out
-  { id: "puffer", ms: 27e3, move: "reef-go", weight: 2, y: [0, 1], art: d`<svg class="reef-s" viewBox="0 0 190 78" width="170">${P("rpA", "#a48a55", "#f5eed9", 0, 1, "#d3bd88")}
+  { id: "puffer", ms: 27e3, move: "reef-go", weight: 2, y: [0, 1], art: d`<svg class="reef-s" viewBox="0 0 190 78" width="170">${I("rpA", "#a48a55", "#f5eed9", 0, 1, "#d3bd88")}
     <path class="reef-wa" style="transform-origin:100% 50%;--r:15deg;--d:.5s" d="M25 38L8 28Q12.5 38 8 48Z" fill="#b8a36d"/>
     <path class="reef-wa" style="transform-origin:100% 100%;--r:12deg;--d:.27s" d="M31 28q-7-7-10 1z" fill="#c4b07a"/><path class="reef-wa" style="transform-origin:100% 0;--r:12deg;--d:.27s;--dl:-.2s" d="M31 48q-7 7-10-1z" fill="#c4b07a"/>
     <g class="reef-pf"><path class="reef-sp" d=${gw} stroke="#f3ebd0" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="48" cy="38" rx="25" ry="13.5" fill="url(#rpA)"/>
@@ -5799,7 +5799,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M70 52q5-2 8 1q-4 3-8-1zM62 59q4-2 7 0q-3 3-7 0zM74 61q3-2 6 0q-3 2-6 0z" fill="#5d7389" opacity=".8"/><path d="M123 47q14-6 19 2q-10 0-13 7zM123 65q14 6 19-2q-10 0-13-7z" fill="#2f4257"/><path d="M127 51v10" stroke="#5d7389" stroke-width="1.6"/>
     <g class="reef-rm">${xt(56, 58, 0.5, Gt("rmB", "#4d5a66", "#aab6c0", "#59656f", { stripe: "#e9eef2" }))}</g></g></svg>` },
   // rare: a whale shark, far off and enormous, with its pilot fish; a tiny snorkeller keeps a respectful distance behind
-  { id: "whaleshark", ms: 6e4, move: "across", weight: 0.3, y: [0, 1], art: d`<svg class="reef-s reef-dr" style="--dd:9s" viewBox="0 0 268 100" width="252" opacity=".66">${P("rwA", "#35586f", "#6d93a8")}
+  { id: "whaleshark", ms: 6e4, move: "across", weight: 0.3, y: [0, 1], art: d`<svg class="reef-s reef-dr" style="--dd:9s" viewBox="0 0 268 100" width="252" opacity=".66">${I("rwA", "#35586f", "#6d93a8")}
     <g class="reef-wa" style="transform-origin:100% 50%;--r:7deg;--d:2.4s"><path d="M70 40L50 47L70 58Z" fill="#3f647c"/><path d="M56 48L26 8Q16 0 16 12Q24 34 20 48Q18 62 10 78Q12 86 22 78Z" fill="#3a5d74"/></g>
     <path d="M112 34Q106 26 98 26L102 36ZM124 66q-6 8-14 8l4-10z" fill="#37596f"/>
     <path d="M150 27q-8-22-24-25q8 13 2 28zM182 62q-12 26-36 31q7-16 10-33z" fill="#37596f"/>
@@ -5812,12 +5812,12 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   // a seahorse father bobs by with his young; he stops and turns to count them, and the pink one who was dawdling catches up
   { id: "seahorse", ms: 3e4, move: "reef-go", weight: 2, y: [0, 1], art: d`<svg class="reef-s reef-dr" style="--dd:2.6s" viewBox="0 0 126 62" width="122"><g class="reef-lb">${Yo("rhA", 90, 5, 1, "#c98a2a", "#f0c060", "#8a5a14")}</g><g class="reef-bo" style="--d:.9s">${Yo("rhB", 64, 30, 0.42, "#d9a84a", "#f6dc98", "#a67a24")}</g><g class="reef-bo" style="--d:.9s;--dl:-.5s">${Yo("rhC", 44, 27, 0.42, "#d9a84a", "#f6dc98", "#a67a24")}</g><g class="reef-lag"><g class="reef-wa" style="--r:9deg;--d:.3s">${Yo("rhD", 22, 31, 0.42, "#d8848f", "#f6c6c6", "#a8525e")}</g></g></svg>` },
   // a hermit crab trundles out under its shell, gets shy and pulls right in; two stalked eyes come out to check; then the rest of it, and it backs away
-  { id: "hermit", ms: 22e3, move: "reef-co", weight: 2, art: d`<svg class="reef-s" viewBox="0 0 92 66" width="80">${Yt("rhsA", "#f4e6c8", "#b98f5a", 0.4, 0.3, 0.75)}${P("rhcA", "#d9603a", "#9c3418")}<ellipse cx="44" cy="61" rx="34" ry="3.4" fill="#000" opacity=".18"/>
+  { id: "hermit", ms: 22e3, move: "reef-co", weight: 2, art: d`<svg class="reef-s" viewBox="0 0 92 66" width="80">${Yt("rhsA", "#f4e6c8", "#b98f5a", 0.4, 0.3, 0.75)}${I("rhcA", "#d9603a", "#9c3418")}<ellipse cx="44" cy="61" rx="34" ry="3.4" fill="#000" opacity=".18"/>
     <g class="reef-hc">${K0(56, 46)}</g>
     <g class="reef-wa" style="transform-origin:60% 100%;--r:2.4deg;--d:.62s"><path d="M24 22L3 5Q16 4 34 11Z" fill="#c9a26a"/><path d="M8 8l8 8M14 7l9 9" stroke="#8a6234" stroke-width="1.2" opacity=".7"/><ellipse cx="37" cy="34" rx="22" ry="20" fill="url(#rhsA)"/><path d="M19 22Q34 10 53 22M16 34Q36 18 59 34M20 46Q36 34 55 44" stroke="#8a6234" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/><path d="M22 26Q34 16 48 22" stroke="#fff" stroke-width="2.4" fill="none" opacity=".4" stroke-linecap="round"/><ellipse cx="55" cy="44" rx="10" ry="9" fill="#4a2e17"/><path d="M46 46Q52 54 63 49" stroke="#e9d6ae" stroke-width="2" fill="none"/></g>
     <g class="reef-hc">${A0(58, 45)}</g><g class="reef-he">${U0(57, 39)}</g></svg>` },
   // rare: a hermit crab who has moved into a toy tip-truck drives out, tips its load of pebbles, and reverses away
-  { id: "truck", ms: 24e3, move: "reef-co", weight: 0.5, art: d`<svg class="reef-s" viewBox="0 0 108 68" width="94">${P("rtkA", "#f7b14e", "#d77f1c")}${P("rtkB", "#4a96d6", "#2a629c")}${P("rhcA", "#d9603a", "#9c3418")}<ellipse cx="52" cy="63" rx="46" ry="3.4" fill="#000" opacity=".18"/>
+  { id: "truck", ms: 24e3, move: "reef-co", weight: 0.5, art: d`<svg class="reef-s" viewBox="0 0 108 68" width="94">${I("rtkA", "#f7b14e", "#d77f1c")}${I("rtkB", "#4a96d6", "#2a629c")}${I("rhcA", "#d9603a", "#9c3418")}<ellipse cx="52" cy="63" rx="46" ry="3.4" fill="#000" opacity=".18"/>
     ${K0(46, 50)}<g class="reef-dp"><circle cx="2" cy="44" r="3.4" fill="#c9b8a0"/><circle cx="-5" cy="50" r="2.6" fill="#a89880"/><circle cx="4" cy="53" r="2.8" fill="#dccdb8"/><circle cx="-2" cy="38" r="2.2" fill="#b7a58c"/></g>
     <g class="reef-tp" style="transform-origin:0 100%"><path d="M6 16h50l-4 28H12z" fill="url(#rtkA)"/><path d="M5 15.5h52" stroke="#b96a14" stroke-width="3.6" stroke-linecap="round"/><path d="M22 20l1 20M38 20l-1 20" stroke="#b96a14" stroke-width="1.6" opacity=".7"/><path d="M10 20h42" stroke="#fff" stroke-width="1.6" opacity=".35"/></g>
     <path d="M58 22h19q4 0 6 3l9 12v9H58z" fill="url(#rtkB)"/><path d="M63 26h13l7 10H63z" fill="#cfe8f6"/><path d="M65 28h9l3 4" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/><path d="M6 44h90v6H6z" fill="#3a444d"/><path d="M6 44h90" stroke="#6a7782" stroke-width="1"/>
@@ -5829,7 +5829,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     ${[1, 2, 3, 4].map((a) => x`<g class="reef-bo" style="--d:${0.9 + a * 0.07}s;--b:1.6px;--dl:${-a * 0.23}s">${xt(166 - 23 * a, 34 - 9.4 * a, 0.5, Do("rfU" + a, ""))}${a === 2 ? u : xt(166 - 23 * a, 34 + 9.4 * a, 0.5, Do("rfD" + a, ""))}</g>`)}
     <g class="reef-st"><g class="reef-wa" style="--r:7deg;--d:.2s">${xt(120, 52.8, 0.5, Do("rfS", ".16s"))}</g></g></svg>` },
   // a kid with a mask, snorkel and flippers fins past, pulls up, turns to you and gives a big slow wave before finning on
-  { id: "snorkel", ms: 28e3, move: "reef-go", weight: 1.5, y: [0, 1], when: (a) => a.tod === "day", art: d`<svg class="reef-s" viewBox="0 0 140 62" width="128"><g class="reef-up2">${P("rkA", "#e9b48a", "#c48a5e")}${P("rkB", "#e8504f", "#b3282e")}${P("rkC", "#b4ea6a", "#6fb83a")}
+  { id: "snorkel", ms: 28e3, move: "reef-go", weight: 1.5, y: [0, 1], when: (a) => a.tod === "day", art: d`<svg class="reef-s" viewBox="0 0 140 62" width="128"><g class="reef-up2">${I("rkA", "#e9b48a", "#c48a5e")}${I("rkB", "#e8504f", "#b3282e")}${I("rkC", "#b4ea6a", "#6fb83a")}
     ${[["-.75s", "-.95s", "#c48a5e", 35], ["0s", "-.2s", "url(#rkA)", 29]].map(([a, t, e, i]) => x`<g class="reef-wa" style="transform-origin:100% 50%;--r:9deg;--d:.75s;--dl:${a}"><path d="M60 ${i}Q46 ${i - 3} 34 ${i}" stroke=${e} stroke-width="7" stroke-linecap="round" fill="none"/><g class="reef-wa" style="transform-origin:100% 50%;--r:9deg;--d:.75s;--dl:${t}"><path d="M36 ${i - 3.4}L8 ${i - 9}Q4 ${i} 8 ${i + 9}L36 ${i + 3.4}Z" fill="url(#rkC)"/><path d="M34 ${i}L9 ${i - 5}M34 ${i}L9 ${i + 5}" stroke="#4d8f22" stroke-width=".9"/></g></g>`)}
     <path d="M52 23h14v19H52z" fill="#1d3557"/><path d="M52 23h14v6H52z" fill="#2c4a78"/><path d="M62 22h28q8 1 8 10t-8 10H62z" fill="url(#rkB)"/><path d="M70 22v20M78 22v20M86 22v20" stroke="#fbeee0" stroke-width="2.4" opacity=".9"/><path d="M62 38h30" stroke="#000" stroke-opacity=".14" stroke-width="5"/>
     <path d="M113 42q-10 3-10-8V7" stroke="#f2a01e" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M103 9V5" stroke="#d9601a" stroke-width="4.4" stroke-linecap="round"/>${fe(103, 2, 2.6, "--by:-12px;--bx:-4px;--d:1.9s")}
@@ -5837,7 +5837,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M98 29h12" stroke="#22262b" stroke-width="2.4"/><path d="M109 24h9q4 0 4 5.5t-4 5.5h-9z" fill="#bfe6f5" stroke="#22262b" stroke-width="2"/><path d="M111 26.5h6" stroke="#fff" stroke-width="1.4" opacity=".8" stroke-linecap="round"/><path d="M111 39q4 2 7-1" stroke="#22262b" stroke-width="2.6" stroke-linecap="round" fill="none"/>
     <g class="reef-wv" style="transform-origin:0 0"><path d="M90 35Q96 44 104 50" stroke="#c9363a" stroke-width="6.4" stroke-linecap="round" fill="none"/><ellipse cx="106.5" cy="52" rx="4" ry="4.6" fill="#e9b48a"/></g></g></svg>` },
   // someone doing laps along the surface: a little fish comes up and nibbles their toes, and they are off like a rocket
-  { id: "swimmer", ms: 24e3, move: "reef-go", weight: 2, y: [0, 0], when: (a) => a.tod !== "night", art: d`<svg class="reef-s" viewBox="0 0 132 52" width="120" style="margin-top:-2px">${P("rlA", "#e9b48a", "#bd8256")}
+  { id: "swimmer", ms: 24e3, move: "reef-go", weight: 2, y: [0, 0], when: (a) => a.tod !== "night", art: d`<svg class="reef-s" viewBox="0 0 132 52" width="120" style="margin-top:-2px">${I("rlA", "#e9b48a", "#bd8256")}
     ${[["-.42s", "-.54s", "#bd8256", 8], ["0s", "-.12s", "url(#rlA)", 12]].map(([a, t, e, i]) => x`<g class="reef-wa" style="transform-origin:100% 50%;--r:8deg;--d:.42s;--dl:${a}"><path d="M52 ${i}Q36 ${i - 2} 22 ${i}" stroke=${e} stroke-width="7" stroke-linecap="round" fill="none"/><g class="reef-wa" style="transform-origin:100% 50%;--r:14deg;--d:.42s;--dl:${t}"><path d="M24 ${i - 2.6}Q14 ${i - 1} 9 ${i + 5}Q16 ${i + 5} 24 ${i + 2.6}Z" fill=${e}/></g></g>`)}
     <path d="M48 0h52q6 14-4 16.5q-30 6-48-2z" fill="url(#rlA)"/><path d="M52 12q26 7 46 2" stroke="#000" stroke-opacity=".12" stroke-width="5" fill="none"/><path d="M44 0h21l-2 17q-10-1-17-4.5z" fill="#1d3557"/><path d="M56 0l-1.4 16" stroke="#39a0d0" stroke-width="2"/>
     <ellipse cx="110" cy="5" rx="10.5" ry="10" fill="url(#rlA)"/><path d="M100 2q10-13 21-1q-10-4-21 1z" fill="#f4d35e"/><path d="M101 7h18" stroke="#22262b" stroke-width="4.6" stroke-linecap="round"/><path d="M112 7h6" stroke="#58b8e0" stroke-width="2.8" stroke-linecap="round"/>
@@ -5845,7 +5845,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     ${fe(6, 12, 2.6, "--bx:-12px;--by:-7px;--d:.9s")}${fe(10, 18, 1.8, "--bx:-16px;--by:-3px;--d:.9s;--dl:-.4s")}
     <g class="reef-nb">${xt(-26, 9, 0.6, Gt("rlB", "#c9972a", "#f6e7a8", "#d9a520", { d: ".2s" }))}</g></svg>` },
   // the little research submarine hums through, sweeping its searchlight; the beam finds one very surprised fish
-  { id: "sub", ms: 32e3, move: "reef-go", weight: 1, y: [0, 0], art: d`<svg class="reef-s reef-dr" viewBox="0 0 170 96" width="124" style="--dd:4.7s;margin-top:-9px">${P("rbA", "#fbf7ec", "#bcb49e", 0, 1, "#efe9d8")}${P("rbB", "#ea6a3c", "#a8381a")}${Yt("rbD", "#e6f6fb", "#8cc3d6", 0.35, 0.3)}
+  { id: "sub", ms: 32e3, move: "reef-go", weight: 1, y: [0, 0], art: d`<svg class="reef-s reef-dr" viewBox="0 0 170 96" width="124" style="--dd:4.7s;margin-top:-9px">${I("rbA", "#fbf7ec", "#bcb49e", 0, 1, "#efe9d8")}${I("rbB", "#ea6a3c", "#a8381a")}${Yt("rbD", "#e6f6fb", "#8cc3d6", 0.35, 0.3)}
     <linearGradient id="rbE" gradientUnits="userSpaceOnUse" x1="124" y1="62" x2="196" y2="98"><stop stop-color="#fff6b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></linearGradient>
     <g class="reef-bm" style="transform-origin:0 0"><path d="M124 62l84 20-22 36z" fill="url(#rbE)"/></g><g class="reef-in">${xt(162, 82, 0.6, Gt("rbF", "#c46a80", "#f6d0d6", "#d98a9c"))}</g>
     <path class="reef-pr" d="M5 34q9 18 0 36q-9-18 0-36z" fill="#3a444d"/><path d="M4 52h10" stroke="#3a444d" stroke-width="5" stroke-linecap="round"/>
@@ -5857,7 +5857,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M38 88h68M50 78v10M92 78v10" stroke="#3a444d" stroke-width="3.4" stroke-linecap="round"/><circle cx="124" cy="63" r="4.6" fill="#ffe680" stroke="#3a444d" stroke-width="1.6"/>
     ${fe(-4, 46, 4, "--bx:-18px;--by:-18px;--d:1.3s")}${fe(-2, 57, 2.6, "--bx:-24px;--by:-8px;--d:1.3s;--dl:-.6s")}${fe(-8, 52, 1.8, "--bx:-30px;--by:-14px;--d:1.3s;--dl:-.9s")}</svg>` },
   // an old sea chest noses up out of the sand, the lid creaks open on gold and bubbles, a blenny pops up to see who is there, and it shuts and settles again
-  { id: "chest", ms: 16e3, move: "reef-up", weight: 1.5, flip: !1, art: d`<svg class="reef-s" viewBox="0 0 80 66" width="76">${P("rxA", "#9a6a36", "#5e3b1a")}${P("rxB", "#f0d67a", "#a8842a", 1, 0, "#fff0b0")}${Yt("rxC", "#ffe78a", "#c9962a")}${P("rxD", "#8a9a5a", "#c9c08a")}
+  { id: "chest", ms: 16e3, move: "reef-up", weight: 1.5, flip: !1, art: d`<svg class="reef-s" viewBox="0 0 80 66" width="76">${I("rxA", "#9a6a36", "#5e3b1a")}${I("rxB", "#f0d67a", "#a8842a", 1, 0, "#fff0b0")}${Yt("rxC", "#ffe78a", "#c9962a")}${I("rxD", "#8a9a5a", "#c9c08a")}
     <path d="M10 36h60v-7H10z" fill="#2e1c0c"/><path d="M14 36q26-20 52 0z" fill="url(#rxC)"/><path d="M22 31a5 2.4 0 1 0 10 0a5 2.4 0 1 0-10 0M36 27a5 2.4 0 1 0 10 0a5 2.4 0 1 0-10 0M48 32a5 2.4 0 1 0 10 0a5 2.4 0 1 0-10 0" fill="#ffe98f" stroke="#b9892a" stroke-width=".8"/>
     <g class="reef-pk"><path d="M32 40V26q0-8 8-8t8 8v14z" fill="url(#rxD)"/><path d="M35 19l-1-5M40 18v-5M45 19l1-5" stroke="#6f7d44" stroke-width="1.2" stroke-linecap="round"/><path d="M34 30h.1M46 31h.1M40 34h.1M37 37h.1" stroke="#5d6a38" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>${Ot(36, 23.5, 2.1, "#e6d49a")}${Ot(44, 23.5, 2.1, "#e6d49a")}<path d="M36 29q4 2 8 0" stroke="#4d5a2c" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>
     <g class="reef-ld" style="transform-origin:0 100%"><path d="M8 36q0-20 32-20t32 20z" fill="url(#rxA)"/><path d="M14 30q26-12 52 0M11 34q29-10 58 0" stroke="#3e2710" stroke-width=".9" fill="none" opacity=".6"/><path d="M19 36V22q3-2 6-3v17zM55 36V19q3 1 6 3v14z" fill="url(#rxB)"/><path d="M16 24q24-10 48 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".2"/></g>
@@ -5865,7 +5865,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d="M35 38h10v11q-5 3-10 0z" fill="url(#rxB)"/><circle cx="40" cy="43" r="1.7" fill="#3e2710"/><path d="M40 43v3" stroke="#3e2710" stroke-width="1.2"/><path d="M64 58l4-4 4 4zM10 60l3-5 4 5z" fill="#d9d2c0" opacity=".85"/><path d="M12 62q-4-10 0-16q3 8 1 16z" fill="#3f8f6a" opacity=".8"/>
     <circle class="reef-cb" cx="30" cy="22" r="4" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="1.4"/><circle class="reef-cb" style="animation-delay:calc(var(--t)*.27)" cx="48" cy="24" r="2.8" fill="none" stroke="#fff" stroke-width="1.3"/><circle class="reef-cb" style="animation-delay:calc(var(--t)*.31)" cx="38" cy="20" r="2" fill="none" stroke="#fff" stroke-width="1.2"/></svg>` },
   // a leafy sea dragon drifts through, all frond and no hurry, pretending to be weed; a small fish who was sheltering behind it pops out and back
-  { id: "seadragon", ms: 38e3, move: "across", weight: 1, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:4.3s" viewBox="0 0 156 92" width="140">${P("rsdL", "#c4b84a", "#7f8a2a")}${P("rsdB", "#e2bd4a", "#a8801e")}
+  { id: "seadragon", ms: 38e3, move: "across", weight: 1, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:4.3s" viewBox="0 0 156 92" width="140">${I("rsdL", "#c4b84a", "#7f8a2a")}${I("rsdB", "#e2bd4a", "#a8801e")}
     <g class="reef-in2">${xt(64, 26, 0.5, Gt("rsdF", "#3f8fb0", "#cfe9e6", "#5aa7c4"))}</g>
     <g class="reef-wa" style="--r:4deg;--d:2.3s">${ve(118, 32, 8, 0.8)}${ve(98, 44, -16)}${ve(72, 56, 4, 1.1)}${ve(46, 66, -14)}${ve(22, 70, 6, 0.8)}</g>
     <g class="reef-wa" style="--r:4.5deg;--d:3.1s;--dl:-1s">${ve(110, 42, 168, 0.9)}${ve(86, 52, 190, 1.1)}${ve(58, 64, 164)}${ve(34, 70, 196, 0.9)}${ve(12, 73, 240, 0.7)}</g>
@@ -5874,13 +5874,13 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
     <path d=${Oo} stroke="#fdf3cf" stroke-width="7" fill="none" stroke-dasharray="1.6 8.4" opacity=".7"/><path d="M152 30.6L130 29.4L130 32.4Z" fill="#c9a030"/><path d="M152 30.6h-3" stroke="#8a6a1a" stroke-width="2.2" stroke-linecap="round"/>
     <path d="M121 31Q123 24 130 26Q135 29 133 34Q128 38 123 36Z" fill="url(#rsdB)"/><path d="M124 26l-2-5M128 25.6l1-5" stroke="#a8801e" stroke-width="1.2" stroke-linecap="round"/>${Ot(128.4, 30, 1.8, "#f3df9a")}</svg>` },
   // a rare treat for a dinosaur lover: something with a very long neck and four paddles rows by, far off in the blue, and bends its head down for a look at the page
-  { id: "plesio", ms: 62e3, move: "across", weight: 0.2, y: [0, 0], art: d`<svg class="reef-s reef-dr" style="--dd:8.3s" viewBox="0 0 260 108" width="232" opacity=".46">${P("rplA", "#24546c", "#4f8298")}
+  { id: "plesio", ms: 62e3, move: "across", weight: 0.2, y: [0, 0], art: d`<svg class="reef-s reef-dr" style="--dd:8.3s" viewBox="0 0 260 108" width="232" opacity=".46">${I("rplA", "#24546c", "#4f8298")}
     <path class="reef-wa" style="transform-origin:5% 0;--r:15deg;--d:3.1s;--dl:-1.5s" d="M132 70q14 22 38 26q-2-18-18-32z" fill="#1f4a60"/><path class="reef-wa" style="transform-origin:95% 0;--r:15deg;--d:3.1s" d="M92 74q-10 20-34 24q4-18 18-30z" fill="#1f4a60"/>
     <path d="M70 58Q36 60 8 74Q40 80 72 72Z" fill="#2a5c74"/><path d="M62 60C70 44 100 38 124 40C146 42 160 50 162 62C160 76 136 84 110 84C86 84 66 76 62 60Z" fill="url(#rplA)"/><path d="M76 52Q110 40 150 52" stroke="#fff" stroke-opacity=".16" stroke-width="5" fill="none" stroke-linecap="round"/>
     <g class="reef-nk" style="transform-origin:0 100%"><path d="M150 46Q178 44 196 24Q204 14 216 13L214 21Q208 24 202 32Q186 56 158 66Z" fill="url(#rplA)"/><g class="reef-nk2" style="transform-origin:0 50%"><path d="M212 12Q224 6 238 10Q246 13 244 18Q238 22 226 21Q216 22 212 20Z" fill="#2a5c74"/><path d="M244 17.4q-9 2-17 0" stroke="#163a4c" stroke-width=".9" fill="none"/><circle cx="231" cy="13.4" r="1.4" fill="#d9eef6"/></g></g>
     <path class="reef-wa" style="transform-origin:5% 0;--r:15deg;--d:3.1s" d="M140 74q10 24 34 28q-2-20-16-34z" fill="#2a5c74"/><path class="reef-wa" style="transform-origin:95% 0;--r:15deg;--d:3.1s;--dl:-1.5s" d="M86 78q-14 20-38 20q8-18 26-28z" fill="#2a5c74"/></svg>` },
   // the reef marching band: a blue swimmer crab conducts with a sea-urchin spine, one fish blows a trumpet shell, one plays an auger-shell clarinet, and a scallop keeps time
-  { id: "band", ms: 3e4, move: "across", weight: 0.7, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:5.1s" viewBox="0 0 236 78" width="212">${P("rbdA", "#6d93d8", "#3a5ca8")}${P("rbdB", "#f6dfb0", "#c98f4a", 1, 0)}${Yt("rbdC", "#e9a07a", "#b9684a", 0.5, 0.2, 0.9)}
+  { id: "band", ms: 3e4, move: "across", weight: 0.7, y: [0, 2], art: d`<svg class="reef-s reef-dr" style="--dd:5.1s" viewBox="0 0 236 78" width="212">${I("rbdA", "#6d93d8", "#3a5ca8")}${I("rbdB", "#f6dfb0", "#c98f4a", 1, 0)}${Yt("rbdC", "#e9a07a", "#b9684a", 0.5, 0.2, 0.9)}
     <g transform="translate(38 28)"><path d="M2 14Q16 20 32 14L30 10L4 10Z" fill="#3a1f18"/><path d="M0 14Q0 32 17 32Q34 32 34 14Q30 18 25.5 14Q21 18 17 14Q13 18 8.5 14Q4 18 0 14Z" fill="#b9684a"/><path d="M17 31L5 17M17 31L13 17M17 31L21 17M17 31L29 17" stroke="#8a4630" stroke-width="1"/><path d="M4 12.6h.1M10 13.4h.1M17 13.6h.1M24 13.4h.1M30 12.6h.1" stroke="#4ab0f0" stroke-width="2.2" stroke-linecap="round"/><g class="reef-cp"><path d="M0 10Q0-9 17-9Q34-9 34 10Q30 6 25.5 10Q21 6 17 10Q13 6 8.5 10Q4 6 0 10Z" fill="url(#rbdC)"/><path d="M17-8L5 7M17-8L13 7M17-8L21 7M17-8L29 7" stroke="#a8523a" stroke-width="1"/><path d="M6-2Q16-8 28-2" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/></g></g>
     <g class="reef-bo" style="--d:.6s"><path d="M123 41l15 21" stroke="#c98f4a" stroke-width="5.4" stroke-linecap="round"/><path d="M124 43l13 18" stroke="#f6dfb0" stroke-width="5" stroke-dasharray="1.6 3" fill="none" opacity=".8"/>${xt(84, 26, 1, Gt("rbdD", "#3f9a72", "#e6efc8", "#5ab48a", { stripe: "#f2e6a0" }))}</g>
     <g class="reef-bo" style="--d:.6s;--dl:-.6s">${xt(138, 22, 1, Gt("rbdE", "#c9603a", "#f6dcc0", "#d9805a"))}<path d="M176 33.6L196 23Q201 33 197 44Z" fill="url(#rbdB)"/><path d="M196 23Q201 33 197 44" stroke="#a8703a" stroke-width="1.6" fill="none"/><path d="M182 31v6M187 28.6v10M192 26v14" stroke="#a8703a" stroke-width=".9" opacity=".8"/><path d="M178 33l-4 1" stroke="#c98f4a" stroke-width="2.4" stroke-linecap="round"/>${fe(202, 29, 3.2, "--bx:10px;--by:-20px;--d:1.2s")}${fe(203, 37, 2, "--bx:14px;--by:-12px;--d:1.2s;--dl:-.6s")}</g>
@@ -5897,12 +5897,12 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   // a bottlenose dolphin and her calf swoop down from the surface for a look; the calf cannot resist showing off a barrel roll
   { id: "dolphin", ms: 15e3, move: "reef-arc", weight: 1.5, y: [0, 0], art: d`<svg class="reef-s" viewBox="0 0 170 84" width="158"><g class="reef-bo" style="--d:.62s;--b:1.6px"><g transform="translate(54 2)">${S0("rdoA", "#5d7a94", "#b8c8d6")}</g></g><g transform="translate(6 46) scale(.56)"><g class="reef-rl"><g class="reef-bo" style="--d:.5s;--b:2px">${S0("rdoB", "#6f8ca6", "#c6d4e0")}</g></g></g></svg>` },
   // evening and night: a parrotfish asleep in the bubble it blows itself for a blanket; a nosy little fish pokes the bubble, which wobbles like jelly; the sleeper sleeps on
-  { id: "sleeper", ms: 44e3, move: "across", weight: 2.5, y: [0, 2], when: (a) => a.tod !== "day", art: d`<svg class="reef-s reef-dr" style="--dd:5.9s" viewBox="0 0 130 82" width="116">${P("rzA", "#2fa7a0", "#7fd6c0", 0, 1, "#3fc0b0")}${Yt("rzB", "rgba(255,255,255,.05)", "rgba(255,255,255,.3)", 0.5, 0.5, 0.5)}
+  { id: "sleeper", ms: 44e3, move: "across", weight: 2.5, y: [0, 2], when: (a) => a.tod !== "day", art: d`<svg class="reef-s reef-dr" style="--dd:5.9s" viewBox="0 0 130 82" width="116">${I("rzA", "#2fa7a0", "#7fd6c0", 0, 1, "#3fc0b0")}${Yt("rzB", "rgba(255,255,255,.05)", "rgba(255,255,255,.3)", 0.5, 0.5, 0.5)}
     <g class="reef-jig"><circle cx="50" cy="42" r="35" fill="url(#rzB)" stroke="rgba(255,255,255,.8)" stroke-width="1.3"/><path d="M26 22q10-13 24-14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".65"/><path d="M70 66q8-6 11-16" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".35"/>
       <g transform="rotate(8 50 42)"><g class="reef-br"><path d="M30 44L17 32Q20 44 17 56Z" fill="#3a8fb8"/><path d="M40 30Q52 20 68 27L60 31Q50 27 40 33ZM44 56Q52 62 62 57L58 53Q50 56 44 53Z" fill="#3a8fb8"/><path d="M26 44C34 26 56 24 70 32C78 36 81 41 81 44C80 50 74 54 66 57C50 62 34 58 26 44Z" fill="url(#rzA)"/><path d="M34 50Q52 60 76 48Q62 60 46 59Q38 56 34 50Z" fill="#f29ab0"/><path d="M38 36q4 4 0 8M46 34q4 5 0 10M54 33q4 5 0 11M62 34q3 4 0 9M42 44q4 4 0 8M50 45q4 4 0 8M58 45q3 4 0 7" stroke="#e77f9a" stroke-width="1" fill="none" opacity=".8"/><path d="M36 34Q52 26 68 32" stroke="#fff" stroke-width="2" fill="none" opacity=".3" stroke-linecap="round"/><path d="M76 39Q83 40 82 45Q80 49 75 48Z" fill="#e9f3e0"/><path d="M76 43.6h6" stroke="#6f9a8a" stroke-width=".8"/><path d="M62 44q-6 0-8 6q6 1 9-2z" fill="#3a8fb8" opacity=".8"/><circle cx="68" cy="39" r="2.4" fill="#16181b" stroke="#f2c86a" stroke-width=".9"/><path d="M65.4 38.6q2.6-2 5.2 0" stroke="#2fa7a0" stroke-width="1.8" fill="none"/></g></g></g>
     ${fe(86, 38, 3, "--bx:8px;--by:-22px;--d:3.3s")}${fe(88, 36, 2, "--bx:14px;--by:-28px;--d:3.3s;--dl:-1.6s")}<g class="reef-pok">${xt(110, 36, 0.5, Gt("rzC", "#c9972a", "#f6e7a8", "#d9a520", { d: ".22s" }), -1)}</g></svg>` },
   // a dugong ambles by, a strand of seagrass trailing from its mouth and two golden trevally riding its bow wave; it stops for a good chew
-  { id: "dugong", ms: 4e4, move: "reef-go", weight: 1.2, y: [0, 0], art: d`<svg class="reef-s reef-dr" style="--dd:5.3s" viewBox="0 0 212 90" width="186">${P("rduA", "#8a8474", "#cfc8b6", 0, 1, "#a39c8a")}
+  { id: "dugong", ms: 4e4, move: "reef-go", weight: 1.2, y: [0, 0], art: d`<svg class="reef-s reef-dr" style="--dd:5.3s" viewBox="0 0 212 90" width="186">${I("rduA", "#8a8474", "#cfc8b6", 0, 1, "#a39c8a")}
     <g class="reef-wa" style="transform-origin:100% 45%;--r:9deg;--d:1.9s"><path d="M56 34L36 40L56 50Z" fill="#8f8978"/><path d="M40 42C30 30 18 25 4 27C11 33 14 38 14 43C12 50 7 57 2 62C16 61 30 54 40 46Z" fill="#7f796a"/><path d="M14 43q12-3 26 0" stroke="#fff" stroke-opacity=".15" stroke-width="2" fill="none"/></g>
     <path d="M182 42C182 28 164 20 138 18C106 16 76 22 52 34C50 40 50 44 52 48C76 58 112 64 142 62C166 60 182 54 182 42Z" fill="url(#rduA)"/><path d="M70 34Q110 20 160 26" stroke="#fff" stroke-opacity=".2" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 28l8 6M120 24l-4 8M104 40l10 2M140 30l6 6" stroke="#6f6a5c" stroke-width=".8" opacity=".5"/><path d="M60 46Q110 62 170 52Q130 68 60 46Z" fill="#e3ddcc" opacity=".6"/>
     <g class="reef-ch" style="transform-origin:0 30%"><path d="M168 24C184 22 196 32 196 46C196 56 190 62 182 60C174 58 168 48 166 38Z" fill="url(#rduA)"/><path d="M184 50Q192 52 194 44Q196 56 186 60Q180 58 180 52Z" fill="#b8b09c"/><path d="M186 55h.1M190 52h.1M183 57h.1M192 48h.1" stroke="#5f5a4e" stroke-width="1" stroke-linecap="round"/>${Ot(176, 33, 1.5, "#6f6a5c")}<path d="M188 27l2 1M192 30l2 1" stroke="#4d483e" stroke-width="1.4" stroke-linecap="round"/>
@@ -5912,14 +5912,14 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
   // whale season, June to November: a humpback and her calf pass a long way off, pale in the blue, her long white flippers rowing
   { id: "humpback", ms: 64e3, move: "across", weight: 0.5, y: [0, 0], when: (a) => a.month >= 6 && a.month <= 11, art: d`<svg class="reef-s reef-dr" style="--dd:10.1s" viewBox="0 0 300 118" width="262" opacity=".5"><g class="reef-bo" style="--d:4.1s;--b:2.5px">${q0("rhuA")}</g><g class="reef-bo" style="--d:3.3s;--b:3px;--dl:-1s"><g transform="translate(150 -6) scale(.42)">${q0("rhuB")}</g></g></svg>` },
   // a little penguin, down from Penguin Island way, flies in from the surface after a ball of baitfish, which scatters; it banks and shoots back up trailing bubbles
-  { id: "penguin", ms: 1e4, move: "reef-dv", weight: 1.2, y: [0, 0], when: (a) => a.tod !== "night", art: d`<svg class="reef-s" viewBox="0 0 150 50" width="132">${P("rpgA", "#3f5f80", "#f4f7f9", 0, 1, "#4f7396")}
+  { id: "penguin", ms: 1e4, move: "reef-dv", weight: 1.2, y: [0, 0], when: (a) => a.tod !== "night", art: d`<svg class="reef-s" viewBox="0 0 150 50" width="132">${I("rpgA", "#3f5f80", "#f4f7f9", 0, 1, "#4f7396")}
     <path d="M10 24l-10-4q3 4 0 9z" fill="#c9a08a"/><path d="M62 24C58 14 46 10 34 11C22 12 12 17 8 24C12 31 22 36 34 37C46 38 58 34 62 24Z" fill="url(#rpgA)"/><path d="M60 26Q40 40 12 27Q30 39 46 36Q56 33 60 26Z" fill="#fff" opacity=".9"/><path d="M20 17Q36 10 54 17" stroke="#fff" stroke-width="2" fill="none" opacity=".25" stroke-linecap="round"/>
     <path d="M56 17Q64 14 68 20Q70 26 62 29Q56 26 56 17Z" fill="#3f5f80"/><path d="M67 21L76 23.4L67 26Z" fill="#2a2f36"/>${Ot(63.4, 20.6, 1.3, "#cfd8e0")}
     <g class="reef-flap" style="transform-origin:90% 10%"><path d="M44 22C40 32 30 38 18 38C22 30 30 22 38 18Z" fill="#35526f"/><path d="M42 23C36 30 28 35 20 37" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" fill="none"/></g>
     ${fe(2, 22, 2.6, "--bx:-22px;--by:-10px;--d:.7s")}${fe(0, 27, 1.8, "--bx:-30px;--by:-4px;--d:.7s;--dl:-.3s")}${fe(4, 18, 1.4, "--bx:-26px;--by:-16px;--d:.7s;--dl:-.5s")}
     <g fill="#dfeaf0">${[[104, 12, 1], [118, 20, 2], [108, 28, 3], [124, 8, 4], [128, 30, 1], [114, 36, 3], [134, 18, 2]].map(([a, t, e]) => x`<g class="reef-ba${e}"><path transform="translate(${a} ${t})" d="M12 3q-4-4-9 0l-3-3q1 3 0 6l3-3q5 4 9 0z"/></g>`)}</g></svg>` },
   // an Australian sea lion barrels in, rolls right over for the fun of it, blows one fat bubble ring at you and is gone
-  { id: "sealion", ms: 14e3, move: "reef-arc", weight: 1.2, y: [0, 0], art: d`<svg class="reef-s" viewBox="0 0 140 66" width="128">${P("rslA", "#8a7964", "#dccbaa", 0, 1, "#a8957a")}<ellipse class="reef-rng" cx="134" cy="24" rx="5" ry="9" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.2"/>
+  { id: "sealion", ms: 14e3, move: "reef-arc", weight: 1.2, y: [0, 0], art: d`<svg class="reef-s" viewBox="0 0 140 66" width="128">${I("rslA", "#8a7964", "#dccbaa", 0, 1, "#a8957a")}<ellipse class="reef-rng" cx="134" cy="24" rx="5" ry="9" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.2"/>
     <g class="reef-roll"><g class="reef-wa" style="transform-origin:100% 50%;--r:12deg;--d:.7s"><path d="M24 30L4 22Q8 31 0 42Q12 44 24 40Z" fill="#7a6a56"/><path d="M6 26l10 6M4 38l12-4" stroke="#5f5242" stroke-width=".9"/></g>
       <path d="M124 25C120 15 106 10 88 10C64 10 40 18 22 30C20 34 20 38 24 40C42 46 72 48 94 44C110 42 124 35 124 25Z" fill="url(#rslA)"/><path d="M40 24Q70 12 104 16" stroke="#fff" stroke-opacity=".22" stroke-width="4" fill="none" stroke-linecap="round"/>
       <path d="M108 13C118 11 128 15 130 22C131 27 126 30 120 30C112 30 106 24 108 13Z" fill="url(#rslA)"/><path d="M130 23q-4 3-9 2" stroke="#4d4234" stroke-width=".9" fill="none"/><circle cx="130" cy="21.6" r="1.4" fill="#2a2420"/><path d="M127 24l8 3M127 25l7 5M126 26l5 6" stroke="#f3ead8" stroke-width=".6" opacity=".9"/>${Ot(120, 18.4, 1.5, "#5f5242")}<path d="M112 17q-2-1-3 1" stroke="#5f5242" stroke-width="1.2" fill="none" stroke-linecap="round"/>
@@ -5935,7 +5935,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
       <path d="M108 25Q118 20 126 26" stroke="#5f5232" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/><ellipse cx="111" cy="24.4" rx="3" ry="2.6" fill="#8f7f52"/><ellipse cx="123" cy="25.6" rx="3" ry="2.6" fill="#8f7f52"/>${Ot(111.6, 24, 1.5, "#d9c88a")}${Ot(123.4, 25.2, 1.5, "#d9c88a")}</g>
     <g class="reef-puff" fill="#e3d6b8"><circle cx="50" cy="44" r="5"/><circle cx="132" cy="44" r="6"/><circle cx="90" cy="48" r="5"/><circle cx="70" cy="47" r="3.4"/><circle cx="112" cy="47" r="4"/></g></svg>` },
   // in front of the page, now and then: a red crab in a blue helmet scoots along the very bottom and pops a little hop
-  { id: "scoot", ms: 9e3, move: "reef-sc", front: !0, when: (a) => a.mins % 4 === 0, art: d`<svg class="reef-s" viewBox="0 0 64 54" width="40">${P("rsoA", "#e0603a", "#9c3418")}${P("rsoB", "#5aa2f0", "#2a62b8")}<g class="reef-hp"><path d="M10 45h36M47 45L42 15" stroke="#aeb7c0" stroke-width="3.4" stroke-linecap="round"/><path d="M11 43.6h34" stroke="#fff" stroke-width="1" opacity=".6"/><path d="M35 14h13" stroke="#2a2f36" stroke-width="3.8" stroke-linecap="round"/>
+  { id: "scoot", ms: 9e3, move: "reef-sc", front: !0, when: (a) => a.mins % 4 === 0, art: d`<svg class="reef-s" viewBox="0 0 64 54" width="40">${I("rsoA", "#e0603a", "#9c3418")}${I("rsoB", "#5aa2f0", "#2a62b8")}<g class="reef-hp"><path d="M10 45h36M47 45L42 15" stroke="#aeb7c0" stroke-width="3.4" stroke-linecap="round"/><path d="M11 43.6h34" stroke="#fff" stroke-width="1" opacity=".6"/><path d="M35 14h13" stroke="#2a2f36" stroke-width="3.8" stroke-linecap="round"/>
     <circle cx="9" cy="47" r="4.8" fill="#2a2f36"/><circle cx="49" cy="47" r="4.8" fill="#2a2f36"/><circle cx="9" cy="47" r="1.8" fill="#c2cad1"/><circle cx="49" cy="47" r="1.8" fill="#c2cad1"/>
     <g class="reef-wa" style="transform-origin:100% 0;--r:22deg;--d:.45s"><path d="M20 35l-5 4-3 6" stroke="#b5482a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><path d="M25 36l-1 4 1 4M31 36l1 4-1 4" stroke="#b5482a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     <path d="M36 28Q41 24 43 17" stroke="#c9542f" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M41 18l5-3-1 5z" fill="#9c3418"/><path d="M16 27Q10 24 8 18" stroke="#c9542f" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M8 19Q3 16 5 11Q8 13 9 16Q11 13 13 14Q13 19 8 19Z" fill="url(#rsoA)"/>
@@ -5949,7 +5949,7 @@ ${a.evening ? `${e}[data-tod='eve'], ${e}[data-tod='night'] {${t(a.evening)}}
 ];
 tp.push({ ...tp.find((a) => a.id === "band"), weight: 2.5, when: (a) => a.weekday === 5 });
 const Zm = {
-  css: dt`
+  css: lt`
     .reef-s { overflow: visible; display: block; }
     .reef-s [class] { transform-box: fill-box; transform-origin: 50% 50%; }
     .reef-wa { animation: reef-wa var(--d, .6s) ease-in-out var(--dl, 0s) infinite alternate; }
@@ -6088,12 +6088,12 @@ const Zm = {
       ${t ? u : d`<svg class="reef-s reef-sch" viewBox="0 0 128 56" width="128"><path d=${mw} fill="rgba(226,244,255,.62)"/></svg>`}
       <svg class="reef-s reef-k" style="left:-4px" viewBox="0 0 40 352" width="40"><g class="reef-wa" style="transform-origin:50% 100%;--r:2.4deg;--d:11.7s">${M0(352, "#1d6f5a", "#2f9a76")}</g></svg>
       <svg class="reef-s reef-k" style="right:-6px" viewBox="0 0 40 264" width="40"><g class="reef-wa" style="transform-origin:50% 100%;--r:2.8deg;--d:13.9s">${M0(264, "#17604e", "#288a6a")}</g></svg>
-      <svg class="reef-s reef-k" style="left:0" viewBox="0 0 190 136" width="190">${Yt("rkbA", "#dc8ab4", "#8f4a78", 0.4, 0.2, 0.9)}${P("rkbB", "#3aa883", "#145a48")}${Yt("rkbC", "#f6a85a", "#c8642a", 0.4, 0.3)}
+      <svg class="reef-s reef-k" style="left:0" viewBox="0 0 190 136" width="190">${Yt("rkbA", "#dc8ab4", "#8f4a78", 0.4, 0.2, 0.9)}${I("rkbB", "#3aa883", "#145a48")}${Yt("rkbC", "#f6a85a", "#c8642a", 0.4, 0.3)}
         <path d="M150 136q-2-16 8-22q14-6 22 6q4 8 2 16z" fill="#b7a27a"/><path d="M154 126q10-10 22 0" stroke="#8a7650" stroke-width="1.2" fill="none"/>
         <path d="M96 136q0-38 38-38t38 38z" fill="url(#rkbA)"/><path d="M106 126q7-9 14 0t14 0t14 0t12 0M110 114q7-8 13 0t13 0t12 0M118 104q6-6 12 0t12 0" stroke="#f6c6dc" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/><path d="M108 112q10-12 26-12" stroke="#fff" stroke-width="2.6" fill="none" opacity=".22" stroke-linecap="round"/>
         <g class="reef-wa" style="transform-origin:50% 100%;--r:4deg;--d:7.3s"><path d="M30 136q-10-28 2-52q10-20-2-42q-4-10 4-18q6 12 6 20q10 22-2 42q-10 22 4 50z" fill="url(#rkbB)"/><path d="M33 130q-9-24 2-46q9-20 0-40" stroke="#7fd6b4" stroke-width="1.2" fill="none" opacity=".5"/><path d="M52 136q10-24 0-42q-8-16 4-32q8 12 4 24q-4 12 6 24q8 14 0 26z" fill="#145a48"/><path d="M14 136q-6-18 2-32q5 14 4 32z" fill="#2f9a76"/></g>
         <path d="M80 112l3 8.4 9 .4-7 5.6 2.4 8.8-7.4-5-7.4 5 2.4-8.8-7-5.6 9-.4z" fill="url(#rkbC)"/><path d="M80 116v10M75 122h10" stroke="#f9d0a0" stroke-width="1" stroke-dasharray=".1 2.4" stroke-linecap="round"/></svg>
-      <svg class="reef-s reef-k" style="right:0" viewBox="0 0 190 136" width="190">${P("rkcA", "#ff9a86", "#c9503e")}${P("rkcB", "#f2c9a8", "#b97a6a")}${P("rkcC", "#8f6ab8", "#5a3f86")}${Yt("rkcD", "#2fd0e0", "#2a5ad0", 0.5, 0.5)}
+      <svg class="reef-s reef-k" style="right:0" viewBox="0 0 190 136" width="190">${I("rkcA", "#ff9a86", "#c9503e")}${I("rkcB", "#f2c9a8", "#b97a6a")}${I("rkcC", "#8f6ab8", "#5a3f86")}${Yt("rkcD", "#2fd0e0", "#2a5ad0", 0.5, 0.5)}
         <path d="M30 136q0-18-8-30M30 124q8-12 6-26M28 110q-10-6-10-20M36 104q8-6 8-14M22 108q-8-2-12-10" stroke="url(#rkcA)" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M22 106h.1M36 98h.1M18 90h.1M44 90h.1M10 98h.1" stroke="#ffe3da" stroke-width="5" stroke-linecap="round"/>
         <g class="reef-wa" style="transform-origin:50% 100%;--r:3deg;--d:8.3s"><path d="M162 136V86M162 112q-16-8-20-30M162 102q14-8 18-32M162 86q-8-16-2-32M150 96q-10-4-12-16M172 90q8-8 6-20M146 84q-8-8-6-18M178 74q6-8 2-16" stroke="url(#rkcC)" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M144 84q14 8 34-6M148 70q10 8 28-4M154 100q8 4 16-2" stroke="#8f6ab8" stroke-width="1.2" fill="none" opacity=".7"/></g>
         <path d="M42 136q0-8 8-12q8-12 18-2q8 4 6 14z" fill="#8a7a5a"/><path d="M48 124Q52 118 56 124Q60 117 64 123Q68 118 72 126" stroke="#3a3020" stroke-width="5" fill="none" stroke-linecap="round"/><g class="reef-clam" style="transform-origin:50% 100%"><path d="M48 124Q52 118 56 124Q60 117 64 123Q68 118 72 126" stroke="url(#rkcD)" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M50 123h.1M58 122h.1M66 122h.1" stroke="#b9f6ff" stroke-width="1.2" stroke-linecap="round"/></g>
@@ -6155,7 +6155,7 @@ const Zm = {
   { id: "beach-ball", ms: 9e3, move: "across foot sea-bb", weight: 2, front: !0, when: (a) => qt(a) && a.mins % 4 === 1, art: x`<svg viewBox="-21 -21 42 42" width="42"><defs><radialGradient id="sea-bl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1a2a3a" stop-opacity=".3"/></radialGradient></defs><g class="sea-spin"><circle r="20" fill="#fbfaf5"/><path d="M0 0L-10-17.3A20 20 0 0 1 10-17.3z" fill="#e2483d"/><path d="M0 0L20 0A20 20 0 0 1 10 17.3z" fill="#2f7fd0"/><path d="M0 0L-10 17.3A20 20 0 0 1-20 0z" fill="#f4c542"/><circle r="3.2" fill="#fbfaf5"/></g><circle r="20" fill="url(#sea-bl)"/></svg>` },
   { id: "feather", ms: 12e3, move: "down", weight: 2, front: !0, flip: !1, when: (a) => a.mins % 4 === 2, art: x`<svg viewBox="0 0 44 16" width="40"><path d="M3 9Q10-1 26 1Q36 2 42 6Q36 14 22 15Q12 15 3 9z" fill="#fbfbf9"/><path d="M3 9Q20 8 42 6Q36 14 22 15Q12 15 3 9z" fill="#dfe4ea"/><path d="M30 2l3 5M36 4l2 3M24 14l3-5M31 13l3-5" stroke="#b9c3cd" stroke-width=".8"/><path d="M0 10Q20 7 42 6" stroke="#9aa6b2" stroke-width="1" fill="none"/></svg>` }
 ], bw = [[360, 9], [540, 3], [720, 1.5], [900, 4], [1020, 12], [1080, 26], [1150, 53]], ww = [[360, 24], [720, 34], [1080, 52], [1150, 58]], $s = (a, t, e, i, s) => d`<i class="sea-cl" style="--y:${a}%;--w:${t}vw;--o:${e};--t:${i}s;--d:${-s * i}s"></i>`, Io = (a, t, e) => d`<svg class="sea-grass ${a}" viewBox="0 0 92 70" fill="none" stroke-linecap="round"><path d="M40 70Q30 40 8 30M44 70Q40 34 26 12M48 70Q50 30 44 4M52 70Q58 36 72 16M56 70Q66 46 88 38" stroke=${t} stroke-width="2.6"/><path d="M42 70Q34 46 18 44M50 70Q54 40 60 22M46 70Q46 44 36 28" stroke=${e} stroke-width="2.2"/><path d="M26 12l-3-7M44 4l-1-8M72 16l4-7" stroke=${e} stroke-width="4"/></svg>`, xw = d`<svg class="sea-flag" viewBox="0 0 46 96"><path d="M6 96V4" stroke="#f4f1e6" stroke-width="3" stroke-linecap="round"/><path d="M7.2 96V4" stroke="#bfb9a8" stroke-width="1"/><g class="sea-fly"><path d="M8 6h34v22H8z" fill="#f4c81f"/><path d="M8 6h34v11H8z" fill="#d93a2b"/><path d="M20 6h6v22h-6z" fill="#000" opacity=".1"/><path d="M30 6h4v22h-4z" fill="#fff" opacity=".16"/></g></svg>`, kw = d`<svg class="sea-light" viewBox="0 0 120 120"><defs><linearGradient id="sea-bm" x1="1" x2="0"><stop offset="0" stop-color="#fff6c8" stop-opacity=".7"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient></defs><path class="sea-beam" d="M78 23L-520-40v126z" fill="url(#sea-bm)"/><path d="M18 120q10-22 34-24q10-12 30-8q22-2 38 14v18z" fill="#3b4658"/><path d="M52 96q10-12 30-8q-16 2-22 10z" fill="#566277"/><path d="M68 92l4-58h12l4 58z" fill="#f1eee4"/><path d="M80 34h4l4 58h-6z" fill="#c9c6bb"/><path d="M69.5 70h17l1 11h-19zM71 47h14l.8 11H70.2z" fill="#c9443b"/><path d="M66 34h24v-4H66zM72 16h12l3 4H69z" fill="#2b3340"/><rect x="71" y="18" width="14" height="12" fill="#ffe27a"/><circle class="sea-lamp" cx="78" cy="23" r="15" fill="#fff6c8" opacity=".5"/></svg>`, ep = {
-  css: dt`
+  css: lt`
     .sea-w { position: absolute; inset: 0; --sea-c: 255,255,255; }
     .sea-w i, .sea-w svg { position: absolute; display: block; }
     /* clouds: soft blobs, three speeds */
@@ -6365,7 +6365,7 @@ const Zm = {
   const [r, n] = s.split(",");
   return x`<circle cx=${r} cy=${n} r=${(i + o) % 3 ? 2.1 : 2.9} fill=${(i + o) % 4 ? "#fff" : "#ffe9c2"}/>`;
 })}</g>`)}<g class="sp-pop" style="animation-delay:${(1 + a.split("|").length * 1.1).toFixed(1)}s" stroke="#6ee7c0" stroke-width="1.1" opacity=".7">${t}</g></svg>`, Sw = (a) => x`<path class="sp-fh sp-l" d="M3 30q-8 2-11 4 3 2 11 4z" fill="url(#spfx)"/><rect x="2" y="28" width="27" height="11" rx="5.5" fill=${re}/><path d="M26 28.5q9 5 0 10z" fill=${di}/><path d="M6 28l-5-6h9zM6 39l-5 5h9z" fill="#a8322f"/><path class="sp-y" d="M18 23L36 3" fill="none" stroke="#e0a93a" stroke-width="1.5"/><path class="sp-m ${a ? "sp-flap" : ""}" d="M36 3l-11 .5 2.5 3.5-1 4z" fill="#6ee7c0"/><path d="M9 16q0-3 5-3t5 3v12H9z" fill=${_e}/><path d="M12 3q-7-5-10 2 5-2 7 2z" fill=${di}/><path d="M8 9q0-6 6-6t6 6v4q-6 3-12 0z" fill=${re}/><path class="sp-l" d="M12 8.5h8" fill="none" stroke="#1c2340" stroke-width="1.8"/><path d="M16 15h9v6q0 6-4.5 8-4.5-2-4.5-8z" fill="#3f66c8"/><path class="sp-g" d="M20.5 15v14M16 20h9" stroke="#ffe08a" stroke-width="1.3"/>`, _l = (a, t, e) => x`<g class="sp-wh"><circle cx=${a} cy=${t} r=${e} fill="#3a4162"/><circle class="sp-g" cx=${a} cy=${t} r=${e - 2.2} fill="#8790ae"/><path d="M${a - e} ${t}h${e * 2}M${a} ${t - e}v${e * 2}" fill="none" stroke="#c9cfe0" stroke-width=".9"/></g>`, op = {
-  css: dt`
+  css: lt`
     .sp-w { position: absolute; inset: 0; }
     .sp-w i { position: absolute; display: block; }
     /* stars at three depths */
@@ -6652,15 +6652,15 @@ const Zm = {
   const [e, i] = Ow[a];
   return `<i class="gd-b gd-${a} ${t}"${i ? ` style="--s:${i}px"` : ""}><i class="gd-k"><i class="gd-spin"><svg viewBox="0 0 64 64">${e}</svg></i></i></i>`;
 }, rp = (a, t, e, i) => `<i class="gd-p ${a}" style="left:${le(t)};top:${le(e)}"><svg viewBox="0 0 1 1" width="1" height="1">${i}</svg></i>`, Fe = (a) => d`<i class="gd-in" .innerHTML=${a}></i>`, Dw = `<path d="M0 0V-64" stroke="${Ww}" stroke-width="3" stroke-linecap="round"/><path d="M1-63 21-55 1-47z" fill="${fs}"/><path d="M1-55 21-55 1-47z" opacity=".12"/>`, Zw = `<ellipse rx="15" ry="6.500" fill="#fff" stroke="#8b9299"/><circle cx="-14" cy="-4" r="5" fill="#fff" stroke="#8b9299"/><circle cx="-15.500" cy="-5" r="1" fill="${Et}"/><path d="M-19-3.500-26-2-19-1z" fill="#f2a31b"/><rect x="-33" y="-3.200" width="9" height="2.600" rx="1" fill="#f4d35e" stroke="#b98a1a" stroke-width=".6"/><g class="gd-wing"><path d="M-6-2Q4-26 20-20Q10-14 8-2z" fill="#aeb4ba" stroke="#5a6068"/></g><path d="M14 0 24-3 22 3z" fill="#5a6068"/>`, Iw = `<rect x="-5" y="-12" width="10" height="14" rx="2" fill="${Et}"/><rect x="-7" y="-14" width="14" height="4" rx="2" fill="#5a6068"/>`, Pw = [16, 26, 36, 46, 56].map((a, t) => `<circle cy="${-a}" r="${G(1.6 + t * 0.25)}" fill="#e3f4ff"/><circle cx="${t % 2 ? 4 : -4}" cy="${-a + 5}" r="1.300" fill="#e3f4ff" opacity=".8"/>`).join(""), Hw = [["#e2574c", 38], ["#f4d35e", 34.5], ["#58b368", 31], ["#4f9bd9", 27.5]].map(([a, t]) => `<path d="M${-t} 0A${t} ${t} 0 0 1 ${t} 0" fill="none" stroke="${a}" stroke-width="3"/>`).join(""), Ew = `<path d="M22-12 40-24" stroke="${Et}" stroke-width="2.400" stroke-linecap="round"/><rect x="2" y="-20" width="22" height="13" rx="3" fill="${fs}" stroke="${Et}" stroke-width="1.200"/><path d="M8-7 6-1h8l-2-6z" fill="${Ki}"/><g class="gd-wheel"><circle cx="20" cy="-5" r="5" fill="${Et}"/><path d="M20-9v8M16-5h8" stroke="${Ki}" stroke-width="1"/></g>`, Jw = `<path class="gd-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.200" fill="none" stroke-linecap="round"/><g class="gd-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="gd-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.500" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.500" r="1" fill="${Et}"/><circle cx="27" cy="-18.500" r="3.600" fill="${Pm}" stroke="#7f8c18" stroke-width=".8"/>`, Nt = (a, t) => [G(960 + 830 * a / t, 1), G(250 + 8300 / t, 1)], Xw = (a) => {
-  const t = a ? { s0: "#131b33", s1: "#3b4673", hill: "#263a52", t1: "#1e3f3d", t2: "#173231", far: "#2a6d47", g1: "#2f7a4b", g2: "#2b7146", chalk: 0.46, wall: "#b9b3a6", roof: "#3a2b2a", court: "#2f6c84", steel: "#55607a", lamp: "#fff3c4", post: "#f6f3e7" } : { s0: "#cbe7f4", s1: "#e6f4f2", hill: "#a8d1b3", t1: "#63a56f", t2: "#4a8d5c", far: "#62b36c", g1: "#58ad63", g2: "#51a55c", chalk: 0.52, wall: "#f1e7d0", roof: "#8a5226", court: "#5fa6c4", steel: "#8b96a3", lamp: "#f6f3e7", post: "#ffffff" }, e = (U, N, R, M, T) => {
+  const t = a ? { s0: "#131b33", s1: "#3b4673", hill: "#263a52", t1: "#1e3f3d", t2: "#173231", far: "#2a6d47", g1: "#2f7a4b", g2: "#2b7146", chalk: 0.46, wall: "#b9b3a6", roof: "#3a2b2a", court: "#2f6c84", steel: "#55607a", lamp: "#fff3c4", post: "#f6f3e7" } : { s0: "#cbe7f4", s1: "#e6f4f2", hill: "#a8d1b3", t1: "#63a56f", t2: "#4a8d5c", far: "#62b36c", g1: "#58ad63", g2: "#51a55c", chalk: 0.52, wall: "#f1e7d0", roof: "#8a5226", court: "#5fa6c4", steel: "#8b96a3", lamp: "#f6f3e7", post: "#ffffff" }, e = (U, N, R, F, T) => {
     const L = Oe(U);
     let C = "";
     for (let S = -30; S < 1960; S += T * (0.7 + L() * 0.6)) {
-      const j = Math.round(R + L() * (M - R));
-      C += `M${Math.round(S - j)} ${Math.round(N - j * 0.5 - L() * 10)}a${j} ${j} 0 1 0 ${2 * j} 0a${j} ${j} 0 1 0 ${-2 * j} 0`;
+      const W = Math.round(R + L() * (F - R));
+      C += `M${Math.round(S - W)} ${Math.round(N - W * 0.5 - L() * 10)}a${W} ${W} 0 1 0 ${2 * W} 0a${W} ${W} 0 1 0 ${-2 * W} 0`;
     }
     return C;
-  }, i = (U, N, R, M) => `<path d="M${U} ${N}V${R}M${U - 9 * M} ${N}L${U} ${N - 60 * M}L${U + 9 * M} ${N}" fill="none" stroke="${t.steel}" stroke-width="${G(4.5 * M, 1)}" stroke-linecap="round"/>${a ? `<circle cx="${U}" cy="${R}" r="${G(44 * M, 1)}" fill="url(#gd-glow)"/>` : ""}<rect x="${G(U - 24 * M, 1)}" y="${G(R - 11 * M, 1)}" width="${G(48 * M, 1)}" height="${G(22 * M, 1)}" rx="${G(3 * M, 1)}" fill="${t.steel}"/><path d="M${G(U - 16 * M, 1)} ${G(R - 4.5 * M, 1)}h${G(32 * M, 1)}M${G(U - 16 * M, 1)} ${G(R + 4.5 * M, 1)}h${G(32 * M, 1)}" stroke="${t.lamp}" stroke-width="${G(6 * M, 1)}" stroke-linecap="round" stroke-dasharray=".01 ${G(10.66 * M)}"/>`, s = (U, N, R) => `<path transform="translate(${U} ${N}) scale(${R})" d="M0 0h120a16 16 0 0 0 0-32h-14a26 26 0 0 0-50-8a20 20 0 0 0-36 12h-20a14 14 0 0 0 0 28z"/>`;
+  }, i = (U, N, R, F) => `<path d="M${U} ${N}V${R}M${U - 9 * F} ${N}L${U} ${N - 60 * F}L${U + 9 * F} ${N}" fill="none" stroke="${t.steel}" stroke-width="${G(4.5 * F, 1)}" stroke-linecap="round"/>${a ? `<circle cx="${U}" cy="${R}" r="${G(44 * F, 1)}" fill="url(#gd-glow)"/>` : ""}<rect x="${G(U - 24 * F, 1)}" y="${G(R - 11 * F, 1)}" width="${G(48 * F, 1)}" height="${G(22 * F, 1)}" rx="${G(3 * F, 1)}" fill="${t.steel}"/><path d="M${G(U - 16 * F, 1)} ${G(R - 4.5 * F, 1)}h${G(32 * F, 1)}M${G(U - 16 * F, 1)} ${G(R + 4.5 * F, 1)}h${G(32 * F, 1)}" stroke="${t.lamp}" stroke-width="${G(6 * F, 1)}" stroke-linecap="round" stroke-dasharray=".01 ${G(10.66 * F)}"/>`, s = (U, N, R) => `<path transform="translate(${U} ${N}) scale(${R})" d="M0 0h120a16 16 0 0 0 0-32h-14a26 26 0 0 0-50-8a20 20 0 0 0-36 12h-20a14 14 0 0 0 0 28z"/>`;
   let o = "";
   if (a) {
     const U = Oe(7);
@@ -6677,11 +6677,11 @@ const Zm = {
   const c = Nt(0, 70)[1];
   let f = "";
   for (const [U, N] of [[48, 5.6], [45, 9.5], [42, 9.5], [39, 5.6]]) {
-    const [R, M] = Nt(34, U), T = 830 / U;
-    f += `<path d="M${R} ${M}V${G(M - N * T, 1)}" stroke="${t.post}" stroke-width="${G(0.3 * T, 1)}" stroke-linecap="round"/><path d="M${R} ${M}V${G(M - 1.5 * T, 1)}" stroke="${fs}" stroke-width="${G(0.55 * T, 1)}" stroke-linecap="round"/>`;
+    const [R, F] = Nt(34, U), T = 830 / U;
+    f += `<path d="M${R} ${F}V${G(F - N * T, 1)}" stroke="${t.post}" stroke-width="${G(0.3 * T, 1)}" stroke-linecap="round"/><path d="M${R} ${F}V${G(F - 1.5 * T, 1)}" stroke="${fs}" stroke-width="${G(0.55 * T, 1)}" stroke-linecap="round"/>`;
   }
-  const [m, g] = Nt(-34, 41.5), [w, v] = Nt(-34, 44.5), b = Nt(-37.5, 41.5), k = Nt(-37.5, 44.5), y = G(3.4 * 830 / 41.5, 1), A = G(3.4 * 830 / 44.5, 1), _ = `<path d="M${m} ${G(g - y, 1)}L${b}L${k}L${w} ${G(v - A, 1)}V${v}L${m} ${g}z" fill="${t.post}" opacity=".3"/><path d="M${m} ${g}V${G(g - y, 1)}L${w} ${G(v - A, 1)}V${v}" fill="none" stroke="${t.post}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`, F = `<rect y="${c - 4}" width="1920" height="${G(1084 - c, 1)}" fill="${t.g1}"/><path d="${p}" fill="${t.g2}"/><g fill="none" stroke="${Ki}" stroke-opacity="${t.chalk}" stroke-width="3.500" stroke-linejoin="round"><path d="M${Nt(-34, 29.4)}L${Nt(-34, 70)}L${Nt(34, 70)}L${Nt(34, 29.4)}M960 ${c}V942"/><ellipse cx="960" cy="538" rx="166" ry="58"/><path d="M${Nt(34, 42)}L${Nt(27, 42)}L${Nt(27, 45)}L${Nt(34, 45)}"/><path d="${h}"/><path d="M0 942H1920" stroke-width="6"/></g>${_}${f}${i(92, 384, 192, 1)}${i(1828, 384, 192, 1)}`;
-  return `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gd-sky" x2="0" y2="1"><stop offset=".35" stop-color="${t.s0}"/><stop offset="1" stop-color="${t.s1}"/></linearGradient>${a ? '<radialGradient id="gd-glow"><stop stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' : ""}</defs>${r}${l}${F}</svg>`;
+  const [m, g] = Nt(-34, 41.5), [w, v] = Nt(-34, 44.5), b = Nt(-37.5, 41.5), k = Nt(-37.5, 44.5), y = G(3.4 * 830 / 41.5, 1), A = G(3.4 * 830 / 44.5, 1), _ = `<path d="M${m} ${G(g - y, 1)}L${b}L${k}L${w} ${G(v - A, 1)}V${v}L${m} ${g}z" fill="${t.post}" opacity=".3"/><path d="M${m} ${g}V${G(g - y, 1)}L${w} ${G(v - A, 1)}V${v}" fill="none" stroke="${t.post}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`, $ = `<rect y="${c - 4}" width="1920" height="${G(1084 - c, 1)}" fill="${t.g1}"/><path d="${p}" fill="${t.g2}"/><g fill="none" stroke="${Ki}" stroke-opacity="${t.chalk}" stroke-width="3.500" stroke-linejoin="round"><path d="M${Nt(-34, 29.4)}L${Nt(-34, 70)}L${Nt(34, 70)}L${Nt(34, 29.4)}M960 ${c}V942"/><ellipse cx="960" cy="538" rx="166" ry="58"/><path d="M${Nt(34, 42)}L${Nt(27, 42)}L${Nt(27, 45)}L${Nt(34, 45)}"/><path d="${h}"/><path d="M0 942H1920" stroke-width="6"/></g>${_}${f}${i(92, 384, 192, 1)}${i(1828, 384, 192, 1)}`;
+  return `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gd-sky" x2="0" y2="1"><stop offset=".35" stop-color="${t.s0}"/><stop offset="1" stop-color="${t.s1}"/></linearGradient>${a ? '<radialGradient id="gd-glow"><stop stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' : ""}</defs>${r}${l}${$}</svg>`;
 }, tx = {}, ex = `<svg viewBox="0 0 64 64"><ellipse cx="34" cy="57" rx="30" ry="4" opacity=".14"/><path d="M20 30Q20 11 32 11Q44 11 44 30" fill="none" stroke="#b5713a" stroke-width="3.600" stroke-linecap="round"/><rect x="5" y="25" width="54" height="30" rx="12" fill="#35506b"/><path d="M25 25h14v30H25z" fill="${fs}"/><path d="M12 31H52" stroke="${Cw}" stroke-width="1.600" stroke-dasharray="2.500 2"/><path d="M5 43Q5 55 17 55H47Q59 55 59 43Q57 50 47 50H17Q7 50 5 43z" opacity=".22"/><path d="M27 20h10" stroke="#8a5226" stroke-width="5" stroke-linecap="round"/><g transform="translate(40 36) scale(.42)">${Hm}</g></svg>`, ax = `<rect x="9" y="50" width="46" height="8" rx="2.500" fill="${fs}"/><path d="M9 54h46v1.500Q55 58 52.500 58H11.500Q9 58 9 55.500z" opacity=".16"/><path d="M26 12Q32 7 38 12L49 51H15z" fill="${fs}"/><path d="M22 26H42L44.300 34H19.700z" fill="${Ki}"/><path d="M32 8.500Q35.500 9 38 12L49 51H32z" opacity=".1"/>`, ix = `<svg viewBox="0 -14 64 78"><ellipse cx="32" cy="60" rx="28" ry="3.500" opacity=".14"/><g id="gd-cone">${ax}</g><use href="#gd-cone" y="-7"/><use href="#gd-cone" y="-14"/></svg>`, sx = (a) => {
   const t = a.tod !== "day", e = t ? "eve" : "day", i = !!a.lay && !a.lay.phone && a.lay.corner >= 110;
   return d`<div class="gd-world ${t ? "gd-eve" : ""}"><div class="gd-art" .innerHTML=${tx[e] ??= Xw(t)}></div><div class="gd-wash"></div>${i ? d`<i class="gd-gear gd-bag" .innerHTML=${ex}></i><i class="gd-gear gd-cones" .innerHTML=${ix}></i>` : u}</div>`;
@@ -6704,7 +6704,7 @@ const Zm = {
   solo: !0,
   still: !0,
   rare: { every: 6e5, day: 6, until: 1110 },
-  css: dt`
+  css: lt`
     .gd-world, .gd-art, .gd-wash { position: absolute; inset: 0; }
     .gd-world { --gd-wall: var(--ground, #ecefe6); }
     .gd-world.gd-eve { --gd-wall: var(--ground, #0d1411); }
@@ -6789,7 +6789,7 @@ const Zm = {
   const e = -60 + t * 9;
   return x`<line x1="50" y1="0" x2=${e} y2="40" class="ob-ray" opacity=${0.55 - Math.abs(t - 12) * 0.03}></line>`;
 })}`, Jm = {
-  css: dt`
+  css: lt`
     .ob-w { position: absolute; inset: 0; }
     .ob-w i { position: absolute; display: block; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
     .ob-p1 { opacity: .8; }
@@ -6975,7 +6975,7 @@ const hx = { sea: ep, sunset: ep, reef: Zm, bush: Om, space: op, orbit: op, frid
     return d`${this.front ? u : t.always(this._ctx)}${i ? i.v.lane ? d`<div class="lane">${n}</div>` : d`<div class="cast"><div class="keep">${n}</div></div>` : u}`;
   }
 };
-Kn.styles = [dt`
+Kn.styles = [lt`
     :host { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
     :host([front]) { z-index: 6; }
     /* Glass in the dark: the back layer is dimmed with the photo (the card's .dkdim lies over both); what passes in front of the panels is dimmed here */
@@ -7014,6 +7014,7 @@ let np = Kn;
 customElements.get("fh-ambient") || customElements.define("fh-ambient", np);
 const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)", jt = "cubic-bezier(.4,0,1,1)", lp = "#f6b90f", gx = `
 .spk-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;contain:layout style}
+.fh:has(> .artm) ~ .spk-layer{visibility:hidden}
 .spk-fx{position:absolute;transform-origin:0 0;pointer-events:none}
 .spk-fx *{pointer-events:none}
 .spk-p,.spk-q{position:absolute;left:0;top:0}
@@ -7033,58 +7034,58 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
 .spk-orbit .spk-g{fill:var(--gd);stroke:var(--ac);stroke-width:1.3}
 .spk-sports .spk-f{stroke:var(--ink);stroke-width:1.1}
 .spk-sports .spk-l{stroke:var(--ink)}
-`, an = /* @__PURE__ */ new Set(), Y0 = /* @__PURE__ */ new WeakMap(), J = (a, t) => a + Math.random() * (t - a), ke = (a, t, e) => Math.max(t, Math.min(e, a)), W = (a) => a.map(([t, e, i, s]) => ({ transform: t, opacity: e, ...i != null ? { offset: i } : {}, ...s ? { easing: s } : {} })), ot = (a = 1) => [{ opacity: 0 }, { opacity: a, offset: 0.25 }, { opacity: a, offset: 0.7 }, { opacity: 0 }], Xm = () => {
+`, an = /* @__PURE__ */ new Set(), Y0 = /* @__PURE__ */ new WeakMap(), J = (a, t) => a + Math.random() * (t - a), ke = (a, t, e) => Math.max(t, Math.min(e, a)), j = (a) => a.map(([t, e, i, s]) => ({ transform: t, opacity: e, ...i != null ? { offset: i } : {}, ...s ? { easing: s } : {} })), st = (a = 1) => [{ opacity: 0 }, { opacity: a, offset: 0.25 }, { opacity: a, offset: 0.7 }, { opacity: 0 }], Xm = () => {
   let a = 0;
   for (const t of an)
     t.isConnected ? a += t.querySelectorAll("[data-p]").length : an.delete(t);
   return a;
-}, E = (a, t, e = "", i = a.w, s = !0) => {
+}, H = (a, t, e = "", i = a.w, s = !0) => {
   const o = document.createElement("div");
   return o.className = s ? "spk-p" : "spk-q", s && o.setAttribute("data-p", ""), o.style.cssText = t, e && (o.innerHTML = e), i.appendChild(o), o;
-}, ht = (a, t, e, i, s, o) => E(a, `left:${t - i / 2}px;top:${e - i / 2}px;width:${i}px;height:${i}px;border-radius:50%;box-sizing:border-box;${s}`, "", o), sn = (a, t, e, i = "") => `<svg viewBox="0 0 ${a} ${t}" width="${a}" height="${t}" style="${i}">${e}</svg>`, H = (a, t, e, i, s, o, r = "", n, l = !0) => E(a, `left:${t}px;top:${e}px;width:${i}px;height:${s}px;${r}`, sn(i, s, o), n, l), Fl = (a, t, e, i, s) => {
+}, pt = (a, t, e, i, s, o) => H(a, `left:${t - i / 2}px;top:${e - i / 2}px;width:${i}px;height:${i}px;border-radius:50%;box-sizing:border-box;${s}`, "", o), sn = (a, t, e, i = "") => `<svg viewBox="0 0 ${a} ${t}" width="${a}" height="${t}" style="${i}">${e}</svg>`, P = (a, t, e, i, s, o, r = "", n, l = !0) => H(a, `left:${t}px;top:${e}px;width:${i}px;height:${s}px;${r}`, sn(i, s, o), n, l), Fl = (a, t, e, i, s) => {
   const o = document.createElement("div");
   return o.className = "spk-clip", o.style.cssText = `left:${t}px;top:${e}px;width:${i}px;height:${s}px`, a.w.appendChild(o), o;
-}, $ = (a, t, e, i, s = 0, o = "linear", r) => {
+}, M = (a, t, e, i, s = 0, o = "linear", r) => {
   e.length > 2 && o !== "linear" && !r && (e[0].easing || (e[0].easing = o), o = "linear"), a.plans.push([t, e, { duration: i, delay: s, easing: o, fill: "both", ...r }]);
 }, Es = (a, t, e, i = 0) => {
   a.target && !a.calm && a.own.push([a.target, t.map((s) => ({ transform: `rotate(${s}deg)` })), { duration: e, delay: i, easing: "ease-in-out", composite: "add" }]);
 }, hi = (a) => {
   a.w.style.overflow = "hidden", a.w.style.borderRadius = a.rad;
 }, dp = (a, t, e, i = 700) => {
-  $(a, E(a, `width:${a.W}px;height:${a.H}px;border-radius:${a.rad};box-sizing:border-box;${t}`), ot(e), i);
+  M(a, H(a, `width:${a.W}px;height:${a.H}px;border-radius:${a.rad};box-sizing:border-box;${t}`), st(e), i);
 }, Jo = (a, t, e, i, s = 0, o = 0, r = 6) => Array.from({ length: r + 1 }, (n, l) => {
   const p = l / r * i;
   return { transform: `translate(${(a * p).toFixed(1)}px,${(t * p + e * p * p / 2).toFixed(1)}px) rotate(${Math.round(s * l / r)}deg) scale(${l ? 1 : 0.4},${(l ? Math.cos(l * o) : 0.4).toFixed(2)})`, opacity: l === 0 || l === r ? 0 : 1 };
 }), O0 = (a, t, e, i) => {
   const s = a.pal[i % a.pal.length], o = J(8, 12), r = a.look === "orbit";
-  return H(a, t, e, 10, 8, `<path d="M0 2Q5-.5 10 2V5Q5 2.500 0 5z" fill="${r ? "none" : s}" stroke="${r ? s : "none"}"/><path d="M0 5Q5 2.500 10 5L8.500 7.500Q5 5.800 1.500 7.500z" fill="${r ? "none" : `color-mix(in srgb,${s} 68%,#000)`}" stroke="${r ? s : "none"}" stroke-width=".8"/>`, `scale:${(o / 10).toFixed(2)}`);
+  return P(a, t, e, 10, 8, `<path d="M0 2Q5-.5 10 2V5Q5 2.500 0 5z" fill="${r ? "none" : s}" stroke="${r ? s : "none"}"/><path d="M0 5Q5 2.500 10 5L8.500 7.500Q5 5.800 1.500 7.500z" fill="${r ? "none" : `color-mix(in srgb,${s} 68%,#000)`}" stroke="${r ? s : "none"}" stroke-width=".8"/>`, `scale:${(o / 10).toFixed(2)}`);
 }, Xo = "M10 1l2.7 5.7 6.2.7-4.6 4.2 1.3 6.1L10 14.6l-5.6 3.1 1.3-6.1L1.1 7.4l6.2-.7z", os = '<defs><linearGradient id="spk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".42" stop-color="#f6b90f"/><stop offset=".56" stop-color="#fff4b8"/><stop offset=".7" stop-color="#f2b20a"/><stop offset="1" stop-color="#cf9004"/></linearGradient></defs>', D0 = (a) => a.look === "orbit" ? `<path d="${Xo}" fill="none" stroke="var(--ac)" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 6.500v6M7 9.500h6" stroke="var(--ac)" stroke-width="1" stroke-linecap="round" opacity=".7"/>` : `${os}<path d="${Xo}" transform="translate(.9 1.500)" fill="#000" opacity=".2" stroke="#000" stroke-width="3" stroke-linejoin="round"/><path d="${Xo}" fill="#fff" stroke="#fff" stroke-width="3.400" stroke-linejoin="round"/><path d="${Xo}" fill="url(#spk-g)" stroke="#c98a00" stroke-width=".6" stroke-linejoin="round"/><path d="M19.800 7.200l-5.200-.5 2.300 3.600z" fill="#000" opacity=".22"/><path d="M18.900 7.400l-4.500-.6 1.800 3.200c1.500-.3 2.500-1.300 2.700-2.600z" fill="#fff6c8" stroke="#c98a00" stroke-width=".5" stroke-linejoin="round"/>`, ux = '<path class="spk-f" d="M12 25.500C8.500 22 4 14 2.500 6c3.500 1.500 5.800 4.500 6.800 7.500C9.800 8.500 10.800 4 12 .5c1.200 3.500 2.200 8 2.700 13 1-3 3.300-6 6.800-7.500C20 14 15.500 22 12 25.500z"/>', bx = '<path class="spk-f" d="M13 1C6 1 1.500 6 1.500 13c0 8 6.500 16 9.500 18l-1.500 2.500h7L15 31c3-2 9.500-10 9.500-18C24.500 6 20 1 13 1z"/><path class="spk-sh" d="M21 5c3 6 1 17-7 25.500 5-3.500 10.500-10.500 10.500-17.500 0-3-1.300-6-3.500-8z" opacity=".16"/><path d="M6.500 9c.8-2.800 2.800-4.600 5-5" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".8"/><circle cx="6" cy="12.500" r="1" fill="#fff" opacity=".6"/>', wx = '<path class="spk-l" style="stroke-width:1.100" d="M2.500 0c-3 4 3 7 0 12"/>', xx = '<circle class="spk-f" cx="7" cy="7" r="6.300"/><path d="M2.300 9.500C5 4 9 10 11.800 4.800" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".75"/><path class="spk-sh" d="M3.300 11.300C6.500 7.300 9.500 12 12.300 8" fill="none" stroke="#000" stroke-width="1.300" stroke-linecap="round" opacity=".28"/>', kx = '<defs><radialGradient id="spk-m" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs><circle class="spk-sh" cx="7" cy="7" r="6.300" fill="url(#spk-m)"/><ellipse cx="4.700" cy="4.200" rx="1.600" ry="1" fill="#fff" transform="rotate(-35 4.700 4.200)"/>', vx = '<path class="spk-f" d="M3.500 17L.5 24h3.500zM14.500 17l3 7H14z"/><path class="spk-f" style="--c:#f4f6fb" d="M9 1C4.500 5 3.500 11 3.500 17v5.500h11V17C14.500 11 13.500 5 9 1z"/><path class="spk-f" d="M9 1C7 2.800 5.800 5 5 7.500h8C12.200 5 11 2.800 9 1z"/><circle class="spk-f" style="--c:#7cc4f0" cx="9" cy="12.500" r="2.400"/><path class="spk-sh" d="M12 4.500c1.800 3.500 2.500 8 2.500 12.500v5.500H12z" opacity=".13"/>', yx = '<path class="spk-f" style="--c:#ff9d2e" d="M1 0h8c0 4.500-2 8-4 10C3 8 1 4.500 1 0z"/><path d="M3.200 0h3.600c0 2.500-.8 4.500-1.800 5.800C4 4.500 3.200 2.500 3.200 0z" fill="#ffe680"/>', _x = '<path class="spk-f" d="M0 4.500Q8 1 15.500 4.500V21Q8 18 0 21z"/><path class="spk-f" style="--c:#fffdf5" d="M1.500 3Q8 .3 15.500 3.500V19Q8 16 1.500 18.500z"/><path class="spk-l" style="--c:#9aa3b2;stroke-width:1" d="M4 6.500q4-1.300 9 0M4 9.800q4-1.300 9 0M4 13.100q3-1 6-.4"/>', Rl = '<path class="spk-g" fill="url(#spk-g)" stroke="#c98a00" stroke-width=".5" stroke-linejoin="round" d="M5.500 0l1.500 4L11 5.500 7 7l-1.500 4L4 7 0 5.500 4 4z"/>', Kx = [6.5, 23.5].map((a) => `<ellipse class="spk-f" cx="${a}" cy="7.500" rx="3.300" ry="3.900"/><ellipse cx="${a}" cy="7.900" rx="1.500" ry="2.100" fill="#6b4a38"/>`).join("") + '<path class="spk-f" d="M15 4.500c5.500 0 9 3.300 10.200 7.800 1.500 5.500-1.700 14.200-10.200 14.200S3.300 17.800 4.800 12.300C6 7.800 9.500 4.500 15 4.500z"/><path class="spk-f" style="--c:#e6cdaa;stroke:none" d="M15 14.500c4 0 7.500 2.500 7.500 6s-3.500 5-7.500 5-7.500-1.500-7.500-5 3.500-6 7.500-6z"/><path class="spk-d" d="M12.300 15.600h5.400c.6 0 .9.700.5 1.200L15.800 19.200c-.4.400-1.200.4-1.600 0L11.800 16.800c-.4-.5-.1-1.200.5-1.200z"/><path class="spk-l" style="--c:var(--ink);stroke-width:1.200" d="M8.800 19.500c1.500 3.300 5 3.500 6.200.3 1.200 3.200 4.700 3 6.200-.3"/><circle class="spk-d" cx="10.300" cy="12.300" r="1.350"/><circle class="spk-d" cx="19.700" cy="12.300" r="1.350"/><path class="spk-f" style="--c:#6aa84f" d="M20 22.500c2.500-3 6.500-3.300 9-1.200-2 3-6.200 3.700-9 1.200z"/>', Ax = '<path class="spk-f" style="--c:#c98f52" d="M9 3.200h16.500a1.800 1.800 0 010 3.600H9z"/><path class="spk-f" style="--c:#cfd6e0" d="M5.500 2.500H9.500v5H5.500z"/><path class="spk-f" d="M5.500 2.300C3 2.300.8 3.500 0 6c2 .9 4 1.500 5.500 1.500z"/>', Ux = os + '<path class="spk-g" fill="url(#spk-g)" stroke="#c98a00" stroke-width=".6" d="M14 1.500A10 10 0 0014 21.500A14 14 0 0114 1.500z"/><path d="M5.400 10.800q1.200 1.300 2.500 0" fill="none" stroke="#8a5a00" stroke-width="1" stroke-linecap="round"/><path d="M6.300 14.800q1.200.8 2.300 0" fill="none" stroke="#8a5a00" stroke-width=".9" stroke-linecap="round"/><path class="spk-sh" d="M4.500 7c1-2 2.500-3.200 4.500-4" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".8"/>', qx = os + '<path class="spk-f" d="M3 0h6l3 13H7z"/><path class="spk-f" style="--c:color-mix(in srgb,var(--c0) 65%,#000)" d="M11 0h6l-4 13H8z"/><circle class="spk-g" cx="10" cy="20.500" r="8" fill="url(#spk-g)" stroke="#c98a00" stroke-width=".8"/><circle cx="10" cy="20.500" r="5.600" fill="none" stroke="#c98a00" stroke-width=".7" opacity=".7"/><path d="M10 16.300l1.300 2.700 2.900.3-2.200 2 .7 2.900-2.700-1.500-2.700 1.500.7-2.900-2.200-2 2.900-.3z" fill="#fff6c8" stroke="#c98a00" stroke-width=".5" stroke-linejoin="round"/><path class="spk-sh" d="M4.500 17.500c1-1.800 2.500-3 4.500-3.500" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round" opacity=".85"/>', Sx = '<path class="spk-f" style="--c:#f4dfa8" d="M9 6L7 0l5 4zM15 4.500L16.500 0l2.500 4.500z"/><path class="spk-f" d="M3 27V14C3 8 7.500 4 13 4h4c3 0 5 1.500 7 3.200l5 2.300c2.500 1.200 2.500 5 0 6.200L24 17.500c-2 1.200-4 2-6 2.500l-1 7z"/><circle class="spk-w" cx="15" cy="10.500" r="3.200"/><circle class="spk-d" cx="16" cy="10.800" r="1.500"/><circle class="spk-d" cx="27.500" cy="11.200" r=".9"/><path class="spk-l" style="--c:var(--ink);stroke-width:1.200" d="M21 15.500c2 .8 4 .6 6-.4"/>', Mx = '<path class="spk-f" d="M1 12.500h25v5.500H1z"/><path class="spk-f" d="M26 18V5.500h8.500L41 11v7z"/><path class="spk-w" d="M29 7.500h4.700l4 3.500H29z"/><path class="spk-l" d="M41 16.500h2"/>', $x = '<circle cx="5" cy="5" r="4.200" class="spk-f" style="--c:#3a3d45"/><path class="spk-l" style="--c:#fff;stroke-width:1.300" d="M5 2.200v5.600M2.200 5h5.600"/>', Fx = '<path class="spk-f" d="M.8.8h9.400v8.400H.8z"/><path class="spk-l" style="stroke-width:1.100" d="M5.500.8v8.400"/>', Rx = '<path class="spk-l" style="stroke-width:2.200" d="M1 10h4M10 10v5a2 2 0 002 2h9a2 2 0 002-2v-5"/><path class="spk-f" d="M5 8.600h20c4 0 8-2.600 10.500-7.600v18c-2.500-5-6.500-7.600-10.500-7.600H5z"/>' + [12, 16.5, 21].map((a) => `<path class="spk-f" d="M${a - 1.4} 3.500h2.800v5h-2.800z"/>`).join(""), Z0 = '<path class="spk-f" style="--c:#2b2d36" d="M5 3.200h29v4.600H5zM34 3l6-2v9l-6-2zM5 3.600L0 5.500l5 1.900z"/><path class="spk-w" d="M8 3.200h1.300v4.600H8zM30.500 3.200h1.300v4.600h-1.300z"/>' + [12, 15.5, 19, 23, 26.5].map((a) => `<circle class="spk-w" cx="${a}" cy="5.500" r="1"/>`).join(""), Nx = '<path class="spk-l" style="stroke-width:1.500" d="M6.300 10V1.500l3.200 1.800"/><ellipse class="spk-f" cx="3.800" cy="10.200" rx="2.900" ry="2.200" transform="rotate(-20 3.800 10.200)"/>', tg = '<circle class="spk-f" cx="7" cy="7" r="6.300"/><path d="M2.600 2.600c2.800 2.400 2.800 6.400 0 8.800M11.400 2.600c-2.800 2.400-2.800 6.400 0 8.800" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round"/>', Tx = '<path class="spk-l" style="--c:var(--ink);opacity:.45;stroke-width:1.500" d="M-16 9h9M-20 14.500h11M-14 20h7"/><path class="spk-f" d="M24.500 5.500l-9 1.200 6.500 3.300z"/><path class="spk-l" style="stroke-width:2.600" d="M6 19.500h18.500L28.500 20M27.800 19.500L24 3.500M20.500 3.500h7"/><path class="spk-l" style="stroke-width:1.500" d="M1.500 17.500c1-2.500 4.500-3 6.500-1"/><circle class="spk-f" style="--c:#3a3d45" cx="5" cy="21" r="3.200"/><circle class="spk-f" style="--c:#3a3d45" cx="29" cy="21" r="3.200"/>', Vx = '<path class="spk-f" d="M14 4c0-4 6-5 8.500-1.500-3.500 0-4.500 2-5.500 4z"/><path class="spk-f" style="--c:#b9c2cf" d="M4 31v-8c0-3 3-5.500 6-5.500h8c3 0 6 2.500 6 5.500v8z"/><path class="spk-f" style="--c:#cfd6e0" d="M6 18v-5.500a8 8 0 0116 0V18z"/><path class="spk-d" d="M8.500 11.500h11v2.200h-11z"/><path class="spk-f" d="M1 20h9.500v5c0 3-2.700 5.200-4.700 6.200C3.700 30.200 1 28 1 25z"/><path d="M3.500 23.500l2.300 2.300 2.300-2.300" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>', zx = '<path class="spk-f" style="--c:#b9c2cf" d="M.7 2.500a2 2 0 014 0V11a2 2 0 01-4 0z"/>', I0 = '<path class="spk-l" style="--c:var(--ink);stroke-width:2" d="M7 1C3.500 4 3.500 10 7 13M2.500 3.500c-2 2.500-2 5 0 7"/>', jx = {
   tick(a) {
     const t = a.W / 2, e = a.H / 2;
     if (a.calm) {
-      $(a, ht(a, t, e, 26, "border:2px solid var(--ok)"), ot(), 420);
+      M(a, pt(a, t, e, 26, "border:2px solid var(--ok)"), st(), 420);
       return;
     }
     if (a.look === "glass") for (let i = 0; i < 6; i++) {
-      const s = (i * 60 + J(-14, 14) - 90) * Math.PI / 180, o = J(6, 10), r = J(14, 24), n = Math.cos(s) * 7, l = ht(a, t + Math.cos(s) * 12, e + Math.sin(s) * 9, o, "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 45%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 18%,rgba(255,255,255,.35) 24%,color-mix(in srgb,var(--pr) 40%,transparent))"), p = (i % 2 ? 1 : -1) * J(1.5, 3);
-      $(a, l, W([["translate(0,0) scale(.2)", 0, 0, kt], [`translate(${n * 0.3 + p}px,${-r * 0.3}px) scale(1)`, 1, 0.25, "ease-in-out"], [`translate(${n * 0.65 - p}px,${-r * 0.68}px) scale(.96)`, 1, 0.55, "ease-in-out"], [`translate(${n + p * 0.5}px,${-r}px) scale(1)`, 1, 0.8], [`translate(${n}px,${-r - 1}px) scale(1.28)`, 1, 0.9], [`translate(${n}px,${-r - 1}px) scale(1.9)`, 0]]), J(560, 680), i * 34 + J(0, 20));
+      const s = (i * 60 + J(-14, 14) - 90) * Math.PI / 180, o = J(6, 10), r = J(14, 24), n = Math.cos(s) * 7, l = pt(a, t + Math.cos(s) * 12, e + Math.sin(s) * 9, o, "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 45%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 18%,rgba(255,255,255,.35) 24%,color-mix(in srgb,var(--pr) 40%,transparent))"), p = (i % 2 ? 1 : -1) * J(1.5, 3);
+      M(a, l, j([["translate(0,0) scale(.2)", 0, 0, kt], [`translate(${n * 0.3 + p}px,${-r * 0.3}px) scale(1)`, 1, 0.25, "ease-in-out"], [`translate(${n * 0.65 - p}px,${-r * 0.68}px) scale(.96)`, 1, 0.55, "ease-in-out"], [`translate(${n + p * 0.5}px,${-r}px) scale(1)`, 1, 0.8], [`translate(${n}px,${-r - 1}px) scale(1.28)`, 1, 0.9], [`translate(${n}px,${-r - 1}px) scale(1.9)`, 0]]), J(560, 680), i * 34 + J(0, 20));
     }
     else if (a.look === "fridge")
       [-78, -45, -12].forEach((i, s) => {
-        const o = i * Math.PI / 180, r = E(a, `left:${t + Math.cos(o) * 13}px;top:${e + Math.sin(o) * 13 - 1.5}px;width:${s === 1 ? 12 : 9}px;height:3px;border-radius:2px;background:var(--ok);transform-origin:0 50%`);
-        $(a, r, W([[`rotate(${i}deg) scaleX(0)`, 1], [`rotate(${i}deg) scaleX(1)`, 1, 0.3], [`rotate(${i}deg) scaleX(1)`, 1, 0.8], [`rotate(${i}deg) scaleX(1)`, 0]]), 600 - s * 60, s * 60, "ease-out");
-      }), $(a, H(a, t - 22, e - 21, 20, 20, D0(a), "transform-origin:50% 50%"), W([["rotate(-50deg) scale(0)", 0], ["rotate(-12deg) scale(.78)", 1, 0.4, Ke], ["rotate(-12deg) scale(.7)", 1, 0.8], ["rotate(-12deg) scale(.7)", 0]]), 520, 120);
+        const o = i * Math.PI / 180, r = H(a, `left:${t + Math.cos(o) * 13}px;top:${e + Math.sin(o) * 13 - 1.5}px;width:${s === 1 ? 12 : 9}px;height:3px;border-radius:2px;background:var(--ok);transform-origin:0 50%`);
+        M(a, r, j([[`rotate(${i}deg) scaleX(0)`, 1], [`rotate(${i}deg) scaleX(1)`, 1, 0.3], [`rotate(${i}deg) scaleX(1)`, 1, 0.8], [`rotate(${i}deg) scaleX(1)`, 0]]), 600 - s * 60, s * 60, "ease-out");
+      }), M(a, P(a, t - 22, e - 21, 20, 20, D0(a), "transform-origin:50% 50%"), j([["rotate(-50deg) scale(0)", 0], ["rotate(-12deg) scale(.78)", 1, 0.4, Ke], ["rotate(-12deg) scale(.7)", 1, 0.8], ["rotate(-12deg) scale(.7)", 0]]), 520, 120);
     else {
-      $(a, ht(a, t, e, 44, "border:1.5px solid var(--ok)"), W([["scale(.25)", 1], ["scale(.8)", 0.8, 0.6], ["scale(1)", 0]]), 600, 0, "ease-out");
+      M(a, pt(a, t, e, 44, "border:1.5px solid var(--ok)"), j([["scale(.25)", 1], ["scale(.8)", 0.8, 0.6], ["scale(1)", 0]]), 600, 0, "ease-out");
       for (let i = 0; i < 5; i++) {
-        const s = i * 72 - 90 + J(-10, 10), o = E(a, `left:${t}px;top:${e - 0.75}px;width:8px;height:1.5px;border-radius:1px;background:var(--ac);transform-origin:0 50%`);
-        $(a, o, W([[`rotate(${s}deg) translateX(9px) scaleX(.3)`, 0], [`rotate(${s}deg) translateX(17px) scaleX(1)`, 1, 0.3], [`rotate(${s}deg) translateX(25px) scaleX(1)`, 1, 0.7], [`rotate(${s}deg) translateX(29px) scaleX(.2)`, 0]]), 560, 40, "ease-out");
+        const s = i * 72 - 90 + J(-10, 10), o = H(a, `left:${t}px;top:${e - 0.75}px;width:8px;height:1.5px;border-radius:1px;background:var(--ac);transform-origin:0 50%`);
+        M(a, o, j([[`rotate(${s}deg) translateX(9px) scaleX(.3)`, 0], [`rotate(${s}deg) translateX(17px) scaleX(1)`, 1, 0.3], [`rotate(${s}deg) translateX(25px) scaleX(1)`, 1, 0.7], [`rotate(${s}deg) translateX(29px) scaleX(.2)`, 0]]), 560, 40, "ease-out");
       }
     }
   },
   points(a) {
-    const t = a.look, e = t === "glass" ? `font:800 15px/1 ${a.font};padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.94);color:var(--ok);box-shadow:0 2px 6px rgba(0,0,0,.16)` : t === "fridge" ? "font:700 26px/1 'Caveat','Fredoka',cursive;color:var(--ok);rotate:-6deg;text-shadow:0 0 2px var(--pp),0 0 3px var(--pp),0 1px 3px var(--pp)" : "font:600 15px/1 'Outfit',sans-serif;letter-spacing:.06em;padding:4px 10px;border-radius:99px;border:1px solid var(--ac);color:var(--ac);background:var(--gd)", i = E(a, `left:${a.W / 2}px;top:-3px`), s = document.createElement("span");
-    s.style.cssText = `position:absolute;left:0;bottom:0;translate:-50% 0;white-space:nowrap;${e}`, s.textContent = (a.o.text ?? "+10").slice(0, 24), i.appendChild(s), a.calm ? $(a, i, ot(), 900) : $(a, i, W([["translateY(8px) scale(.7)", 0], ["translateY(0) scale(1.08)", 1, 0.2], ["translateY(-3px) scale(1)", 1, 0.32], ["translateY(-16px) scale(1)", 1, 0.75], ["translateY(-24px) scale(1)", 0]]), 900, 0, "ease-out");
+    const t = a.look, e = t === "glass" ? `font:800 15px/1 ${a.font};padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.94);color:var(--ok);box-shadow:0 2px 6px rgba(0,0,0,.16)` : t === "fridge" ? "font:700 26px/1 'Caveat','Fredoka',cursive;color:var(--ok);rotate:-6deg;text-shadow:0 0 2px var(--pp),0 0 3px var(--pp),0 1px 3px var(--pp)" : "font:600 15px/1 'Outfit',sans-serif;letter-spacing:.06em;padding:4px 10px;border-radius:99px;border:1px solid var(--ac);color:var(--ac);background:var(--gd)", i = H(a, `left:${a.W / 2}px;top:-3px`), s = document.createElement("span");
+    s.style.cssText = `position:absolute;left:0;bottom:0;translate:-50% 0;white-space:nowrap;${e}`, s.textContent = (a.o.text ?? "+10").slice(0, 24), i.appendChild(s), a.calm ? M(a, i, st(), 900) : M(a, i, j([["translateY(8px) scale(.7)", 0], ["translateY(0) scale(1.08)", 1, 0.2], ["translateY(-3px) scale(1)", 1, 0.32], ["translateY(-16px) scale(1)", 1, 0.75], ["translateY(-24px) scale(1)", 0]]), 900, 0, "ease-out");
   },
   done(a) {
     hi(a);
@@ -7092,20 +7093,20 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
     if (i === "fridge") {
       const o = s ? 3 : 5, r = s ? 24 : ke(e * 0.36, 26, 36);
       for (let n = 0; n < o; n++) {
-        const l = J(-20, 20), p = H(a, t * (n + 1) / (o + 1) - r / 2 + J(-5, 5), e / 2 - r / 2 + (n % 2 ? 1 : -1) * Math.min(7, e * 0.08), r, r, D0(a)), h = (c, f) => `rotate(${l + c}deg) scale(${f})`;
-        p.firstElementChild.setAttribute("viewBox", "-2 -2 24 25"), a.calm ? $(a, p, W([[h(0, "1"), 0], [h(0, "1"), 1, 0.25], [h(0, "1"), 1, 0.7], [h(0, "1"), 0]]), 800) : $(a, p, W([[h(14, "2.3"), 0], [h(10, "2.1"), 1, 0.07, jt], [h(0, ".86,.9"), 1, 0.17, "ease-out"], [h(-2, "1.06"), 1, 0.25, "ease-in-out"], [h(0, "1"), 1, 0.33], [h(0, "1"), 1, 0.82], [h(0, "1"), 0]]), 1e3 - n * 105, n * 105 + J(0, 20));
+        const l = J(-20, 20), p = P(a, t * (n + 1) / (o + 1) - r / 2 + J(-5, 5), e / 2 - r / 2 + (n % 2 ? 1 : -1) * Math.min(7, e * 0.08), r, r, D0(a)), h = (c, f) => `rotate(${l + c}deg) scale(${f})`;
+        p.firstElementChild.setAttribute("viewBox", "-2 -2 24 25"), a.calm ? M(a, p, j([[h(0, "1"), 0], [h(0, "1"), 1, 0.25], [h(0, "1"), 1, 0.7], [h(0, "1"), 0]]), 800) : M(a, p, j([[h(14, "2.3"), 0], [h(10, "2.1"), 1, 0.07, jt], [h(0, ".86,.9"), 1, 0.17, "ease-out"], [h(-2, "1.06"), 1, 0.25, "ease-in-out"], [h(0, "1"), 1, 0.33], [h(0, "1"), 1, 0.82], [h(0, "1"), 0]]), 1e3 - n * 105, n * 105 + J(0, 20));
       }
     } else if (i === "orbit") {
-      const o = e - 8, r = E(a, `left:${t * 0.06}px;top:${o - 0.75}px;width:${t * 0.88}px;height:1.5px;background:var(--ok);transform-origin:0 50%`);
+      const o = e - 8, r = H(a, `left:${t * 0.06}px;top:${o - 0.75}px;width:${t * 0.88}px;height:1.5px;background:var(--ok);transform-origin:0 50%`);
       if (a.calm) {
-        $(a, r, ot(), 700);
+        M(a, r, st(), 700);
         return;
       }
-      $(a, r, W([["scaleX(0)", 1], ["scaleX(1)", 1, 0.5], ["scaleX(1)", 1, 0.72], ["scaleX(1)", 0]]), 900, 0, "ease-in-out", {});
+      M(a, r, j([["scaleX(0)", 1], ["scaleX(1)", 1, 0.5], ["scaleX(1)", 1, 0.72], ["scaleX(1)", 0]]), 900, 0, "ease-in-out", {});
       const n = s ? 7 : 17, l = ["var(--ac)", "var(--ok)", "var(--pr)"];
       for (let p = 0; p < n; p++) {
         const h = (p + 0.5) / n, c = J(3.5, 6);
-        $(a, ht(a, t * (0.06 + 0.88 * h), o, c, `background:${l[p % 3]}`), Jo(J(-22, 30), -J(60, 130), 420, 0.46), 460, 30 + 420 * (0.5 - Math.cos(Math.PI * h) / 2));
+        M(a, pt(a, t * (0.06 + 0.88 * h), o, c, `background:${l[p % 3]}`), Jo(J(-22, 30), -J(60, 130), 420, 0.46), 460, 30 + 420 * (0.5 - Math.cos(Math.PI * h) / 2));
       }
     } else {
       if (a.calm) {
@@ -7113,47 +7114,47 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
         return;
       }
       const o = s ? 8 : 24, r = 0.66, n = ke(e * 0.55, 26, 72);
-      for (let l = 0; l < o; l++) $(a, O0(a, J(4, t - 14), J(-8, e * 0.28), l), Jo(J(-34, 34), J(0, 26), 2 * n * J(0.55, 1) / (r * r), r, J(-260, 260), J(0.9, 1.7)), r * 1e3, J(0, 230));
+      for (let l = 0; l < o; l++) M(a, O0(a, J(4, t - 14), J(-8, e * 0.28), l), Jo(J(-34, 34), J(0, 26), 2 * n * J(0.55, 1) / (r * r), r, J(-260, 260), J(0.9, 1.7)), r * 1e3, J(0, 230));
     }
   },
   add(a) {
     const t = a.W / 2, e = a.H / 2, i = a.look;
     if (i === "fridge") {
-      const s = ht(a, t, 3, 13, `background:radial-gradient(circle at 34% 30%,#fff 0 13%,transparent 17%),${a.kid};border:1.5px solid var(--ink);box-shadow:0 2px 2px rgba(0,0,0,.25)`);
+      const s = pt(a, t, 3, 13, `background:radial-gradient(circle at 34% 30%,#fff 0 13%,transparent 17%),${a.kid};border:1.5px solid var(--ink);box-shadow:0 2px 2px rgba(0,0,0,.25)`);
       if (a.calm) {
-        $(a, s, ot(), 600);
+        M(a, s, st(), 600);
         return;
       }
-      $(a, s, W([["translateY(-18px)", 0], ["translateY(-14px)", 1, 0.12, jt], ["translateY(0)", 1, 0.36, "ease-out"], ["translateY(-5px)", 1, 0.52, "ease-in"], ["translateY(0)", 1, 0.66], ["translateY(0)", 1, 0.85], ["translateY(0)", 0]]), 720), [-1, 1].forEach((o) => $(a, E(a, `left:${t + o * 11 - 3.5}px;top:1px;width:7px;height:2.5px;border-radius:2px;background:var(--ink)`), W([[`rotate(${o * 25}deg) scaleX(.2)`, 0], [`rotate(${o * 25}deg) translateX(${o * 3}px) scaleX(1)`, 1, 0.4], [`rotate(${o * 25}deg) translateX(${o * 6}px) scaleX(.4)`, 0]]), 300, 250)), Es(a, [0, 1.6, -1.1, 0.5, 0], 440, 260);
+      M(a, s, j([["translateY(-18px)", 0], ["translateY(-14px)", 1, 0.12, jt], ["translateY(0)", 1, 0.36, "ease-out"], ["translateY(-5px)", 1, 0.52, "ease-in"], ["translateY(0)", 1, 0.66], ["translateY(0)", 1, 0.85], ["translateY(0)", 0]]), 720), [-1, 1].forEach((o) => M(a, H(a, `left:${t + o * 11 - 3.5}px;top:1px;width:7px;height:2.5px;border-radius:2px;background:var(--ink)`), j([[`rotate(${o * 25}deg) scaleX(.2)`, 0], [`rotate(${o * 25}deg) translateX(${o * 3}px) scaleX(1)`, 1, 0.4], [`rotate(${o * 25}deg) translateX(${o * 6}px) scaleX(.4)`, 0]]), 300, 250)), Es(a, [0, 1.6, -1.1, 0.5, 0], 440, 260);
     } else {
       const s = ke(Math.min(a.W, a.H) * 1.2, 38, 66), o = i === "orbit", r = o ? "border:1.5px solid var(--ac)" : "border:2px solid #fff;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--pr) 55%,transparent)";
       if (a.calm) {
-        $(a, ht(a, t, e, s * 0.6, r), ot(), 600);
+        M(a, pt(a, t, e, s * 0.6, r), st(), 600);
         return;
       }
-      [0, 150].forEach((n, l) => $(a, ht(a, t, e, s, r), W([["scale(.2)", 0], ["scale(.45)", 1 - l * 0.35, 0.2], ["scale(1)", 0.7 - l * 0.3, 0.7], ["scale(1.2)", 0]]), 640, n, "ease-out")), o && $(a, ht(a, t, e, 6, "background:var(--ac)"), W([["scale(.4)", 0], ["scale(1.2)", 1, 0.2], ["scale(1)", 1, 0.6], ["scale(1)", 0]]), 620);
+      [0, 150].forEach((n, l) => M(a, pt(a, t, e, s, r), j([["scale(.2)", 0], ["scale(.45)", 1 - l * 0.35, 0.2], ["scale(1)", 0.7 - l * 0.3, 0.7], ["scale(1.2)", 0]]), 640, n, "ease-out")), o && M(a, pt(a, t, e, 6, "background:var(--ac)"), j([["scale(.4)", 0], ["scale(1.2)", 1, 0.2], ["scale(1)", 1, 0.6], ["scale(1)", 0]]), 620);
     }
   },
   marble(a) {
-    const t = a.kid, e = a.W / 2 - 7, i = Math.min(a.H * 0.3, 16) - 7, s = E(a, `left:${e}px;top:${i}px;width:14px;height:14px;--c:${t}`), o = H(a, 0, 0, 14, 14, xx, "transform-origin:50% 50%", s, !1);
-    if (H(a, 0, 0, 14, 14, kx, "", s, !1), a.calm) {
-      $(a, s, ot(), 520);
+    const t = a.kid, e = a.W / 2 - 7, i = Math.min(a.H * 0.3, 16) - 7, s = H(a, `left:${e}px;top:${i}px;width:14px;height:14px;--c:${t}`), o = P(a, 0, 0, 14, 14, xx, "transform-origin:50% 50%", s, !1);
+    if (P(a, 0, 0, 14, 14, kx, "", s, !1), a.calm) {
+      M(a, s, st(), 520);
       return;
     }
-    $(a, s, W([["translateY(-23px) scale(.6)", 0, 0, kt], ["translateY(-21px) scale(1)", 1, 0.14, jt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), $(a, o, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Es(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
+    M(a, s, j([["translateY(-23px) scale(.6)", 0, 0, kt], ["translateY(-21px) scale(1)", 1, 0.14, jt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, o, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Es(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
   },
   ring(a) {
     const { W: t, H: e, look: i } = a, s = t / 2, o = e / 2, r = `width:${t}px;height:${e}px;border-radius:${a.rad};box-sizing:border-box;`;
     if (a.calm) {
-      $(a, E(a, r + `border:2px solid ${i === "glass" ? "rgba(255,255,255,.95)" : "var(--ac)"}`), ot(), 700);
+      M(a, H(a, r + `border:2px solid ${i === "glass" ? "rgba(255,255,255,.95)" : "var(--ac)"}`), st(), 700);
       return;
     }
-    if (i === "glass") [0, 170, 340].forEach((n) => $(a, E(a, r + "border:2px solid rgba(255,255,255,.95)"), W([["scale(1)", 0], [`scale(${1 + 6 / Math.max(t, 30)},${1 + 6 / Math.max(e, 20)})`, 0.95, 0.2], [`scale(${1 + 28 / Math.max(t, 30)},${1 + 28 / Math.max(e, 20)})`, 0]]), 560, n, "ease-out"));
+    if (i === "glass") [0, 170, 340].forEach((n) => M(a, H(a, r + "border:2px solid rgba(255,255,255,.95)"), j([["scale(1)", 0], [`scale(${1 + 6 / Math.max(t, 30)},${1 + 6 / Math.max(e, 20)})`, 0.95, 0.2], [`scale(${1 + 28 / Math.max(t, 30)},${1 + 28 / Math.max(e, 20)})`, 0]]), 560, n, "ease-out"));
     else if (i === "fridge")
-      Es(a, [0, -8, 8, -8, 8, -7, 6, 0], 860), [-1, 1].forEach((n) => $(a, H(a, n < 0 ? -13 : t + 4, o - 7, 9, 14, I0, n > 0 ? "scale:-1 1" : ""), W([["translateX(0)", 0], [`translateX(${n * 3}px)`, 1, 0.2], [`translateX(${n * 3}px)`, 1, 0.75], [`translateX(${n * 6}px)`, 0]]), 860));
+      Es(a, [0, -8, 8, -8, 8, -7, 6, 0], 860), [-1, 1].forEach((n) => M(a, P(a, n < 0 ? -13 : t + 4, o - 7, 9, 14, I0, n > 0 ? "scale:-1 1" : ""), j([["translateX(0)", 0], [`translateX(${n * 3}px)`, 1, 0.2], [`translateX(${n * 3}px)`, 1, 0.75], [`translateX(${n * 6}px)`, 0]]), 860));
     else {
       const n = Math.max(e, 34) + 10;
-      $(a, ht(a, s, o, n, "border:1.5px solid var(--ac)"), W([["scale(1)", 0], ["scale(1)", 1, 0.14, jt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), $(a, ht(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), $(a, ht(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), W([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
+      M(a, pt(a, s, o, n, "border:1.5px solid var(--ac)"), j([["scale(1)", 0], ["scale(1)", 1, 0.14, jt], ["scale(.1)", 1, 0.48], ["scale(.1)", 0, 0.56], ["scale(.1)", 0]]), 900), M(a, pt(a, s, o, 6, "background:var(--ac)"), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.48 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 900), M(a, pt(a, s, o, n * 1.5, "border:1.5px solid var(--ac)"), j([["scale(.06)", 1], ["scale(.7)", 0.8, 0.6], ["scale(1)", 0]]), 460, 440, "ease-out");
     }
   },
   sweep(a) {
@@ -7165,12 +7166,12 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
     if (i === "glass") {
       hi(a);
       const s = Math.max(40, t * 0.4);
-      $(a, E(a, `top:-20%;width:${s}px;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5) 40%,rgba(255,255,255,.8) 50%,rgba(255,255,255,.5) 60%,transparent)`), W([[`translateX(${-s}px)`, 0], [`translateX(${-s * 0.6}px)`, 1, 0.12], [`translateX(${t - s * 0.4}px)`, 1, 0.88], [`translateX(${t}px)`, 0]]), 900, 0, "ease-in-out");
+      M(a, H(a, `top:-20%;width:${s}px;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5) 40%,rgba(255,255,255,.8) 50%,rgba(255,255,255,.5) 60%,transparent)`), j([[`translateX(${-s}px)`, 0], [`translateX(${-s * 0.6}px)`, 1, 0.12], [`translateX(${t - s * 0.4}px)`, 1, 0.88], [`translateX(${t}px)`, 0]]), 900, 0, "ease-in-out");
     } else if (i === "fridge")
-      Es(a, [0, -5, 5, -4, 4, 0], 600), [-1, 1].forEach((s) => $(a, H(a, s < 0 ? -12 : t + 3, -4, 9, 14, I0, s > 0 ? "scale:-1 1" : ""), W([["translateY(2px)", 0], ["translateY(0)", 1, 0.25], ["translateY(0)", 1, 0.7], ["translateY(-2px)", 0]]), 600));
+      Es(a, [0, -5, 5, -4, 4, 0], 600), [-1, 1].forEach((s) => M(a, P(a, s < 0 ? -12 : t + 3, -4, 9, 14, I0, s > 0 ? "scale:-1 1" : ""), j([["translateY(2px)", 0], ["translateY(0)", 1, 0.25], ["translateY(0)", 1, 0.7], ["translateY(-2px)", 0]]), 600));
     else {
-      const o = t + 8, r = e + 8, n = 2 * (o + r), l = o / n, p = (o + r) / n, h = (2 * o + r) / n, c = 0.74, f = (m, g, w, v) => $(a, E(a, m + ";background:var(--ac)"), W([[`scale${g}(0)`, 1], [`scale${g}(0)`, 1, w * c], [`scale${g}(1)`, 1, v * c], [`scale${g}(1)`, 1, 0.84], [`scale${g}(1)`, 0]]), 900);
-      f(`left:-4px;top:-4px;width:${o}px;height:1.5px;transform-origin:0 50%`, "X", 0, l), f(`left:${t + 4 - 1.5}px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 0`, "Y", l, p), f(`left:-4px;top:${e + 4 - 1.5}px;width:${o}px;height:1.5px;transform-origin:100% 50%`, "X", p, h), f(`left:-4px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 100%`, "Y", h, 1), $(a, ht(a, -4, -4, 5, "background:#fff"), W([["translate(0,0)", 1], [`translate(${o}px,0)`, 1, l * c], [`translate(${o}px,${r}px)`, 1, p * c], [`translate(0,${r}px)`, 1, h * c], ["translate(0,0)", 1, c], ["translate(0,0)", 0, c + 0.08], ["translate(0,0)", 0]]), 900);
+      const o = t + 8, r = e + 8, n = 2 * (o + r), l = o / n, p = (o + r) / n, h = (2 * o + r) / n, c = 0.74, f = (m, g, w, v) => M(a, H(a, m + ";background:var(--ac)"), j([[`scale${g}(0)`, 1], [`scale${g}(0)`, 1, w * c], [`scale${g}(1)`, 1, v * c], [`scale${g}(1)`, 1, 0.84], [`scale${g}(1)`, 0]]), 900);
+      f(`left:-4px;top:-4px;width:${o}px;height:1.5px;transform-origin:0 50%`, "X", 0, l), f(`left:${t + 4 - 1.5}px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 0`, "Y", l, p), f(`left:-4px;top:${e + 4 - 1.5}px;width:${o}px;height:1.5px;transform-origin:100% 50%`, "X", p, h), f(`left:-4px;top:-4px;width:1.5px;height:${r}px;transform-origin:50% 100%`, "Y", h, 1), M(a, pt(a, -4, -4, 5, "background:#fff"), j([["translate(0,0)", 1], [`translate(${o}px,0)`, 1, l * c], [`translate(${o}px,${r}px)`, 1, p * c], [`translate(0,${r}px)`, 1, h * c], ["translate(0,0)", 1, c], ["translate(0,0)", 0, c + 0.08], ["translate(0,0)", 0]]), 900);
     }
   },
   party(a) {
@@ -7178,206 +7179,206 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
     if (a.o.burst) {
       for (let p = 0; p < 12; p++) {
         const h = (p * 30 + J(-13, 13)) * Math.PI / 180, c = J(70, 150), f = O0(a, t - 5, -36, p);
-        a.calm ? (f.style.translate = `${Math.cos(h) * c * 0.25}px ${Math.sin(h) * c * 0.2}px`, $(a, f, ot(), 700)) : $(a, f, Jo(Math.cos(h) * c, Math.sin(h) * c * 0.8 - 70, 560, 0.9, J(-300, 300), J(0.8, 1.6)), 850, J(0, 50));
+        a.calm ? (f.style.translate = `${Math.cos(h) * c * 0.25}px ${Math.sin(h) * c * 0.2}px`, M(a, f, st(), 700)) : M(a, f, Jo(Math.cos(h) * c, Math.sin(h) * c * 0.8 - 70, 560, 0.9, J(-300, 300), J(0.8, 1.6)), 850, J(0, 50));
       }
       return;
     }
-    const i = ke(a.o.ms ?? 4200, 600, 2e4), s = 700 + i + 500, o = E(a, `left:${t - 13}px;top:-46px;width:26px;height:48px`), r = Math.max(2, Math.round(s / 1370)), n = E(a, `width:26px;height:48px;transform-origin:50% 100%;--c:${e}`, sn(26, 34, bx), o, !1), l = H(a, 10.5, 33.5, 5, 13, wx, "transform-origin:50% 0", n, !1);
+    const i = ke(a.o.ms ?? 4200, 600, 2e4), s = 700 + i + 500, o = H(a, `left:${t - 13}px;top:-46px;width:26px;height:48px`), r = Math.max(2, Math.round(s / 1370)), n = H(a, `width:26px;height:48px;transform-origin:50% 100%;--c:${e}`, sn(26, 34, bx), o, !1), l = P(a, 10.5, 33.5, 5, 13, wx, "transform-origin:50% 0", n, !1);
     if (a.calm) {
-      $(a, o, [{ opacity: 0 }, { opacity: 1, offset: 300 / s }, { opacity: 1, offset: 1 - 400 / s }, { opacity: 0 }], s);
+      M(a, o, [{ opacity: 0 }, { opacity: 1, offset: 300 / s }, { opacity: 1, offset: 1 - 400 / s }, { opacity: 0 }], s);
       return;
     }
-    $(a, o, W([["translateY(26px) scale(.3,.2)", 0, 0, kt], ["translateY(-5px) scale(.92,1.1)", 1, 420 / s, "ease-in-out"], ["translateY(2px) scale(1.04,.97)", 1, 580 / s, "ease-in-out"], ["translateY(0) scale(1)", 1, 700 / s], ["translateY(0) scale(1)", 1, (700 + i) / s, "ease-in"], ["translateY(-22px) scale(1)", 0]]), s), $(a, n, [{ transform: "rotate(-5deg)" }, { transform: "rotate(5deg) translateY(-2px)" }], 1370, 0, "ease-in-out", { iterations: r, direction: "alternate", fill: "none" }), $(a, l, [{ transform: "rotate(14deg)" }, { transform: "rotate(-14deg)" }], (s - 270) / r, 260, "ease-in-out", { iterations: r, direction: "alternate", fill: "both" });
+    M(a, o, j([["translateY(26px) scale(.3,.2)", 0, 0, kt], ["translateY(-5px) scale(.92,1.1)", 1, 420 / s, "ease-in-out"], ["translateY(2px) scale(1.04,.97)", 1, 580 / s, "ease-in-out"], ["translateY(0) scale(1)", 1, 700 / s], ["translateY(0) scale(1)", 1, (700 + i) / s, "ease-in"], ["translateY(-22px) scale(1)", 0]]), s), M(a, n, [{ transform: "rotate(-5deg)" }, { transform: "rotate(5deg) translateY(-2px)" }], 1370, 0, "ease-in-out", { iterations: r, direction: "alternate", fill: "none" }), M(a, l, [{ transform: "rotate(14deg)" }, { transform: "rotate(-14deg)" }], (s - 270) / r, 260, "ease-in-out", { iterations: r, direction: "alternate", fill: "both" });
   },
   /* ---- of our own invention ---- */
   stomp(a) {
     hi(a);
     const { W: t, H: e } = a, i = a.o.soft ? 3 : 5, s = t * 0.1, o = t * 0.9, r = e * 0.7, n = e * 0.36, l = Math.atan2(n - r, (o - s) * a.dir) * 180 / Math.PI + 90, p = a.look === "glass" ? `color-mix(in srgb,${a.kid} 70%,transparent)` : a.look === "fridge" ? "#9a6a3a" : "var(--ok)";
     for (let h = 0; h < i; h++) {
-      const c = i > 1 ? h / (i - 1) : 0.5, f = h % 2 ? 1 : -1, m = l + f * 9, g = (a.dir > 0 ? s + (o - s) * c : o - (o - s) * c) - 10, w = r + (n - r) * c - 11 + f * 7, v = H(a, g - 2, w - 3, 24, 26, ux, `--c:${p};transform-origin:50% 70%`);
-      a.look === "glass" && v.querySelectorAll(".spk-f").forEach((b) => b.setAttribute("style", "stroke:none")), a.calm ? $(a, v, W([[`rotate(${m}deg)`, 0], [`rotate(${m}deg)`, 0.9, 0.25], [`rotate(${m}deg)`, 0.9, 0.7], [`rotate(${m}deg)`, 0]]), 800) : $(a, v, W([[`rotate(${m}deg) scale(1.7)`, 0], [`rotate(${m}deg) scale(.92)`, 0.95, 0.2, jt], [`rotate(${m}deg) scale(1)`, 0.9, 0.3], [`rotate(${m}deg) scale(1)`, 0.85, 0.7], [`rotate(${m}deg) scale(1)`, 0]]), 700, h * 115);
+      const c = i > 1 ? h / (i - 1) : 0.5, f = h % 2 ? 1 : -1, m = l + f * 9, g = (a.dir > 0 ? s + (o - s) * c : o - (o - s) * c) - 10, w = r + (n - r) * c - 11 + f * 7, v = P(a, g - 2, w - 3, 24, 26, ux, `--c:${p};transform-origin:50% 70%`);
+      a.look === "glass" && v.querySelectorAll(".spk-f").forEach((b) => b.setAttribute("style", "stroke:none")), a.calm ? M(a, v, j([[`rotate(${m}deg)`, 0], [`rotate(${m}deg)`, 0.9, 0.25], [`rotate(${m}deg)`, 0.9, 0.7], [`rotate(${m}deg)`, 0]]), 800) : M(a, v, j([[`rotate(${m}deg) scale(1.7)`, 0], [`rotate(${m}deg) scale(.92)`, 0.95, 0.2, jt], [`rotate(${m}deg) scale(1)`, 0.9, 0.3], [`rotate(${m}deg) scale(1)`, 0.85, 0.7], [`rotate(${m}deg) scale(1)`, 0]]), 700, h * 115);
     }
   },
   puff(a) {
-    const t = a.dir, e = Fl(a, t > 0 ? -4 : a.W - 30, -27, 34, 27), i = a.look, s = H(a, 1, 0, 32, 27, Sx, `--c:var(--ok);${t < 0 ? "scale:-1 1;" : ""}`, e);
+    const t = a.dir, e = Fl(a, t > 0 ? -4 : a.W - 30, -27, 34, 27), i = a.look, s = P(a, 1, 0, 32, 27, Sx, `--c:var(--ok);${t < 0 ? "scale:-1 1;" : ""}`, e);
     if (a.calm) {
-      $(a, s, ot(), 900);
+      M(a, s, st(), 900);
       return;
     }
-    $(a, s, W([["translateY(27px)", 1], ["translateY(0)", 1, 0.22, "ease-out"], ["translateY(3px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, jt], ["translateY(27px)", 1]]), 1150, 0, Ke);
+    M(a, s, j([["translateY(27px)", 1], ["translateY(0)", 1, 0.22, "ease-out"], ["translateY(3px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, jt], ["translateY(27px)", 1]]), 1150, 0, Ke);
     const o = t > 0 ? 30 : a.W - 30, r = i === "glass" ? "background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.08)" : i === "fridge" ? "background:var(--pp);border:1.5px solid var(--ink)" : "border:1.3px solid var(--ok);background:var(--gd)";
-    [[9, 16, -3], [12, 30, -9], [15, 46, -5]].forEach(([n, l, p], h) => $(a, ht(a, o, -15, n, r), W([["translate(0,0) scale(.2)", 0], [`translate(${t * l * 0.5}px,${p * 0.5}px) scale(.9)`, 0.95, 0.35], [`translate(${t * l}px,${p}px) scale(1.25)`, 0]]), 520, 400 + h * 110, kt)), [[14, -12], [22, 2]].forEach(([n, l], p) => $(a, ht(a, o, -15, 4, "background:var(--ac)"), W([["translate(0,0) scale(.4)", 0], [`translate(${t * n * 0.5}px,${l * 0.5}px) scale(1)`, 1, 0.4], [`translate(${t * n}px,${l}px) scale(.3)`, 0]]), 380, 420 + p * 150, kt));
+    [[9, 16, -3], [12, 30, -9], [15, 46, -5]].forEach(([n, l, p], h) => M(a, pt(a, o, -15, n, r), j([["translate(0,0) scale(.2)", 0], [`translate(${t * l * 0.5}px,${p * 0.5}px) scale(.9)`, 0.95, 0.35], [`translate(${t * l}px,${p}px) scale(1.25)`, 0]]), 520, 400 + h * 110, kt)), [[14, -12], [22, 2]].forEach(([n, l], p) => M(a, pt(a, o, -15, 4, "background:var(--ac)"), j([["translate(0,0) scale(.4)", 0], [`translate(${t * n * 0.5}px,${l * 0.5}px) scale(1)`, 1, 0.4], [`translate(${t * n}px,${l}px) scale(.3)`, 0]]), 380, 420 + p * 150, kt));
   },
   truck(a) {
     hi(a);
-    const { W: t, H: e } = a, i = a.dir, s = t / 2 - 14, o = t + 12, r = e - 25, n = 1180, l = (b) => i > 0 ? b : t - 44 - b, p = (b) => `translateX(${i * b}px)`, h = E(a, `left:${l(0)}px;top:${r}px;width:44px;height:24px`), c = E(a, `width:44px;height:24px;${i < 0 ? "scale:-1 1" : ""}`, "", h, !1), f = H(a, 0, 0, 44, 24, Mx, "--c:var(--pr)", c, !1), m = [5, 28].map((b) => H(a, b, 14, 10, 10, $x, "transform-origin:50% 50%", c, !1)), g = H(a, 7, 3.5, 11, 10, Fx, "--c:var(--ac);transform-origin:50% 50%", c);
+    const { W: t, H: e } = a, i = a.dir, s = t / 2 - 14, o = t + 12, r = e - 25, n = 1180, l = (b) => i > 0 ? b : t - 44 - b, p = (b) => `translateX(${i * b}px)`, h = H(a, `left:${l(0)}px;top:${r}px;width:44px;height:24px`), c = H(a, `width:44px;height:24px;${i < 0 ? "scale:-1 1" : ""}`, "", h, !1), f = P(a, 0, 0, 44, 24, Mx, "--c:var(--pr)", c, !1), m = [5, 28].map((b) => P(a, b, 14, 10, 10, $x, "transform-origin:50% 50%", c, !1)), g = P(a, 7, 3.5, 11, 10, Fx, "--c:var(--ac);transform-origin:50% 50%", c);
     if (a.calm) {
-      h.style.translate = `${l(s) - l(0)}px 0`, $(a, h, ot(), 800), g.style.opacity = "1", g.removeAttribute("data-p");
+      h.style.translate = `${l(s) - l(0)}px 0`, M(a, h, st(), 800), g.style.opacity = "1", g.removeAttribute("data-p");
       return;
     }
     const w = 0.36, v = 0.56;
-    $(a, h, [{ transform: p(-50), opacity: 1, easing: kt }, { transform: p(s), opacity: 1, offset: w }, { transform: p(s), opacity: 1, offset: v, easing: jt }, { transform: p(o), opacity: 1 }], n), $(a, g, [
+    M(a, h, [{ transform: p(-50), opacity: 1, easing: kt }, { transform: p(s), opacity: 1, offset: w }, { transform: p(s), opacity: 1, offset: v, easing: jt }, { transform: p(o), opacity: 1 }], n), M(a, g, [
       { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
       { transform: "translate(0,0) rotate(0deg)", offset: w, easing: "ease-out" },
       { transform: "translate(-9px,-8px) rotate(-50deg)", offset: (w + v) / 2, easing: "ease-in" },
       { transform: "translate(-17px,9px) rotate(-90deg)", offset: v, easing: jt },
       { opacity: 1, offset: 0.86 },
       { transform: `translate(${-17 - (o - s)}px,9px) rotate(-90deg)`, opacity: 0 }
-    ], n), m.forEach((b) => $(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: kt }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: v, easing: jt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), $(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, k) => $(a, ht(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + k * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * v + b, kt));
+    ], n), m.forEach((b) => M(a, b, [{ transform: "rotate(0deg)", opacity: 1, easing: kt }, { transform: "rotate(500deg)", offset: w }, { transform: "rotate(500deg)", offset: v, easing: jt }, { transform: "rotate(1100deg)", opacity: 1 }], n)), M(a, f, [{ transform: "translateY(0)" }, { transform: "translateY(-1.2px)" }], 130, 0, "ease-in-out", { iterations: 8, direction: "alternate", fill: "none" }), [0, 90].forEach((b, k) => M(a, pt(a, l(s) + (i > 0 ? 0 : 44), e - 5, 7 + k * 3, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 30%,transparent)"), j([["translate(0,0) scale(.3)", 0], [`translate(${-i * 5}px,-3px) scale(1)`, 0.8, 0.35], [`translate(${-i * 12}px,-7px) scale(1.4)`, 0]]), 380, n * v + b, kt));
   },
   tada(a) {
-    const t = a.o.variant === "clarinet", e = a.dir, i = t ? 40 : 37, s = t ? 11 : 20, o = e > 0 ? a.W * 0.6 - i / 2 : a.W * 0.4 - i / 2, r = -s / 2 - 2, n = t ? -22 : -14, l = E(a, `left:${o}px;top:${r}px;width:${i}px;height:${s}px;transform-origin:${e > 0 ? 0 : 100}% 50%`);
-    H(a, 0, 0, i, s, t ? a.look === "orbit" ? Z0.replace("#2b2d36", "var(--pr)") : Z0 : Rx, `--c:${lp};${e < 0 ? "scale:-1 1" : ""}`, l, !1);
+    const t = a.o.variant === "clarinet", e = a.dir, i = t ? 40 : 37, s = t ? 11 : 20, o = e > 0 ? a.W * 0.6 - i / 2 : a.W * 0.4 - i / 2, r = -s / 2 - 2, n = t ? -22 : -14, l = H(a, `left:${o}px;top:${r}px;width:${i}px;height:${s}px;transform-origin:${e > 0 ? 0 : 100}% 50%`);
+    P(a, 0, 0, i, s, t ? a.look === "orbit" ? Z0.replace("#2b2d36", "var(--pr)") : Z0 : Rx, `--c:${lp};${e < 0 ? "scale:-1 1" : ""}`, l, !1);
     const p = (m, g = 1) => `rotate(${e * n * g}deg) scale(${m})`;
     if (a.calm) {
-      $(a, l, W([[p(1), 0], [p(1), 1, 0.25], [p(1), 1, 0.7], [p(1), 0]]), 900);
+      M(a, l, j([[p(1), 0], [p(1), 1, 0.25], [p(1), 1, 0.7], [p(1), 0]]), 900);
       return;
     }
-    $(a, l, W([[p(0.3, 2.2), 0], [p(1.1), 1, 0.16], [p(1), 1, 0.24], [p(1.14, 1.3), 1, 0.36], [p(1), 1, 0.48], [p(1.14, 1.3), 1, 0.6], [p(1), 1, 0.72], [p(1), 1, 0.86], [p(0.85, 0.4), 0]]), 1050);
+    M(a, l, j([[p(0.3, 2.2), 0], [p(1.1), 1, 0.16], [p(1), 1, 0.24], [p(1.14, 1.3), 1, 0.36], [p(1), 1, 0.48], [p(1.14, 1.3), 1, 0.6], [p(1), 1, 0.72], [p(1), 1, 0.86], [p(0.85, 0.4), 0]]), 1050);
     const h = e > 0 ? o + i + 1 : o - 12, c = r + s / 2 + Math.sin(n * Math.PI / 180) * i - 8, f = [a.kid, "var(--ac)", "var(--ok)"];
-    [[10, -15, -14], [21, -6, 12], [15, -27, 4]].forEach(([m, g, w], v) => $(a, H(a, h, c, 10, 13, Nx, `--c:${a.look === "fridge" ? "var(--ink)" : f[v]}`), W([["translate(0,0) scale(.3)", 0], [`translate(${e * m * 0.55}px,${g * 0.6}px) rotate(${w}deg) scale(1)`, 1, 0.35], [`translate(${e * m * 0.85}px,${g * 0.9}px) rotate(${w}deg) scale(1)`, 1, 0.7], [`translate(${e * m}px,${g - 4}px) rotate(${w * 1.4}deg) scale(.9)`, 0]]), 560, 250 + v * 130, kt));
+    [[10, -15, -14], [21, -6, 12], [15, -27, 4]].forEach(([m, g, w], v) => M(a, P(a, h, c, 10, 13, Nx, `--c:${a.look === "fridge" ? "var(--ink)" : f[v]}`), j([["translate(0,0) scale(.3)", 0], [`translate(${e * m * 0.55}px,${g * 0.6}px) rotate(${w}deg) scale(1)`, 1, 0.35], [`translate(${e * m * 0.85}px,${g * 0.9}px) rotate(${w}deg) scale(1)`, 1, 0.7], [`translate(${e * m}px,${g - 4}px) rotate(${w * 1.4}deg) scale(.9)`, 0]]), 560, 250 + v * 130, kt));
   },
   bounce(a) {
-    const t = a.dir, e = ke(a.W * 0.5, 50, 96), i = t > 0 ? Math.max(4, a.W * 0.12) : Math.min(a.W - 18, a.W * 0.88 - 14), s = E(a, `left:${i}px;top:-12px;width:14px;height:14px`), o = E(a, "left:1px;top:12.5px;width:12px;height:3px;border-radius:50%;background:rgba(0,0,0,.22)", "", s, !1), r = H(a, 0, 0, 14, 14, tg, `--c:${a.look === "orbit" ? "var(--gd)" : "#d7e63c"};transform-origin:50% 50%`, s, !1);
+    const t = a.dir, e = ke(a.W * 0.5, 50, 96), i = t > 0 ? Math.max(4, a.W * 0.12) : Math.min(a.W - 18, a.W * 0.88 - 14), s = H(a, `left:${i}px;top:-12px;width:14px;height:14px`), o = H(a, "left:1px;top:12.5px;width:12px;height:3px;border-radius:50%;background:rgba(0,0,0,.22)", "", s, !1), r = P(a, 0, 0, 14, 14, tg, `--c:${a.look === "orbit" ? "var(--gd)" : "#d7e63c"};transform-origin:50% 50%`, s, !1);
     if (a.look === "orbit" && (r.querySelector("circle").setAttribute("style", "--c:var(--ok)"), r.querySelectorAll("path").forEach((p) => p.setAttribute("stroke", "var(--ok)")), o.style.background = "var(--ok)", o.style.height = "1.5px"), a.calm) {
-      $(a, s, ot(), 800);
+      M(a, s, st(), 800);
       return;
     }
-    $(a, s, W([["translateX(0)", 0], [`translateX(${t * e * 0.08}px)`, 1, 0.08], [`translateX(${t * e * 0.86}px)`, 1, 0.86], [`translateX(${t * e}px)`, 0]]), 1080);
+    M(a, s, j([["translateX(0)", 0], [`translateX(${t * e * 0.08}px)`, 1, 0.08], [`translateX(${t * e * 0.86}px)`, 1, 0.86], [`translateX(${t * e}px)`, 0]]), 1080);
     const n = (p, h, c, f) => ({ transform: `translateY(${-p}px) rotate(${t * h}deg)`, offset: c, ...f ? { easing: f } : {} });
-    $(a, r, [n(26, 0, 0, "ease-in"), n(0, 150, 0.2, "ease-out"), n(17, 290, 0.37, "ease-in"), n(0, 420, 0.54, "ease-out"), n(8, 520, 0.66, "ease-in"), n(0, 610, 0.78), n(0, 760, 1)], 1080);
+    M(a, r, [n(26, 0, 0, "ease-in"), n(0, 150, 0.2, "ease-out"), n(17, 290, 0.37, "ease-in"), n(0, 420, 0.54, "ease-out"), n(8, 520, 0.66, "ease-in"), n(0, 610, 0.78), n(0, 760, 1)], 1080);
     const l = (p, h, c) => ({ transform: `scaleX(${p})`, opacity: p, offset: h, ...c ? { easing: c } : {} });
-    $(a, o, [l(0.3, 0, "ease-in"), l(1, 0.2, "ease-out"), l(0.5, 0.37, "ease-in"), l(1, 0.54, "ease-out"), l(0.75, 0.66, "ease-in"), l(1, 0.78), l(1, 1)], 1080);
+    M(a, o, [l(0.3, 0, "ease-in"), l(1, 0.2, "ease-out"), l(0.5, 0.37, "ease-in"), l(1, 0.54, "ease-out"), l(0.75, 0.66, "ease-in"), l(1, 0.78), l(1, 1)], 1080);
   },
   zip(a) {
-    const t = a.dir, e = a.W, i = t > 0 ? 0 : e - 34, s = E(a, `left:${i}px;top:-25px;width:34px;height:25px;transform-origin:${t > 0 ? 15 : 85}% 100%`);
-    if (H(a, 0, 0, 34, 25, Tx, `--c:${a.kid};${t < 0 ? "scale:-1 1" : ""}`, s, !1), a.calm) {
-      $(a, s, ot(), 800);
+    const t = a.dir, e = a.W, i = t > 0 ? 0 : e - 34, s = H(a, `left:${i}px;top:-25px;width:34px;height:25px;transform-origin:${t > 0 ? 15 : 85}% 100%`);
+    if (P(a, 0, 0, 34, 25, Tx, `--c:${a.kid};${t < 0 ? "scale:-1 1" : ""}`, s, !1), a.calm) {
+      M(a, s, st(), 800);
       return;
     }
     const o = Math.max(40, e - 34), r = (n, l) => `translateX(${t * o * n}px) rotate(${t * l}deg)`;
-    $(a, s, W([[r(-0.08, -16), 0], [r(0.04, -16), 1, 0.14], [r(0.3, 0), 1, 0.4], [r(0.86, 0), 1, 0.86], [r(1.02, 0), 0]]), 760, 0, "cubic-bezier(.45,0,.4,1)"), $(a, ht(a, t > 0 ? 6 : e - 6, -4, 9, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 28%,transparent)"), W([["translate(0,0) scale(.3)", 0], [`translate(${-t * 5}px,-2px) scale(1)`, 0.8, 0.4], [`translate(${-t * 11}px,-6px) scale(1.5)`, 0]]), 420, 120, kt);
+    M(a, s, j([[r(-0.08, -16), 0], [r(0.04, -16), 1, 0.14], [r(0.3, 0), 1, 0.4], [r(0.86, 0), 1, 0.86], [r(1.02, 0), 0]]), 760, 0, "cubic-bezier(.45,0,.4,1)"), M(a, pt(a, t > 0 ? 6 : e - 6, -4, 9, a.look === "orbit" ? "border:1.2px solid var(--pr)" : "background:color-mix(in srgb,var(--ink) 28%,transparent)"), j([["translate(0,0) scale(.3)", 0], [`translate(${-t * 5}px,-2px) scale(1)`, 0.8, 0.4], [`translate(${-t * 11}px,-6px) scale(1.5)`, 0]]), 420, 120, kt);
   },
   splash(a) {
-    const t = a.W / 2, e = a.look, i = e === "glass" ? "background:radial-gradient(circle at 35% 30%,#fff 0 25%,color-mix(in srgb,var(--pr) 40%,#fff));border:1px solid color-mix(in srgb,var(--pr) 55%,#fff)" : e === "fridge" ? "background:#4a9fe0;border:1.4px solid var(--ink)" : "border:1.3px solid var(--pr);background:var(--gd)", s = E(a, `left:${t - 22}px;top:-5px;width:44px;height:10px;border-radius:50%;box-sizing:border-box;border:${e === "orbit" ? 1.3 : 2}px solid ${e === "glass" ? "rgba(255,255,255,.95)" : e === "fridge" ? "#4a9fe0" : "var(--pr)"}`);
+    const t = a.W / 2, e = a.look, i = e === "glass" ? "background:radial-gradient(circle at 35% 30%,#fff 0 25%,color-mix(in srgb,var(--pr) 40%,#fff));border:1px solid color-mix(in srgb,var(--pr) 55%,#fff)" : e === "fridge" ? "background:#4a9fe0;border:1.4px solid var(--ink)" : "border:1.3px solid var(--pr);background:var(--gd)", s = H(a, `left:${t - 22}px;top:-5px;width:44px;height:10px;border-radius:50%;box-sizing:border-box;border:${e === "orbit" ? 1.3 : 2}px solid ${e === "glass" ? "rgba(255,255,255,.95)" : e === "fridge" ? "#4a9fe0" : "var(--pr)"}`);
     if (a.calm) {
-      $(a, s, ot(), 600);
+      M(a, s, st(), 600);
       return;
     }
-    $(a, s, W([["scale(.15)", 1], ["scale(.9)", 0.8, 0.6], ["scale(1.3)", 0]]), 640, 60, "ease-out");
+    M(a, s, j([["scale(.15)", 1], ["scale(.9)", 0.8, 0.6], ["scale(1.3)", 0]]), 640, 60, "ease-out");
     for (let o = 0; o < 7; o++) {
       const r = (-158 + o * 22.7 + J(-6, 6)) * Math.PI / 180, n = J(17, 30), l = Math.cos(r) * n, p = J(4.5, 7.5);
-      $(a, E(a, `left:${t - p / 2}px;top:${-p / 2}px;width:${p}px;height:${p * 1.25}px;box-sizing:border-box;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;${i}`), Jo(l * 2.6, -J(170, 215), 640, 0.62), 620, J(0, 90));
+      M(a, H(a, `left:${t - p / 2}px;top:${-p / 2}px;width:${p}px;height:${p * 1.25}px;box-sizing:border-box;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;${i}`), Jo(l * 2.6, -J(170, 215), 640, 0.62), 620, J(0, 90));
     }
   },
   salute(a) {
-    const t = a.dir, e = Fl(a, ke(a.W * (t > 0 ? 0.68 : 0.32) - 20, 0, Math.max(0, a.W - 40)), -32, 40, 32), i = E(a, `left:6px;width:28px;height:32px;${t < 0 ? "scale:-1 1" : ""}`, sn(28, 32, Vx), e);
+    const t = a.dir, e = Fl(a, ke(a.W * (t > 0 ? 0.68 : 0.32) - 20, 0, Math.max(0, a.W - 40)), -32, 40, 32), i = H(a, `left:6px;width:28px;height:32px;${t < 0 ? "scale:-1 1" : ""}`, sn(28, 32, Vx), e);
     i.style.setProperty("--c", a.kid);
-    const s = H(a, 19.5, 17.5, 5.4, 13.5, zx, "transform-origin:50% 2.5px", i, !1);
+    const s = P(a, 19.5, 17.5, 5.4, 13.5, zx, "transform-origin:50% 2.5px", i, !1);
     if (a.calm) {
-      s.style.rotate = "-200deg", $(a, i, ot(), 1e3);
+      s.style.rotate = "-200deg", M(a, i, st(), 1e3);
       return;
     }
-    $(a, i, W([["translateY(32px)", 1], ["translateY(0)", 1, 0.24, "ease-out"], ["translateY(2px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, jt], ["translateY(32px)", 1]]), 1180, 0, Ke), $(a, s, [{ transform: "rotate(0deg)" }, { transform: "rotate(0deg)", offset: 0.32, easing: Ke }, { transform: "rotate(-200deg)", offset: 0.46 }, { transform: "rotate(-200deg)", offset: 0.72, easing: "ease-in" }, { transform: "rotate(0deg)", offset: 0.82 }, { transform: "rotate(0deg)" }], 1180, 0, "linear", { fill: "none" });
+    M(a, i, j([["translateY(32px)", 1], ["translateY(0)", 1, 0.24, "ease-out"], ["translateY(2px)", 1, 0.3], ["translateY(0)", 1, 0.36], ["translateY(0)", 1, 0.84, jt], ["translateY(32px)", 1]]), 1180, 0, Ke), M(a, s, [{ transform: "rotate(0deg)" }, { transform: "rotate(0deg)", offset: 0.32, easing: Ke }, { transform: "rotate(-200deg)", offset: 0.46 }, { transform: "rotate(-200deg)", offset: 0.72, easing: "ease-in" }, { transform: "rotate(0deg)", offset: 0.82 }, { transform: "rotate(0deg)" }], 1180, 0, "linear", { fill: "none" });
   },
   rocket(a) {
-    const t = a.W / 2, e = E(a, `left:${t - 9}px;top:-25px;width:18px;height:25px;transform-origin:50% 100%`), i = H(a, 4, 21.5, 10, 10, yx, "transform-origin:50% 0", e, !1);
-    if (H(a, 0, 0, 18, 25, vx, "", e, !1), a.calm) {
-      i.style.opacity = "0", $(a, e, ot(), 800);
+    const t = a.W / 2, e = H(a, `left:${t - 9}px;top:-25px;width:18px;height:25px;transform-origin:50% 100%`), i = P(a, 4, 21.5, 10, 10, yx, "transform-origin:50% 0", e, !1);
+    if (P(a, 0, 0, 18, 25, vx, "", e, !1), a.calm) {
+      i.style.opacity = "0", M(a, e, st(), 800);
       return;
     }
-    $(a, e, W([["translate(0,6px) scale(.7)", 0], ["translate(0,0) scale(1)", 1, 0.12], ["translate(-.8px,1.5px) scale(1.06,.9)", 1, 0.22], ["translate(.8px,1.5px) scale(1.06,.9)", 1, 0.3], ["translate(-.6px,1px) scale(1.04,.93)", 1, 0.38, "cubic-bezier(.6,0,.9,.5)"], ["translate(0,-34px) scale(.97,1.05)", 1, 0.86], ["translate(0,-50px) scale(.95,1.06)", 0]]), 1050), $(a, i, W([["scaleY(0)", 0], ["scaleY(0)", 0, 0.16], ["scaleY(.5)", 1, 0.24], ["scaleY(.8)", 1, 0.38], ["scaleY(1.5)", 1, 0.6], ["scaleY(1.2)", 1]]), 1050);
+    M(a, e, j([["translate(0,6px) scale(.7)", 0], ["translate(0,0) scale(1)", 1, 0.12], ["translate(-.8px,1.5px) scale(1.06,.9)", 1, 0.22], ["translate(.8px,1.5px) scale(1.06,.9)", 1, 0.3], ["translate(-.6px,1px) scale(1.04,.93)", 1, 0.38, "cubic-bezier(.6,0,.9,.5)"], ["translate(0,-34px) scale(.97,1.05)", 1, 0.86], ["translate(0,-50px) scale(.95,1.06)", 0]]), 1050), M(a, i, j([["scaleY(0)", 0], ["scaleY(0)", 0, 0.16], ["scaleY(.5)", 1, 0.24], ["scaleY(.8)", 1, 0.38], ["scaleY(1.5)", 1, 0.6], ["scaleY(1.2)", 1]]), 1050);
     const s = a.look === "glass" ? "background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(0,0,0,.07)" : a.look === "fridge" ? "background:var(--pp);border:1.4px solid var(--ink)" : "border:1.2px solid var(--pr);background:var(--gd)";
-    [[-1, 9], [1, 11], [-1, 7], [1, 8]].forEach(([o, r], n) => $(a, ht(a, t + o * 3, -3, r, s), W([["translate(0,0) scale(.2)", 0, 0, kt], [`translate(${o * (8 + n * 2)}px,${-1 - n}px) scale(1)`, 0.95, 0.4], [`translate(${o * (15 + n * 3)}px,${-5 - n * 2}px) scale(1.3)`, 0]]), 520, 230 + n * 85));
+    [[-1, 9], [1, 11], [-1, 7], [1, 8]].forEach(([o, r], n) => M(a, pt(a, t + o * 3, -3, r, s), j([["translate(0,0) scale(.2)", 0, 0, kt], [`translate(${o * (8 + n * 2)}px,${-1 - n}px) scale(1)`, 0.95, 0.4], [`translate(${o * (15 + n * 3)}px,${-5 - n * 2}px) scale(1.3)`, 0]]), 520, 230 + n * 85));
   },
   book(a) {
-    const t = a.dir, e = t > 0 ? a.W * 0.62 - 16 : a.W * 0.38 - 16, i = E(a, `left:${e}px;top:-15px;width:32px;height:22px;transform-origin:50% 100%;--c:${a.kid}`), s = [1, -1].map((o) => H(a, o > 0 ? 16 : 0.5, 0, 15.5, 22, _x, `transform-origin:${o > 0 ? 0 : 100}% 50%`, i, !1));
+    const t = a.dir, e = t > 0 ? a.W * 0.62 - 16 : a.W * 0.38 - 16, i = H(a, `left:${e}px;top:-15px;width:32px;height:22px;transform-origin:50% 100%;--c:${a.kid}`), s = [1, -1].map((o) => P(a, o > 0 ? 16 : 0.5, 0, 15.5, 22, _x, `transform-origin:${o > 0 ? 0 : 100}% 50%`, i, !1));
     if (s[1].firstElementChild.style.scale = "-1 1", a.calm) {
-      $(a, i, ot(), 900);
+      M(a, i, st(), 900);
       return;
     }
-    $(a, i, W([["translateY(8px) scale(.6)", 0, 0, Ke], ["translateY(0) scale(1)", 1, 0.16], ["translateY(1px) scale(1.05,.95)", 1, 0.3], ["translateY(0) scale(1)", 1, 0.4], ["translateY(0) scale(1)", 1, 0.86], ["translateY(3px) scale(.9)", 0]]), 1100), s.forEach((o, r) => $(a, o, [{ transform: "scaleX(.06)" }, { transform: "scaleX(.06)", offset: 0.2 + r * 0.04, easing: Ke }, { transform: "scaleX(1)", offset: 0.42 + r * 0.05 }, { transform: "scaleX(1)" }], 1100, 0, "linear", { fill: "both" })), [[-13, -24, 9], [2, -31, 12], [15, -22, 8]].forEach(([o, r, n], l) => $(a, H(a, e + 16 - n / 2, -8 - n / 2, 11, 11, os + Rl, `scale:${n / 11};transform-origin:50% 50%`), W([["translate(0,0) rotate(-40deg) scale(.2)", 0, 0, "ease-out"], [`translate(${o * 0.7}px,${r * 0.75}px) rotate(10deg) scale(1.15)`, 1, 0.4, "ease-in-out"], [`translate(${o * 0.95}px,${r}px) rotate(25deg) scale(.9)`, 1, 0.75], [`translate(${o}px,${r - 3}px) rotate(40deg) scale(.3)`, 0]]), 600, 400 + l * 95));
+    M(a, i, j([["translateY(8px) scale(.6)", 0, 0, Ke], ["translateY(0) scale(1)", 1, 0.16], ["translateY(1px) scale(1.05,.95)", 1, 0.3], ["translateY(0) scale(1)", 1, 0.4], ["translateY(0) scale(1)", 1, 0.86], ["translateY(3px) scale(.9)", 0]]), 1100), s.forEach((o, r) => M(a, o, [{ transform: "scaleX(.06)" }, { transform: "scaleX(.06)", offset: 0.2 + r * 0.04, easing: Ke }, { transform: "scaleX(1)", offset: 0.42 + r * 0.05 }, { transform: "scaleX(1)" }], 1100, 0, "linear", { fill: "both" })), [[-13, -24, 9], [2, -31, 12], [15, -22, 8]].forEach(([o, r, n], l) => M(a, P(a, e + 16 - n / 2, -8 - n / 2, 11, 11, os + Rl, `scale:${n / 11};transform-origin:50% 50%`), j([["translate(0,0) rotate(-40deg) scale(.2)", 0, 0, "ease-out"], [`translate(${o * 0.7}px,${r * 0.75}px) rotate(10deg) scale(1.15)`, 1, 0.4, "ease-in-out"], [`translate(${o * 0.95}px,${r}px) rotate(25deg) scale(.9)`, 1, 0.75], [`translate(${o}px,${r - 3}px) rotate(40deg) scale(.3)`, 0]]), 600, 400 + l * 95));
   },
   quokka(a) {
-    const t = a.dir, e = Fl(a, ke(a.W * (t > 0 ? 0.7 : 0.3) - 19, 0, Math.max(0, a.W - 38)), -27, 38, 27), i = H(a, 4, 1, 30, 26, Kx, "--c:#9c7c5e;transform-origin:50% 100%", e);
+    const t = a.dir, e = Fl(a, ke(a.W * (t > 0 ? 0.7 : 0.3) - 19, 0, Math.max(0, a.W - 38)), -27, 38, 27), i = P(a, 4, 1, 30, 26, Kx, "--c:#9c7c5e;transform-origin:50% 100%", e);
     if (a.calm) {
-      $(a, i, ot(), 1e3);
+      M(a, i, st(), 1e3);
       return;
     }
-    $(a, i, W([["translateY(27px)", 1, 0, "ease-out"], ["translateY(-2px) scale(.96,1.06)", 1, 0.2, "ease-in-out"], ["translateY(1px) scale(1.03,.97)", 1, 0.28], ["translateY(0) rotate(0deg)", 1, 0.34, "ease-in-out"], [`translateY(0) rotate(${-9 * t}deg)`, 1, 0.48, "ease-in-out"], [`translateY(0) rotate(${9 * t}deg)`, 1, 0.68, "ease-in-out"], ["translateY(-1px) rotate(0deg)", 1, 0.8, jt], ["translateY(27px)", 1]]), 1180);
+    M(a, i, j([["translateY(27px)", 1, 0, "ease-out"], ["translateY(-2px) scale(.96,1.06)", 1, 0.2, "ease-in-out"], ["translateY(1px) scale(1.03,.97)", 1, 0.28], ["translateY(0) rotate(0deg)", 1, 0.34, "ease-in-out"], [`translateY(0) rotate(${-9 * t}deg)`, 1, 0.48, "ease-in-out"], [`translateY(0) rotate(${9 * t}deg)`, 1, 0.68, "ease-in-out"], ["translateY(-1px) rotate(0deg)", 1, 0.8, jt], ["translateY(27px)", 1]]), 1180);
   },
   paint(a) {
-    const { W: t, H: e } = a, i = a.dir, s = Math.max(30, t - 8), o = [a.pal[1 % a.pal.length], lp, a.pal[0]], r = "cubic-bezier(.45,0,.3,1)", n = o.map((h, c) => E(a, `left:4px;top:${e - 3 + c * 3}px;width:${s}px;height:${a.look === "orbit" ? 1.5 : 3.4}px;border-radius:2px;background:${h};transform-origin:${i > 0 ? 0 : 100}% 50%`));
+    const { W: t, H: e } = a, i = a.dir, s = Math.max(30, t - 8), o = [a.pal[1 % a.pal.length], lp, a.pal[0]], r = "cubic-bezier(.45,0,.3,1)", n = o.map((h, c) => H(a, `left:4px;top:${e - 3 + c * 3}px;width:${s}px;height:${a.look === "orbit" ? 1.5 : 3.4}px;border-radius:2px;background:${h};transform-origin:${i > 0 ? 0 : 100}% 50%`));
     if (a.calm) {
-      n.forEach((h) => $(a, h, ot(), 800));
+      n.forEach((h) => M(a, h, st(), 800));
       return;
     }
-    n.forEach((h, c) => $(a, h, W([["scaleX(0)", 1, 0, r], [`scaleX(${1 - c * 0.03})`, 1, 0.62], [`scaleX(${1 - c * 0.03})`, 1, 0.82], [`scaleX(${1 - c * 0.03})`, 0]]), 1e3 - c * 25, c * 25));
-    const l = H(a, i > 0 ? 2 : t - 30, e - 4, 28, 10, Ax, `--c:${o[0]};transform-origin:${i > 0 ? 0 : 100}% 50%;${i < 0 ? "scale:-1 1" : ""}`), p = -24 * i;
-    $(a, l, W([[`translate(0,-6px) rotate(${p - 16}deg)`, 0], [`translate(0,0) rotate(${p}deg)`, 1, 0.08, r], [`translate(${i * s}px,0) rotate(${p + 8 * i}deg)`, 1, 0.62, "ease-out"], [`translate(${i * (s + 5)}px,-8px) rotate(${p - 20 * i}deg)`, 1, 0.76], [`translate(${i * (s + 5)}px,-10px) rotate(${p - 20 * i}deg)`, 0]]), 1e3);
+    n.forEach((h, c) => M(a, h, j([["scaleX(0)", 1, 0, r], [`scaleX(${1 - c * 0.03})`, 1, 0.62], [`scaleX(${1 - c * 0.03})`, 1, 0.82], [`scaleX(${1 - c * 0.03})`, 0]]), 1e3 - c * 25, c * 25));
+    const l = P(a, i > 0 ? 2 : t - 30, e - 4, 28, 10, Ax, `--c:${o[0]};transform-origin:${i > 0 ? 0 : 100}% 50%;${i < 0 ? "scale:-1 1" : ""}`), p = -24 * i;
+    M(a, l, j([[`translate(0,-6px) rotate(${p - 16}deg)`, 0], [`translate(0,0) rotate(${p}deg)`, 1, 0.08, r], [`translate(${i * s}px,0) rotate(${p + 8 * i}deg)`, 1, 0.62, "ease-out"], [`translate(${i * (s + 5)}px,-8px) rotate(${p - 20 * i}deg)`, 1, 0.76], [`translate(${i * (s + 5)}px,-10px) rotate(${p - 20 * i}deg)`, 0]]), 1e3);
   },
   moon(a) {
-    const t = a.dir, e = t > 0 ? a.W * 0.7 - 11 : a.W * 0.3 - 11, i = H(a, e, -27, 23, 23, Ux, `transform-origin:50% 50%;${t < 0 ? "scale:-1 1" : ""}`);
+    const t = a.dir, e = t > 0 ? a.W * 0.7 - 11 : a.W * 0.3 - 11, i = P(a, e, -27, 23, 23, Ux, `transform-origin:50% 50%;${t < 0 ? "scale:-1 1" : ""}`);
     if (a.calm) {
-      $(a, i, ot(), 1e3);
+      M(a, i, st(), 1e3);
       return;
     }
-    $(a, i, W([["translateY(16px) rotate(-50deg) scale(.6)", 0, 0, kt], ["translateY(-2px) rotate(6deg) scale(1)", 1, 0.3, "ease-in-out"], ["translateY(0) rotate(-4deg) scale(1)", 1, 0.48, "ease-in-out"], ["translateY(0) rotate(0deg) scale(1)", 1, 0.6], ["translateY(0) rotate(0deg) scale(1)", 1, 0.86], ["translateY(-3px) rotate(8deg) scale(.9)", 0]]), 1150), [[-15, -22, 9], [25, -30, 11], [31, -11, 7]].forEach(([s, o, r], n) => $(a, H(a, e + (t > 0 ? s : 12 - s), o, 11, 11, os + Rl, `scale:${r / 11};transform-origin:50% 50%`), W([["rotate(-60deg) scale(0)", 0, 0, Ke], ["rotate(0deg) scale(1.2)", 1, 0.3], ["rotate(10deg) scale(.8)", 1, 0.5, "ease-in-out"], ["rotate(0deg) scale(1)", 1, 0.7], ["rotate(20deg) scale(0)", 0]]), 600, 330 + n * 130));
+    M(a, i, j([["translateY(16px) rotate(-50deg) scale(.6)", 0, 0, kt], ["translateY(-2px) rotate(6deg) scale(1)", 1, 0.3, "ease-in-out"], ["translateY(0) rotate(-4deg) scale(1)", 1, 0.48, "ease-in-out"], ["translateY(0) rotate(0deg) scale(1)", 1, 0.6], ["translateY(0) rotate(0deg) scale(1)", 1, 0.86], ["translateY(-3px) rotate(8deg) scale(.9)", 0]]), 1150), [[-15, -22, 9], [25, -30, 11], [31, -11, 7]].forEach(([s, o, r], n) => M(a, P(a, e + (t > 0 ? s : 12 - s), o, 11, 11, os + Rl, `scale:${r / 11};transform-origin:50% 50%`), j([["rotate(-60deg) scale(0)", 0, 0, Ke], ["rotate(0deg) scale(1.2)", 1, 0.3], ["rotate(10deg) scale(.8)", 1, 0.5, "ease-in-out"], ["rotate(0deg) scale(1)", 1, 0.7], ["rotate(20deg) scale(0)", 0]]), 600, 330 + n * 130));
   },
   touch(a) {
     const t = a.o.variant ?? "glass", e = !!a.o.soft, i = e ? 0.6 : 1, s = 0, o = 0;
     if (a.calm) {
-      $(a, ht(a, s, o, 40 * i, "border:2px solid color-mix(in srgb,var(--pr) 55%,transparent)"), ot(0.7), 320);
+      M(a, pt(a, s, o, 40 * i, "border:2px solid color-mix(in srgb,var(--pr) 55%,transparent)"), st(0.7), 320);
       return;
     }
-    const r = (p, h, c, f, m = 0, g = 0.9) => $(a, ht(a, s, o, p * i, h), W([["scale(.35)", g, 0, kt], [`scale(${c})`, 0]]), f, m);
+    const r = (p, h, c, f, m = 0, g = 0.9) => M(a, pt(a, s, o, p * i, h), j([["scale(.35)", g, 0, kt], [`scale(${c})`, 0]]), f, m);
     if (t === "obsidian") {
       r(36, "border:1px solid var(--ac);box-shadow:0 0 12px color-mix(in srgb,var(--ac) 35%,transparent)", 2.1, 560, 0, 0.85);
       return;
     }
     if (t === "fridge") {
-      $(
+      M(
         a,
-        H(a, -24 * i, -24 * i, 48 * i, 48 * i, `<path class="spk-l" style="stroke-width:2.400" d="M${24 * i} ${4 * i}c${11 * i} 0 ${20 * i} ${8 * i} ${20 * i} ${19 * i}s${-9 * i} ${21 * i} ${-20 * i} ${21 * i}S${4 * i} ${35 * i} ${4 * i} ${24 * i}s${8 * i} ${-21 * i} ${22 * i} ${-19 * i}"/>`, "transform-origin:50% 50%"),
-        W([["rotate(-40deg) scale(.5)", 0, 0, Ke], ["rotate(-8deg) scale(1)", 1, 0.35], ["rotate(0deg) scale(1.15)", 0]]),
+        P(a, -24 * i, -24 * i, 48 * i, 48 * i, `<path class="spk-l" style="stroke-width:2.400" d="M${24 * i} ${4 * i}c${11 * i} 0 ${20 * i} ${8 * i} ${20 * i} ${19 * i}s${-9 * i} ${21 * i} ${-20 * i} ${21 * i}S${4 * i} ${35 * i} ${4 * i} ${24 * i}s${8 * i} ${-21 * i} ${22 * i} ${-19 * i}"/>`, "transform-origin:50% 50%"),
+        j([["rotate(-40deg) scale(.5)", 0, 0, Ke], ["rotate(-8deg) scale(1)", 1, 0.35], ["rotate(0deg) scale(1.15)", 0]]),
         480
       ), e || [-60, -20, 20].forEach((p, h) => {
-        const c = p * Math.PI / 180, f = E(a, `left:${Math.cos(c - Math.PI / 2) * 26}px;top:${Math.sin(c - Math.PI / 2) * 26 - 1.5}px;width:9px;height:3px;border-radius:2px;background:var(--ink);transform-origin:0 50%`);
-        $(a, f, W([[`rotate(${p - 90}deg) scaleX(0)`, 1], [`rotate(${p - 90}deg) scaleX(1)`, 1, 0.4], [`rotate(${p - 90}deg) translateX(4px) scaleX(.6)`, 0]]), 380, 40 + h * 30, "ease-out");
+        const c = p * Math.PI / 180, f = H(a, `left:${Math.cos(c - Math.PI / 2) * 26}px;top:${Math.sin(c - Math.PI / 2) * 26 - 1.5}px;width:9px;height:3px;border-radius:2px;background:var(--ink);transform-origin:0 50%`);
+        M(a, f, j([[`rotate(${p - 90}deg) scaleX(0)`, 1], [`rotate(${p - 90}deg) scaleX(1)`, 1, 0.4], [`rotate(${p - 90}deg) translateX(4px) scaleX(.6)`, 0]]), 380, 40 + h * 30, "ease-out");
       });
       return;
     }
     if (t === "orbit") {
       if (r(46, "border:1.5px solid var(--ac);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 50%,transparent)", 1.8, 520), !e) for (let p = 0; p < 3; p++) {
-        const h = E(a, "left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 6px var(--ac)"), c = p * 120;
-        $(a, h, W([[`rotate(${c}deg) translateX(10px)`, 0], [`rotate(${c + 60}deg) translateX(22px)`, 1, 0.4], [`rotate(${c + 120}deg) translateX(30px)`, 0]]), 560, 0, "ease-out");
+        const h = H(a, "left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 6px var(--ac)"), c = p * 120;
+        M(a, h, j([[`rotate(${c}deg) translateX(10px)`, 0], [`rotate(${c + 60}deg) translateX(22px)`, 1, 0.4], [`rotate(${c + 120}deg) translateX(30px)`, 0]]), 560, 0, "ease-out");
       }
       return;
     }
     if (t === "sports") {
       if (r(28, "border:2.5px solid var(--ink);opacity:.8", 1.5, 360), !e) for (let p = 0; p < 5; p++) {
-        const h = p * 72 - 90 + J(-12, 12), c = E(a, "left:0;top:-1.25px;width:10px;height:2.5px;border-radius:2px;background:var(--ink);transform-origin:0 50%");
-        $(a, c, W([[`rotate(${h}deg) translateX(10px) scaleX(.2)`, 0], [`rotate(${h}deg) translateX(18px) scaleX(1)`, 0.85, 0.35], [`rotate(${h}deg) translateX(26px) scaleX(.3)`, 0]]), 360, 0, "ease-out");
+        const h = p * 72 - 90 + J(-12, 12), c = H(a, "left:0;top:-1.25px;width:10px;height:2.5px;border-radius:2px;background:var(--ink);transform-origin:0 50%");
+        M(a, c, j([[`rotate(${h}deg) translateX(10px) scaleX(.2)`, 0], [`rotate(${h}deg) translateX(18px) scaleX(1)`, 0.85, 0.35], [`rotate(${h}deg) translateX(26px) scaleX(.3)`, 0]]), 360, 0, "ease-out");
       }
       return;
     }
     const n = t.split(":")[1] ?? "sea", l = n === "sunset" ? "var(--ac)" : n === "bush" ? "var(--ok)" : n === "space" ? "#cfd8ff" : "var(--pr)";
-    if ($(a, ht(a, s, o, 56 * i, `background:radial-gradient(circle,color-mix(in srgb,${l} 70%,transparent) 0,color-mix(in srgb,${l} 22%,transparent) 45%,transparent 70%)`), W([["scale(.3)", 0.9, 0, kt], ["scale(1.5)", 0]]), 420), r(40, `border:2px solid color-mix(in srgb,${l} 80%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.75)`, 1.9, 480), !e)
+    if (M(a, pt(a, s, o, 56 * i, `background:radial-gradient(circle,color-mix(in srgb,${l} 70%,transparent) 0,color-mix(in srgb,${l} 22%,transparent) 45%,transparent 70%)`), j([["scale(.3)", 0.9, 0, kt], ["scale(1.5)", 0]]), 420), r(40, `border:2px solid color-mix(in srgb,${l} 80%,transparent);box-shadow:0 0 0 1.5px rgba(255,255,255,.75)`, 1.9, 480), !e)
       if (n === "sea") r(40, "border:1.5px solid color-mix(in srgb,var(--pr) 55%,transparent);box-shadow:0 0 0 1px rgba(255,255,255,.6)", 2.6, 620, 110, 0.6);
       else if (n === "reef") for (let p = 0; p < 3; p++) {
-        const h = ht(a, s + J(-14, 14), o, J(6, 10), "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 50%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 20%,rgba(255,255,255,.25) 50%,transparent 70%)"), c = J(-6, 6);
-        $(a, h, W([["translate(0,0) scale(.3)", 0, 0, kt], [`translate(${c}px,-18px) scale(1)`, 1, 0.35, "ease-in-out"], [`translate(${-c}px,-40px) scale(.9)`, 0.9, 0.75, "ease-in-out"], [`translate(${c}px,-52px) scale(.8)`, 0]]), 700, p * 60);
+        const h = pt(a, s + J(-14, 14), o, J(6, 10), "border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--pr) 50%,transparent);background:radial-gradient(circle at 32% 30%,#fff 0 20%,rgba(255,255,255,.25) 50%,transparent 70%)"), c = J(-6, 6);
+        M(a, h, j([["translate(0,0) scale(.3)", 0, 0, kt], [`translate(${c}px,-18px) scale(1)`, 1, 0.35, "ease-in-out"], [`translate(${-c}px,-40px) scale(.9)`, 0.9, 0.75, "ease-in-out"], [`translate(${c}px,-52px) scale(.8)`, 0]]), 700, p * 60);
       }
       else if (n === "bush") for (let p = 0; p < 2; p++) {
-        const h = p ? 1 : -1, c = E(a, "left:-5px;top:-3px;width:10px;height:6px;border-radius:0 100% 0 100%;background:color-mix(in srgb,var(--ok) 80%,#7a5)");
-        $(a, c, W([["translate(0,0) rotate(0deg) scale(.4)", 0, 0, kt], [`translate(${h * 16}px,-8px) rotate(${h * 60}deg) scale(1)`, 1, 0.35], [`translate(${h * 26}px,14px) rotate(${h * 160}deg) scale(.9)`, 0]]), 720, p * 50, "ease-out");
+        const h = p ? 1 : -1, c = H(a, "left:-5px;top:-3px;width:10px;height:6px;border-radius:0 100% 0 100%;background:color-mix(in srgb,var(--ok) 80%,#7a5)");
+        M(a, c, j([["translate(0,0) rotate(0deg) scale(.4)", 0, 0, kt], [`translate(${h * 16}px,-8px) rotate(${h * 60}deg) scale(1)`, 1, 0.35], [`translate(${h * 26}px,14px) rotate(${h * 160}deg) scale(.9)`, 0]]), 720, p * 50, "ease-out");
       }
       else if (n === "space") for (let p = 0; p < 4; p++) {
         const h = J(0, Math.PI * 2), c = J(18, 34);
-        $(
+        M(
           a,
-          H(a, Math.cos(h) * c - 5.5, Math.sin(h) * c - 5.5, 11, 11, '<path d="M5.500 0l1.200 4.300L11 5.500 6.700 6.700 5.500 11 4.300 6.700 0 5.500 4.300 4.300z" fill="#fff"/>', "transform-origin:50% 50%"),
-          W([["rotate(0deg) scale(0)", 0], ["rotate(45deg) scale(1)", 1, 0.4, Ke], ["rotate(90deg) scale(.2)", 0]]),
+          P(a, Math.cos(h) * c - 5.5, Math.sin(h) * c - 5.5, 11, 11, '<path d="M5.500 0l1.200 4.300L11 5.500 6.700 6.700 5.500 11 4.300 6.700 0 5.500 4.300 4.300z" fill="#fff"/>', "transform-origin:50% 50%"),
+          j([["rotate(0deg) scale(0)", 0], ["rotate(45deg) scale(1)", 1, 0.4, Ke], ["rotate(90deg) scale(.2)", 0]]),
           560,
           p * 50
         );
@@ -7385,22 +7386,22 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
       else n === "sunset" && r(30, "background:radial-gradient(circle,color-mix(in srgb,var(--ac) 45%,transparent),transparent 70%)", 2.4, 640, 60, 0.7);
   },
   medal(a) {
-    const t = a.dir, e = t > 0 ? a.W * 0.72 - 10 : a.W * 0.28 - 10, i = H(a, e, -31, 20, 30, qx, "transform-origin:50% 0");
+    const t = a.dir, e = t > 0 ? a.W * 0.72 - 10 : a.W * 0.28 - 10, i = P(a, e, -31, 20, 30, qx, "transform-origin:50% 0");
     if (a.calm) {
-      $(a, i, ot(), 1e3);
+      M(a, i, st(), 1e3);
       return;
     }
-    $(a, i, W([[`rotate(${-48 * t}deg) scale(.5)`, 0, 0, "ease-in"], [`rotate(${-34 * t}deg) scale(1)`, 1, 0.1, "ease-in-out"], [`rotate(${24 * t}deg)`, 1, 0.3, "ease-in-out"], [`rotate(${-14 * t}deg)`, 1, 0.47, "ease-in-out"], [`rotate(${7 * t}deg)`, 1, 0.62, "ease-in-out"], [`rotate(${-3 * t}deg)`, 1, 0.74, "ease-in-out"], ["rotate(0deg)", 1, 0.84], ["rotate(0deg) scale(.9)", 0]]), 1180), $(a, H(a, e + 12, -18, 11, 11, os + Rl.replace("url(#spk-g)", "#fff"), "transform-origin:50% 50%"), W([["rotate(-30deg) scale(0)", 0], ["rotate(0deg) scale(1)", 1, 0.4], ["rotate(30deg) scale(0)", 0]]), 300, 800);
+    M(a, i, j([[`rotate(${-48 * t}deg) scale(.5)`, 0, 0, "ease-in"], [`rotate(${-34 * t}deg) scale(1)`, 1, 0.1, "ease-in-out"], [`rotate(${24 * t}deg)`, 1, 0.3, "ease-in-out"], [`rotate(${-14 * t}deg)`, 1, 0.47, "ease-in-out"], [`rotate(${7 * t}deg)`, 1, 0.62, "ease-in-out"], [`rotate(${-3 * t}deg)`, 1, 0.74, "ease-in-out"], ["rotate(0deg)", 1, 0.84], ["rotate(0deg) scale(.9)", 0]]), 1180), M(a, P(a, e + 12, -18, 11, 11, os + Rl.replace("url(#spk-g)", "#fff"), "transform-origin:50% 50%"), j([["rotate(-30deg) scale(0)", 0], ["rotate(0deg) scale(1)", 1, 0.4], ["rotate(30deg) scale(0)", 0]]), 300, 800);
   }
-}, pp = "#f7f5ee", ze = "ease-in-out", ho = "color-mix(in srgb,var(--ink) 40%,transparent)", Nl = `border:2.5px solid ${pp};box-shadow:0 0 0 1px ${ho},inset 0 0 0 1px ${ho}`, Wx = '<circle cx="7" cy="7" r="6.3" fill="#d9e63a" stroke="#7f8c18"/><path d="M2.6 2.6c2.8 2.4 2.8 6.4 0 8.8M11.4 2.6c-2.8 2.4-2.8 6.4 0 8.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>', Cx = '<circle cx="7" cy="7" r="6.3" fill="#fff" stroke="#2b2f36"/><path d="M7 4.3l2.6 1.9-1 3h-3.200l-1-3z" fill="#2b2f36"/><path d="M7 4.300V.9M9.600 6.200l3.300-1.100M8.600 9.200l2 2.800M5.400 9.200l-2 2.800M4.400 6.200L1.100 5.100" stroke="#2b2f36" stroke-width=".9" fill="none"/>', Lx = '<circle cx="5" cy="5" r="4.3" fill="#fff" stroke="#6b737d"/><path d="M3 3.400a3 3 0 0 1 3.400-1" stroke="#b9bfc5" fill="none"/>', Qx = '<circle cx="9" cy="9" r="8.3" fill="#fff" stroke="#6b737d"/>' + [[9, 9], [13.8, 9], [4.2, 9], [11.4, 13.2], [6.6, 13.2], [11.4, 4.8], [6.6, 4.8]].map(([a, t]) => `<circle cx="${a}" cy="${t}" r="1.5" fill="#56606c"/>`).join(""), Bx = '<path d="M9 53V1M17 53V1M25 53V1M33 53V1M41 11V53M49 26V53M57 41V53M1 40h55M1 27h48M1 14h41" stroke="var(--ink)" stroke-width="1" opacity=".45" fill="none"/>', Gx = '<path class="spk-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.2" fill="none" stroke-linecap="round"/><g class="spk-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="spk-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.5" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.5" r="1" fill="#2b2f36"/><circle cx="27" cy="-18.5" r="3.6" fill="#d9e63a" stroke="#7f8c18" stroke-width=".8"/>', pt = (a, t, e = "") => `translate(${a.toFixed(1)}px,${t.toFixed(1)}px)${e}`, Yx = {
+}, pp = "#f7f5ee", ze = "ease-in-out", ho = "color-mix(in srgb,var(--ink) 40%,transparent)", Nl = `border:2.5px solid ${pp};box-shadow:0 0 0 1px ${ho},inset 0 0 0 1px ${ho}`, Wx = '<circle cx="7" cy="7" r="6.3" fill="#d9e63a" stroke="#7f8c18"/><path d="M2.6 2.6c2.8 2.4 2.8 6.4 0 8.8M11.4 2.6c-2.8 2.4-2.8 6.4 0 8.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>', Cx = '<circle cx="7" cy="7" r="6.3" fill="#fff" stroke="#2b2f36"/><path d="M7 4.3l2.6 1.9-1 3h-3.200l-1-3z" fill="#2b2f36"/><path d="M7 4.300V.9M9.600 6.200l3.300-1.100M8.600 9.200l2 2.800M5.400 9.200l-2 2.800M4.400 6.200L1.100 5.100" stroke="#2b2f36" stroke-width=".9" fill="none"/>', Lx = '<circle cx="5" cy="5" r="4.3" fill="#fff" stroke="#6b737d"/><path d="M3 3.400a3 3 0 0 1 3.400-1" stroke="#b9bfc5" fill="none"/>', Qx = '<circle cx="9" cy="9" r="8.3" fill="#fff" stroke="#6b737d"/>' + [[9, 9], [13.8, 9], [4.2, 9], [11.4, 13.2], [6.6, 13.2], [11.4, 4.8], [6.6, 4.8]].map(([a, t]) => `<circle cx="${a}" cy="${t}" r="1.5" fill="#56606c"/>`).join(""), Bx = '<path d="M9 53V1M17 53V1M25 53V1M33 53V1M41 11V53M49 26V53M57 41V53M1 40h55M1 27h48M1 14h41" stroke="var(--ink)" stroke-width="1" opacity=".45" fill="none"/>', Gx = '<path class="spk-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.2" fill="none" stroke-linecap="round"/><g class="spk-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="spk-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.5" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.5" r="1" fill="#2b2f36"/><circle cx="27" cy="-18.5" r="3.6" fill="#d9e63a" stroke="#7f8c18" stroke-width=".8"/>', dt = (a, t, e = "") => `translate(${a.toFixed(1)}px,${t.toFixed(1)}px)${e}`, Yx = {
   /* a small ball goes through the sticks, then a chalk tick pops in */
   tick(a) {
-    const t = a.W / 2, e = a.H / 2, i = "M4.5 11.5l4.5 5 9-12", s = 'fill="none" stroke-linecap="round" stroke-linejoin="round"', o = H(a, t - 11, e - 11, 22, 22, `<path d="${i}" ${s} stroke="var(--ok)" stroke-width="5.5"/><path d="${i}" ${s} stroke="${pp}" stroke-width="2.6"/>`, "transform-origin:50% 55%");
+    const t = a.W / 2, e = a.H / 2, i = "M4.5 11.5l4.5 5 9-12", s = 'fill="none" stroke-linecap="round" stroke-linejoin="round"', o = P(a, t - 11, e - 11, 22, 22, `<path d="${i}" ${s} stroke="var(--ok)" stroke-width="5.5"/><path d="${i}" ${s} stroke="${pp}" stroke-width="2.6"/>`, "transform-origin:50% 55%");
     if (a.calm) {
-      $(a, o, ot(), 540);
+      M(a, o, st(), 540);
       return;
     }
-    $(a, H(a, t - 13, e - 16, 26, 32, '<path d="M4 31V2M22 31V2" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>'), [{ opacity: 0 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }], 560), $(a, ht(a, t, e, 8, "background:var(--ac);border:1px solid var(--ink)"), W([["translate(-22px,16px) scale(1.5)", 1], ["translate(0,0) scale(1)", 1, 0.6], ["translate(8px,-14px) scale(.4)", 0]]), 240, 0, kt), $(a, o, W([["scale(.5)", 0, 0, Ke], ["scale(1)", 1, 0.3], ["scale(1)", 1, 0.8], ["scale(1)", 0]]), 540, 100);
+    M(a, P(a, t - 13, e - 16, 26, 32, '<path d="M4 31V2M22 31V2" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>'), [{ opacity: 0 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }], 560), M(a, pt(a, t, e, 8, "background:var(--ac);border:1px solid var(--ink)"), j([["translate(-22px,16px) scale(1.5)", 1], ["translate(0,0) scale(1)", 1, 0.6], ["translate(8px,-14px) scale(.4)", 0]]), 240, 0, kt), M(a, o, j([["scale(.5)", 0, 0, Ke], ["scale(1)", 1, 0.3], ["scale(1)", 1, 0.8], ["scale(1)", 0]]), 540, 100);
   },
   /* streamers thrown in from both sides, kept inside the card */
   done(a) {
@@ -7413,102 +7414,102 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
     const i = a.o.soft ? 8 : 24, s = ["var(--ac)", "var(--ok)", "#4f9bd9", "var(--ink)"];
     for (let o = 0; o < i; o++) {
       const r = o % 2 === 0 ? 1 : -1, n = o * 37 % 100 / 100, l = r > 0 ? -8 : t + 2, p = l + r * (40 + n * t * 0.62), h = -10 + n * 20, c = e * (0.35 + o * 53 % 60 / 100);
-      $(a, E(a, `width:5px;height:${o % 3 === 0 ? 26 : 16}px;border-radius:2px;background:${s[o % 4]}`), W([[pt(l, h, " rotate(0deg)"), 1], [pt((l + p) / 2 + r * 20, h + 6, ` rotate(${r * 200}deg)`), 1, 0.35], [pt(p, c, ` rotate(${r * 420}deg)`), 1, 0.8], [pt(p + r * 6, c + 18, ` rotate(${r * 480}deg)`), 0]]), 900, o % 6 * 14, kt);
+      M(a, H(a, `width:5px;height:${o % 3 === 0 ? 26 : 16}px;border-radius:2px;background:${s[o % 4]}`), j([[dt(l, h, " rotate(0deg)"), 1], [dt((l + p) / 2 + r * 20, h + 6, ` rotate(${r * 200}deg)`), 1, 0.35], [dt(p, c, ` rotate(${r * 420}deg)`), 1, 0.8], [dt(p + r * 6, c + 18, ` rotate(${r * 480}deg)`), 0]]), 900, o % 6 * 14, kt);
     }
   },
   /* a chalk ring where the new thing landed */
   add(a) {
     const t = a.W / 2, e = a.H / 2, i = ke(Math.min(a.W, a.H) * 1.1, 32, 56);
     if (a.calm) {
-      $(a, ht(a, t, e, i * 0.6, Nl), ot(), 500);
+      M(a, pt(a, t, e, i * 0.6, Nl), st(), 500);
       return;
     }
-    $(a, ht(a, t, e, i, Nl), W([["scale(.25)", 0], ["scale(.6)", 1, 0.25], ["scale(1)", 0.7, 0.7], ["scale(1.12)", 0]]), 520, 0, kt);
+    M(a, pt(a, t, e, i, Nl), j([["scale(.25)", 0], ["scale(.6)", 1, 0.25], ["scale(1)", 0.7, 0.7], ["scale(1.12)", 0]]), 520, 0, kt);
   },
   /* one ball drops into the bag */
   marble(a) {
-    const t = E(a, `left:${a.W / 2 - 7}px;top:${Math.min(a.H * 0.3, 16) - 7}px;width:14px;height:14px`), e = H(a, 0, 0, 14, 14, tg, "transform-origin:50% 50%", t, !1);
+    const t = H(a, `left:${a.W / 2 - 7}px;top:${Math.min(a.H * 0.3, 16) - 7}px;width:14px;height:14px`), e = P(a, 0, 0, 14, 14, tg, "transform-origin:50% 50%", t, !1);
     if (a.calm) {
-      $(a, t, ot(), 520);
+      M(a, t, st(), 520);
       return;
     }
-    $(a, t, W([["translateY(-23px) scale(.6)", 0, 0, kt], ["translateY(-21px) scale(1)", 1, 0.14, jt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), $(a, e, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Es(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
+    M(a, t, j([["translateY(-23px) scale(.6)", 0, 0, kt], ["translateY(-21px) scale(1)", 1, 0.14, jt], ["translateY(0) scale(1.14,.84)", 1, 0.48, "ease-out"], ["translateY(-6px) scale(.97,1.03)", 1, 0.62, "ease-in"], ["translateY(0) scale(1.06,.94)", 1, 0.75], ["translateY(0) scale(1)", 1, 0.82], ["translateY(5px) scale(.8)", 0]]), 680), M(a, e, [{ transform: "rotate(-40deg)" }, { transform: `rotate(${a.dir * 250}deg)` }], 680, 0, "ease-out", { fill: "both" }), Es(a, [0, -2.6, 1.9, -1, 0.4, 0], 380, 320);
   },
   /* two whistle pips */
   ring(a) {
     const t = a.W / 2, e = a.H / 2, i = ke(a.H + 8, 40, 64), s = `border:3px solid var(--ac);box-shadow:0 0 0 1px ${ho},inset 0 0 0 1px ${ho}`;
     if (a.calm) {
-      $(a, ht(a, t, e, i, s), [{ opacity: 0.6 }, { opacity: 0 }], 400);
+      M(a, pt(a, t, e, i, s), [{ opacity: 0.6 }, { opacity: 0 }], 400);
       return;
     }
-    [0, 220].forEach((o) => $(a, ht(a, t, e, i, s), [{ transform: "scale(.5)", opacity: 0.7 }, { transform: "scale(1.7)", opacity: 0 }], 240, o, kt));
+    [0, 220].forEach((o) => M(a, pt(a, t, e, i, s), [{ transform: "scale(.5)", opacity: 0.7 }, { transform: "scale(1.7)", opacity: 0 }], 240, o, kt));
   },
   /* a hockey ball comes off the underside with a "tock" and skims away */
   sweep(a) {
-    const { W: t, H: e } = a, i = Math.min(t * 0.3, 120), s = ke(t - i - 10, 30, 380), o = ht(a, i, e, 28, Nl);
+    const { W: t, H: e } = a, i = Math.min(t * 0.3, 120), s = ke(t - i - 10, 30, 380), o = pt(a, i, e, 28, Nl);
     if (a.calm) {
-      $(a, o, [{ opacity: 0.85 }, { opacity: 0 }], 400);
+      M(a, o, [{ opacity: 0.85 }, { opacity: 0 }], 400);
       return;
     }
-    $(a, o, W([["scale(.3)", 0], ["scale(.3)", 0.85, 0.3, kt], ["scale(1)", 0, 0.61], ["scale(1)", 0]]), 1300), $(a, H(a, -5, -5, 10, 10, Lx), W([[pt(i - 130, e + 26), 1], [pt(i, e + 5), 1, 0.3], [pt(i + s * 0.35, e + 12), 1, 0.5, kt], [pt(i + s, e + 12), 1, 0.9], [pt(i + s + 6, e + 12), 0]]), 1300);
+    M(a, o, j([["scale(.3)", 0], ["scale(.3)", 0.85, 0.3, kt], ["scale(1)", 0, 0.61], ["scale(1)", 0]]), 1300), M(a, P(a, -5, -5, 10, 10, Lx), j([[dt(i - 130, e + 26), 1], [dt(i, e + 5), 1, 0.3], [dt(i + s * 0.35, e + 12), 1, 0.5, kt], [dt(i + s, e + 12), 1, 0.9], [dt(i + s + 6, e + 12), 0]]), 1300);
   },
   /* the last thing off the list: a soccer ball into a net that bulges */
   truck(a) {
     hi(a);
-    const { W: t, H: e } = a, i = Math.max(2, t - 72), s = e - 4, o = i + 36, r = s - 9, n = Math.min(t * 0.12, i - 20), l = Math.max(10, e * 0.5), p = 2300, h = E(a, `left:${i}px;top:${s - 54}px;width:64px;height:54px`, sn(64, 54, '<path d="M1 53V1H35L63 53" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>')), c = H(a, 0, 0, 64, 54, Bx, "transform-origin:0 50%", h, !1), f = E(a, "left:-7px;top:-7px;width:14px;height:14px"), m = H(a, 0, 0, 14, 14, Cx, "transform-origin:50% 50%", f, !1);
+    const { W: t, H: e } = a, i = Math.max(2, t - 72), s = e - 4, o = i + 36, r = s - 9, n = Math.min(t * 0.12, i - 20), l = Math.max(10, e * 0.5), p = 2300, h = H(a, `left:${i}px;top:${s - 54}px;width:64px;height:54px`, sn(64, 54, '<path d="M1 53V1H35L63 53" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>')), c = P(a, 0, 0, 64, 54, Bx, "transform-origin:0 50%", h, !1), f = H(a, "left:-7px;top:-7px;width:14px;height:14px"), m = P(a, 0, 0, 14, 14, Cx, "transform-origin:50% 50%", f, !1);
     if (a.calm) {
-      f.style.translate = `${o}px ${r}px`, $(a, h, ot(), 1e3), $(a, f, ot(), 1e3);
+      f.style.translate = `${o}px ${r}px`, M(a, h, st(), 1e3), M(a, f, st(), 1e3);
       return;
     }
     const g = [[n, l], [n + (o - n) * 0.45, l - 26], [o - 4, r - 70], [o, r - 21]], w = Array.from({ length: 9 }, (v, b) => {
       const k = b / 8, y = 1 - k, A = (_) => y * y * y * g[0][_] + 3 * y * y * k * g[1][_] + 3 * y * k * k * g[2][_] + k * k * k * g[3][_];
-      return [pt(A(0), A(1)), 1, k * 1e3 / p];
+      return [dt(A(0), A(1)), 1, k * 1e3 / p];
     });
-    $(a, f, W([...w, [pt(o + 3, r), 1, 1300 / p, "ease-out"], [pt(o + 4, r - 5), 1, 1420 / p, "ease-in"], [pt(o + 3, r), 1, 1540 / p], [pt(o + 3, r), 1, 0.92], [pt(o + 3, r), 0]]), p), $(a, m, [{ transform: "rotate(0deg)" }, { transform: "rotate(460deg)", offset: 0.67 }, { transform: "rotate(460deg)" }], p, 0, "linear", { fill: "both" }), $(a, h, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], p), $(a, c, [{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: 1e3 / p, easing: kt }, { transform: "scaleX(1.16)", offset: 1140 / p, easing: Ke }, { transform: "scaleX(1)", offset: 1500 / p }, { transform: "scaleX(1)" }], p, 0, "linear", { fill: "both" });
+    M(a, f, j([...w, [dt(o + 3, r), 1, 1300 / p, "ease-out"], [dt(o + 4, r - 5), 1, 1420 / p, "ease-in"], [dt(o + 3, r), 1, 1540 / p], [dt(o + 3, r), 1, 0.92], [dt(o + 3, r), 0]]), p), M(a, m, [{ transform: "rotate(0deg)" }, { transform: "rotate(460deg)", offset: 0.67 }, { transform: "rotate(460deg)" }], p, 0, "linear", { fill: "both" }), M(a, h, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], p), M(a, c, [{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: 1e3 / p, easing: kt }, { transform: "scaleX(1.16)", offset: 1140 / p, easing: Ke }, { transform: "scaleX(1)", offset: 1500 / p }, { transform: "scaleX(1)" }], p, 0, "linear", { fill: "both" });
   },
   /* a floorball held up on a puff of air */
   puff(a) {
-    const t = ke(a.W / 2, 12, Math.max(12, a.W - 12)), e = H(a, t - 9, -9, 18, 18, Qx, "transform-origin:50% 50%");
+    const t = ke(a.W / 2, 12, Math.max(12, a.W - 12)), e = P(a, t - 9, -9, 18, 18, Qx, "transform-origin:50% 50%");
     if (a.calm) {
-      e.style.translate = "0 -12px", $(a, e, ot(), 900);
+      e.style.translate = "0 -12px", M(a, e, st(), 900);
       return;
     }
-    $(a, e, W([["translateY(4px) scale(.6)", 0, 0, kt], ["translateY(-30px) rotate(0deg)", 1, 0.22, ze], ["translateY(-25px) rotate(14deg)", 1, 0.36, ze], ["translateY(-31px) rotate(-10deg)", 1, 0.5, ze], ["translateY(-26px) rotate(12deg)", 1, 0.64, ze], ["translateY(-30px) rotate(0deg)", 1, 0.78, jt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => $(a, ht(a, t - 6 + i * 6, -6, 9, `background:${pp};box-shadow:0 0 0 1px ${ho}`), W([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
+    M(a, e, j([["translateY(4px) scale(.6)", 0, 0, kt], ["translateY(-30px) rotate(0deg)", 1, 0.22, ze], ["translateY(-25px) rotate(14deg)", 1, 0.36, ze], ["translateY(-31px) rotate(-10deg)", 1, 0.5, ze], ["translateY(-26px) rotate(12deg)", 1, 0.64, ze], ["translateY(-30px) rotate(0deg)", 1, 0.78, jt], ["translateY(2px) scale(.7)", 0]]), 2e3), [0, 1, 2].forEach((i) => M(a, pt(a, t - 6 + i * 6, -6, 9, `background:${pp};box-shadow:0 0 0 1px ${ho}`), j([["translateY(-12px) scale(.4)", 0], ["translateY(-8px) scale(.8)", 0.75, 0.3], ["translateY(2px) scale(1.25)", 0]]), 440, 380 + i * 120, "linear", { iterations: 3, fill: "both" }));
   },
   /* streamers unroll over the jar */
   salute(a) {
     hi(a);
-    const { W: t, H: e } = a, i = ke(e * 0.85 / 88, 0.35, 1), s = ["var(--ac)", "var(--ok)", "#4f9bd9"], o = 2200, r = s.map((n, l) => H(a, t * (0.22 + 0.28 * l) - 8, -2, 16, 88, `<path d="M8 0q9 11 0 22t0 22 0 22 0 20" fill="none" stroke="${n}" stroke-width="6" stroke-linecap="round"/>`, `transform-origin:50% 0;scale:${i.toFixed(2)}`));
+    const { W: t, H: e } = a, i = ke(e * 0.85 / 88, 0.35, 1), s = ["var(--ac)", "var(--ok)", "#4f9bd9"], o = 2200, r = s.map((n, l) => P(a, t * (0.22 + 0.28 * l) - 8, -2, 16, 88, `<path d="M8 0q9 11 0 22t0 22 0 22 0 20" fill="none" stroke="${n}" stroke-width="6" stroke-linecap="round"/>`, `transform-origin:50% 0;scale:${i.toFixed(2)}`));
     if (a.calm) {
-      r.forEach((n) => $(a, n, ot(), 1e3));
+      r.forEach((n) => M(a, n, st(), 1e3));
       return;
     }
     r.forEach((n, l) => {
       const p = l % 2 ? -1 : 1;
-      $(a, n, W([["scaleY(0) rotate(0deg)", 1, 0, Ke], ["scaleY(1) rotate(0deg)", 1, (400 + l * 60) / o, ze], [`scaleY(1) rotate(${6 * p}deg)`, 1, 800 / o, ze], [`scaleY(1) rotate(${-5 * p}deg)`, 1, 1200 / o, ze], [`scaleY(1) rotate(${3 * p}deg)`, 1, 1600 / o, ze], ["scaleY(1) rotate(0deg)", 1, 1900 / o], ["scaleY(1) rotate(0deg)", 0]]), o);
+      M(a, n, j([["scaleY(0) rotate(0deg)", 1, 0, Ke], ["scaleY(1) rotate(0deg)", 1, (400 + l * 60) / o, ze], [`scaleY(1) rotate(${6 * p}deg)`, 1, 800 / o, ze], [`scaleY(1) rotate(${-5 * p}deg)`, 1, 1200 / o, ze], [`scaleY(1) rotate(${3 * p}deg)`, 1, 1600 / o, ze], ["scaleY(1) rotate(0deg)", 1, 1900 / o], ["scaleY(1) rotate(0deg)", 0]]), o);
     });
-    for (let n = 0; n < 6; n++) $(a, E(a, `left:${t * (0.12 + 0.15 * n)}px;width:6px;height:11px;border-radius:2px;background:${[...s, "var(--ink)"][n % 4]}`), W([["translateY(-14px) rotate(0deg)", 1, 0, jt], [`translateY(${e + 12}px) rotate(${n % 2 ? 300 : -260}deg)`, 1, 0.92], [`translateY(${e + 12}px) rotate(0deg)`, 0]]), 1450, 150 + n * 90);
+    for (let n = 0; n < 6; n++) M(a, H(a, `left:${t * (0.12 + 0.15 * n)}px;width:6px;height:11px;border-radius:2px;background:${[...s, "var(--ink)"][n % 4]}`), j([["translateY(-14px) rotate(0deg)", 1, 0, jt], [`translateY(${e + 12}px) rotate(${n % 2 ? 300 : -260}deg)`, 1, 0.92], [`translateY(${e + 12}px) rotate(0deg)`, 0]]), 1450, 150 + n * 90);
   },
   /* the timer is on: a tennis ball lands on the card's top edge, bounces twice and rolls off the end */
   rocket(a) {
-    const t = ke(a.W * 0.2, 12, 60), e = Math.max(40, a.W - t - 4), i = -7, s = E(a, "left:-7px;top:-7px;width:14px;height:14px"), o = H(a, 0, 0, 14, 14, Wx, "transform-origin:50% 50%", s, !1);
+    const t = ke(a.W * 0.2, 12, 60), e = Math.max(40, a.W - t - 4), i = -7, s = H(a, "left:-7px;top:-7px;width:14px;height:14px"), o = P(a, 0, 0, 14, 14, Wx, "transform-origin:50% 50%", s, !1);
     if (a.calm) {
-      s.style.translate = `${t + e * 0.5}px ${i}px`, $(a, s, ot(), 800);
+      s.style.translate = `${t + e * 0.5}px ${i}px`, M(a, s, st(), 800);
       return;
     }
-    $(a, s, W([[pt(t, i - 70), 0, 0, jt], [pt(t + 1, i - 66), 1, 0.03, jt], [pt(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [pt(t + 26, i - 22), 1, 0.285, "ease-in"], [pt(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [pt(t + 49, i - 7), 1, 0.41, "ease-in"], [pt(t + 56, i), 1, 0.455, kt], [pt(t + e, i), 1, 0.773, jt], [pt(t + e + 8, i + 60), 0, 0.977], [pt(t + e + 8, i + 60), 0]]), 2200), $(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
+    M(a, s, j([[dt(t, i - 70), 0, 0, jt], [dt(t + 1, i - 66), 1, 0.03, jt], [dt(t + 10, i, " scale(1.08,.92)"), 1, 0.205, "ease-out"], [dt(t + 26, i - 22), 1, 0.285, "ease-in"], [dt(t + 42, i, " scale(1.05,.95)"), 1, 0.364, "ease-out"], [dt(t + 49, i - 7), 1, 0.41, "ease-in"], [dt(t + 56, i), 1, 0.455, kt], [dt(t + e, i), 1, 0.773, jt], [dt(t + e + 8, i + 60), 0, 0.977], [dt(t + e + 8, i + 60), 0]]), 2200), M(a, o, [{ transform: "rotate(0deg)" }, { transform: "rotate(200deg)", offset: 0.455 }, { transform: "rotate(900deg)", offset: 0.773 }, { transform: "rotate(1100deg)" }], 2200, 0, "linear", { fill: "both" });
   },
   /* everyone is ready on time: the dog trots along the top of the card with the ball */
   quokka(a) {
-    const t = a.dir, e = 2300, i = E(a, "left:0;top:0;width:0;height:0"), s = E(a, `width:0;height:0;${t < 0 ? "scale:-1 1" : ""}`, `<svg viewBox="-26 -30 60 31" width="60" height="31" style="left:-26px;top:-30px">${Gx}</svg>`, i, !1);
+    const t = a.dir, e = 2300, i = H(a, "left:0;top:0;width:0;height:0"), s = H(a, `width:0;height:0;${t < 0 ? "scale:-1 1" : ""}`, `<svg viewBox="-26 -30 60 31" width="60" height="31" style="left:-26px;top:-30px">${Gx}</svg>`, i, !1);
     if (a.calm) {
-      i.style.translate = `${t > 0 ? 34 : a.W - 34}px 0`, $(a, i, ot(), 1e3);
+      i.style.translate = `${t > 0 ? 34 : a.W - 34}px 0`, M(a, i, st(), 1e3);
       return;
     }
     const o = t > 0 ? -34 : a.W + 34, r = t > 0 ? a.W + 34 : -34;
-    $(a, i, [{ transform: pt(o, 0), opacity: 0 }, { transform: pt(o + (r - o) * 0.07, 0), opacity: 1, offset: 0.07 }, { transform: pt(o + (r - o) * 0.93, 0), opacity: 1, offset: 0.93 }, { transform: pt(r, 0), opacity: 0 }], e), $(a, s, [{ transform: "translateY(0)" }, { transform: "translateY(-2.2px)" }], 82, 0, ze, { iterations: 28, direction: "alternate", fill: "both" }), [[".spk-l1", "0 -10px", 26], [".spk-l2", "4px -10px", -26], [".spk-tail", "-14px -16px", -16]].forEach(([n, l, p]) => {
+    M(a, i, [{ transform: dt(o, 0), opacity: 0 }, { transform: dt(o + (r - o) * 0.07, 0), opacity: 1, offset: 0.07 }, { transform: dt(o + (r - o) * 0.93, 0), opacity: 1, offset: 0.93 }, { transform: dt(r, 0), opacity: 0 }], e), M(a, s, [{ transform: "translateY(0)" }, { transform: "translateY(-2.2px)" }], 82, 0, ze, { iterations: 28, direction: "alternate", fill: "both" }), [[".spk-l1", "0 -10px", 26], [".spk-l2", "4px -10px", -26], [".spk-tail", "-14px -16px", -16]].forEach(([n, l, p]) => {
       const h = s.querySelector(n);
-      h && (h.style.transformOrigin = l, $(a, h, [{ transform: `rotate(${p}deg)` }, { transform: `rotate(${-p}deg)` }, { transform: `rotate(${p}deg)` }], 164, 0, ze, { iterations: 14, fill: "both" }));
+      h && (h.style.transformOrigin = l, M(a, h, [{ transform: `rotate(${p}deg)` }, { transform: `rotate(${-p}deg)` }, { transform: `rotate(${p}deg)` }], 164, 0, ze, { iterations: 14, fill: "both" }));
     });
   }
 }, Ox = (a, t) => {
@@ -7539,6 +7540,10 @@ const mx = 40, kt = "cubic-bezier(.2,.8,.2,1)", Ke = "cubic-bezier(.2,1.4,.4,1)"
   }
   return "glass";
 }, Ix = (a) => {
+  const t = a.getRootNode();
+  for (let e = t; e instanceof ShadowRoot; e = e.host.getRootNode()) if (e.host.localName === "family-hub-card") return e;
+  return t instanceof ShadowRoot ? t : document.body;
+}, Px = (a) => {
   let t = Y0.get(a);
   if (t && t.parentNode === a && t.isConnected) return t;
   t = document.createElement("div"), t.className = "spk-layer", t.setAttribute("aria-hidden", "true");
@@ -7551,50 +7556,50 @@ function Ct(a, t, e = {}) {
     if (!i || !t || typeof document > "u" || !("animate" in Element.prototype)) return null;
     const s = t instanceof Element ? null : t, o = s ? Ox(s.x, s.y) ?? document.body : t;
     if (!o.isConnected) return null;
-    const r = getComputedStyle(o), n = (j, I = "") => r.getPropertyValue(j).trim() || I, l = o.getRootNode(), p = l instanceof ShadowRoot ? l : document.body, h = e.look ?? Zx(o), c = e.calm ?? (parseFloat(n("--m-d", "1")) === 0 || !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches), f = Ix(p), m = f.getBoundingClientRect(), g = o.getBoundingClientRect(), w = parseFloat(n("--z", "1")) || 1, v = o.offsetWidth, b = w !== 1 && v > 8 && Math.abs(g.width / v - 1) < Math.abs(g.width / v - w) ? w : 1, k = n("--ink", "#1b2430"), y = n("--primary", "#0b5fa5"), A = e.colour || n("--kid") || n("--c") || y, _ = document.createElement("div");
-    _.className = `spk-fx spk-${h}`, _.setAttribute("data-kind", a);
-    const F = s ? s.x - m.left : g.left * b - m.left, U = s ? s.y - m.top : g.top * b - m.top, N = s ? 0 : g.width * b / w, R = s ? 0 : g.height * b / w;
-    _.style.cssText = `left:${F}px;top:${U}px;width:${N}px;height:${R}px;transform:scale(${w});--ink:${k};--ok:${n("--ok", "#0f8a5f")};--ac:${n("--accent", "#c26a00")};--pr:${y};--pp:${n("--paper", "#fff")};--gd:${n("--ground", "#0a0f1e")};--c:${A};--c0:${A}`;
-    const M = {
-      look: h,
-      calm: c,
+    const r = getComputedStyle(o), n = (S, W = "") => r.getPropertyValue(S).trim() || W, l = Ix(o), p = e.look ?? Zx(o), h = e.calm ?? (parseFloat(n("--m-d", "1")) === 0 || !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches), c = Px(l), f = c.getBoundingClientRect(), m = o.getBoundingClientRect(), g = parseFloat(n("--z", "1")) || 1, w = o.offsetWidth, v = g !== 1 && w > 8 && Math.abs(m.width / w - 1) < Math.abs(m.width / w - g) ? g : 1, b = n("--ink", "#1b2430"), k = n("--primary", "#0b5fa5"), y = e.colour || n("--kid") || n("--c") || k, A = document.createElement("div");
+    A.className = `spk-fx spk-${p}`, A.setAttribute("data-kind", a);
+    const _ = s ? s.x - f.left : m.left * v - f.left, $ = s ? s.y - f.top : m.top * v - f.top, U = s ? 0 : m.width * v / g, N = s ? 0 : m.height * v / g;
+    A.style.cssText = `left:${_}px;top:${$}px;width:${U}px;height:${N}px;transform:scale(${g});--ink:${b};--ok:${n("--ok", "#0f8a5f")};--ac:${n("--accent", "#c26a00")};--pr:${k};--pp:${n("--paper", "#fff")};--gd:${n("--ground", "#0a0f1e")};--c:${y};--c0:${y}`;
+    const R = {
+      look: p,
+      calm: h,
       o: e,
-      w: _,
-      W: N,
-      H: R,
+      w: A,
+      W: U,
+      H: N,
       target: s ? null : o,
       rad: s ? "0" : r.borderRadius || "0",
       font: r.fontFamily || "sans-serif",
-      kid: A,
+      kid: y,
       dir: e.dir === -1 ? -1 : 1,
-      pal: ["--p-1", "--p-2", "--p-3", "--p-4", "--p-5", "--accent", "--primary"].map((j) => n(j)).filter(Boolean),
+      pal: ["--p-1", "--p-2", "--p-3", "--p-4", "--p-5", "--accent", "--primary"].map((S) => n(S)).filter(Boolean),
       plans: [],
       own: []
     };
-    M.pal.length || (M.pal = [y, A, lp]);
-    const T = h === "sports" ? Yx[a] : void 0;
-    T ? T(M) : (h === "sports" && (M.look = "glass"), i(M));
-    const L = () => {
-      f.querySelector(".spk-fx") || (f.remove(), an.delete(f));
+    R.pal.length || (R.pal = [k, y, lp]);
+    const F = p === "sports" ? Yx[a] : void 0;
+    F ? F(R) : (p === "sports" && (R.look = "glass"), i(R));
+    const T = () => {
+      c.querySelector(".spk-fx") || (c.remove(), an.delete(c));
     };
-    if (!M.plans.length || Xm() + _.querySelectorAll("[data-p]").length > mx)
-      return L(), null;
-    f.appendChild(_);
-    const C = [];
-    for (const [j, I, st] of M.plans)
+    if (!R.plans.length || Xm() + A.querySelectorAll("[data-p]").length > mx)
+      return T(), null;
+    c.appendChild(A);
+    const L = [];
+    for (const [S, W, E] of R.plans)
       try {
-        C.push(j.animate(I, st));
+        L.push(S.animate(W, E));
       } catch {
       }
-    for (const [j, I, st] of M.own)
+    for (const [S, W, E] of R.own)
       try {
-        j.animate(I, st);
+        S.animate(W, E);
       } catch {
       }
-    const S = () => {
-      _.remove(), L();
+    const C = () => {
+      A.remove(), T();
     };
-    return C.length ? (Promise.allSettled(C.map((j) => j.finished)).then(S, S), C[0]) : (S(), null);
+    return L.length ? (Promise.allSettled(L.map((S) => S.finished)).then(C, C), L[0]) : (C(), null);
   } catch {
     return null;
   }
@@ -7654,12 +7659,12 @@ const eg = {
   scene: "M3 18h18M5.5 18l1.5 3h10l1.5-3M12 4v14M12 5l6 9h-6",
   list: "M4 6h16M4 12h16M4 18h16",
   more: "M5.5 12h.01M12 12h.01M18.5 12h.01"
-}, Px = {
+}, Hx = {
   play: "M8 5.5v13l10.5-6.5z",
   pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
   prev: "M6 6h2v12H6zM20 6v12L9.5 12z",
   next: "M16 6h2v12h-2zM4 6v12l10.5-6z"
-}, P0 = (a) => !!eg[a], K = (a, t = 22) => d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${x`<path d=${eg[a] ?? ""}></path>`}</svg>`, Ut = (a, t = 22) => d`<svg aria-hidden="true" viewBox="0 0 24 24" style="width:${t}px;height:${t}px;fill:currentColor">${x`<path d=${Px[a] ?? ""}></path>`}</svg>`, Hx = (a) => /rain|pour|storm|lightning/.test(a) ? "rain" : /cloud|fog/.test(a) ? "cloud" : /night/.test(a) ? "moon" : "sun", Gn = (a, t) => {
+}, P0 = (a) => !!eg[a], K = (a, t = 22) => d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${x`<path d=${eg[a] ?? ""}></path>`}</svg>`, Ut = (a, t = 22) => d`<svg aria-hidden="true" viewBox="0 0 24 24" style="width:${t}px;height:${t}px;fill:currentColor">${x`<path d=${Hx[a] ?? ""}></path>`}</svg>`, Ex = (a) => /rain|pour|storm|lightning/.test(a) ? "rain" : /cloud|fog/.test(a) ? "cloud" : /night/.test(a) ? "moon" : "sun", Gn = (a, t) => {
   const e = `${t.title}
 ${t.location ?? ""}
 ${t.description ?? ""}`.toLowerCase();
@@ -7667,8 +7672,8 @@ ${t.description ?? ""}`.toLowerCase();
 }, ag = (a, t) => {
   const e = t.toLowerCase(), i = (s) => !!s.trim() && e.includes(s.trim().toLowerCase());
   return a.only?.length && !a.only.some(i) ? !1 : !(a.hide ?? []).some(i);
-}, Vr = (a) => (a ?? []).some((t) => t.ask !== void 0 || t.ask_minutes !== void 0), Na = (a) => ({ mode: a.ask ?? (a.mode === "picture" ? "pictures" : "full"), minutes: Math.max(0, Number.isFinite(a.ask_minutes) ? Number(a.ask_minutes) : 15) }), Z = (a) => a === "family" || a === void 0 ? "var(--p-family)" : `var(--p-${a})`, Ex = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_"), tt = (a) => {
-  const t = Ex(a.id ?? a.name);
+}, Vr = (a) => (a ?? []).some((t) => t.ask !== void 0 || t.ask_minutes !== void 0), Na = (a) => ({ mode: a.ask ?? (a.mode === "picture" ? "pictures" : "full"), minutes: Math.max(0, Number.isFinite(a.ask_minutes) ? Number(a.ask_minutes) : 15) }), Z = (a) => a === "family" || a === void 0 ? "var(--p-family)" : `var(--p-${a})`, Jx = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_"), tt = (a) => {
+  const t = Jx(a.id ?? a.name);
   return {
     chores: a.chores ?? `todo.${t}_chores`,
     points: a.points ?? `input_number.${t}_points`,
@@ -7684,7 +7689,7 @@ ${t.description ?? ""}`.toLowerCase();
 }, ta = (a, t) => {
   const e = Number(a?.states[t]?.state);
   return Number.isFinite(e) ? e : 0;
-}, co = { red: { col: "#d93a3a", what: "general waste" }, yellow: { col: "#f2c230", what: "recycling" }, green: { col: "#2e9e4f", what: "garden" } }, ja = (a) => Object.prototype.hasOwnProperty.call(co, String(a).toLowerCase()), Jx = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], pe = (a, t, e) => {
+}, co = { red: { col: "#d93a3a", what: "general waste" }, yellow: { col: "#f2c230", what: "recycling" }, green: { col: "#2e9e4f", what: "garden" } }, ja = (a) => Object.prototype.hasOwnProperty.call(co, String(a).toLowerCase()), Xx = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], pe = (a, t, e) => {
   if (t === "del") {
     const i = a.slice(0, -1);
     return [i, !i.length];
@@ -7697,7 +7702,7 @@ ${t.description ?? ""}`.toLowerCase();
   return d`
   <div class="keys ${i ? "compact" : ""}" role="group" aria-label="Keyboard">
     ${s ? d`<div class="krow">${[..."1234567890"].map((n) => d`<button class="key" @click=${() => r(n)}>${n}</button>`)}</div>` : u}
-    ${Jx.map((n, l) => d`<div class="krow">
+    ${Xx.map((n, l) => d`<div class="krow">
       ${l === 2 ? d`<button class="key wide" aria-label="Capital letter" aria-pressed=${String(t)} @click=${() => {
     q("key"), e();
   }}>⇧</button>` : u}
@@ -7706,7 +7711,7 @@ ${t.description ?? ""}`.toLowerCase();
     </div>`)}
     <div class="krow ${o ? "pk" : ""}">${o ? [["?", "Question mark"], ["!", "Exclamation mark"], ["’", "Apostrophe"]].map(([n, l]) => d`<button class="key" aria-label=${l} @click=${() => r(n === "’" ? "'" : n)}>${n}</button>`) : u}<button class="key space" aria-label="Space" @click=${() => r(" ")}>space</button>${o ? [[",", "Comma"], [".", "Full stop"]].map(([n, l]) => d`<button class="key" aria-label=${l} @click=${() => r(n)}>${n}</button>`) : u}</div>
   </div>`;
-}, qi = dt`
+}, qi = lt`
   .keys { display: flex; flex-direction: column; gap: 8px; }
   .krow { display: flex; gap: 8px; justify-content: center; }
   .key { width: 64px; height: 64px; border-radius: 14px; background: var(--chip-strong); box-shadow: 0 2px 0 rgba(0,0,0,.12); font-size: var(--fs-5); font-weight: 500; transition: transform var(--mt-1, 80ms) ease; }
@@ -7723,7 +7728,7 @@ ${t.description ?? ""}`.toLowerCase();
   .keys, .krow { min-width: 0; }
   .keys .key { flex-shrink: 1; min-width: 44px; }
   .keys .key.space { min-width: 0; }
-`, Ii = 48, Pi = 36, Xx = 500, ig = (a = 5) => 0.08 * Math.pow(0.05, (Math.max(1, Math.min(10, a)) - 1) / 9), tk = (a, t, e = Ii, i = Pi, s = 10) => {
+`, Ii = 48, Pi = 36, tk = 500, ig = (a = 5) => 0.08 * Math.pow(0.05, (Math.max(1, Math.min(10, a)) - 1) / 9), ek = (a, t, e = Ii, i = Pi, s = 10) => {
   const o = Math.min(e / 2 - 1, Math.round(e * Math.max(0, s) / 100)), r = Math.min(i / 2 - 1, Math.round(i * Math.max(0, s) / 100));
   let n = 0, l = 0;
   for (let p = r; p < i - r; p++) for (let h = o; h < e - o; h++) {
@@ -7731,12 +7736,12 @@ ${t.description ?? ""}`.toLowerCase();
     l++, Math.abs(a[c] - t[c]) > 22 && n++;
   }
   return l ? n / l : 0;
-}, hp = "fh-media-seen", ek = (a) => a.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "").replace(/^Default\s*-\s*/i, "").trim(), sg = (a, t) => {
+}, hp = "fh-media-seen", ak = (a) => a.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "").replace(/^Default\s*-\s*/i, "").trim(), sg = (a, t) => {
   try {
     const e = a === "camera" ? t.getVideoTracks()[0] : t.getAudioTracks()[0];
     if (!e) return;
     const i = JSON.parse(localStorage.getItem(hp) || "{}");
-    i[a] = { label: ek(e.label || ""), at: Date.now() }, localStorage.setItem(hp, JSON.stringify(i));
+    i[a] = { label: ak(e.label || ""), at: Date.now() }, localStorage.setItem(hp, JSON.stringify(i));
   } catch {
   }
 }, H0 = (a) => {
@@ -7748,8 +7753,8 @@ ${t.description ?? ""}`.toLowerCase();
   }
 }, cp = /* @__PURE__ */ new Set();
 let zr = "", og = 0;
-const ak = () => ({ watching: [...cp].some((a) => a.running), lookedAt: og, fault: zr });
-async function ik() {
+const ik = () => ({ watching: [...cp].some((a) => a.running), lookedAt: og, fault: zr });
+async function sk() {
   const a = async (i) => {
     try {
       const s = await navigator.permissions.query({ name: i });
@@ -7794,7 +7799,7 @@ class ng {
         e.muted = !0, e.playsInline = !0, e.srcObject = t, await e.play().catch(() => {
         });
         const i = document.createElement("canvas");
-        i.width = Ii, i.height = Pi, this._ctx = i.getContext("2d", { willReadFrequently: !0 }), this._t = window.setInterval(() => this._look(), Xx);
+        i.width = Ii, i.height = Pi, this._ctx = i.getContext("2d", { willReadFrequently: !0 }), this._t = window.setInterval(() => this._look(), tk);
       } catch (t) {
         const e = t?.name ?? "";
         this.fault = e === "NotAllowedError" || e === "SecurityError" ? "denied" : e === "NotFoundError" || e === "OverconstrainedError" ? "nocamera" : "busy", zr = this.fault;
@@ -7810,13 +7815,13 @@ class ng {
     const i = t.getImageData(0, 0, Ii, Pi).data, s = new Uint8ClampedArray(Ii * Pi);
     for (let r = 0; r < s.length; r++) s[r] = (i[r * 4] * 3 + i[r * 4 + 1] * 6 + i[r * 4 + 2]) / 10;
     const o = this.opts();
-    this._last && (this.level = tk(this._last, s, Ii, Pi, o.margin ?? 10), this.level >= ig(o.sensitivity) && this.onMove(this.level)), this._last = s;
+    this._last && (this.level = ek(this._last, s, Ii, Pi, o.margin ?? 10), this.level >= ig(o.sensitivity) && this.onMove(this.level)), this._last = s;
   }
   stop() {
     this._stopped = !0, clearInterval(this._t), this._t = void 0, cp.delete(this), this._stream?.getTracks().forEach((t) => t.stop()), this._stream = void 0, this.video && (this.video.srcObject = null, this.video = void 0), this._last = void 0, this.level = 0;
   }
 }
-const sk = [
+const ok = [
   ["😂", "Tell me a joke"],
   ["📖", "Tell me a short story"],
   ["🐨", "Tell me an animal fact"],
@@ -7838,13 +7843,13 @@ const sk = [
     localStorage.setItem(a, JSON.stringify({ day: dg(), by: t }));
   } catch {
   }
-}, ok = (a) => Number(Zh(fp)[a]) || 0, rk = (a, t) => {
+}, rk = (a) => Number(Zh(fp)[a]) || 0, nk = (a, t) => {
   const e = Zh(fp);
   e[a] = (Number(e[a]) || 0) + t, pg(fp, e);
-}, nk = (a) => {
+}, lk = (a) => {
   const t = Zh(J0), e = a || "panel";
   return t[e] || _m() ? !1 : (t[e] = 1, pg(J0, t), !0);
-}, Fs = "I could not get an answer just now. Try again in a moment.", lk = "I did not hear anything. Tap and try again.", dk = "I cannot use the microphone on this screen. You can still type.", Hi = 300, X0 = 2e4, pk = 15e3, hk = 18e4, Ih = "fh-chat-log", hg = 30, cg = () => {
+}, Fs = "I could not get an answer just now. Try again in a moment.", dk = "I did not hear anything. Tap and try again.", pk = "I cannot use the microphone on this screen. You can still type.", Hi = 300, X0 = 2e4, hk = 15e3, ck = 18e4, Ih = "fh-chat-log", hg = 30, cg = () => {
   try {
     const a = JSON.parse(localStorage.getItem(Ih) || "[]");
     return Array.isArray(a) ? a : [];
@@ -7856,13 +7861,13 @@ const sk = [
     localStorage.setItem(Ih, JSON.stringify([...cg(), { q: a, a: t, t: Date.now() }].slice(-hg)));
   } catch {
   }
-}, ck = () => {
+}, fk = () => {
   try {
     localStorage.removeItem(Ih);
   } catch {
   }
 }, ef = (a) => String(a ?? "").replace(/[*_#`]+/g, "").replace(/[ \t]+\n/g, `
-`).trim(), fk = (a, t) => new Promise((e, i) => {
+`).trim(), mk = (a, t) => new Promise((e, i) => {
   const s = window.setTimeout(() => i(new Error("timeout")), t);
   a.then((o) => {
     clearTimeout(s), e(o);
@@ -7878,7 +7883,7 @@ const sk = [
 }, fg = async () => {
   const a = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: !0, noiseSuppression: !0, autoGainControl: !0 } });
   return sg("microphone", a), a;
-}, mk = (a, t) => {
+}, gk = (a, t) => {
   const e = Math.max(1, t / 16e3), i = Math.floor(a.length / e), s = new Int16Array(i);
   for (let o = 0; o < i; o++) {
     const r = Math.floor(o * e), n = Math.max(r + 1, Math.min(a.length, Math.floor((o + 1) * e)));
@@ -7891,7 +7896,7 @@ const sk = [
 }, gp = (a, t) => {
   const e = new Uint8Array(1 + (t?.byteLength ?? 0));
   return e[0] = a, t && e.set(new Uint8Array(t.buffer, t.byteOffset, t.byteLength), 1), e;
-}, gk = (a, t, e = 8e3) => {
+}, uk = (a, t, e = 8e3) => {
   let i, s, o, r = !1, n = 0, l = 0;
   const p = [], h = (w) => {
     try {
@@ -7953,7 +7958,7 @@ const sk = [
   const s = i.createMediaStreamSource(a), o = i.createScriptProcessor(2048, 1, 1), r = i.createGain();
   return r.gain.value = 0, o.onaudioprocess = (n) => {
     try {
-      t(mk(n.inputBuffer.getChannelData(0), i.sampleRate));
+      t(gk(n.inputBuffer.getChannelData(0), i.sampleRate));
     } catch {
     }
   }, s.connect(o), o.connect(r), r.connect(i.destination), i.state === "suspended" && i.resume().catch(() => {
@@ -7977,7 +7982,7 @@ const sk = [
 }, An = class An extends St {
   constructor() {
     super(...arguments), this.lookCtl = new he(this), this.agent = "", this.pipeline = "", this.tts = "", this.ttsVoice = "", this.ttsLanguage = "", this._convo = !1, this._again = 0, this.helper = "Ask", this.pin = !1, this.mode = "full", this.who = "", this.minutes = 0, this._leftMin = 0, this._over = !1, this._clock = 0, this._bubbles = [], this._typed = "", this._caps = !0, this._keys = !1, this._busy = !1, this._listening = !1, this._read = !0, this._grown = !1, this._log = [], this._n = 0, this._gen = 0, this._idleT = 0, this._voice = null, this._audio = null, this._poke = () => {
-      clearTimeout(this._idleT), this._idleT = window.setTimeout(() => this.dispatchEvent(new CustomEvent("close")), hk);
+      clearTimeout(this._idleT), this._idleT = window.setTimeout(() => this.dispatchEvent(new CustomEvent("close")), ck);
     }, this._said = 0;
   }
   get _timed() {
@@ -7985,7 +7990,7 @@ const sk = [
   }
   connectedCallback() {
     super.connectedCallback(), this.addEventListener("pointerdown", this._poke, { capture: !0 }), this.addEventListener("keydown", this._poke, { capture: !0 }), this._poke(), this._clock = window.setInterval(() => {
-      !this._timed || this._over || this._grown || (rk(this.who, 1), this._tally());
+      !this._timed || this._over || this._grown || (nk(this.who, 1), this._tally());
     }, 1e3);
   }
   /** Works out the time left; when it has just run out, says so once (kindly, and aloud) and stops the asking. */
@@ -7994,7 +7999,7 @@ const sk = [
       this._leftMin = 0, this._over = !1;
       return;
     }
-    const t = this.minutes * 60 - ok(this.who);
+    const t = this.minutes * 60 - rk(this.who);
     this._leftMin = Math.max(0, Math.ceil(t / 60)), t <= 0 && !this._over && (this._over = !0, this._endVoice(), this._add("helper", E0, !0), this._read && this._speak(E0));
   }
   firstUpdated() {
@@ -8002,7 +8007,7 @@ const sk = [
       this._convo = localStorage.getItem("fh-ask-convo") === "1";
     } catch {
     }
-    this._tally(), !this._over && nk(this.who) && this._speak(lg);
+    this._tally(), !this._over && lk(this.who) && this._speak(lg);
   }
   disconnectedCallback() {
     super.disconnectedCallback(), clearInterval(this._clock), this.removeEventListener("pointerdown", this._poke, { capture: !0 }), this.removeEventListener("keydown", this._poke, { capture: !0 }), clearTimeout(this._idleT), this._reset();
@@ -8040,7 +8045,7 @@ const sk = [
     this._busy = !0, this._grown = !1, this._typed = "", this._caps = !0, this._quiet(), q("send"), this._add("child", e);
     let s = "";
     try {
-      const o = await fk(this.hass.callWS({ type: "conversation/process", text: e, agent_id: this.agent, conversation_id: this._cid, language: "en-AU" }), X0);
+      const o = await mk(this.hass.callWS({ type: "conversation/process", text: e, agent_id: this.agent, conversation_id: this._cid, language: "en-AU" }), X0);
       if (i !== this._gen) return;
       if (s = ef(o?.response?.speech?.plain?.speech), o?.conversation_id && (this._cid = o.conversation_id), !s) throw new Error("no answer");
       this._add("helper", s), this._read && this._speak(s);
@@ -8087,7 +8092,7 @@ const sk = [
         on(i);
         return;
       }
-      e.stop = mg(i, (s) => this._sendPcm(e, s)), e.listenT = window.setTimeout(() => this._stopListening(), pk), e.unsub = this.hass.connection.subscribeMessage(
+      e.stop = mg(i, (s) => this._sendPcm(e, s)), e.listenT = window.setTimeout(() => this._stopListening(), hk), e.unsub = this.hass.connection.subscribeMessage(
         (s) => {
           try {
             this._onPipe(e, s);
@@ -8098,7 +8103,7 @@ const sk = [
         { type: "assist_pipeline/run", start_stage: "stt", end_stage: "tts", input: { sample_rate: 16e3 }, pipeline: this.pipeline, conversation_id: this._cid }
       ), await e.unsub;
     } catch (s) {
-      console.warn("Family Hub: could not start listening", s), e.stop || on(i), t === this._gen && this._voice === e && (this._endVoice(), this._add("helper", i ? Fs : dk, !0));
+      console.warn("Family Hub: could not start listening", s), e.stop || on(i), t === this._gen && this._voice === e && (this._endVoice(), this._add("helper", i ? Fs : pk, !0));
     }
   }
   /** Sends one chunk of sound; chunks wait (a few seconds at most) until the pipeline has said where to send them. */
@@ -8162,7 +8167,7 @@ const sk = [
         break;
       }
       case "error": {
-        console.warn("Family Hub: voice pipeline", i.code, i.message), t.reply || this._add("helper", i.code === "stt-no-text-recognized" ? lk : Fs, !0), t.reply || (this._convo = !1), t.done = !0, this._endVoice();
+        console.warn("Family Hub: voice pipeline", i.code, i.message), t.reply || this._add("helper", i.code === "stt-no-text-recognized" ? dk : Fs, !0), t.reply || (this._convo = !1), t.done = !0, this._endVoice();
         break;
       }
       case "run-end": {
@@ -8259,7 +8264,7 @@ const sk = [
     }}>${this._convo ? "Keep talking: on" : "Keep talking"}</button>
         </div>` : this.pipeline && !t ? d`<p class="nomic">Talking needs a secure connection (https) on this screen. You can still type.</p>` : u}
         <div class="starters" role="group" aria-label="Things to ask">
-          ${sk.map(([r, n]) => d`<button class="starter tap" ?disabled=${this._busy || this._over} @click=${() => this._ask(n)}><span aria-hidden="true">${r}</span>${n}</button>`)}
+          ${ok.map(([r, n]) => d`<button class="starter tap" ?disabled=${this._busy || this._over} @click=${() => this._ask(n)}><span aria-hidden="true">${r}</span>${n}</button>`)}
         </div>
         ${this._timed ? d`<span class="left" role="status">${this._over ? "⏳ No Ask time left today. More tomorrow." : `⏳ ${this._leftMin} min of Ask left today`}</span>` : u}
         <div class="opts">
@@ -8281,7 +8286,7 @@ const sk = [
       <div style="display:flex;align-items:center;gap:10px;margin-top:0">
         <div style="flex:1"><b style="font-size:var(--fs-3)">What was asked</b><div class="small">The last ${hg} questions and answers, kept on this screen only.</div></div>
         <button class="pill tap" ?disabled=${!this._log.length} @click=${() => {
-      ck(), this._log = [];
+      fk(), this._log = [];
     }}>Clear</button>
         <button class="pill tap" @click=${() => {
       this._grown = !1;
@@ -8291,7 +8296,7 @@ const sk = [
     </div>`;
   }
 };
-An.styles = [Jt, qi, dt`
+An.styles = [Jt, qi, lt`
     :host { display: flex; gap: 18px; flex: 1; min-height: 0; }
     .conv { flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--chip-soft, var(--chip)); overscroll-behavior: contain; }
@@ -8430,7 +8435,7 @@ An.styles = [Jt, qi, dt`
 };
 let up = An;
 customElements.get("fh-chat") || customElements.define("fh-chat", up);
-const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`, bk = (a) => [...new Set(String(a ?? "").replace(/[.!?]+$/g, "").split(/\s*(?:,|;|\band\b|\bplus\b|\bthen\b)\s*/i).map((t) => t.replace(/^(?:some|a|an|the|please add|add|we need|i need|get)\s+/i, "").trim()).filter((t) => t.length > 1))].slice(0, 8), wk = [
+const bk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`, wk = (a) => [...new Set(String(a ?? "").replace(/[.!?]+$/g, "").split(/\s*(?:,|;|\band\b|\bplus\b|\bthen\b)\s*/i).map((t) => t.replace(/^(?:some|a|an|the|please add|add|we need|i need|get)\s+/i, "").trim()).filter((t) => t.length > 1))].slice(0, 8), xk = [
   ["Frozen", "--p-1", "frozen|ice cream|icecream|ice block|icy pole|frozen peas|ice"],
   ["Household", "--p-5", "dishwasher tablet|tablet|detergent|soap|shampoo|conditioner|toothpaste|paper towel|tissue|toilet|foil|cling wrap|glad wrap|baking paper|bin liner|bag|clean|spray|sponge|nappy|nappies|wipes|battery|batteries"],
   ["Pantry", "--p-3", "peanut butter|pasta|rice|flour|sugar|oil|sauce|cereal|weet-bix|weetbix|oats|coffee|tea|honey|jam|vegemite|peanut|stock|spice|salt|pepper|noodle|bean|lentil|tin|can|biscuit|cracker|chip|snack|chocolate|nut|muesli"],
@@ -8439,11 +8444,11 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
   ["Bakery", "--accent", "bread|sourdough|roll|wrap|bagel|muffin|croissant|bun|loaf|tortilla|crumpet"],
   ["Meat & fish", "--p-2", "chicken|beef|lamb|pork|mince|sausage|bacon|ham|steak|fish|salmon|prawn|tuna|turkey|meat"],
   ["Drinks", "--p-4", "juice|water|soft drink|soda|cordial|beer|wine|kombucha"]
-], xk = wk.map(([a, t, e]) => [a, t, new RegExp(`\\b(${e})`)]), Js = (a) => {
+], kk = xk.map(([a, t, e]) => [a, t, new RegExp(`\\b(${e})`)]), Js = (a) => {
   const t = String(a ?? "").toLowerCase();
-  for (const [e, i, s] of xk) if (s.test(t)) return [e, i];
+  for (const [e, i, s] of kk) if (s.test(t)) return [e, i];
   return ["Other", "--p-family"];
-}, kk = 7, vk = (a) => {
+}, vk = 7, yk = (a) => {
   const t = [];
   for (const e of a) {
     const [i, s] = Js(e.summary), o = t[t.length - 1];
@@ -8463,12 +8468,12 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       return;
     }
     if (!this.hass?.connection || !this.pipeline) return;
-    const t = gk(this.hass, this.pipeline);
+    const t = uk(this.hass, this.pipeline);
     this._hearing = t, t.text.then(
       (e) => {
         if (this._hearing !== t) return;
         this._hearing = null;
-        const i = bk(e);
+        const i = wk(e);
         if (!i.length) {
           this._say("I did not catch that. Try again, or type it.");
           return;
@@ -8553,7 +8558,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     }
     if (!this.hass) return;
     if (!gt()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(nt);
       return;
     }
     const s = i.charAt(0).toUpperCase() + i.slice(1), o = t === this._typed;
@@ -8562,13 +8567,13 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       return;
     }
     this._adding.includes(s) || (this._adding = [...this._adding, s], q("send"), Va(e, Promise.resolve(this.hass.callService("todo", "add_item", { item: s }, { entity_id: this.entity }))).then((r) => {
-      this._adding = this._adding.filter((n) => n !== s), !r && (q("error"), this._say(Jr() ? lt : `Couldn’t add ${s}. Try again`), o && !this._typed && (this._typed = s, this._caps = !1));
+      this._adding = this._adding.filter((n) => n !== s), !r && (q("error"), this._say(Jr() ? nt : `Couldn’t add ${s}. Try again`), o && !this._typed && (this._typed = s, this._caps = !1));
     }), o && (this._typed = "", this._caps = !0));
   }
   _toggle(t) {
     if (this._tk[t.uid]?.out) return;
     if (!gt()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(nt);
       return;
     }
     const e = this._shown(t) === "completed" ? "needs_action" : "completed";
@@ -8610,7 +8615,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
       const l = this._tk[t.uid];
       if (!(!l || l.n !== i)) {
         if (n) {
-          clearTimeout(l.t), s(), q("error"), this._say(n === "slow" ? lt : `Couldn’t ${e === "completed" ? "tick" : "untick"} ${t.summary}. Try again`);
+          clearTimeout(l.t), s(), q("error"), this._say(n === "slow" ? nt : `Couldn’t ${e === "completed" ? "tick" : "untick"} ${t.summary}. Try again`);
           return;
         }
         l.due ? s() : o({ out: !1, busy: !1 });
@@ -8647,7 +8652,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     this._hidden = [];
     const e = t.length;
     this._undo && (this._toast = "", this._undo = void 0), X(this.hass?.callService("todo", "remove_item", { item: t }, { entity_id: this.entity })).catch((i) => {
-      this.isConnected && this._say(i instanceof At ? `${lt} The ${e === 1 ? "ticked item is" : `${e} ticked items are`} still on the list.` : `Couldn’t clear the ${e === 1 ? "ticked item" : `${e} ticked items`}. Try again`, void 0, !0);
+      this.isConnected && this._say(i instanceof At ? `${nt} The ${e === 1 ? "ticked item is" : `${e} ticked items are`} still on the list.` : `Couldn’t clear the ${e === 1 ? "ticked item" : `${e} ticked items`}. Try again`, void 0, !0);
     });
   }
   async _send(t) {
@@ -8707,7 +8712,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     }}>Try again</button></div>` : d`
         <div class="scroll scrolly" @scroll=${Lt}><div class="items">
           ${i.map((f) => d`<div class="item row pending" role="status" aria-busy="true" data-busy><span class="box check"></span><span class="txt content"><span class="strike">${f}</span></span><span class="tag">Adding…</span></div>`)}
-          ${n ? vk(r).map(([f, m, g]) => d`<div class="grp" data-g=${f} ?data-whole=${g.length <= kk}>
+          ${n ? yk(r).map(([f, m, g]) => d`<div class="grp" data-g=${f} ?data-whole=${g.length <= vk}>
               <div class="aisle label" role="heading" aria-level="2" data-aisle=${f}><i style="background:var(${m})" aria-hidden="true"></i>${f}</div>
               ${g.map((w) => d`${this._cont[w.uid] === f ? d`<div class="aisle label cont" data-cont=${f} data-for=${w.uid} aria-hidden="true"><i style="background:var(${m})"></i>${f}, more</div>` : u}${this._row(w)}`)}</div>`) : r.map((f) => this._row(f))}</div>
           ${o.length ? d`<div class="trolley">
@@ -8731,7 +8736,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
           <span class="muted">Usuals</span>
           ${this.usuals.map((f) => this._onList(f) ? d`<button class="chip quick tap" data-on aria-label="${f}: on the list already" @click=${() => {
       q("tap"), this._say(`${f.charAt(0).toUpperCase() + f.slice(1)} is already on the list`);
-    }}><span class="uon" aria-hidden="true">${uk}</span>${f}</button>` : d`<button class="chip quick tap" aria-label="Add ${f}" @click=${(m) => this._add(f, m.currentTarget)}>+ ${f}</button>`)}
+    }}><span class="uon" aria-hidden="true">${bk}</span>${f}</button>` : d`<button class="chip quick tap" aria-label="Add ${f}" @click=${(m) => this._add(f, m.currentTarget)}>+ ${f}</button>`)}
         </div>
         ${this._keys ? u : d`<span class="muted keyhint" data-keyhint>Touch the box to type. Usuals are one tap.</span>`}
       </section>
@@ -8758,7 +8763,7 @@ const uk = d`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke=
     </button>`;
   }
 };
-Un.styles = [Jt, qi, dt`
+Un.styles = [Jt, qi, lt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     /* the list has the room (0.38.3): it keeps its full width whether the keys are up or away, so nothing moves under a finger; the narrow panel beside it holds the box and the usuals */
     .list { flex: 1 1 0; min-width: 0; border-radius: 28px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
@@ -8912,15 +8917,15 @@ let bp = Un;
 customElements.get("fh-groceries") || customElements.define("fh-groceries", bp);
 const Tl = (a) => !!a && (/^(tv|hdmi)/i.test(String(a.attributes.source ?? "")) || String(a.attributes.media_content_id ?? "").startsWith("x-sonos-htastream")), Ph = "media-source://media_source/local";
 let vo;
-const yk = (a) => {
+const _k = (a) => {
   if (!a) return;
   const t = !vo;
   if (vo = a, t) for (const e of xp) e.again();
-}, ge = () => vo, Yn = (a) => /^(media-source:|https?:|data:|blob:|\/)/.test(a) ? a : `${Ph}/${a}`, _k = (a) => /^(https?:|data:|blob:|\/)/.test(a), wp = /* @__PURE__ */ new Map(), Vl = /* @__PURE__ */ new Map(), Kk = 12 * 36e5, Fo = (a, t = vo) => {
+}, ge = () => vo, Yn = (a) => /^(media-source:|https?:|data:|blob:|\/)/.test(a) ? a : `${Ph}/${a}`, Kk = (a) => /^(https?:|data:|blob:|\/)/.test(a), wp = /* @__PURE__ */ new Map(), Vl = /* @__PURE__ */ new Map(), Ak = 12 * 36e5, Fo = (a, t = vo) => {
   const e = Yn(a);
-  if (_k(e)) return Promise.resolve(e);
+  if (Kk(e)) return Promise.resolve(e);
   const i = wp.get(e);
-  if (i && Date.now() - i.at < Kk) return Promise.resolve(i.url);
+  if (i && Date.now() - i.at < Ak) return Promise.resolve(i.url);
   if (!t) return Promise.resolve("");
   let s = Vl.get(e);
   return s || (s = t.callWS({ type: "media_source/resolve_media", media_content_id: e, expires: 86400 }).then((o) => {
@@ -8933,7 +8938,7 @@ const yk = (a) => {
   wp.delete(Yn(a));
 };
 let $a = null;
-const Ak = async (a = vo, t = !1) => {
+const Uk = async (a = vo, t = !1) => {
   if ($a && !t && Date.now() - $a.at < 6e4) return $a.names;
   if (!a) return /* @__PURE__ */ new Set();
   try {
@@ -8967,7 +8972,7 @@ const Ak = async (a = vo, t = !1) => {
   p.width = t, p.height = Math.round(t / e);
   const h = p.getContext("2d");
   return h.imageSmoothingQuality = "high", h.drawImage(s, n, l, o, r, 0, 0, p.width, p.height), s.close?.(), new Promise((c, f) => p.toBlob((m) => m ? c(m) : f(new Error("no picture")), "image/jpeg", 0.9));
-}, Ai = (a, t) => t && a?.states[t] ? t : Object.keys(a?.states ?? {}).find((e) => e.startsWith("ai_task.")) ?? "", Uk = async (a, t, e, i, s = []) => {
+}, Ai = (a, t) => t && a?.states[t] ? t : Object.keys(a?.states ?? {}).find((e) => e.startsWith("ai_task.")) ?? "", qk = async (a, t, e, i, s = []) => {
   const r = await a.callService.call(a, "ai_task", "generate_image", {
     entity_id: t,
     task_name: e,
@@ -9009,7 +9014,7 @@ const Ak = async (a = vo, t = !1) => {
     }}>` : u;
   }
 };
-qn.styles = dt`
+qn.styles = lt`
     :host { display: block; overflow: hidden; background: rgba(127,127,127,.18); }
     img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pic-at, 50% 50%); transform: scale(var(--pic-zoom, 1)); transform-origin: var(--pic-at, 50% 50%); opacity: 0; transition: opacity var(--m-3, 240ms) ease; }
     img[data-in] { opacity: 1; }
@@ -9134,13 +9139,13 @@ const ug = {
   }, af.set(a, t)), t;
 };
 Si(Ga).all;
-const qk = (a, t, e = Ga) => Si(e).all.filter((i) => i.req > a && i.req <= t), Sk = Si(Ga).grow, Mk = (a = Ga) => Si(a).grow, $k = (a, t, e = Ga) => Si(e).grow.filter((i) => i.req > a && i.req <= t), si = (a, t, e) => a[3] ? e >= a[3] : t >= a[2], Rs = ["Explorer", "Ranger", "Navigator", "Captain", "Commander", "Admiral", "Legend", "Mythic", "Cosmic"], Fk = (a) => {
+const Sk = (a, t, e = Ga) => Si(e).all.filter((i) => i.req > a && i.req <= t), Mk = Si(Ga).grow, $k = (a = Ga) => Si(a).grow, Fk = (a, t, e = Ga) => Si(e).grow.filter((i) => i.req > a && i.req <= t), si = (a, t, e) => a[3] ? e >= a[3] : t >= a[2], Rs = ["Explorer", "Ranger", "Navigator", "Captain", "Commander", "Admiral", "Legend", "Mythic", "Cosmic"], Rk = (a) => {
   let t = 1, e = 0, i = 100;
   for (; a >= e + i; )
     e += i, t++, i = 100 + 50 * (t - 1);
   const s = Math.min(Rs.length - 1, Math.floor((t - 1) / 2));
   return { level: t, rank: `${Rs[s]}${(t - 1) % 2 ? " II" : ""}`, into: a - e, need: i, nextRank: t % 2 ? `${Rs[s]} II` : Rs[Math.min(Rs.length - 1, s + 1)] };
-}, Rk = (a, t = [], e, i = Ga) => {
+}, Nk = (a, t = [], e, i = Ga) => {
   const s = Si(i).all;
   if (e) {
     const n = s.find((l) => l.id === e && l.req > a);
@@ -9150,14 +9155,14 @@ const qk = (a, t, e = Ga) => Si(e).all.filter((i) => i.req > a && i.req <= t), S
   if (!o) return;
   const r = s.filter((n) => n.req > a && t.includes(n.id)).sort((n, l) => n.req - l.req)[0];
   return r && r.req <= o.req + 100 ? r : o;
-}, Nk = (a, t = Ga) => Si(t).all.filter((e) => e.req <= a).reduce((e, i) => Math.max(e, i.req), 0), to = (a, t, e, i = !1) => {
+}, Tk = (a, t = Ga) => Si(t).all.filter((e) => e.req <= a).reduce((e, i) => Math.max(e, i.req), 0), to = (a, t, e, i = !1) => {
   if (i && t.swatch) return { ...a, [t.swatch.key]: e };
   if (e.includes(":")) {
     const [s, o] = e.split(":");
     return { ...a, [s]: o };
   }
   return { ...a, [t.key]: e };
-}, Tk = (a, t, e) => {
+}, Vk = (a, t, e) => {
   if (e.includes(":")) {
     const [i, s] = e.split(":");
     return a[i] === s;
@@ -9361,13 +9366,13 @@ const bs = `
   @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
   .xp { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
   .xp > div { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--mark, var(--primary)), var(--mark, var(--accent))); transition: width var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1); }
-`, uf = 864e5, nt = (a) => new Date(a.getFullYear(), a.getMonth(), a.getDate()), ct = (a, t) => new Date(a.getFullYear(), a.getMonth(), a.getDate() + t), rt = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), eo = (a) => {
-  const t = nt(a), e = (t.getDay() + 6) % 7;
-  return ct(t, -e);
+`, uf = 864e5, rt = (a) => new Date(a.getFullYear(), a.getMonth(), a.getDate()), ht = (a, t) => new Date(a.getFullYear(), a.getMonth(), a.getDate() + t), ot = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), eo = (a) => {
+  const t = rt(a), e = (t.getDay() + 6) % 7;
+  return ht(t, -e);
 }, bf = (a) => eo(new Date(a.getFullYear(), a.getMonth(), 1)), bi = "en-AU", it = (a) => a.toLocaleTimeString(bi, { hour: "numeric", minute: "2-digit", hour12: !0 }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase(), wf = (a) => {
   const t = a.getHours();
   return { hm: `${t % 12 || 12}:${String(a.getMinutes()).padStart(2, "0")}`, ampm: t < 12 ? "am" : "pm" };
-}, Ns = (a) => a.toLocaleDateString(bi, { weekday: "long", day: "numeric", month: "long" }), ci = (a) => a.toLocaleDateString(bi, { weekday: "short", day: "numeric", month: "short" }), Fa = (a) => a.toLocaleDateString(bi, { weekday: "short" }), Vk = (a, t) => a.getMonth() === t.getMonth() ? `${a.getDate()} – ${t.getDate()} ${t.toLocaleDateString(bi, { month: "long" })}` : `${a.getDate()} ${a.toLocaleDateString(bi, { month: "short" })} – ${t.getDate()} ${t.toLocaleDateString(bi, { month: "short" })}`, zk = (a) => {
+}, Ns = (a) => a.toLocaleDateString(bi, { weekday: "long", day: "numeric", month: "long" }), ci = (a) => a.toLocaleDateString(bi, { weekday: "short", day: "numeric", month: "short" }), Fa = (a) => a.toLocaleDateString(bi, { weekday: "short" }), zk = (a, t) => a.getMonth() === t.getMonth() ? `${a.getDate()} – ${t.getDate()} ${t.toLocaleDateString(bi, { month: "long" })}` : `${a.getDate()} ${a.toLocaleDateString(bi, { month: "short" })} – ${t.getDate()} ${t.toLocaleDateString(bi, { month: "short" })}`, jk = (a) => {
   const t = a.getHours();
   return t < 5 ? "Up late" : t < 12 ? "Good morning" : t < 17 ? "Good afternoon" : "Good evening";
 }, xf = (a, t, e) => {
@@ -9377,21 +9382,21 @@ const bs = `
   }, o = s(t), r = s(e);
   return o <= r ? i >= o && i < r : i >= o || i < r;
 }, Ae = (a, t) => {
-  const e = nt(t).getTime(), i = ct(t, 1).getTime();
+  const e = rt(t).getTime(), i = ht(t, 1).getTime();
   if (a.allDay) {
     const s = Math.max(1, Math.round((a.end.getTime() - a.start.getTime()) / uf));
-    return { label: s > 1 ? `Day ${Math.min(s, Math.max(1, Math.round((e - nt(a.start).getTime()) / uf) + 1))} of ${s}` : "All day", sort: -2 };
+    return { label: s > 1 ? `Day ${Math.min(s, Math.max(1, Math.round((e - rt(a.start).getTime()) / uf) + 1))} of ${s}` : "All day", sort: -2 };
   }
   return a.start.getTime() >= e ? { label: it(a.start), sort: a.start.getTime() - e } : a.end.getTime() < i ? { label: `until ${it(a.end)}`, sort: 0 } : a.end.getTime() === i ? { label: "until midnight", sort: 0 } : { label: "continues", sort: -1 };
-}, jk = (a) => {
+}, Wk = (a) => {
   if (a.allDay) {
-    const t = ct(a.end, -1);
-    return t.getTime() > nt(a.start).getTime() ? `All day, ${ci(a.start)} to ${ci(t)}` : "All day";
+    const t = ht(a.end, -1);
+    return t.getTime() > rt(a.start).getTime() ? `All day, ${ci(a.start)} to ${ci(t)}` : "All day";
   }
-  return rt(a.start, a.end) || a.end.getTime() === ct(a.start, 1).getTime() ? `${it(a.start)} to ${it(a.end)}` : `${ci(a.start)} ${it(a.start)} to ${ci(a.end)} ${it(a.end)}`;
+  return ot(a.start, a.end) || a.end.getTime() === ht(a.start, 1).getTime() ? `${it(a.start)} to ${it(a.end)}` : `${ci(a.start)} ${it(a.start)} to ${ci(a.end)} ${it(a.end)}`;
 }, wg = (a = /* @__PURE__ */ new Date()) => {
-  const t = nt(a);
-  return ct(t, -((t.getDay() + 6) % 7)).getTime();
+  const t = rt(a);
+  return ht(t, -((t.getDay() + 6) % 7)).getTime();
 }, kf = (a = /* @__PURE__ */ new Date()) => "Monday", xg = (a) => `fh-spent-${a}`, kg = (a) => {
   try {
     const t = JSON.parse(localStorage.getItem(xg(a)) || "[]");
@@ -9404,12 +9409,12 @@ const bs = `
     localStorage.setItem(xg(a), JSON.stringify([...kg(a).filter((i) => i.t >= wg(new Date(e))), { n: t, t: e }]));
   } catch {
   }
-}, Wk = (a) => {
+}, Ck = (a) => {
   const t = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(a.trim());
   return t ? new Date(Number(t[3]), Number(t[2]) - 1, Number(t[1])).getTime() : NaN;
-}, Ck = (a, t, e = /* @__PURE__ */ new Date()) => {
+}, Lk = (a, t, e = /* @__PURE__ */ new Date()) => {
   const i = wg(e), s = {}, o = {};
-  for (const n of t) Wk(n.description) >= i && (s[n.name] = (s[n.name] ?? 0) + 1);
+  for (const n of t) Ck(n.description) >= i && (s[n.name] = (s[n.name] ?? 0) + 1);
   for (const n of kg(a)) n.t >= i && (o[n.n] = (o[n.n] ?? 0) + 1);
   const r = {};
   for (const n of /* @__PURE__ */ new Set([...Object.keys(s), ...Object.keys(o)])) r[n] = Math.max(s[n] ?? 0, o[n] ?? 0);
@@ -9436,7 +9441,7 @@ function yg(a, t, e) {
     jl = null, e?.();
   })()), null);
 }
-const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t, e, i, s, o) => [{ id: a, emoji: t, label: e, key: i, crop: "full", items: s.map((r) => r[5] ? [r[0], r[1], r[2], r[5]] : [r[0], r[1], r[2]]), swatch: o }, s], Lk = [
+const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t, e, i, s, o) => [{ id: a, emoji: t, label: e, key: i, crop: "full", items: s.map((r) => r[5] ? [r[0], r[1], r[2], r[5]] : [r[0], r[1], r[2]]), swatch: o }, s], Qk = [
   ["none", "No hat", 0, "🙂", ""],
   ["cap", "Cap", 0, "🧢", "a plain baseball cap"],
   ["backcap", "Backwards cap", 60, "🧢", "a plain baseball cap worn backwards"],
@@ -9464,7 +9469,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["octopus", "Octopus hat", 1800, "🐙", "a friendly purple toy octopus sitting on his head with its arms dangling down"],
   ["crown", "Crown", 2200, "👑", "a golden crown with coloured jewels"],
   ["helmet", "Space helmet", 3e3, "🧑‍🚀", "an astronaut’s helmet with the clear visor open so his whole face shows"]
-], Qk = [
+], Bk = [
   ["none", "Nothing", 0, "🙂", ""],
   ["round", "Round sunnies", 50, "🕶️", "round sunglasses pushed up on his forehead so his eyes show"],
   ["zinc", "Zinc stripe", 100, "🏖️", "a bright stripe of zinc sunscreen across his nose"],
@@ -9483,7 +9488,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["snorkel", "Snorkel", 1400, "🤿", "a diving mask pushed up on his forehead with a snorkel beside his cheek"],
   ["star", "Star sunnies", 1700, "🤩", "star-shaped sunglasses"],
   ["giant", "Giant glasses", 2e3, "👓", "enormous joke glasses three times too big"]
-], Bk = [
+], Gk = [
   ["tee", "T-shirt", 0, "👕", "a plain {c} t-shirt"],
   ["pjs", "Rocket pyjamas", 100, "🚀", "{c} pyjamas patterned with little rockets"],
   ["hoodie", "Hoodie", 200, "🧥", "a plain {c} hoodie"],
@@ -9511,7 +9516,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["wizardrobe", "Wizard robe", 2100, "🪄", "a flowing {c} wizard’s robe covered in silver moons and stars"],
   ["dragonrider", "Dragon rider", 2500, "🐲", "{c} leather dragon-rider gear with a fur collar and flying goggles round his neck"],
   ["astro", "Space suit", 3e3, "🧑‍🚀", "a white astronaut’s space suit with {c} trim and no flags or logos"]
-], Gk = [["#0b5fa5", "Blue", 0], ["#1d4ed8", "Royal blue", 0], ["#38bdf8", "Sky blue", 0], ["#1e293b", "Navy", 0], ["#0f766e", "Teal", 0], ["#16a34a", "Green", 0], ["#c2410c", "Orange", 0], ["#be185d", "Pink", 0], ["#6d28d9", "Purple", 0], ["#334155", "Charcoal", 0], ["#f5b301", "Yellow", 0], ["#dc2626", "Red", 0]], Kg = { "#0b5fa5": "blue", "#1d4ed8": "royal blue", "#38bdf8": "sky blue", "#1e293b": "navy", "#0f766e": "teal", "#16a34a": "green", "#c2410c": "orange", "#be185d": "pink", "#6d28d9": "purple", "#334155": "charcoal grey", "#f5b301": "yellow", "#dc2626": "red" }, Yk = [
+], Yk = [["#0b5fa5", "Blue", 0], ["#1d4ed8", "Royal blue", 0], ["#38bdf8", "Sky blue", 0], ["#1e293b", "Navy", 0], ["#0f766e", "Teal", 0], ["#16a34a", "Green", 0], ["#c2410c", "Orange", 0], ["#be185d", "Pink", 0], ["#6d28d9", "Purple", 0], ["#334155", "Charcoal", 0], ["#f5b301", "Yellow", 0], ["#dc2626", "Red", 0]], Kg = { "#0b5fa5": "blue", "#1d4ed8": "royal blue", "#38bdf8": "sky blue", "#1e293b": "navy", "#0f766e": "teal", "#16a34a": "green", "#c2410c": "orange", "#be185d": "pink", "#6d28d9": "purple", "#334155": "charcoal grey", "#f5b301": "yellow", "#dc2626": "red" }, Ok = [
   ["none", "Nothing", 0, "👐", ""],
   ["trumpet", "Trumpet", 0, "🎺", "a shiny brass trumpet", 5],
   ["clarinet", "Clarinet", 0, "🎼", "a black clarinet", 5],
@@ -9538,7 +9543,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["wand", "Magic wand", 1600, "🪄", "a magic wand trailing sparkles"],
   ["trophy", "Golden trophy", 2e3, "🏆", "a big golden trophy cup with no writing"],
   ["jetpack", "Jetpack", 2600, "🚀", "a home-made jetpack on his back made of two soft-drink bottles with paper flames"]
-], Ok = [
+], Dk = [
   ["none", "No buddy", 0, "🫥", ""],
   ["puppy", "Puppy", 150, "🐶", "a scruffy little puppy"],
   ["kitten", "Kitten", 200, "🐱", "a fluffy kitten"],
@@ -9566,7 +9571,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["alien", "Alien blob", 2e3, "👽", "a wobbly, friendly green alien blob with three eyes on stalks"],
   ["unicorn", "Unicorn", 2300, "🦄", "a small unicorn with a rainbow mane"],
   ["yeti", "Yeti cub", 2700, "❄️", "a fluffy white yeti cub with a big smile"]
-], Dk = [
+], Zk = [
   ["plain", "Sky", 0, "☁️", "a soft plain sky-blue studio backdrop"],
   ["beach", "Beach", 0, "🏖️", "a sunny Western Australian beach with turquoise water and white sand"],
   ["pool", "Pool", 200, "🏊", "an outdoor swimming pool with lane ropes"],
@@ -9592,7 +9597,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["space", "Space", 2e3, "🌌", "outer space with stars, a ringed planet and a little rocket"],
   ["atlantis", "Underwater city", 2400, "🫧", "a glowing city of glass domes under the sea"],
   ["moon", "The Moon", 2800, "🌙", "the surface of the Moon with the Earth in the black sky behind him"]
-], Zk = [
+], Ik = [
   ["own", "My own hair", 0, "💇", ""],
   ["spikes", "Spiked up", 100, "⚡", "his own hair gelled straight up into tall spikes"],
   ["blue", "Electric blue", 700, "🔵", "his own haircut dyed electric blue"],
@@ -9602,7 +9607,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["green", "Slime green", 2e3, "🟢", "his own haircut dyed slime green"],
   ["rainbow", "Rainbow", 2400, "🌈", "his own haircut dyed in rainbow stripes"],
   ["glitter", "Glitter", 2800, "✨", "his own haircut full of sparkling gold glitter"]
-], Ik = [
+], Pk = [
   ["smile", "Smile", 0, "🙂", "his own warm, natural smile, as on his character sheet"],
   ["cheeky", "Cheeky", 0, "😏", "a cheeky closed-mouth grin with one eyebrow up"],
   ["wow", "Wow", 0, "😮", "a look of delighted amazement"],
@@ -9611,17 +9616,17 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
   ["wink", "Wink", 0, "😉", "a friendly wink"],
   ["silly", "Silly", 0, "🤪", "pulling a goofy, cross-eyed silly face"]
 ], Ag = [
-  ua("hats", "🧢", "Hats", "hat", Lk),
-  ua("eyewear", "🕶️", "Face", "eyewear", Qk),
-  ua("tops", "👕", "Clothes", "top", Bk, { key: "topColour", label: "Colour", items: Gk }),
-  ua("gear", "🎺", "Gear", "gear", Yk),
-  ua("buddy", "🐉", "Buddies", "buddy", Ok),
-  ua("scene", "🏝️", "Places", "scene", Dk),
-  ua("hair", "💇", "Hair", "hair", Zk),
-  ua("face", "🙂", "Mood", "mouth", Ik)
-], Ug = Ag.map(([a]) => a), Xh = new Map(Ag.flatMap(([a, t]) => t.map((e) => [`${a.key}:${e[0]}`, { emoji: e[3], words: e[4] }]))), _p = (a, t) => Xh.get(`${a.key}:${t}`)?.emoji ?? a.emoji, qg = (a) => a ? Ug : Ga, Pk = ["hat", "eyewear", "top", "topColour", "gear", "buddy", "scene", "hair", "mouth"], Hk = { hat: "none", eyewear: "none", top: "tee", topColour: "#0b5fa5", gear: "none", buddy: "none", scene: "plain", hair: "own", mouth: "smile" }, tc = (a) => Object.fromEntries(Pk.map((t) => {
+  ua("hats", "🧢", "Hats", "hat", Qk),
+  ua("eyewear", "🕶️", "Face", "eyewear", Bk),
+  ua("tops", "👕", "Clothes", "top", Gk, { key: "topColour", label: "Colour", items: Yk }),
+  ua("gear", "🎺", "Gear", "gear", Ok),
+  ua("buddy", "🐉", "Buddies", "buddy", Dk),
+  ua("scene", "🏝️", "Places", "scene", Zk),
+  ua("hair", "💇", "Hair", "hair", Ik),
+  ua("face", "🙂", "Mood", "mouth", Pk)
+], Ug = Ag.map(([a]) => a), Xh = new Map(Ag.flatMap(([a, t]) => t.map((e) => [`${a.key}:${e[0]}`, { emoji: e[3], words: e[4] }]))), _p = (a, t) => Xh.get(`${a.key}:${t}`)?.emoji ?? a.emoji, qg = (a) => a ? Ug : Ga, Hk = ["hat", "eyewear", "top", "topColour", "gear", "buddy", "scene", "hair", "mouth"], Ek = { hat: "none", eyewear: "none", top: "tee", topColour: "#0b5fa5", gear: "none", buddy: "none", scene: "plain", hair: "own", mouth: "smile" }, tc = (a) => Object.fromEntries(Hk.map((t) => {
   const e = String(a[t] ?? ""), i = t === "topColour" ? !!Kg[e] : Xh.has(`${t}:${e}`);
-  return [t, i ? e : String(Hk[t])];
+  return [t, i ? e : String(Ek[t])];
 })), Wl = (a) => ({ ...ug, ...a, ...tc(a) }), ao = (a) => {
   const t = JSON.stringify(tc(a));
   let e = 2166136261, i = 461845907;
@@ -9630,7 +9635,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
     e = Math.imul(e ^ o, 16777619), i = Math.imul(i ^ o, 2246822507) + e;
   }
   return ((e >>> 0).toString(36) + (i >>> 0).toString(36)).slice(0, 10);
-}, Sg = (a, t) => `fhlook-${a.toLowerCase().replace(/[^a-z0-9]+/g, "") || "kid"}-${ao(t)}.jpg`, Ek = (a, t = "") => {
+}, Sg = (a, t) => `fhlook-${a.toLowerCase().replace(/[^a-z0-9]+/g, "") || "kid"}-${ao(t)}.jpg`, Jk = (a, t = "") => {
   const e = tc(a), i = (r) => Xh.get(`${r}:${e[r]}`)?.words ?? "", s = Kg[e.topColour] ?? "blue";
   return [
     "Paint one picture of the boy on the attached character sheet. He must be exactly the same character: the same face, eyes, skin, build, age and drawing style as on the sheet, so that his family knows him at once.",
@@ -9648,7 +9653,7 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
     "No text, letters, numbers, logos, brand names, flags or licensed characters anywhere in the picture."
   ].filter(Boolean).join(`
 `);
-}, pa = (a) => a?.art ?? {}, De = (a) => pa(a).list || "todo.family_hub_art", mt = { idle: 3, interval: 5, cap: 40, cost: 0.3, looks: 3, sensitivity: 5, margin: 10, dimArt: 70, dimNight: 12, brightFloor: 30 }, Jk = (a) => {
+}, pa = (a) => a?.art ?? {}, De = (a) => pa(a).list || "todo.family_hub_art", mt = { idle: 3, interval: 5, cap: 40, cost: 0.3, looks: 3, sensitivity: 5, margin: 10, dimArt: 70, dimNight: 12, brightFloor: 30 }, Xk = (a) => {
   let t = {};
   try {
     const i = JSON.parse(a.description || "{}");
@@ -9675,25 +9680,25 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
 }, rn = (a) => JSON.stringify({ d: a.d, kind: a.kind, who: a.who, theme: a.theme, event: a.event, look: a.look, fav: a.fav || void 0, p: a.p, chk: a.chk || void 0, tries: a.tries || void 0, lk: a.lk }), ec = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, ac = async (a, t) => {
   if (!a?.states[t]) return null;
   try {
-    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).filter((i) => /\.(jpe?g|png|webp)$/i.test(i.summary) || i.summary.startsWith("media-source:")).map(Jk);
+    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).filter((i) => /\.(jpe?g|png|webp)$/i.test(i.summary) || i.summary.startsWith("media-source:")).map(Xk);
   } catch {
     return null;
   }
-}, Xk = async (a, t, e, i) => {
+}, tv = async (a, t, e, i) => {
   if (!a.states[t]) return !1;
   try {
     return await a.callService("todo", "add_item", { item: e, description: rn({ d: ec(/* @__PURE__ */ new Date()), ...i }) }, { entity_id: t }), !0;
   } catch {
     return !1;
   }
-}, tv = async (a, t, e, i) => {
+}, ev = async (a, t, e, i) => {
   const s = { ...e, ...i };
   try {
     return await a.callService("todo", "update_item", { item: e.uid, description: rn(s), status: s.hidden ? "completed" : "needs_action" }, { entity_id: t }), !0;
   } catch {
     return !1;
   }
-}, ev = async (a, t, e) => {
+}, av = async (a, t, e) => {
   try {
     await a.callService("todo", "remove_item", { item: e.uid }, { entity_id: t });
   } catch {
@@ -9703,13 +9708,13 @@ const _g = (a, t) => t === null ? 0 : Math.max(0, Math.round(a - t)), ua = (a, t
 }, Mg = (a, t = mt.cost, e = /* @__PURE__ */ new Date()) => {
   const i = ec(e).slice(0, 7), s = a.filter((o) => o.d.startsWith(i)).length;
   return { n: s, usd: Math.round(s * t * 100) / 100 };
-}, av = (a, t, e = /* @__PURE__ */ new Date()) => a.filter((i) => i.kind === "look" && i.d === ec(e) && i.who.includes(t)).length, iv = (a) => a.filter((t) => t.kind === "art" && !t.hidden && !t.chk), sv = (a, t, e = "", i = Math.random) => {
+}, iv = (a, t, e = /* @__PURE__ */ new Date()) => a.filter((i) => i.kind === "look" && i.d === ec(e) && i.who.includes(t)).length, sv = (a) => a.filter((t) => t.kind === "art" && !t.hidden && !t.chk), ov = (a, t, e = "", i = Math.random) => {
   if (!a.length) return null;
   let s = a.filter((o) => !t.has(o.file) && o.file !== e);
   return s.length || (t.clear(), s = a.filter((o) => o.file !== e)), s.length ? s[Math.min(s.length - 1, Math.floor(i() * s.length))] : a[0];
 };
 let Cl = !1;
-const ov = async (a, t, e) => {
+const rv = async (a, t, e) => {
   if (!a?.user?.is_admin || Cl) return 0;
   Cl = !0;
   let i = 0;
@@ -9729,19 +9734,19 @@ const ov = async (a, t, e) => {
     Cl = !1;
   }
   return i;
-}, Ll = /* @__PURE__ */ new Map(), _f = ["Mixing the colours…", "Sketching your face…", "Finding the right hat…", "Painting very carefully…", "Adding the sparkle…", "Nearly there…"], rv = (a, t, e, i) => {
+}, Ll = /* @__PURE__ */ new Map(), _f = ["Mixing the colours…", "Sketching your face…", "Finding the right hat…", "Painting very carefully…", "Adding the sparkle…", "Nearly there…"], nv = (a, t, e, i) => {
   const s = Sg(tt(t).slug, e), o = Ll.get(s);
   if (o) return o.done;
   const r = (async () => {
-    const n = await Uk(a, Ai(a, i.painter), "Family Hub look", Ek(e, t.about), [t.sheet]), l = await gg(await (await fetch(n.url)).blob(), 768, 1, 1 / 3);
+    const n = await qk(a, Ai(a, i.painter), "Family Hub look", Jk(e, t.about), [t.sheet]), l = await gg(await (await fetch(n.url)).blob(), 768, 1, 1 / 3);
     if (!await fo(a, s, l)) throw new Error("The picture could not be kept");
-    return await Xk(a, i.list || "todo.family_hub_art", s, { kind: "look", who: [t.name] }), s;
+    return await tv(a, i.list || "todo.family_hub_art", s, { kind: "look", who: [t.name] }), s;
   })().finally(() => {
     Ll.delete(s);
   });
   return Ll.set(s, { at: Date.now(), done: r }), r;
-}, nv = 3, Kf = (a, t, e, i = "") => {
-  const s = a.filter((l) => !si(l, t, e)), o = [...s.filter((l) => !l[3]).sort((l, p) => l[2] - p[2]), ...s.filter((l) => l[3]).sort((l, p) => (l[3] ?? 0) - (p[3] ?? 0))].slice(0, nv), r = new Set(o.map((l) => l[0]));
+}, lv = 3, Kf = (a, t, e, i = "") => {
+  const s = a.filter((l) => !si(l, t, e)), o = [...s.filter((l) => !l[3]).sort((l, p) => l[2] - p[2]), ...s.filter((l) => l[3]).sort((l, p) => (l[3] ?? 0) - (p[3] ?? 0))].slice(0, lv), r = new Set(o.map((l) => l[0]));
   i && r.add(i);
   const n = a.filter((l) => si(l, t, e) || r.has(l[0]));
   return { show: n, hidden: a.length - n.length };
@@ -9777,7 +9782,7 @@ const ov = async (a, t, e) => {
   }
   async _loadPainted(t = !1) {
     if (!this._painted || !this.hass) return;
-    const [e, i] = await Promise.all([Ak(this.hass, t), ac(this.hass, this._list)]);
+    const [e, i] = await Promise.all([Uk(this.hass, t), ac(this.hass, this._list)]);
     this._files = new Set(e), this._record = i;
   }
   /** Why a new look cannot be painted just now, in words for the child; empty when it can. */
@@ -9791,7 +9796,7 @@ const ov = async (a, t, e) => {
     return t ? `🖌️ ${t} paint${t === 1 ? "" : "s"} left today.` : "🖌️ No paints left today. More tomorrow!";
   }
   get _left() {
-    return Math.max(0, (this.art.looks_per_day ?? mt.looks) - av(this._record ?? [], this.kid.name));
+    return Math.max(0, (this.art.looks_per_day ?? mt.looks) - iv(this._record ?? [], this.kid.name));
   }
   /** Wear the look he has put together: at once when it has been painted before, else have it painted (half a minute or so). */
   async _wear() {
@@ -9817,7 +9822,7 @@ const ov = async (a, t, e) => {
         this._tickN++;
       }, 1e3);
       try {
-        await rv(i, this.kid, t, this.art);
+        await nv(i, this.kid, t, this.art);
       } catch (r) {
         console.warn("Family Hub: the look could not be painted", r), this._say("The painter couldn’t finish that one. Try again in a minute."), Fr("save", this._picMode);
         return;
@@ -9911,9 +9916,9 @@ const ov = async (a, t, e) => {
     this._confetti++, setTimeout(() => this.dispatchEvent(new CustomEvent("close")), 900);
   }
   render() {
-    const [t, e] = Be(this, "msg", this._msg), i = this._cats, s = i.find((b) => b.id === this._tab) ?? i[0], o = this._painted, r = Rk(this.life, this.kid.favourites, this._goal || void 0, i), n = Nk(this.life, i), l = o ? ao(this.d) !== ao(Wl(this.look)) : !!this._draft && tr(this._draft) !== tr(this.look), p = o && (!!this._files?.has(this._file) || this._file === this._base.img), h = !!this._wet, c = o && l && !p ? this._cannot.trim() : "", f = () => {
+    const [t, e] = Be(this, "msg", this._msg), i = this._cats, s = i.find((b) => b.id === this._tab) ?? i[0], o = this._painted, r = Nk(this.life, this.kid.favourites, this._goal || void 0, i), n = Tk(this.life, i), l = o ? ao(this.d) !== ao(Wl(this.look)) : !!this._draft && tr(this._draft) !== tr(this.look), p = o && (!!this._files?.has(this._file) || this._file === this._base.img), h = !!this._wet, c = o && l && !p ? this._cannot.trim() : "", f = () => {
       o || !l ? this.dispatchEvent(new CustomEvent("close")) : this._save();
-    }, m = (b) => b > 0 && b <= this.life && b > this.life - 100, g = !this._picMode && !this.kid.older ? Fk(this.life) : null, w = Kf(s.items, this.life, this.grow, this._goal), v = s.swatch ? Kf(s.swatch.items, this.life, this.grow) : null;
+    }, m = (b) => b > 0 && b <= this.life && b > this.life - 100, g = !this._picMode && !this.kid.older ? Rk(this.life) : null, w = Kf(s.items, this.life, this.grow, this._goal), v = s.swatch ? Kf(s.swatch.items, this.life, this.grow) : null;
     return d`<div style="display:contents;--kid:${Z(this.kid.colour)}">
       <section class="glass mirror ${this._picMode ? "low" : ""}">
         <div class="shead" style="display:flex;width:100%;align-items:center;gap:10px;z-index:1">
@@ -9955,7 +9960,7 @@ const ov = async (a, t, e) => {
     })}${v.hidden ? d`<span class="swmore">+${v.hidden} more later</span>` : u}</div>` : u}
         <div class="gridwrap"><div class="grid scrolly" @scroll=${this._cue}>
           ${w.show.map((b) => {
-      const k = !si(b, this.life, this.grow), y = Tk(this.d, s, b[0]), A = !!b[3];
+      const k = !si(b, this.life, this.grow), y = Vk(this.d, s, b[0]), A = !!b[3];
       return d`<div class="cell"><button class="tile tap ${k ? "locked shimmer" : ""} ${this._shake === `${s.id}:${b[0]}` ? "shake" : ""}" aria-pressed=${String(y)} @click=${() => this._pick(s, b)}>
               <span class="av">${k && A ? d`<span style="display:flex;width:92px;height:${o ? 76 : s.crop === "head" ? 92 : 110}px;align-items:center;justify-content:center;font-size:var(--fs-d1)">🎁</span>` : o ? d`<span class="emo" aria-hidden="true">${_p(s, b[0])}</span>` : de(to(this.d, s, b[0]), { size: 92, crop: s.crop, still: !0, age: this.kid.age, real: !0 })}</span>${k && A ? "Surprise" : b[1]}
               ${k ? d`<span class="lock">${A ? "🌱" : d`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>${this._picMode ? d`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#f5b301" d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z"></path></svg>` : b[2]}`}</span>` : m(b[2]) ? d`<span class="new">NEW</span>` : u}
@@ -9970,7 +9975,7 @@ const ov = async (a, t, e) => {
     </div>`;
   }
 };
-Sn.styles = [Jt, dt`
+Sn.styles = [Jt, lt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; min-width: 0; position: relative; }
     .mirror { width: 380px; flex-shrink: 0; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative; overflow: hidden; }
     .mirror::before { content: ''; position: absolute; inset: auto -30% -30%; height: 60%; background: radial-gradient(closest-side, color-mix(in srgb, var(--kid) 40%, transparent), transparent); }
@@ -10084,11 +10089,11 @@ let Kp = Sn;
 customElements.get("fh-studio") || customElements.define("fh-studio", Kp);
 const Ha = { misses: 0, until: 0 };
 let $g = !0;
-const lv = (a) => {
+const dv = (a) => {
   $g = a;
-}, Ne = { until: 0, minutes: 5 }, Ap = "fh-parent-device", Up = /* @__PURE__ */ new Set(), On = () => Up.forEach((a) => a()), dv = (a) => {
+}, Ne = { until: 0, minutes: 5 }, Ap = "fh-parent-device", Up = /* @__PURE__ */ new Set(), On = () => Up.forEach((a) => a()), pv = (a) => {
   Ne.minutes = Math.max(0, Math.min(60, Math.round(a))), !Ne.minutes && Ne.until && (Ne.until = 0, On());
-}, pv = () => {
+}, hv = () => {
   try {
     return JSON.parse(localStorage.getItem("fh-wall") || "false") === !0;
   } catch {
@@ -10096,21 +10101,21 @@ const lv = (a) => {
   }
 }, Le = () => {
   try {
-    return localStorage.getItem(Ap) === "1" && !pv();
+    return localStorage.getItem(Ap) === "1" && !hv();
   } catch {
     return !1;
   }
-}, hv = (a) => {
+}, cv = (a) => {
   try {
     a ? localStorage.setItem(Ap, "1") : localStorage.removeItem(Ap);
   } catch {
   }
   On();
-}, qp = () => Le() || Date.now() < Ne.until, nn = () => Math.max(0, Ne.until - Date.now()), cv = () => {
+}, qp = () => Le() || Date.now() < Ne.until, nn = () => Math.max(0, Ne.until - Date.now()), fv = () => {
   Ne.minutes > 0 && (Ne.until = Date.now() + Ne.minutes * 6e4, On());
 }, Af = () => {
   Ne.until && (Ne.until = 0, On());
-}, Fg = (a) => (Up.add(a), () => Up.delete(a)), jr = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], fv = () => {
+}, Fg = (a) => (Up.add(a), () => Up.delete(a)), jr = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], mv = () => {
   if (!$g) return jr;
   for (; ; ) {
     const a = [...jr];
@@ -10144,7 +10149,7 @@ const lv = (a) => {
     }
     let t = document.activeElement;
     for (; t?.shadowRoot?.activeElement; ) t = t.shadowRoot.activeElement;
-    this._from = t, this._digits = fv(), this._wait = Math.max(0, Math.ceil((Ha.until - Date.now()) / 1e3)), this._tick = window.setInterval(() => {
+    this._from = t, this._digits = mv(), this._wait = Math.max(0, Math.ceil((Ha.until - Date.now()) / 1e3)), this._tick = window.setInterval(() => {
       this._wait = Math.max(0, Math.ceil((Ha.until - Date.now()) / 1e3)), !this._wait && this._note.startsWith("Too many") && (this._note = "");
     }, 1e3), window.addEventListener("keydown", this._keys, !0);
   }
@@ -10163,7 +10168,7 @@ const lv = (a) => {
         this._typed && q("del"), this._typed = this._typed.slice(0, -1);
         return;
       }
-      this._bad || (this._typed += t, this._note = "", this._typed.length < this.pin.length && q("pin"), this._typed.length >= this.pin.length && (this._typed === this.pin ? (Ha.misses = 0, q("pinok"), this.strict || cv(), this._leave("ok")) : (Ha.misses += 1, this._bad = !0, q("pinno"), Ha.misses >= 3 ? (Ha.misses = 0, Ha.until = Date.now() + 6e4, this._wait = 60, this._note = "Too many tries. Ask a parent to help.") : this._note = "Not that one. Try again.", setTimeout(() => {
+      this._bad || (this._typed += t, this._note = "", this._typed.length < this.pin.length && q("pin"), this._typed.length >= this.pin.length && (this._typed === this.pin ? (Ha.misses = 0, q("pinok"), this.strict || fv(), this._leave("ok")) : (Ha.misses += 1, this._bad = !0, q("pinno"), Ha.misses >= 3 ? (Ha.misses = 0, Ha.until = Date.now() + 6e4, this._wait = 60, this._note = "Too many tries. Ask a parent to help.") : this._note = "Not that one. Try again.", setTimeout(() => {
         this._bad = !1, this._typed = "";
       }, 420))));
     }
@@ -10191,7 +10196,7 @@ const lv = (a) => {
     </div>`;
   }
 };
-Mn.styles = [Jt, dt`
+Mn.styles = [Jt, lt`
     :host([data-phone]) { position: fixed !important; padding-top: calc(12px + var(--sat, 0px)); padding-bottom: calc(12px + var(--sab, 0px)); }
     /* unlocked: the pad passes at once and is never seen (0.38.32) */
     :host([data-pass]) { display: none !important; }
@@ -10224,7 +10229,7 @@ customElements.get("fh-pin") || customElements.define("fh-pin", Sp);
 const Mp = 15, Rg = (a) => {
   const t = a?.jobs_from ?? Mp;
   return Number.isFinite(t) && t > 0 ? t : 1 / 0;
-}, ln = "family_hub_approve", Dn = "todo.family_hub_asks", $p = "ask ", Fp = /^notify\.[a-z0-9_]+$/, Pt = (a) => a?.approve?.list ?? Dn, ic = (a) => [...new Set((a?.approve?.notify ?? []).filter((t) => Fp.test(t)))], Ro = (a) => ic(a).length > 0, sc = (a, t) => !!t && (t.notify ?? []).length > 0 && !!a?.states[t.list ?? Dn], Ng = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === ln), Wr = () => "a" + Math.random().toString(36).slice(2, 8).padEnd(6, "0"), mv = (a) => $p + JSON.stringify(a), oc = (a) => {
+}, ln = "family_hub_approve", Dn = "todo.family_hub_asks", $p = "ask ", Fp = /^notify\.[a-z0-9_]+$/, Pt = (a) => a?.approve?.list ?? Dn, ic = (a) => [...new Set((a?.approve?.notify ?? []).filter((t) => Fp.test(t)))], Ro = (a) => ic(a).length > 0, sc = (a, t) => !!t && (t.notify ?? []).length > 0 && !!a?.states[t.list ?? Dn], Ng = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === ln), Wr = () => "a" + Math.random().toString(36).slice(2, 8).padEnd(6, "0"), gv = (a) => $p + JSON.stringify(a), oc = (a) => {
   const t = /^(ask|ok|no|short) (\{.*\})\s*$/s.exec(String(a ?? ""));
   if (!t) return null;
   try {
@@ -10233,7 +10238,7 @@ const Mp = 15, Rg = (a) => {
   } catch {
     return null;
   }
-}, Cr = async (a, t, e, i = 0, s = "") => (await a.callService("todo", "add_item", { item: `${e.who}: ${e.name}`, description: mv(e) }, { entity_id: t.list ?? Dn }), e.k === "chat" ? (await Promise.allSettled((t.notify ?? []).filter((n) => Fp.test(n)).map((n) => a.callService("notify", n.slice(7), {
+}, Cr = async (a, t, e, i = 0, s = "") => (await a.callService("todo", "add_item", { item: `${e.who}: ${e.name}`, description: gv(e) }, { entity_id: t.list ?? Dn }), e.k === "chat" ? (await Promise.allSettled((t.notify ?? []).filter((n) => Fp.test(n)).map((n) => a.callService("notify", n.slice(7), {
   title: `${e.who} ${e.name}`,
   message: `${s || `${e.who} ${e.name}.`} Press and hold for Seen.`,
   data: { tag: `fh-ask-${e.id}`, group: "family-hub", actions: [{ action: `FH_OK_${e.id}`, title: "Seen" }] }
@@ -10242,7 +10247,7 @@ const Mp = 15, Rg = (a) => {
   ...e.k === "job" ? { title: `${e.who} says a job is done`, message: `${e.name}, for ${e.cost} points. Press and hold for Approve or Not yet.` } : { title: `${e.who} would like a reward`, message: `${e.name}, for ${e.cost} points. ${e.who} has ${Math.round(i)}. Press and hold for Approve or Not yet.` },
   // (batch 3) Approve asks for the phone to be unlocked first (an iPhone's and iPad's own setting), so a locked phone in another hand cannot approve; Not yet needs nothing
   data: { tag: `fh-ask-${e.id}`, group: "family-hub", actions: [{ action: `FH_OK_${e.id}`, title: "Approve", authenticationRequired: !0 }, { action: `FH_NO_${e.id}`, title: "Not yet" }] }
-})))).filter((r) => r.status === "fulfilled").length), Tg = async (a, t) => (await a.callWS({ type: "todo/item/list", entity_id: t })).items.filter((i) => i.status === "needs_action").map((i) => oc(i.description)).filter((i) => !!i && !i.verdict).map((i) => i.ask).sort((i, s) => i.t - s.t), gv = (a, t, e) => a.callApi("POST", "events/mobile_app_notification_action", { action: `${e ? "FH_OK_" : "FH_NO_"}${t}` }), ir = (a) => JSON.stringify(a), fi = (a, t = "todo.rewards_owed") => {
+})))).filter((r) => r.status === "fulfilled").length), Tg = async (a, t) => (await a.callWS({ type: "todo/item/list", entity_id: t })).items.filter((i) => i.status === "needs_action").map((i) => oc(i.description)).filter((i) => !!i && !i.verdict).map((i) => i.ask).sort((i, s) => i.t - s.t), uv = (a, t, e) => a.callApi("POST", "events/mobile_app_notification_action", { action: `${e ? "FH_OK_" : "FH_NO_"}${t}` }), ir = (a) => JSON.stringify(a), fi = (a, t = "todo.rewards_owed") => {
   if (!a || !Ro(a)) return null;
   const e = Pt(a), i = ic(a), s = Object.fromEntries((a.kids ?? []).map((r) => {
     const n = tt(r);
@@ -10295,7 +10300,7 @@ const Mp = 15, Rg = (a) => {
       }
     ]
   };
-}, uv = async (a, t) => {
+}, bv = async (a, t) => {
   const e = fi(t), i = Ng(a);
   if (!e)
     return i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
@@ -10305,14 +10310,14 @@ const Mp = 15, Rg = (a) => {
     o?.flow_id && await a.callApi("POST", `config/config_entries/flow/${o.flow_id}`, { todo_list_name: "Family Hub asks" });
   }
   return await a.callApi("POST", `config/automation/config/${ln}`, { id: ln, ...e }), i ? "updated" : "made";
-}, bv = "note ", Rp = 140, wv = [
+}, wv = "note ", Rp = 140, xv = [
   "I noticed you got ready without being asked.",
   "I noticed how hard you tried today.",
   "I noticed you helped without being asked.",
   "I noticed you kept going when it was hard.",
   "I noticed how kind you were to your brother.",
   "Thank you for your help today."
-], yo = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, Rp), xv = (a) => {
+], yo = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, Rp), kv = (a) => {
   const t = /^note (\{.*\})\s*$/s.exec(String(a ?? ""));
   if (!t) return null;
   try {
@@ -10321,20 +10326,20 @@ const Mp = 15, Rg = (a) => {
   } catch {
     return null;
   }
-}, Vg = (a, t) => !!t && !!a?.states[t], kv = async (a, t, e, i) => {
+}, Vg = (a, t) => !!t && !!a?.states[t], vv = async (a, t, e, i) => {
   const s = yo(i);
   if (!s) return !1;
   const o = { v: 1, id: "n" + Math.random().toString(36).slice(2, 8).padEnd(6, "0"), kid: e.slug, who: e.name, text: s, t: Date.now() };
-  return await a.callService("todo", "add_item", { item: `${e.name}: a note from a parent`, description: bv + JSON.stringify(o) }, { entity_id: t }), !0;
-}, vv = async (a, t, e) => {
+  return await a.callService("todo", "add_item", { item: `${e.name}: a note from a parent`, description: wv + JSON.stringify(o) }, { entity_id: t }), !0;
+}, yv = async (a, t, e) => {
   const i = await a.callWS({ type: "todo/item/list", entity_id: t }), s = [];
   for (const o of i.items) {
     if (o.status !== "needs_action") continue;
-    const r = xv(o.description);
+    const r = kv(o.description);
     r && r.kid === e && s.push({ ...r, uid: o.uid });
   }
   return s.sort((o, r) => o.t - r.t);
-}, yv = [
+}, _v = [
   [/teeth|tooth/i, "🪥"],
   [/hair|comb/i, "💇"],
   [/hands|soap/i, "🧼"],
@@ -10367,7 +10372,7 @@ const Mp = 15, Rg = (a) => {
   [/plant|garden|water/i, "🪴"],
   [/bin|rubbish|recycling/i, "🗑️"],
   [/light/i, "💡"]
-], _v = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" }, io = (a) => (typeof a == "string" ? void 0 : a.pic) ?? yv.find(([t]) => t.test(typeof a == "string" ? a : a.summary))?.[1] ?? "⭐", Kv = [
+], Kv = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" }, io = (a) => (typeof a == "string" ? void 0 : a.pic) ?? _v.find(([t]) => t.test(typeof a == "string" ? a : a.summary))?.[1] ?? "⭐", Av = [
   [/birthday|party/i, "🎂"],
   [/swim|pool/i, "🏊"],
   [/soccer|footy|football/i, "⚽"],
@@ -10393,10 +10398,10 @@ const Mp = 15, Rg = (a) => {
   [/\bbins?\b|rubbish|recycling/i, "🗑️"],
   [/sport|training|carnival|gym/i, "🏅"],
   [/paint|art|craft/i, "🎨"]
-], Av = (a) => Kv.find(([t]) => t.test(a))?.[1] ?? "📅", Uf = (a) => {
+], Uv = (a) => Av.find(([t]) => t.test(a))?.[1] ?? "📅", Uf = (a) => {
   const t = vt(a), e = Math.floor(t / 60) % 24;
   return `${e % 12 || 12}:${String(t % 60).padStart(2, "0")} ${e < 12 ? "am" : "pm"}`;
-}, qf = { am: "Morning", after: "After school", bed: "Bedtime", any: "Any time" }, Uv = [["😄", "great"], ["🙂", "good"], ["😐", "okay"], ["😟", "worried"], ["😢", "sad"]], qv = [["😄", "happy"], ["😐", "okay"], ["😢", "sad"]], Sf = (a) => ["great", "good", "happy"].includes(a) ? "up" : a === "okay" ? "mid" : "down", Sv = 10 * 6e4, Ql = [{ name: "Pick the family movie", cost: 100 }, { name: "Choose Friday dinner", cost: 80 }], Mf = ["🎬", "🍕", "🎈", "🍦", "🧩", "🚲", "🎨", "⚽"], Ti = (a, t = 20) => d`<svg class="sstar ${a ? "lit" : ""}" viewBox="0 0 24 24" width=${t} height=${t} aria-hidden="true"><path d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z"></path></svg>`, sr = (a = 16) => d`<svg viewBox="0 0 24 24" width=${a} height=${a} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, $f = d`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>`, Mv = (a = 26) => d`<svg viewBox="0 0 24 24" width=${a} height=${a} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`, $v = d`<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="5" fill="#fff" stroke="#3d4a5c" stroke-width="2.500"></rect><path d="M14 16l3 3 5-6M14 27l3 3 5-6" stroke="#15803d" stroke-width="3.500"></path><path d="M27 17h8M27 28h8M15 37h20" stroke="#3d4a5c" stroke-width="2.500"></path></svg>`, Me = (a, t) => {
+}, qf = { am: "Morning", after: "After school", bed: "Bedtime", any: "Any time" }, qv = [["😄", "great"], ["🙂", "good"], ["😐", "okay"], ["😟", "worried"], ["😢", "sad"]], Sv = [["😄", "happy"], ["😐", "okay"], ["😢", "sad"]], Sf = (a) => ["great", "good", "happy"].includes(a) ? "up" : a === "okay" ? "mid" : "down", Mv = 10 * 6e4, Ql = [{ name: "Pick the family movie", cost: 100 }, { name: "Choose Friday dinner", cost: 80 }], Mf = ["🎬", "🍕", "🎈", "🍦", "🧩", "🚲", "🎨", "⚽"], Ti = (a, t = 20) => d`<svg class="sstar ${a ? "lit" : ""}" viewBox="0 0 24 24" width=${t} height=${t} aria-hidden="true"><path d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z"></path></svg>`, sr = (a = 16) => d`<svg viewBox="0 0 24 24" width=${a} height=${a} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, $f = d`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>`, $v = (a = 26) => d`<svg viewBox="0 0 24 24" width=${a} height=${a} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`, Fv = d`<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="5" fill="#fff" stroke="#3d4a5c" stroke-width="2.500"></rect><path d="M14 16l3 3 5-6M14 27l3 3 5-6" stroke="#15803d" stroke-width="3.500"></path><path d="M27 17h8M27 28h8M15 37h20" stroke="#3d4a5c" stroke-width="2.500"></path></svg>`, Me = (a, t) => {
   try {
     const e = localStorage.getItem(a);
     return e === null ? t : JSON.parse(e);
@@ -10431,7 +10436,7 @@ const Mp = 15, Rg = (a) => {
       return;
     }
     try {
-      const i = await vv(this.hass, this.notes, this._e.slug);
+      const i = await yv(this.hass, this.notes, this._e.slug);
       if (t !== this.kid.name) return;
       this._notes = i;
     } catch (i) {
@@ -10531,7 +10536,7 @@ const Mp = 15, Rg = (a) => {
       const o = s ? "Asked! A parent will answer on their phone." : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && O(s ? `${t.name}. I have asked a parent.` : "Find a parent."), this._say(o);
     } catch (s) {
-      this._asked = this._asked.filter((o) => o.id !== i.id), this._failed("send", s instanceof At ? lt : "That did not send. Try again, or find a parent.");
+      this._asked = this._asked.filter((o) => o.id !== i.id), this._failed("send", s instanceof At ? nt : "That did not send. Try again, or find a parent.");
     } finally {
       this._asking = !1;
     }
@@ -10553,7 +10558,7 @@ const Mp = 15, Rg = (a) => {
       const s = i ? `Asked a parent to check: ${t.summary}.` : "It is on the list, but no phone took the message. Find a parent.";
       this._picMode && O(i ? `${t.summary}. I have asked a parent to check.` : "Find a parent."), this._say(s);
     } catch (i) {
-      this._asked = this._asked.filter((s) => s.id !== e.id), this._failed("send", i instanceof At ? lt : "That did not send. Try again, or find a parent.");
+      this._asked = this._asked.filter((s) => s.id !== e.id), this._failed("send", i instanceof At ? nt : "That did not send. Try again, or find a parent.");
     } finally {
       this._asking = !1;
     }
@@ -10680,7 +10685,7 @@ const Mp = 15, Rg = (a) => {
       ue(`family-hub-seen-${i}`, Math.max(s ?? 0, t)), ue(`family-hub-seen-grow-${i}`, Math.max(o ?? 0, e));
       return;
     }
-    const r = qg(!!this.kid.sheet), n = [...qk(s, t, r), ...$k(o, e, r)];
+    const r = qg(!!this.kid.sheet), n = [...Sk(s, t, r), ...Fk(o, e, r)];
     if (n.length) {
       const l = this.kid.favourites ?? [];
       this._celebrate = [...n].sort((p, h) => Number(l.includes(h.id)) - Number(l.includes(p.id))), this._confetti++, this._sound("unlock"), this._picMode && O(`Wow ${this.kid.name}! You unlocked ${n[0].label}!`);
@@ -10692,7 +10697,7 @@ const Mp = 15, Rg = (a) => {
   }
   async _loadWeek() {
     if (!this.hass) return;
-    const t = nt(/* @__PURE__ */ new Date()), e = ct(t, 8), i = this.kid.name, s = [{ id: this._e.calendar, family: !1 }, ...this.familyCalendars.map((r) => ({ id: r, family: !0 }))].filter((r) => this.hass.states[r.id]), o = [];
+    const t = rt(/* @__PURE__ */ new Date()), e = ht(t, 8), i = this.kid.name, s = [{ id: this._e.calendar, family: !1 }, ...this.familyCalendars.map((r) => ({ id: r, family: !0 }))].filter((r) => this.hass.states[r.id]), o = [];
     await Promise.all(s.map(async (r) => {
       try {
         const n = await this.hass.callApi("GET", `calendars/${r.id}?start=${encodeURIComponent(t.toISOString())}&end=${encodeURIComponent(e.toISOString())}`);
@@ -10776,7 +10781,7 @@ const Mp = 15, Rg = (a) => {
       return;
     }
     if (!gt()) {
-      this._nope(t.uid), this._sound("error"), this._failed("away", lt);
+      this._nope(t.uid), this._sound("error"), this._failed("away", nt);
       return;
     }
     const i = t.status === "completed", s = Me("fh-ticks", {});
@@ -10784,7 +10789,7 @@ const Mp = 15, Rg = (a) => {
       this._nope(t.uid);
       return;
     }
-    if (i && !e && Date.now() - (s[t.uid] ?? 0) > Sv) {
+    if (i && !e && Date.now() - (s[t.uid] ?? 0) > Mv) {
       this.pin ? this._pinAsk = { reason: `Untick “${t.summary}”?`, run: () => this._toggle(t, !0) } : this._say("Need to change that? Ask a parent.");
       return;
     }
@@ -10828,7 +10833,7 @@ const Mp = 15, Rg = (a) => {
       console.warn("Family Hub: chore update failed", n);
       const l = this._pending.delete(t.uid);
       l && (this._chores = this._chores.map((h) => h.uid === t.uid ? { ...h, status: t.status } : h), this._letGo(t.uid));
-      const p = n instanceof At ? lt : "Couldn’t save that one – try again";
+      const p = n instanceof At ? nt : "Couldn’t save that one – try again";
       l ? this._failed("save", p) : this._say(p);
     } finally {
       this._busy.delete(t.uid), clearTimeout(o);
@@ -10911,7 +10916,7 @@ const Mp = 15, Rg = (a) => {
   }
   /** A reward with a weekly limit that has been had as often as the limit allows this week. */
   _capped(t) {
-    return !!t.weekly && t.weekly > 0 && (Ck(this._e.slug, this._lines, this._now)[t.name] ?? 0) >= t.weekly;
+    return !!t.weekly && t.weekly > 0 && (Lk(this._e.slug, this._lines, this._now)[t.name] ?? 0) >= t.weekly;
   }
   async _redeem(t, e = !1) {
     const i = ta(this.hass, this._e.points);
@@ -10927,7 +10932,7 @@ const Mp = 15, Rg = (a) => {
     try {
       await X(this.hass.callService("script", "fh_add_points", { kid: this._e.slug, points: -t.cost, lifetime: !1, reason: `reward: ${t.name}` }));
     } catch (o) {
-      this._failed("spend", o instanceof At ? lt : "That did not go through, so no points were spent. Try again in a moment.");
+      this._failed("spend", o instanceof At ? nt : "That did not go through, so no points were spent. Try again in a moment.");
       return;
     } finally {
       this._saving = "", window.setTimeout(() => {
@@ -11112,7 +11117,7 @@ const Mp = 15, Rg = (a) => {
       <h2 class="t-head">All done!</h2>
       <button class="seedone tap" @click=${() => {
       this._showAll = !0, this._sound("tap"), O("Here is everything you did.");
-    }}>${$v}<span>See what I did</span></button></div></div>`;
+    }}>${Fv}<span>See what I did</span></button></div></div>`;
     if (!o) return d`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? "🌙" : "🎉"}</span>
       <h2 class="t-head">${this._night ? "Sleep time" : this._wind ? "All set for bed" : e ? "All done!" : "Nothing right now"}</h2>
       <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? "See you in the morning." : this._wind ? "Sleep well." : e ? i ? "More later. Enjoy your free time!" : "Great work today." : "Enjoy!"}</span>
@@ -11152,7 +11157,7 @@ const Mp = 15, Rg = (a) => {
   }
   /** (batch 13) on a locked shared screen the youngest's bar says how many jobs come after the one in the Now place, and opens nothing */
   _laterTap(t, e, i) {
-    this._sound("tap"), O(t ? `${_v[t] ?? t} more after this.` : e ? "That was the last one!" : "That’s the last one!", i);
+    this._sound("tap"), O(t ? `${Kv[t] ?? t} more after this.` : e ? "That was the last one!" : "That’s the last one!", i);
   }
   /** (batch 13) a tap on the youngest's Next card ticks nothing: it says what comes after, and points at the Now card */
   _nextTap(t, e) {
@@ -11208,7 +11213,7 @@ const Mp = 15, Rg = (a) => {
     return d`<button class="readme tap" aria-label="Read my jobs" @click=${(t) => {
       const e = t.currentTarget, i = this._block().routineNow.filter((s) => s.status !== "completed").map((s) => s.summary);
       this._sound("tap"), O(i.length ? i.join(". Then, ") + "." : "All done! Great job!", e);
-    }}>${Mv(36)}</button>`;
+    }}>${$v(36)}</button>`;
   }
   _rewards() {
     const t = ta(this.hass, this._e.points), e = this.kid.rewards ?? Ql, i = this._star, s = this._picMode ? d`<div class="stat" style="width:100%;align-items:center;flex-direction:row;gap:12px"><span style="font-size:var(--fs-d1)">🫙</span>
@@ -11272,7 +11277,7 @@ const Mp = 15, Rg = (a) => {
     }, 12e3), this._picMode && O(e.replace(/\s+/g, " "), t));
   }
   _feelCard() {
-    const t = this._picMode ? qv : Uv, e = this._feel ? Sf(this._feel) : "mid", i = this._picMode ? "height:56px;font-size:var(--fs-3)" : "", s = Rf[e];
+    const t = this._picMode ? Sv : qv, e = this._feel ? Sf(this._feel) : "mid", i = this._picMode ? "height:56px;font-size:var(--fs-3)" : "", s = Rf[e];
     return d`<section class="glass card feelcard" aria-label="How are you feeling">
       ${this._feel ? d`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${s}</span>
             ${this._picMode ? d`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" data-act="readq" aria-label="Read the question" @click=${(o) => O(s, o.currentTarget)}>🔊</button>` : u}</div>
@@ -11297,9 +11302,9 @@ const Mp = 15, Rg = (a) => {
     }}>💬 Ask for a chat</button></section>`;
   }
   _weekBody() {
-    const t = /* @__PURE__ */ new Date(), e = (o) => o.end && !isNaN(o.end.getTime()) ? o.end.getTime() : o.start.getTime() + 36e5, i = this._events.filter((o) => o.allDay ? o.start >= nt(t) : e(o) > t.getTime()).slice(0, 5), s = (o) => rt(o, t) ? "Today" : Math.round((nt(o).getTime() - nt(t).getTime()) / 864e5) === 1 ? "Tomorrow" : Fa(o);
+    const t = /* @__PURE__ */ new Date(), e = (o) => o.end && !isNaN(o.end.getTime()) ? o.end.getTime() : o.start.getTime() + 36e5, i = this._events.filter((o) => o.allDay ? o.start >= rt(t) : e(o) > t.getTime()).slice(0, 5), s = (o) => ot(o, t) ? "Today" : Math.round((rt(o).getTime() - rt(t).getTime()) / 864e5) === 1 ? "Tomorrow" : Fa(o);
     if (this._picMode) {
-      const o = (n) => Math.max(0, Math.round((nt(n).getTime() - nt(t).getTime()) / 864e5)), r = (n) => n === 0 ? "Today" : `${n} sleep${n > 1 ? "s" : ""}`;
+      const o = (n) => Math.max(0, Math.round((rt(n).getTime() - rt(t).getTime()) / 864e5)), r = (n) => n === 0 ? "Today" : `${n} sleep${n > 1 ? "s" : ""}`;
       return d`${this._wind ? d`<span class="label">Coming up</span>` : u}
         ${i.length ? d`<div class="soon">${i.slice(0, 3).map((n) => {
         const l = o(n.start);
@@ -11307,7 +11312,7 @@ const Mp = 15, Rg = (a) => {
           <span class="moons" aria-hidden="true">${l === 0 ? "☀️" : l <= 7 ? Array.from({ length: l }, () => d`<span>🌙</span>`) : "🌙"}</span><span class="sl">${r(l)}</span></span>` : d`<button class="soonpic tap" aria-label="${n.title}: ${r(l)}" @click=${(p) => {
           this._sound("tap"), O(`${n.title}. ${l === 0 ? "Today!" : r(l) + "."}`, p.currentTarget);
         }}>
-          <span class="e" aria-hidden="true">${Av(n.title)}</span><span class="pt">${n.title.split(/\s[–—-]\s/)[0]}</span>
+          <span class="e" aria-hidden="true">${Uv(n.title)}</span><span class="pt">${n.title.split(/\s[–—-]\s/)[0]}</span>
           <span class="moons" aria-hidden="true">${l === 0 ? "☀️" : l <= 7 ? Array.from({ length: l }, () => d`<span>🌙</span>`) : "🌙"}</span><span class="sl">${r(l)}</span></button>`;
       })}</div>` : d`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
     }
@@ -11322,7 +11327,7 @@ const Mp = 15, Rg = (a) => {
       i.target === i.currentTarget && this._closeCelebrate(!1);
     }}>
       <div class="glass cbox" role="dialog" aria-label="New unlocks">
-        <span class="rank" style="font-size:var(--fs-2)">${t.some((i) => Fv.has(i.id)) ? "SURPRISE!" : `NEW UNLOCK${t.length > 1 ? "S" : ""}`}</span>
+        <span class="rank" style="font-size:var(--fs-2)">${t.some((i) => Rv.has(i.id)) ? "SURPRISE!" : `NEW UNLOCK${t.length > 1 ? "S" : ""}`}</span>
         <h1 class="t-hero" style="text-align:center">${this.kid.name}, you unlocked ${t.length > 1 ? `${t.length} things` : t[0].label}!</h1>
         <div class="unl">${t.slice(0, 8).map((i, s) => d`<div style="animation-delay:${0.15 + s * 0.12}s">
           ${this._itemPic(e, i, 96, i.cat.crop)}${i.label}</div>`)}</div>
@@ -11332,7 +11337,7 @@ const Mp = 15, Rg = (a) => {
     </div>`;
   }
 };
-$n.styles = [Jt, dt`
+$n.styles = [Jt, lt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .hero { width: 330px; flex-shrink: 0; border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative; overflow: hidden; }
     /* a short screen (a laptop inside Home Assistant): the hero card closes its gaps a little, so the studio button at its foot is never cut by the card's edge */
@@ -11714,7 +11719,7 @@ $n.styles = [Jt, dt`
   _jarOpen: { state: !0 }
 };
 let Np = $n;
-const Fv = new Set([...Sk, ...Mk(Ug)].map((a) => a.id));
+const Rv = new Set([...Mk, ...$k(Ug)].map((a) => a.id));
 customElements.get("fh-kid") || customElements.define("fh-kid", Np);
 /**
  * @license
@@ -11744,16 +11749,16 @@ Tp.directiveName = "unsafeHTML", Tp.resultType = 1;
 let Vp = class extends Tp {
 };
 Vp.directiveName = "unsafeSVG", Vp.resultType = 2;
-const Rv = em(Vp), Nf = (a) => String(a ?? "").replace(/[&<>"']/g, (t) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[t] ?? t), B = (a) => (Math.round(a * 10) / 10).toString(), so = (a, t, e, i = 0.38) => `<ellipse cx="${B(a - e * 0.32)}" cy="${B(t - e * 0.38)}" rx="${B(e * 0.42)}" ry="${B(e * 0.26)}" fill="#fff" opacity="${i}" transform="rotate(-28 ${B(a - e * 0.32)} ${B(t - e * 0.38)})"/>`, Bl = (a, t) => {
+const Nv = em(Vp), Nf = (a) => String(a ?? "").replace(/[&<>"']/g, (t) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[t] ?? t), B = (a) => (Math.round(a * 10) / 10).toString(), so = (a, t, e, i = 0.38) => `<ellipse cx="${B(a - e * 0.32)}" cy="${B(t - e * 0.38)}" rx="${B(e * 0.42)}" ry="${B(e * 0.26)}" fill="#fff" opacity="${i}" transform="rotate(-28 ${B(a - e * 0.32)} ${B(t - e * 0.38)})"/>`, Bl = (a, t) => {
   const e = a > 99 ? "99+" : String(a), i = e.length > 2 ? 17 : e.length > 1 ? 14 : 12;
   return `<g class="p-badge"><rect x="${B(38 - i)}" y="1" width="${i}" height="12" rx="6" fill="${t}" stroke="#fff" stroke-width="1.5"/><text x="${B(38 - i / 2)}" y="10.2" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">${e}</text></g>`;
-}, Pe = (a, t, e, i, s, o = "p-cloud") => `<g transform="translate(${a} ${t}) scale(${e})"><g class="${o}"><path d="M7.500 20a6.500 6.500 0 0 1-.6-12.970A9 9 0 0 1 24.200 8.300 5.900 5.900 0 0 1 23.500 20z" fill="${s}"/><path d="M7.500 18.200a5.600 5.600 0 0 1-.3-11.190A8.100 8.100 0 0 1 22.900 8.500a4.900 4.900 0 0 1 .6 9.700z" fill="${i}"/></g></g>`, Gl = (a, t, e) => `<g class="p-ray">${Array.from({ length: 8 }, (s, o) => `<rect x="${B(a - 1.3)}" y="${B(t - e - 5.6)}" width="2.600" height="4" rx="1.300" fill="#ffab1a" transform="rotate(${o * 45} ${a} ${t})"/>`).join("")}</g><circle class="p-sun" cx="${a}" cy="${t}" r="${e}" fill="#ffc933"/>${so(a, t, e, 0.5)}`, Nv = (a, t, e, i = 0.12, s = !0) => {
+}, Pe = (a, t, e, i, s, o = "p-cloud") => `<g transform="translate(${a} ${t}) scale(${e})"><g class="${o}"><path d="M7.500 20a6.500 6.500 0 0 1-.6-12.970A9 9 0 0 1 24.200 8.300 5.900 5.900 0 0 1 23.500 20z" fill="${s}"/><path d="M7.500 18.200a5.600 5.600 0 0 1-.3-11.190A8.100 8.100 0 0 1 22.900 8.500a4.900 4.900 0 0 1 .6 9.700z" fill="${i}"/></g></g>`, Gl = (a, t, e) => `<g class="p-ray">${Array.from({ length: 8 }, (s, o) => `<rect x="${B(a - 1.3)}" y="${B(t - e - 5.6)}" width="2.600" height="4" rx="1.300" fill="#ffab1a" transform="rotate(${o * 45} ${a} ${t})"/>`).join("")}</g><circle class="p-sun" cx="${a}" cy="${t}" r="${e}" fill="#ffc933"/>${so(a, t, e, 0.5)}`, Tv = (a, t, e, i = 0.12, s = !0) => {
   const o = Math.min(0.93, Math.max(0.07, (i % 1 + 1) % 1)), r = (1 - Math.cos(2 * Math.PI * o)) / 2, n = o < 0.5, l = n !== s, p = B(Math.abs(Math.cos(2 * Math.PI * o)) * e), h = l ? 1 : 0, c = r < 0.5 ? l ? 0 : 1 : l ? 1 : 0, f = r > 0.985 ? `<circle cx="${a}" cy="${t}" r="${e}" fill="#ffe28a"/>` : r < 0.02 ? "" : `<path d="M${a} ${t - e}A${e} ${e} 0 0 ${h} ${a} ${t + e}A${p} ${e} 0 0 ${c} ${a} ${t - e}z" fill="#ffe28a"/>`;
   return `<g class="p-moon"><circle cx="${a}" cy="${t}" r="${B(e + 0.8)}" fill="#39415c"/>${f}<circle cx="${B(a + e * 0.3)}" cy="${B(t + e * 0.25)}" r="${B(e * 0.16)}" fill="#000" opacity=".08"/><circle cx="${B(a - e * 0.25)}" cy="${B(t - e * 0.3)}" r="${B(e * 0.11)}" fill="#000" opacity=".07"/></g>`;
 }, Tf = (a, t, e) => `<g class="p-moon"><path d="M${B(a + e * 0.55)} ${B(t + e * 0.72)}A${e} ${e} 0 1 1 ${B(a + e * 0.1)} ${B(t - e * 0.98)}a${B(e * 0.8)} ${B(e * 0.8)} 0 0 0 ${B(e * 0.45)} ${B(e * 1.7)}z" fill="#ffd866" stroke="#e0a82e" stroke-width=".8" stroke-linejoin="round"/></g>`, Vi = (a, t, e, i, s = "p-star") => {
   const o = B(e * 0.3);
   return `<path class="${s}" d="M${a} ${B(t - e)}Q${B(a + +o)} ${B(t - +o)} ${B(a + e)} ${t}Q${B(a + +o)} ${B(t + +o)} ${a} ${B(t + e)}Q${B(a - +o)} ${B(t + +o)} ${B(a - e)} ${t}Q${B(a - +o)} ${B(t - +o)} ${a} ${B(t - e)}z" fill="${i}"/>`;
-}, Tv = (a = "", t = !1) => /lightning|storm|hail/.test(a) ? "storm" : /rain|pour/.test(a) ? "rain" : /snow/.test(a) ? "snow" : /fog/.test(a) ? "fog" : /wind/.test(a) ? "wind" : /night/.test(a) ? "night" : /partly/.test(a) ? t ? "nightcloud" : "partly" : /cloud/.test(a) ? "cloud" : t ? "night" : "sun", rc = {
+}, Vv = (a = "", t = !1) => /lightning|storm|hail/.test(a) ? "storm" : /rain|pour/.test(a) ? "rain" : /snow/.test(a) ? "snow" : /fog/.test(a) ? "fog" : /wind/.test(a) ? "wind" : /night/.test(a) ? "night" : /partly/.test(a) ? t ? "nightcloud" : "partly" : /cloud/.test(a) ? "cloud" : t ? "night" : "sun", rc = {
   planner: (a) => `<rect x="5.500" y="8.500" width="29" height="28" rx="6" fill="#0b1f44" opacity=".16"/><rect x="5.500" y="7" width="29" height="28" rx="6" fill="#fff"/>
     <path class="p-band" d="M5.500 17v-4a6 6 0 0 1 6-6h17a6 6 0 0 1 6 6v4z" fill="#2f6fed"/><path d="M5.500 17h29v1.600h-29z" fill="#0b1f44" opacity=".1"/>
     <rect x="11.500" y="3.500" width="3.400" height="7.500" rx="1.700" fill="#16233b"/><rect x="25.100" y="3.500" width="3.400" height="7.500" rx="1.700" fill="#16233b"/>
@@ -11779,7 +11784,7 @@ const Rv = em(Vp), Nf = (a) => String(a ?? "").replace(/[&<>"']/g, (t) => ({ "&"
     <circle cx="20" cy="20" r="1.500" fill="#f4f6fb"/></g>
     ${a.playing ? '<g class="p-eq"><rect x="26" y="25" width="13" height="13" rx="6.500" fill="#14592c" stroke="#fff" stroke-width="1.500"/><rect x="29.300" y="30" width="1.800" height="4.500" rx=".9" fill="#fff"/><rect x="31.600" y="28" width="1.800" height="6.500" rx=".9" fill="#fff"/><rect x="33.900" y="29.300" width="1.800" height="5.200" rx=".9" fill="#fff"/></g>' : ""}`,
   weather: (a) => {
-    const t = Tv(a.cond, a.dark), e = (s, o) => Array.from({ length: s }, (r, n) => `<rect class="p-drop" x="${B(11.5 + n * 7)}" y="${B(29.5 + n % 2 * 1.5)}" width="2.800" height="6.500" rx="1.400" fill="${o}" transform="rotate(18 ${B(13 + n * 7)} 33)"/>`).join(""), i = (s) => s.map((o, r) => `<rect x="${7 + r * 3}" y="${o}" width="${24 - r * 5}" height="2.800" rx="1.400" fill="#9fb0c6"/>`).join("");
+    const t = Vv(a.cond, a.dark), e = (s, o) => Array.from({ length: s }, (r, n) => `<rect class="p-drop" x="${B(11.5 + n * 7)}" y="${B(29.5 + n % 2 * 1.5)}" width="2.800" height="6.500" rx="1.400" fill="${o}" transform="rotate(18 ${B(13 + n * 7)} 33)"/>`).join(""), i = (s) => s.map((o, r) => `<rect x="${7 + r * 3}" y="${o}" width="${24 - r * 5}" height="2.800" rx="1.400" fill="#9fb0c6"/>`).join("");
     return t === "sun" ? Gl(20, 20, 9) : t === "partly" ? `${Gl(14.5, 14, 6.8)}${Pe(8, 13.5, 1.05, "#ffffff", "#cdd8e8")}` : t === "cloud" ? `${Pe(15, 5, 0.75, "#e3eaf4", "#b9c6d8", "p-back")}${Pe(4.5, 11.5, 1.1, "#ffffff", "#cdd8e8")}` : t === "rain" ? `${Pe(5, 4.5, 1.08, "#c3cfdf", "#93a3b9")}${e(3, "#3b82f6")}` : t === "storm" ? `${Pe(5, 4.5, 1.08, "#8f9db3", "#66758d")}<path class="p-bolt" d="M21.500 23h-6l-2.500 7.500h4.200L15.500 38l9-10h-4.800z" fill="#ffc933" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>` : t === "snow" ? `${Pe(5, 4.5, 1.08, "#e3eaf4", "#b9c6d8")}<circle cx="13" cy="32" r="2" fill="#8fc7ff"/><circle cx="20" cy="34.500" r="2" fill="#8fc7ff"/><circle cx="27" cy="32" r="2" fill="#8fc7ff"/>` : t === "fog" ? `${Pe(6.5, 3, 1, "#e3eaf4", "#b9c6d8")}${i([26, 31])}` : t === "wind" ? `${Pe(15, 3, 0.8, "#e3eaf4", "#b9c6d8")}<path class="p-cloud" d="M5 24h19a4 4 0 1 0-3.800-5.200M5 30h25a3.500 3.500 0 1 1-3.300 4.600" fill="none" stroke="#7f93ad" stroke-width="2.800" stroke-linecap="round"/>` : t === "nightcloud" ? `${Tf(15, 14, 9)}${Vi(31, 8, 3.2, "#ffe28a")}${Pe(8.5, 14.5, 1.02, "#e3eaf4", "#b9c6d8")}` : `${Tf(19, 20.5, 13)}${Vi(32.5, 8.5, 4, "#ffd866")}${Vi(8, 33, 2.6, "#ffe28a", "p-star2")}`;
   },
   home: (a) => {
@@ -11803,7 +11808,7 @@ const Rv = em(Vp), Nf = (a) => String(a ?? "").replace(/[&<>"']/g, (t) => ({ "&"
     <g class="p-fork"><rect x="2.600" y="20" width="3" height="16.500" rx="1.500" fill="#7d8899"/><path d="M1 10.500v6.200a3.100 3.100 0 0 0 6.200 0v-6.200" fill="none" stroke="#7d8899" stroke-width="1.700" stroke-linecap="round"/><path d="M4.100 10.500v7" stroke="#7d8899" stroke-width="1.700" stroke-linecap="round"/></g>
     <g class="p-knife"><rect x="34.400" y="20" width="3" height="16.500" rx="1.500" fill="#7d8899"/><path d="M34.400 22.500v-11.300c0-1 1-1.400 1.700-.7 1.700 1.800 2.400 4.400 2.400 7.200v4.800z" fill="#a9b3c1"/></g>`,
   ask: () => `<path class="p-bubble" d="M9 5.500h22a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H19.500l-7.800 6.300a1 1 0 0 1-1.700-.8V29.500H9a6 6 0 0 1-6-6v-12a6 6 0 0 1 6-6z" fill="#12a594"/><path d="M9 5.500h22a6 6 0 0 1 6 6v1.500H3v-1.500a6 6 0 0 1 6-6z" fill="#fff" opacity=".18"/>${Vi(20, 17.5, 8, "#fff")}${Vi(29.5, 11, 2.6, "#d5fff8", "p-star2")}`,
-  night: (a) => `${Nv(19, 20.5, 13, a.moon ?? 0.12, a.south ?? !0)}${Vi(33.5, 8, 4, "#ffcc4d")}`,
+  night: (a) => `${Tv(19, 20.5, 13, a.moon ?? 0.12, a.south ?? !0)}${Vi(33.5, 8, 4, "#ffcc4d")}`,
   looks: () => `<path class="p-pal" d="M20 4.500C10.600 4.500 3.500 11 3.500 19.800c0 8.300 6.700 15.700 15.700 15.700 2.200 0 3.300-1.400 3.300-3 0-1.700-1.200-2.400-1.200-4 0-1.700 1.400-2.900 3.100-2.900h4.300c4.300 0 7.800-3.400 7.800-7.700C36.500 10 29.300 4.500 20 4.500z" fill="#f4d9a8"/><path d="M20 4.500C10.600 4.500 3.500 11 3.500 19.800c0 2 .4 4 1.100 5.800C5.500 14.500 12 8.500 22 7.500c4 .2 7.500 1.200 10 2.800C29 6.600 24.800 4.500 20 4.500z" fill="#fff" opacity=".4"/>
     <circle class="p-dot d1" cx="11" cy="20" r="3.200" fill="#3b82f6"/><circle class="p-dot d2" cx="15.500" cy="12.300" r="3.200" fill="#59b96a"/><circle class="p-dot d3" cx="24" cy="10.800" r="3.200" fill="#ffc933"/><circle class="p-dot d4" cx="30.300" cy="16.200" r="3.200" fill="#ff5fa2"/><circle cx="13.500" cy="28" r="2.600" fill="#c9a46a"/>`,
   medicine: () => '<g transform="rotate(-45 20 20)"><rect x="5" y="12.500" width="30" height="15" rx="7.500" fill="#eef1f5" stroke="#8792a2" stroke-width="1.600"/><path d="M20 12.500h7.500a7.500 7.500 0 0 1 0 15H20z" fill="#b9c2ce" stroke="#8792a2" stroke-width="1.600"/></g>',
@@ -11828,14 +11833,14 @@ rc.bell = () => `<path class="p-ring" d="M6 9.500a15 15 0 0 1 4.500-4.800M34 9.5
     <path d="M13.400 12.500c1.400-2.300 3.600-3.600 6.200-3.800" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><rect x="18.300" y="3.500" width="3.400" height="4.500" rx="1.700" fill="#e0a82e"/><path d="M7 28.800h26" stroke="#e0a82e" stroke-width="1.400"/></g>`;
 rc.unlock = () => `<path d="M12.500 18V9a7.500 7.500 0 0 1 15 0v1.500" fill="none" stroke="#8792a2" stroke-width="3.400" stroke-linecap="round"/><rect x="7.500" y="18.500" width="25" height="18" rx="4.500" fill="#0b1f44" opacity=".16"/>
     <rect x="7.500" y="17" width="25" height="18" rx="4.500" fill="#e0a82e"/><rect x="7.500" y="17" width="25" height="5" rx="2.500" fill="#fff" opacity=".22"/><circle cx="20" cy="25" r="2.600" fill="#5a3e08"/><rect x="18.900" y="25.500" width="2.200" height="5.400" rx="1.100" fill="#5a3e08"/>`;
-const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "bell", unlock: "lock" }, zg = { sun: "morning", calendar: "planner", cart: "groceries", note: "notes", pencil: "doodle", music: "music", cloud: "weather", home: "home", bulbOff: "alloff", megaphone: "dinner", ask: "ask", palette: "looks", pill: "medicine", info: "info", moon: "night" }, Vf = (a = /* @__PURE__ */ new Date()) => ((a.getTime() / 864e5 - 10962.76) / 29.530588853 % 1 + 1) % 1, zv = Object.fromEntries(Object.entries(zg).map(([a, t]) => [t, a])), wt = (a, t = 22, e = {}) => {
+const zv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "bell", unlock: "lock" }, zg = { sun: "morning", calendar: "planner", cart: "groceries", note: "notes", pencil: "doodle", music: "music", cloud: "weather", home: "home", bulbOff: "alloff", megaphone: "dinner", ask: "ask", palette: "looks", pill: "medicine", info: "info", moon: "night" }, Vf = (a = /* @__PURE__ */ new Date()) => ((a.getTime() / 864e5 - 10962.76) / 29.530588853 % 1 + 1) % 1, jv = Object.fromEntries(Object.entries(zg).map(([a, t]) => [t, a])), wt = (a, t = 22, e = {}) => {
   const i = zg[a] ?? a;
   if ($o()) {
-    const s = i === "weather" && e.cond ? Hx(e.dark && !/rain|pour|storm|lightning|cloud|fog/.test(e.cond) ? "night" : e.cond) : Vv[i] ?? (P0(a) ? a : zv[i]);
+    const s = i === "weather" && e.cond ? Ex(e.dark && !/rain|pour|storm|lightning|cloud|fog/.test(e.cond) ? "night" : e.cond) : zv[i] ?? (P0(a) ? a : jv[i]);
     if (s && P0(s)) return K(s, t);
   }
-  return d`<svg class="i pic2" data-ic=${i} aria-hidden="true" viewBox="0 0 40 40" style="--s:${t}px">${Rv((rc[i] ?? (() => ""))(e))}</svg>`;
-}, jv = ["light", "switch", "fan", "cover", "lock", "climate", "media_player", "input_boolean"], zf = /* @__PURE__ */ new Set(["on", "open", "playing", "unlocked", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "paused", "idle"]), Yl = ["light", "switch", "fan", "input_boolean", "climate"], zi = (a) => (typeof a == "string" ? a : a.entity_id).split(".")[0], Ea = (a) => a.state === "unavailable" || a.state === "unknown", He = (a) => x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true">${a}</svg>`, te = {
+  return d`<svg class="i pic2" data-ic=${i} aria-hidden="true" viewBox="0 0 40 40" style="--s:${t}px">${Nv((rc[i] ?? (() => ""))(e))}</svg>`;
+}, Wv = ["light", "switch", "fan", "cover", "lock", "climate", "media_player", "input_boolean"], zf = /* @__PURE__ */ new Set(["on", "open", "playing", "unlocked", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "paused", "idle"]), Yl = ["light", "switch", "fan", "input_boolean", "climate"], zi = (a) => (typeof a == "string" ? a : a.entity_id).split(".")[0], Ea = (a) => a.state === "unavailable" || a.state === "unknown", He = (a) => x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true">${a}</svg>`, te = {
   fan: He(x`<circle cx="12" cy="12" r="1.800"></circle><path d="M12 10.200C10.500 6 12.500 3 15 3.500c2 .400 2 3.500-1.200 6.900M13.800 12.600c4.200-1.500 7.200.500 6.700 3-.400 2-3.500 2-6.900-1.200M10.700 13.600C9.200 17.800 6 18.800 4.500 17c-1.300-1.600.200-4.300 4.700-5.400"></path>`),
   locked: He(x`<rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.500v2"></path>`),
   unlocked: He(x`<rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 7.500-2M12 14.500v2"></path>`),
@@ -11845,7 +11850,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
   speaker: He(x`<rect x="6.500" y="3" width="11" height="18" rx="2.500"></rect><circle cx="12" cy="14.500" r="3"></circle><circle cx="12" cy="7.500" r=".800"></circle>`),
   plug: He(x`<path d="M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4"></path>`),
   heat: He(x`<path d="M10 4a2 2 0 0 1 4 0v9.500a4 4 0 1 1-4 0z"></path><path d="M12 9v7"></path>`)
-}, Wv = d`<svg class="hring" viewBox="0 0 24 24" aria-hidden="true"><circle class="trk" cx="12" cy="12" r="8.5"></circle><circle class="arc" cx="12" cy="12" r="8.5" pathLength="1"></circle></svg>`, Cv = d`<svg class="dring" viewBox="0 0 46 46" aria-hidden="true"><circle class="arc" cx="23" cy="23" r="21" pathLength="1"></circle></svg>`, es = class es extends St {
+}, Cv = d`<svg class="hring" viewBox="0 0 24 24" aria-hidden="true"><circle class="trk" cx="12" cy="12" r="8.5"></circle><circle class="arc" cx="12" cy="12" r="8.5" pathLength="1"></circle></svg>`, Lv = d`<svg class="dring" viewBox="0 0 46 46" aria-hidden="true"><circle class="arc" cx="23" cy="23" r="21" pathLength="1"></circle></svg>`, es = class es extends St {
   constructor() {
     super(...arguments), this.lookCtl = new he(this), this.fitCtl = new Ze(this), this.pin = "", this.kids = [], this.bedrooms = {}, this.sharers = [], this.me = "", this._holding = "", this._held = "", this.hideScripts = [], this.panelLight = "", this.hide = [], this._all = !1, this._unlocked = 0, this._unlockedFor = "", this._askFor = "", this._tick = 0, this._askPin = null, this._went = "", this._busy = [], this._flight = /* @__PURE__ */ new Set(), this._opt = {}, this._askWhy = "";
   }
@@ -11890,7 +11895,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
   _rooms() {
     const t = this.hass, e = Object.values(t.areas ?? {}).sort((s, o) => s.name.localeCompare(o.name)), i = /* @__PURE__ */ new Map();
     for (const [s, o] of Object.entries(t.entities ?? {})) {
-      if (!jv.includes(zi(s)) || o.hidden || o.entity_category || this.hide.includes(s)) continue;
+      if (!Wv.includes(zi(s)) || o.hidden || o.entity_category || this.hide.includes(s)) continue;
       const r = t.states[s];
       if (!r) continue;
       const n = o.area_id ?? (o.device_id ? t.devices?.[o.device_id]?.area_id : null);
@@ -11926,7 +11931,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
     try {
       await X(i()), s && this._tell(s), o && window.setTimeout(() => n(Object.keys(o)), 1500);
     } catch (l) {
-      o && n(Object.keys(o)), this._tell(l instanceof At ? lt : `${e} didn’t respond. Try again`);
+      o && n(Object.keys(o)), this._tell(l instanceof At ? nt : `${e} didn’t respond. Try again`);
     } finally {
       clearTimeout(r), this._flight.delete(t), this._busy = this._busy.filter((l) => l !== t);
     }
@@ -12006,7 +12011,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
       @click=${(g) => {
       this._mayTap(g, f, i, c, m) && m();
     }}>
-      <span class="dicon">${this._ic(t)}${c === "hold" ? Cv : u}</span><span class="nm"><span class="n">${l}</span><span class="s">${this._state(t, r)}</span></span>
+      <span class="dicon">${this._ic(t)}${c === "hold" ? Lv : u}</span><span class="nm"><span class="n">${l}</span><span class="s">${this._state(t, r)}</span></span>
       ${p ? d`<span class="toggle"></span>` : h && !n ? d`<span class="pinned">${te.locked}</span>` : u}</button>`;
   }
   render() {
@@ -12021,7 +12026,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
           ${c.map((f) => d`<div class="rcol">${f.map((m) => {
       const g = m.ents.filter((y) => y.entity_id.startsWith("light.") && !Ea(y)), w = g.some((y) => this._on(y)), v = this._guardOf(m), b = v !== "free" && m.ents.some((y) => Yl.includes(zi(y)) && !Ea(y)), k = !!this._holding && (this._holding === `room:${m.id}` || m.ents.some((y) => y.entity_id === this._holding));
       return d`<div class="room ${w ? "lit" : ""}" data-room=${m.id} ?data-holding=${k}>
-              <div class="rh"><h2>${m.name}</h2>${b ? d`<span class="rguard" data-rguard=${v}>${v === "pin" ? d`${te.locked}Parents` : d`${Wv}Hold to switch`}</span>` : u}${g.length > 1 ? d`<button class="sw tap" role="switch" aria-label="${m.name} lights" aria-checked=${String(w)} ?data-busy=${this._busy.includes(`room:${m.id}`)} ?data-holding=${this._holding === `room:${m.id}`}
+              <div class="rh"><h2>${m.name}</h2>${b ? d`<span class="rguard" data-rguard=${v}>${v === "pin" ? d`${te.locked}Parents` : d`${Cv}Hold to switch`}</span>` : u}${g.length > 1 ? d`<button class="sw tap" role="switch" aria-label="${m.name} lights" aria-checked=${String(w)} ?data-busy=${this._busy.includes(`room:${m.id}`)} ?data-holding=${this._holding === `room:${m.id}`}
                 @pointerdown=${v === "hold" ? () => this._holdStart(`room:${m.id}`, () => this._room(m, !w)) : u} @pointerup=${v === "hold" ? () => this._holdEnd() : u} @pointerleave=${v === "hold" ? () => this._holdEnd() : u} @pointercancel=${v === "hold" ? () => this._holdEnd() : u}
                 @click=${(y) => {
         this._mayTap(y, `room:${m.id}`, m, v, () => this._room(m, !w)) && this._room(m, !w);
@@ -12073,7 +12078,7 @@ const Vv = { more: "more", uv: "sun", stopwatch: "timer", lock: "lock", bell: "b
     }}></fh-pin>` : u}`;
   }
 };
-es.styles = [Jt, dt`
+es.styles = [Jt, lt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .rooms { flex: 1; min-width: 0; border-radius: 28px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
     /* rooms are dealt into columns of even height (tallest first), so no column ends with a hole beside it */
@@ -12192,16 +12197,16 @@ const Wg = async (a) => {
     Ts = null;
   }
   return Ts;
-}, pn = (a, t, e, i, s) => a.callWS({ type: "call_service", domain: t, service: e, service_data: i, ...s ? { target: s } : {}, return_response: !0 }).then((o) => o.response), Lv = [["tracks", 4], ["albums", 3], ["playlists", 3], ["artists", 1], ["radio", 2], ["podcasts", 1], ["audiobooks", 2]], Qv = async (a, t, e) => {
+}, pn = (a, t, e, i, s) => a.callWS({ type: "call_service", domain: t, service: e, service_data: i, ...s ? { target: s } : {}, return_response: !0 }).then((o) => o.response), Qv = [["tracks", 4], ["albums", 3], ["playlists", 3], ["artists", 1], ["radio", 2], ["podcasts", 1], ["audiobooks", 2]], Bv = async (a, t, e) => {
   const i = await Wg(a);
   if (i) {
     const o = await pn(a, "music_assistant", "search", { config_entry_id: i, name: t, limit: 6 });
-    return Lv.flatMap(([r, n]) => (o[r] ?? []).map((l) => dn(l, r.replace(/s$/, ""))).filter((l) => l.uri).slice(0, n));
+    return Qv.flatMap(([r, n]) => (o[r] ?? []).map((l) => dn(l, r.replace(/s$/, ""))).filter((l) => l.uri).slice(0, n));
   }
   if (!e) return [];
   const s = await pn(a, "media_player", "search_media", { search_query: t }, { entity_id: e });
   return (Object.values(s)[0]?.result ?? []).map((o) => dn(o, o.media_content_type ?? "music")).filter((o) => o.uri);
-}, Bv = async (a, t, e = "playlist") => {
+}, Gv = async (a, t, e = "playlist") => {
   const i = await Wg(a);
   if (!i) return;
   const s = await pn(a, "music_assistant", "search", { config_entry_id: i, name: t, media_type: [e], limit: 8 }), o = (s[`${e}s`] ?? s[e] ?? []).map((h) => dn(h, e)).filter((h) => h.uri), r = t.toLowerCase().trim(), n = r.split(/\s+/).filter((h) => h.length > 2), l = (h) => {
@@ -12218,7 +12223,7 @@ const Wg = async (a) => {
 }, jf = (a) => {
   const t = Lg()[a];
   return t && Date.now() - t.at < 24 * 36e5 ? t.uri : "";
-}, Gv = (a, t, e, i) => {
+}, Yv = (a, t, e, i) => {
   if (e !== "play") return;
   const s = Lg();
   !i && /:\/\/(playlist|album|artist|audiobook|podcast)\//.test(t) ? s[a] = { uri: t, at: Date.now() } : delete s[a];
@@ -12226,7 +12231,7 @@ const Wg = async (a) => {
     localStorage.setItem(Cg, JSON.stringify(s));
   } catch {
   }
-}, Wf = {}, Yv = async (a, t, e) => {
+}, Wf = {}, Ov = async (a, t, e) => {
   const i = Wf[e];
   if (i && Date.now() - i.at < 6e5) return i.list;
   const o = ((await a.callWS({ type: "media_player/browse_media", entity_id: t, media_content_id: e, media_content_type: "music" })).children ?? []).filter((r) => !r.can_expand).map((r) => {
@@ -12238,7 +12243,7 @@ const Wg = async (a) => {
   if (!a || !t) return !1;
   const e = (i) => i.toLowerCase().replace(/\s*[([].*?[)\]]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   return e(a.name) !== e(t.name) ? !1 : !a.sub || !t.sub || e(t.sub).includes(e(a.sub).split(" ")[0]) || e(a.sub).includes(e(t.sub).split(" ")[0]);
-}, Ei = (a, t, e, i = "play", s = !1) => (Gv(t, e, i, s), a.services?.music_assistant && No(a, t) === "music_assistant" ? a.callService("music_assistant", "play_media", { media_id: e, enqueue: i, ...s ? { radio_mode: !0 } : {} }, { entity_id: t }) : a.callService("media_player", "play_media", { media_content_id: e, media_content_type: "music", ...i === "play" ? {} : { enqueue: i } }, { entity_id: t })), Ov = async (a, t) => {
+}, Ei = (a, t, e, i = "play", s = !1) => (Yv(t, e, i, s), a.services?.music_assistant && No(a, t) === "music_assistant" ? a.callService("music_assistant", "play_media", { media_id: e, enqueue: i, ...s ? { radio_mode: !0 } : {} }, { entity_id: t }) : a.callService("media_player", "play_media", { media_content_id: e, media_content_type: "music", ...i === "play" ? {} : { enqueue: i } }, { entity_id: t })), Dv = async (a, t) => {
   if (No(a, t) !== "music_assistant") return null;
   try {
     const e = Object.values(await pn(a, "music_assistant", "get_queue", {}, { entity_id: t }))[0], i = (s) => s ? dn({ ...s.media_item ?? {}, name: s.media_item?.name ?? s.name, image: s.media_item?.image ?? s.image }, "track") : void 0;
@@ -12249,7 +12254,7 @@ const Wg = async (a) => {
 }, Lf = (a, t, e) => {
   const i = a.entities?.[t]?.device_id;
   return i ? Object.values(a.entities ?? {}).find((s) => s.device_id === i && e.test(s.entity_id) && !!a.states[s.entity_id])?.entity_id : void 0;
-}, Cp = (a, t, e) => a.states["script.fh_music_sleep"] ? (a.callService("script", "fh_music_sleep", { player: t, minutes: e }), !0) : No(a, t) === "sonos" ? (a.callService("sonos", "set_sleep_timer", { sleep_time: e * 60 }, { entity_id: t }), !0) : !1, Dv = (a, t) => a.states["script.fh_music_sleep"] ? (a.callService("script", "turn_off", {}, { entity_id: "script.fh_music_sleep" }), !0) : No(a, t) === "sonos" ? (a.callService("sonos", "clear_sleep_timer", {}, { entity_id: t }), !0) : !1, Vs = (a) => `todo.${a.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_music`, Zv = async (a, t) => {
+}, Cp = (a, t, e) => a.states["script.fh_music_sleep"] ? (a.callService("script", "fh_music_sleep", { player: t, minutes: e }), !0) : No(a, t) === "sonos" ? (a.callService("sonos", "set_sleep_timer", { sleep_time: e * 60 }, { entity_id: t }), !0) : !1, Zv = (a, t) => a.states["script.fh_music_sleep"] ? (a.callService("script", "turn_off", {}, { entity_id: "script.fh_music_sleep" }), !0) : No(a, t) === "sonos" ? (a.callService("sonos", "clear_sleep_timer", {}, { entity_id: t }), !0) : !1, Vs = (a) => `todo.${a.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_music`, Iv = async (a, t) => {
   if (!a.states[t]) return [];
   try {
     return (await a.callWS({ type: "todo/item/list", entity_id: t })).items.filter((i) => i.status !== "completed").map((i) => {
@@ -12275,7 +12280,7 @@ const Wg = async (a) => {
   fridge: "Push two magnets together to share the music.",
   orbit: "Drag a planet onto an orbit to join that music.",
   sports: "Two players together share the music."
-}, Bg = (a, t) => a === "glass" ? Qg[t] ? t : "sea" : a === "fridge" ? "fridge" : a === "sports" ? "sports" : "orbit", Bf = (a, t, e) => a === "scene" ? Qg[Bg(t, e)] : hn.find((i) => i.id === a)?.hint ?? "", Iv = (a, t, e) => (a === "house" ? [
+}, Bg = (a, t) => a === "glass" ? Qg[t] ? t : "sea" : a === "fridge" ? "fridge" : a === "sports" ? "sports" : "orbit", Bf = (a, t, e) => a === "scene" ? Qg[Bg(t, e)] : hn.find((i) => i.id === a)?.hint ?? "", Pv = (a, t, e) => (a === "house" ? [
   { text: "Tap a quiet room, then Move the music. Or carry the record there.", teach: "move" },
   { text: "Tap the speaker buttons for louder or softer. Or slide the bar.", teach: "vol" },
   { text: "Tap the pin, then a name, to keep the music. Or carry it onto a name.", teach: "pin" }
@@ -12293,13 +12298,13 @@ const Wg = async (a) => {
     s.removeEventListener("pointermove", l), s.removeEventListener("pointerup", p), s.removeEventListener("pointercancel", p), e(n, h, h.type === "pointercancel");
   };
   s.setPointerCapture(a.pointerId), s.addEventListener("pointermove", l), s.addEventListener("pointerup", p), s.addEventListener("pointercancel", p);
-}, cn = 10, ms = 5, Pv = (a) => d`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h3.2L11 18.5v-13L6.2 9.5z" fill="currentColor"></path><path d=${a ? "M15 12h6M18 9v6" : "M15 12h6"}></path></svg>`, gs = (a, t, e, i) => d`<button class="vstep tap" data-notrack data-step=${e ? "up" : "down"} aria-label="${e ? "Louder" : "Quieter"} in ${a}" ?disabled=${e ? t >= 100 : t <= 0}
+}, cn = 10, ms = 5, Hv = (a) => d`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h3.2L11 18.5v-13L6.2 9.5z" fill="currentColor"></path><path d=${a ? "M15 12h6M18 9v6" : "M15 12h6"}></path></svg>`, gs = (a, t, e, i) => d`<button class="vstep tap" data-notrack data-step=${e ? "up" : "down"} aria-label="${e ? "Louder" : "Quieter"} in ${a}" ?disabled=${e ? t >= 100 : t <= 0}
   @pointerdown=${(s) => s.stopPropagation()} @click=${(s) => {
   s.stopPropagation(), i();
-}}>${Pv(e)}</button>`, lc = (a, t, e) => (i) => {
+}}>${Hv(e)}</button>`, lc = (a, t, e) => (i) => {
   const s = i.key, o = s === "ArrowUp" || s === "ArrowRight" ? a + ms : s === "ArrowDown" || s === "ArrowLeft" ? a - ms : s === "PageUp" ? a + 10 : s === "PageDown" ? a - 10 : s === "Home" ? 0 : s === "End" ? 100 : null;
   o !== null ? (i.preventDefault(), i.stopPropagation(), t(Ba(o))) : e?.(i);
-}, Hv = (a) => (t) => {
+}, Ev = (a) => (t) => {
   if (!t.isPrimary || t.button > 0) return;
   const e = t.currentTarget, i = e.getBoundingClientRect(), s = t.clientX, o = t.clientY, r = !!t.target.closest(".fcap"), n = 16, l = (w) => (a.vert ? (i.bottom - n - w.clientY) / Math.max(1, i.height - 2 * n) : (w.clientX - i.left - n) / Math.max(1, i.width - 2 * n)) * 100, p = r ? a.v - l(t) : 0;
   let h = !1, c = !1, f = a.v;
@@ -12327,9 +12332,9 @@ const Wg = async (a) => {
 }, fn = (a) => d`<div class="vs" ?data-vert=${!!a.vert} ?data-idle=${!a.live} ?data-held=${!!a.held} style="--v:${a.v}">
   ${gs(a.name, a.v, !1, () => a.set(Ba(a.v - ms), !0))}
   <div class="vrail" role="slider" tabindex="0" aria-label="Volume in ${a.name}" aria-orientation=${a.vert ? "vertical" : "horizontal"} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${a.v} aria-valuetext="${a.v} per cent${a.live ? "" : ", quiet"}"
-    @pointerdown=${Hv(a)} @keydown=${lc(a.v, (t) => a.set(t, !0))}><i class="slot"></i><i class="vfill"></i><i class="fcap"><b aria-hidden="true">${a.v}</b></i></div>
+    @pointerdown=${Ev(a)} @keydown=${lc(a.v, (t) => a.set(t, !0))}><i class="slot"></i><i class="vfill"></i><i class="fcap"><b aria-hidden="true">${a.v}</b></i></div>
   ${gs(a.name, a.v, !0, () => a.set(Ba(a.v + ms), !0))}
-  <b class="vnum" aria-hidden="true">${a.v}</b></div>`, Ev = (a, t, e = !1) => fn({ name: t.name, v: t.vol, live: t.live, vert: e, held: a.held === t.id, set: (i, s) => a.vol(t.id, i, s), drop: () => a.drop(t.id) }), dc = (a, t) => [gs(t.name, t.vol, !1, () => a.step(t.id, -ms)), gs(t.name, t.vol, !0, () => a.step(t.id, ms))], Gg = (a, t, e, i) => (s) => {
+  <b class="vnum" aria-hidden="true">${a.v}</b></div>`, Jv = (a, t, e = !1) => fn({ name: t.name, v: t.vol, live: t.live, vert: e, held: a.held === t.id, set: (i, s) => a.vol(t.id, i, s), drop: () => a.drop(t.id) }), dc = (a, t) => [gs(t.name, t.vol, !1, () => a.step(t.id, -ms)), gs(t.name, t.vol, !0, () => a.step(t.id, ms))], Gg = (a, t, e, i) => (s) => {
   if (!s.isPrimary || s.target.closest("[data-notrack]")) return;
   if (!t.hasVol) {
     wi(s, () => {
@@ -12351,11 +12356,11 @@ const Wg = async (a) => {
   <button class="mkey tap" aria-label="Next" @click=${i}>${Ut("next", 22)}</button></span>`, Lp = (a, t) => [200 + a * Math.cos(t * Math.PI / 180), 200 + a * Math.sin(t * Math.PI / 180)], Ol = (a, t, e) => {
   const [i, s] = Lp(a, t), [o, r] = Lp(a, e);
   return `M${i.toFixed(1)} ${s.toFixed(1)} A${a} ${a} 0 ${e - t > 180 ? 1 : 0} 1 ${o.toFixed(1)} ${r.toFixed(1)}`;
-}, Jv = (a) => {
+}, Xv = (a) => {
   const t = a.rooms.length, e = 360 / Math.max(t, 3), i = 9, s = 2 * Math.PI * 106, o = (b, k, y) => (A) => {
-    const _ = A.currentTarget.ownerSVGElement, F = (U) => {
-      const N = _.getBoundingClientRect(), M = ((Math.atan2(U.clientY - (N.top + N.height / 2), U.clientX - (N.left + N.width / 2)) * 180 / Math.PI - k) % 360 + 360) % 360;
-      return Ba((M > y + (360 - y) / 2 ? 0 : Math.min(M, y)) / y * 100);
+    const _ = A.currentTarget.ownerSVGElement, $ = (U) => {
+      const N = _.getBoundingClientRect(), F = ((Math.atan2(U.clientY - (N.top + N.height / 2), U.clientX - (N.left + N.width / 2)) * 180 / Math.PI - k) % 360 + 360) % 360;
+      return Ba((F > y + (360 - y) / 2 ? 0 : Math.min(F, y)) / y * 100);
     };
     if (!b.hasVol) {
       wi(A, () => {
@@ -12364,16 +12369,16 @@ const Wg = async (a) => {
       }, In);
       return;
     }
-    wi(A, (U) => a.vol(b.id, F(U), !1), (U, N, R) => {
-      R ? a.drop(b.id) : U ? a.vol(b.id, F(N), !0) : a.toggle(b.id);
+    wi(A, (U) => a.vol(b.id, $(U), !1), (U, N, R) => {
+      R ? a.drop(b.id) : U ? a.vol(b.id, $(N), !0) : a.toggle(b.id);
     }, cn);
   }, r = a.dial, n = r.stops.length, l = r.stops.findIndex((b) => b.on), p = (b) => (b + 0.5) / Math.max(1, n) * 100, h = (b) => {
-    const k = b.currentTarget, y = k.querySelector(".tneedle"), A = k.getBoundingClientRect(), _ = (U) => Math.max(0, Math.min(1, (U.clientX - A.left) / A.width)), F = (U) => Math.max(0, Math.min(n - 1, Math.round(_(U) * n - 0.5)));
+    const k = b.currentTarget, y = k.querySelector(".tneedle"), A = k.getBoundingClientRect(), _ = (U) => Math.max(0, Math.min(1, (U.clientX - A.left) / A.width)), $ = (U) => Math.max(0, Math.min(n - 1, Math.round(_(U) * n - 0.5)));
     n && wi(b, (U) => {
       y && (y.style.transition = "none", y.style.left = `${_(U) * 100}%`);
     }, (U, N, R) => {
-      const M = R ? l : F(N);
-      y && (y.style.transition = "", y.style.left = `${M < 0 ? 2 : p(M)}%`), R || r.tune(M);
+      const F = R ? l : $(N);
+      y && (y.style.transition = "", y.style.left = `${F < 0 ? 2 : p(F)}%`), R || r.tune(F);
     }, 4);
   }, c = (b) => {
     const k = b.key === "ArrowRight" || b.key === "ArrowUp" ? 1 : b.key === "ArrowLeft" || b.key === "ArrowDown" ? -1 : 0;
@@ -12388,21 +12393,21 @@ const Wg = async (a) => {
       <circle class="dplate" cx="200" cy="200" r="184"></circle>
       ${a.now.playing ? x`<circle class="dripple" cx="200" cy="200" r="100"></circle><circle class="dripple late" cx="200" cy="200" r="100"></circle>` : u}
       ${a.rooms.map((b, k) => {
-    const y = -90 + k * e + i / 2, A = e - i, _ = y + A * Math.max(0.03, b.vol / 100), [F, U] = Lp(152, _);
+    const y = -90 + k * e + i / 2, A = e - i, _ = y + A * Math.max(0.03, b.vol / 100), [$, U] = Lp(152, _);
     return x`<g class="darc" data-zone=${b.id} ?data-live=${b.live} ?data-playing=${b.playing} ?data-asleep=${b.asleep} ?data-offline=${b.offline} ?data-focus=${b.focus} ?data-hot=${a.over === b.id} ?data-held=${a.held === b.id} style=${Ui(b)} role="slider" tabindex="0" aria-label="Volume in ${b.name}"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow=${b.vol} aria-valuetext="${hc(b)}. Enter ${b.on ? "drops" : "adds"} the room." @pointerdown=${o(b, y, A)} @keydown=${pc(a, b)}>
           <path class="dhit" d=${Ol(152, y, y + A)}></path><path class="dtrack" d=${Ol(152, y, y + A)}></path>
-          ${b.hasVol ? x`${b.live ? x`<path class="dfill" d=${Ol(152, y, _)}></path>` : u}<circle class="dknob" cx=${F} cy=${U} r="15"></circle>` : u}</g>`;
+          ${b.hasVol ? x`${b.live ? x`<path class="dfill" d=${Ol(152, y, _)}></path>` : u}<circle class="dknob" cx=${$} cy=${U} r="15"></circle>` : u}</g>`;
   })}
       <circle class="dprogt" cx="200" cy="200" r="106"></circle>
       <circle class="dprog" cx="200" cy="200" r="106" stroke-dasharray="${a.now.frac * s} ${s}" transform="rotate(-90 200 200)"></circle>
     </svg>
     <button class="dcover tap" ?data-playing=${a.now.playing} style=${a.now.art ? `--art:url(${a.now.art})` : ""} aria-label=${a.now.playing ? "Pause" : "Play"} @click=${() => a.playPause()}><span>${Ut(a.now.playing ? "pause" : "play", 30)}</span></button>
     <div class="dlabels">${a.rooms.map((b, k) => {
-    const y = -90 + k * e + e / 2, A = Math.cos(y * Math.PI / 180), _ = Math.sin(y * Math.PI / 180), [F, U] = dc(a, b), N = A > 0.3 ? "0" : A < -0.3 ? "-100%" : "-50%", R = Math.abs(A) > 0.3 ? "-50%" : _ > 0 ? "0" : "-100%";
+    const y = -90 + k * e + e / 2, A = Math.cos(y * Math.PI / 180), _ = Math.sin(y * Math.PI / 180), [$, U] = dc(a, b), N = A > 0.3 ? "0" : A < -0.3 ? "-100%" : "-50%", R = Math.abs(A) > 0.3 ? "-50%" : _ > 0 ? "0" : "-100%";
     return d`<div class="dlabel" data-side=${A > 0.3 ? "r" : A < -0.3 ? "l" : "m"} ?data-held=${a.held === b.id} ?data-offline=${b.offline} style="left:${50 + 50.5 * A + (Math.abs(A) > 0.3 && Math.abs(_) > 0.5 ? 7 * Math.sign(A) : 0)}%;top:${50 + 50.5 * _}%;transform:translate(${N},${R})">
         <button class="dname tap" aria-pressed=${String(b.focus)} aria-label="Show ${b.name} in the player" @click=${() => a.focus(b.id)}><b>${b.asleep ? "☾ " : ""}${b.name}${Hn(b)}</b><span>${Pn(b)}</span></button>
-        ${b.hasVol && !b.offline ? d`<span class="dstep">${F}<b class="vnum" aria-hidden="true">${b.vol}</b>${U}</span>` : u}</div>`;
+        ${b.hasVol && !b.offline ? d`<span class="dstep">${$}<b class="vnum" aria-hidden="true">${b.vol}</b>${U}</span>` : u}</div>`;
   })}</div>
   </div></div>
     <section class="dcard dturn" aria-label="Whose turn"><h3>Whose turn</h3>
@@ -12416,7 +12421,7 @@ const Wg = async (a) => {
       ${r.stops.map((b, k) => d`<span class="tstop" ?data-on=${b.on} style="left:${p(k)}%;max-width:${(100 / n - 2).toFixed(1)}%">${b.name}</span>`)}
       ${n ? d`<i class="tneedle" aria-hidden="true" ?data-on=${l >= 0} style="left:${l < 0 ? 2 : p(l)}%"></i>` : d`<span class="tstop" style="left:50%">Pin music or add stations to fill the tuner</span>`}
     </div></div>`;
-}, Xv = (a) => {
+}, ty = (a) => {
   const t = a.rooms.filter((h) => h.live && h.hasVol && !h.offline), e = t.length ? Math.round(t.reduce((h, c) => h + c.vol, 0) / t.length) : 0, i = t.map((h) => [h.id, h.vol]), s = fn({ name: "the whole house", v: e, live: t.length > 0, vert: !0, set: (h, c) => {
     for (const [f, m] of i) a.vol(f, Ba(m + h - e), c);
   }, drop: () => {
@@ -12427,7 +12432,7 @@ const Wg = async (a) => {
       <button class="sname tap" aria-pressed=${String(h.focus)} aria-label="Show ${h.name} in the player" @click=${() => a.focus(h.id)}><span>${h.name}</span>${Hn(h)}</button>
       <button class="lamp tap" aria-pressed=${String(h.on)} ?data-other=${h.live && !h.on} ?disabled=${h.offline} aria-label=${m} @click=${() => a.toggle(h.id)}>${f}</button>
       <div class="well"><span class="vu" aria-hidden="true">${Array.from({ length: 10 }, (g, w) => d`<i ?data-lit=${9 - w < c} ?data-peak=${9 - w >= c - 2 && 9 - w < c}></i>`)}</span>
-        ${h.hasVol && !h.offline ? Ev(a, h, !0) : d`<span class="sval">${h.offline ? "Offline" : "–"}</span>`}</div></div>`;
+        ${h.hasVol && !h.offline ? Jv(a, h, !0) : d`<span class="sval">${h.offline ? "Offline" : "–"}</span>`}</div></div>`;
   }, r = (h) => {
     const c = h.currentTarget.getBoundingClientRect(), f = c.left + c.width / 2, m = c.top + c.height / 2, g = (y) => Math.atan2(y.clientY - m, y.clientX - f) * 180 / Math.PI;
     let w = g(h), v = 0, b = !1;
@@ -12464,7 +12469,7 @@ const Wg = async (a) => {
       <span class="sname"><span>Whole house</span></span>
       <button class="lamp tap" data-drop="all" ?data-hot=${a.over === "all"} aria-label="Whole house: play this music in every room" @click=${() => a.all()}>${K("home", 22)}</button>
       <div class="well">${t.length ? s : d`<span class="sval">–</span>`}</div></div></div></div>`;
-}, Gf = 6, ty = (a) => {
+}, Gf = 6, ey = (a) => {
   const t = a.crate, e = t.items.length, i = Math.max(0, Math.min(e - 1, t.at)), s = Math.max(0, Math.min(i - 2, e - Gf)), o = t.items.slice(s, s + Gf), r = t.items[i], n = (g) => (g + 0.5) / a.rooms.length * 100, l = t.who === "Family" ? "Family crate" : `${t.who}’s crate`, p = (g, w) => {
     const [v, b] = dc(a, g);
     return d`<div class="cab" data-zone=${g.id} ?data-live=${g.live} ?data-playing=${g.playing} ?data-asleep=${g.asleep} ?data-offline=${g.offline} ?data-focus=${g.focus} ?data-hot=${a.over === g.id} ?data-held=${a.held === g.id} style="--top:${n(w)}%;--n:${a.rooms.length};${Ui(g)}">
@@ -12505,7 +12510,7 @@ const Wg = async (a) => {
         <button class="tkey tap" aria-label="Next" @click=${() => a.next()}>${Ut("next", 28)}</button></div>
     </div>
     ${a.rooms.map(p)}</div>`;
-}, ey = x`<path class="amoon" d="M66 22a11 11 0 1 0 8 17 8.5 8.5 0 0 1-8-17z"></path>`, Og = {
+}, ay = x`<path class="amoon" d="M66 22a11 11 0 1 0 8 17 8.5 8.5 0 0 1-8-17z"></path>`, Og = {
   sea: (a, t) => {
     const e = 22 + 62 * t;
     return x`<g class="bob">
@@ -12561,7 +12566,7 @@ const Wg = async (a) => {
   orbit: x``,
   // the markings are deliberately no one's: a boundary, a halfway line, a centre circle and two shallow arcs
   sports: x`<path class="bgchalk" d="M2.500 5H97.500V95H2.500ZM50 5V95M43 50a7 17 0 1 0 14 0a7 17 0 1 0 -14 0M2.500 30a6 20 0 0 1 0 40M97.500 30a6 20 0 0 0 0 40"></path>`
-}, ay = (a) => {
+}, iy = (a) => {
   const t = {}, e = a.rooms.filter((p) => p.stream), i = a.rooms.filter((p) => !p.stream);
   if (a.narrow) {
     const p = [...a.streams.flatMap((f) => e.filter((m) => m.stream === f).sort((m, g) => Number(g.lead) - Number(m.lead))), ...i], h = a.phone ? 2 : 3, c = Math.max(1, Math.ceil(p.length / h));
@@ -12594,28 +12599,28 @@ const Wg = async (a) => {
   a.now.lead && a.carry(t, a.now.lead);
 }} @click=${() => {
   a.now.lead || a.playPause();
-}}></button>`, iy = x`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5"></path></svg>`, Qp = (a, t, e, i = "0 0 100 120") => {
+}}></button>`, sy = x`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5"></path></svg>`, Qp = (a, t, e, i = "0 0 100 120") => {
   const [s, o] = dc(a, t), r = t.hasVol && !t.offline;
   return d`
   <svg viewBox=${i} role="button" tabindex="0" aria-label="${t.on ? "Remove" : "Add"} ${t.name} ${t.on ? "from" : "to"} the music" @keydown=${(n) => {
     (n.key === "Enter" || n.key === " ") && (n.preventDefault(), a.toggle(t.id));
-  }}>${t.asleep ? ey : u}${e(t, t.vol / 100)}</svg>
+  }}>${t.asleep ? ay : u}${e(t, t.vol / 100)}</svg>
   ${r ? d`<span class="agrab" role="slider" tabindex="0" aria-label="Volume in ${t.name}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${t.vol} aria-valuetext=${hc(t)} ?data-idle=${!t.live}
     @pointerdown=${(n) => {
     n.stopPropagation(), Gg(a, t, () => 150)(n);
-  }} @keydown=${pc(a, t)}><i>${iy}</i></span>` : u}
+  }} @keydown=${pc(a, t)}><i>${sy}</i></span>` : u}
   <span class="aname" data-notrack>${r ? s : u}<button class="atx tap" aria-pressed=${String(t.focus)} aria-label="Show ${t.name} in the player" @pointerdown=${(n) => n.stopPropagation()} @click=${() => a.focus(t.id)}><b>${t.name}${Hn(t)}</b><span>${r ? d`<b class="vnum">${t.vol}</b> ` : u}${Pn(t)}</span></button>${r ? o : u}</span>`;
-}, sy = (a, t) => [(a.clientX - t.left) / t.width * 100, (a.clientY - t.top) / t.height * 100], Hg = (a, t, e) => (i) => {
+}, oy = (a, t) => [(a.clientX - t.left) / t.width * 100, (a.clientY - t.top) / t.height * 100], Hg = (a, t, e) => (i) => {
   if (!i.isPrimary || i.target.closest("[data-notrack]")) return;
   const s = i.currentTarget.closest(".vscene");
   wi(i, (o) => {
-    const [r, n] = sy(o, s.getBoundingClientRect());
+    const [r, n] = oy(o, s.getBoundingClientRect());
     a.setDrag({ id: t.id, x: r, y: n });
   }, (o, r, n) => {
     a.setDrag(null), !n && (o ? e(r, s.getBoundingClientRect()) : a.toggle(t.id));
   }, In);
-}, oy = (a, t) => {
-  const e = Og[t], i = ay(a), s = a.sdrag, o = (r) => (n, l) => {
+}, ry = (a, t) => {
+  const e = Og[t], i = iy(a), s = a.sdrag, o = (r) => (n, l) => {
     const p = (c) => Math.hypot((i[c.id][0] - (n.clientX - l.left) / l.width * 100) / 100 * l.width, (i[c.id][1] - (n.clientY - l.top) / l.height * 100) / 100 * l.height), h = a.rooms.filter((c) => c.id !== r.id).sort((c, f) => p(c) - p(f))[0];
     h && p(h) < 96 ? h.stream && h.stream !== r.stream ? a.join(r.id, h.stream) : !h.stream && r.stream && a.join(h.id, r.stream) : r.stream && !r.lead && !a.rooms.some((c) => c.id !== r.id && c.stream === r.stream && p(c) < 170) && a.leave(r.id);
   };
@@ -12633,9 +12638,9 @@ const Wg = async (a) => {
   })}
     ${Ig(a, t)}
   </div>`;
-}, or = [36, 58], Dl = 82, Of = "0 22 100 92", ry = (a, t) => {
+}, or = [36, 58], Dl = 82, Of = "0 22 100 92", ny = (a, t) => {
   const e = Og[t], i = a.sdrag, s = (p) => or[Math.min(or.length - 1, a.streams.indexOf(p))], o = (p) => (h, c) => {
-    const f = h.target.closest(".vscene") ?? document.body, m = getComputedStyle(f), g = Number(m.getPropertyValue("--sq")) || 0.42, w = Number(m.getPropertyValue("--k")) || 1, v = Number(m.getPropertyValue("--cy")) || 0.4, b = Number(m.getPropertyValue("--uh")) || 1, k = Math.hypot(h.clientX - (c.left + c.width / 2), (h.clientY - (c.top + c.height * v)) / g) / Math.min(c.height * b, c.width * 0.56) * 100 / w, y = [...a.streams.map((_) => [s(_), _]), [Dl, ""]], [, A] = y.sort((_, F) => Math.abs(_[0] - k) - Math.abs(F[0] - k))[0];
+    const f = h.target.closest(".vscene") ?? document.body, m = getComputedStyle(f), g = Number(m.getPropertyValue("--sq")) || 0.42, w = Number(m.getPropertyValue("--k")) || 1, v = Number(m.getPropertyValue("--cy")) || 0.4, b = Number(m.getPropertyValue("--uh")) || 1, k = Math.hypot(h.clientX - (c.left + c.width / 2), (h.clientY - (c.top + c.height * v)) / g) / Math.min(c.height * b, c.width * 0.56) * 100 / w, y = [...a.streams.map((_) => [s(_), _]), [Dl, ""]], [, A] = y.sort((_, $) => Math.abs(_[0] - k) - Math.abs($[0] - k))[0];
     A && A !== p.stream ? a.join(p.id, A) : !A && p.stream && !p.lead && a.leave(p.id);
   }, r = a.rooms.filter((p) => !p.stream), n = (p) => {
     const h = p.stream ? a.rooms.filter((g) => g.stream === p.stream) : r, c = h.indexOf(p), f = p.stream ? a.streams.indexOf(p.stream) : 0, m = p.stream ? (f * 137 + c * 360 / h.length) % 360 : (100 + c * 360 / Math.max(1, h.length)) % 360;
@@ -12651,16 +12656,16 @@ const Wg = async (a) => {
     ${l && i ? d`<div class="actor free clone" data-held ?data-live=${l.live} style="${Ui(l)};--x:${i.x}%;--y:${i.y}%">${Qp(a, l, e, Of)}</div>` : u}
     ${Ig(a, t)}
   </div>`;
-}, ny = (a) => {
+}, ly = (a) => {
   const t = Bg(a.look, a.theme);
-  return t === "space" || t === "orbit" ? ry(a, t) : oy(a, t);
-}, ly = (a, t, e, i = hn.map((s) => s.id)) => d`<div class="scrim" style="border-radius:28px" @click=${(s) => {
+  return t === "space" || t === "orbit" ? ny(a, t) : ry(a, t);
+}, dy = (a, t, e, i = hn.map((s) => s.id)) => d`<div class="scrim" style="border-radius:28px" @click=${(s) => {
   s.target === s.currentTarget && e();
 }}>
   <section class="glass sheet" role="dialog" aria-modal="true" aria-label="Switcheroo: change the view" style="width:min(640px,94%);gap:14px">
     <h2 class="t-head" style="display:flex;align-items:center;gap:12px"><i class="pinw" aria-hidden="true"></i>Switcheroo!</h2><span class="muted" style="margin-top:-8px">Pick a way to see the rooms.</span>
     <div class="vgrid">${hn.filter((s) => i.includes(s.id)).map((s) => d`<button class="vcard tap" aria-pressed=${String(s.id === a)} @click=${() => t(s.id)}>${K(s.icon, 34)}<b>${s.name}</b><span>${s.about}</span></button>`)}</div>
-    <button class="pill tap" style="align-self:flex-end" @click=${e}>Close</button></section></div>`, dy = dt`
+    <button class="pill tap" style="align-self:flex-end" @click=${e}>Close</button></section></div>`, py = lt`
   /* Switcheroo: the one button that changes how the rooms are shown. Same name, same pinwheel, on every view. */
   .viewbtn { height: 48px; padding: 0 18px 0 8px; border-radius: 999px; background: var(--chip-strong); display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: -.01em; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--primary) 55%, transparent), 0 4px 12px -4px rgba(0,0,0,.3); flex-shrink: 0; }
   .pinw { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: conic-gradient(#ff5d5d 0 60deg, #ffb13d 0 120deg, #ffe14a 0 180deg, #4fd27a 0 240deg, #45b7f5 0 300deg, #a877f2 0); box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), 0 1px 3px rgba(0,0,0,.3); position: relative; animation: pinw 9s linear infinite; animation-play-state: var(--motion, running); }
@@ -13057,13 +13062,13 @@ const Wg = async (a) => {
   :host([data-phone]) .vscene { flex: none; height: 720px; --k: .5; --sq: .9; }
   /* two rooms side by side on a phone: the name may take two lines so the chips never overlap */
   :host([data-phone]) .actor.free { --half: 90px; } :host([data-phone]) .aname { max-width: 176px; } :host([data-phone]) .atx { min-width: 0; padding: 2px; } :host([data-phone]) .atx > b { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; max-width: 84px; line-height: 1.05; }
-`, rr = { thumbs: {}, res: {}, key: "" }, nr = {}, py = [{ name: "ABC Kids listen", match: "ABC Kids listen" }, { name: "ABC Jazz", match: "ABC Jazz" }], hy = [{ name: "Dinner", find: "dinner" }, { name: "Dance", find: "dance hits" }, { name: "Tidy-up", find: "motivation" }, { name: "Wind down", find: "sleep sounds" }], cy = [[/dinner|eat|meal|breakfast|lunch/i, "🍽️"], [/danc|party|disco/i, "🪩"], [/tidy|clean|chore|job/i, "🧹"], [/wind|sleep|bed|calm|night/i, "🌙"], [/morning|wake/i, "☀️"], [/read|story|homework|study/i, "📚"]], lr = (a) => `${Math.floor(a / 60)}:${String(Math.floor(a % 60)).padStart(2, "0")}`, Zl = ["Dinner’s ready!", "Time to get ready, please.", "Please come to the kitchen.", "Five minutes until bedtime.", "Time to leave – shoes on!", "I love you!"], Df = ["🍽️", "⏰", "🍳", "🌙", "👟", "❤️"], Zf = 4e3, Bp = "fh-music-coach", fy = (a, t) => {
+`, rr = { thumbs: {}, res: {}, key: "" }, nr = {}, hy = [{ name: "ABC Kids listen", match: "ABC Kids listen" }, { name: "ABC Jazz", match: "ABC Jazz" }], cy = [{ name: "Dinner", find: "dinner" }, { name: "Dance", find: "dance hits" }, { name: "Tidy-up", find: "motivation" }, { name: "Wind down", find: "sleep sounds" }], fy = [[/dinner|eat|meal|breakfast|lunch/i, "🍽️"], [/danc|party|disco/i, "🪩"], [/tidy|clean|chore|job/i, "🧹"], [/wind|sleep|bed|calm|night/i, "🌙"], [/morning|wake/i, "☀️"], [/read|story|homework|study/i, "📚"]], lr = (a) => `${Math.floor(a / 60)}:${String(Math.floor(a % 60)).padStart(2, "0")}`, Zl = ["Dinner’s ready!", "Time to get ready, please.", "Please come to the kitchen.", "Five minutes until bedtime.", "Time to leave – shoes on!", "I love you!"], Df = ["🍽️", "⏰", "🍳", "🌙", "👟", "❤️"], Zf = 4e3, Bp = "fh-music-coach", my = (a, t) => {
   const e = oi(Bp, {});
   return e.d !== t || !(e.v ?? []).includes(a);
-}, my = (a, t) => {
+}, gy = (a, t) => {
   const e = oi(Bp, {});
   oo(Bp, { d: t, v: [.../* @__PURE__ */ new Set([...e.d === t ? e.v ?? [] : [], a])] });
-}, If = 0.4, gy = x`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>`, uy = { track: "Song", album: "Album", playlist: "Playlist", artist: "Artist", radio: "Radio", podcast: "Podcast", audiobook: "Story" }, Il = () => (/* @__PURE__ */ new Date()).toDateString(), oi = (a, t) => {
+}, If = 0.4, uy = x`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>`, by = { track: "Song", album: "Album", playlist: "Playlist", artist: "Artist", radio: "Radio", podcast: "Podcast", audiobook: "Story" }, Il = () => (/* @__PURE__ */ new Date()).toDateString(), oi = (a, t) => {
   try {
     const e = localStorage.getItem(a);
     return e === null ? t : JSON.parse(e);
@@ -13078,12 +13083,12 @@ const Wg = async (a) => {
 }, Xa = () => {
   const a = ft();
   return a === "wide" && hs() >= 3 ? "tall" : a;
-}, by = (a) => (a.split(/\s+/).filter((t) => /^[\p{Lu}\d]/u.test(t)).map((t) => t[0]).join("") || a.trim().charAt(0).toUpperCase()).slice(0, 3), Fn = class Fn extends St {
+}, wy = (a) => (a.split(/\s+/).filter((t) => /^[\p{Lu}\d]/u.test(t)).map((t) => t[0]).join("") || a.trim().charAt(0).toUpperCase()).slice(0, 3), Fn = class Fn extends St {
   constructor() {
     super(...arguments), this.stackNarrow = !0, this.lookCtl = new he(this), this.fitCtl = new Ze(this), this.players = [], this.stations = [], this.source = "media-source://radio_browser/country/AU", this.preferred = "", this.kids = [], this.people = [], this.pin = "", this.quiet = {}, this.sleepMinutes = 30, this.map = [], this.hide = [], this.lock = !0, this.views = [], this.moments = [], this.callVolume = 70, this.callLanguage = "en-AU", this.callVoice = "", this._jog = null, this._momentOn = null, this._momentBusy = "", this._sleepAt = null, this._padSet = oi("fh-moments", {}), this.theme = "", this._view = oi("fh-music-view", ""), this._dv = {}, this._held = "", this._viewAsk = !1, this._peek = !1, this._sd = null, this._shelfAsked = !1, this._crateAt = 0, this._carry = null, this._carried = 0, this._prev = "rooms", this._shelfTo = "", this._tab = "rooms", this._upList = null, this._upSrc = "", this._focus = "", this._roomAsk = !1, this._cleared = "", this._thumbs = {}, this._resolved = {}, this._loaded = !1, this._radioTried = 0, this._msg = "", this._q = null, this._qKey = "", this._text = "", this._caps = !0, this._hits = null, this._busy = !1, this._keys = !0, this._sel = "", this._shelf = "Family", this._items = {}, this._edit = !1, this._juke = ((t) => t.day === Il() ? t : { day: Il(), on: !1, who: "", picks: [] })(oi("fh-juke", { day: "", on: !1, who: "", picks: [] })), this._keep = oi("fh-keep", !1), this._callTo = [], this._callMsg = "", this._pinAsk = null, this._pinTo = null, this._adding = !1, this._jpick = !1, this._ckeys = !1, this._now = Date.now(), this._was = "", this._lastUri = "", this._lastCall = 0, this._fedFor = "", this._fedName = "", this._openDay = (/* @__PURE__ */ new Date()).toDateString(), this._coachFor = "", this._pressEl = null, this._pressAt = 0, this._out = /* @__PURE__ */ new Map(), this._undoLabel = "Undo", this._undo = null, this._wholeBusy = !1, this._volFrom = {}, this._hitItems = /* @__PURE__ */ new WeakMap(), this._calling = !1, this._coach = !1, this._coachT = 0, this._coachAt = 0;
   }
   get _pads() {
-    return (this.moments.length ? this.moments : hy).slice(0, 4);
+    return (this.moments.length ? this.moments : cy).slice(0, 4);
   }
   _padPut(t, e) {
     const { [t]: i, ...s } = this._padSet;
@@ -13140,7 +13145,7 @@ const Wg = async (a) => {
   }
   /** Something did not work: say so plainly and calmly, and keep the detail for the console. */
   _oops(t, e) {
-    e && console.warn("Family Hub:", t, e), q("error"), this._say(e instanceof At ? lt : `${t}. Try again in a moment.`);
+    e && console.warn("Family Hub:", t, e), q("error"), this._say(e instanceof At ? nt : `${t}. Try again in a moment.`);
   }
   get _list() {
     if (!this.hass?.states) return [];
@@ -13167,7 +13172,7 @@ const Wg = async (a) => {
       return t.find((e) => e.entity_id === this._focus) ?? aa(this.hass, t, this.preferred) ?? t.find((e) => e.state === "playing") ?? t.find((e) => !this._off(e)) ?? t[0];
   }
   get _stations() {
-    return (this.stations.length ? this.stations : py).map((e) => typeof e == "string" ? { name: e, match: e } : e);
+    return (this.stations.length ? this.stations : hy).map((e) => typeof e == "string" ? { name: e, match: e } : e);
   }
   get _everyone() {
     return [...this.people.filter((t) => !this.kids.some((e) => e.name === t.name)), ...this.kids.map((t) => ({ name: t.name, colour: t.colour }))];
@@ -13267,11 +13272,11 @@ const Wg = async (a) => {
     const e = this._cur;
     if (!this.hass || !e) return;
     const i = `${e.entity_id}|${e.attributes.media_content_id ?? ""}|${e.state === "playing"}`;
-    i !== this._qKey && (this._qKey = i, Ov(this.hass, e.entity_id).then((o) => {
+    i !== this._qKey && (this._qKey = i, Dv(this.hass, e.entity_id).then((o) => {
       this._q = o, this._feed();
     }));
     const s = this._tab === "next" ? jf(e.entity_id) : "";
-    if (this._tab === "next" && `${e.entity_id}|${s}` !== this._upSrc && (this._upSrc = `${e.entity_id}|${s}`, this._upList = null, s && Yv(this.hass, e.entity_id, s).then((o) => {
+    if (this._tab === "next" && `${e.entity_id}|${s}` !== this._upSrc && (this._upSrc = `${e.entity_id}|${s}`, this._upList = null, s && Ov(this.hass, e.entity_id, s).then((o) => {
       this._upSrc === `${e.entity_id}|${s}` && (this._upList = o);
     }, () => {
       this._upList = [];
@@ -13339,7 +13344,7 @@ const Wg = async (a) => {
       return;
     }
     const e = () => {
-      const s = Dv(this._h, t.entity_id);
+      const s = Zv(this._h, t.entity_id);
       this._sleepAt = null, this._say(s ? `Sleep fade cancelled in ${this._name(t)}` : "Couldn’t cancel the sleep fade");
     };
     if (this._sleepLeft(t) !== null) {
@@ -13552,11 +13557,11 @@ const Wg = async (a) => {
   }
   /** What the other room views draw from, and the few things they can do. */
   _vctx() {
-    const t = this._cur, e = t && this._leader(t), i = this._group(e), s = t?.attributes ?? {}, o = [...new Set(this._list.map((S) => this._leader(S)?.entity_id).filter((S) => !!S && S !== e?.entity_id))], r = this._floors.flatMap((S) => S.rooms.flatMap((j) => j.zones.map((I) => {
-      const st = I.p, ut = st.entity_id, Xt = this._leader(st), et = this._volOf(st), Ft = i.includes(ut);
+    const t = this._cur, e = t && this._leader(t), i = this._group(e), s = t?.attributes ?? {}, o = [...new Set(this._list.map((S) => this._leader(S)?.entity_id).filter((S) => !!S && S !== e?.entity_id))], r = this._floors.flatMap((S) => S.rooms.flatMap((W) => W.zones.map((E) => {
+      const ct = E.p, ut = ct.entity_id, Xt = this._leader(ct), et = this._volOf(ct), Ft = i.includes(ut);
       return {
         id: ut,
-        name: I.name,
+        name: E.name,
         stream: Xt?.entity_id ?? "",
         vol: et ?? 0,
         hasVol: et !== null,
@@ -13566,8 +13571,8 @@ const Wg = async (a) => {
         on: Ft,
         inmix: Ft && ut !== e?.entity_id,
         linked: !!Xt && this._group(Xt).length > 1,
-        offline: this._off(st),
-        asleep: j.asleep,
+        offline: this._off(ct),
+        asleep: W.asleep,
         lead: Xt?.entity_id === ut,
         colour: Xt && Xt.entity_id !== e?.entity_id ? `var(--p-${[3, 5, 4, 2][o.indexOf(Xt.entity_id) % 4]})` : "",
         title: String(Xt?.attributes.media_title ?? "")
@@ -13576,11 +13581,11 @@ const Wg = async (a) => {
     this._shelfAsked || (this._shelfAsked = !0, this._loadShelves());
     const m = this.kids.find((S) => S.name === this._shelf), g = !!m && Ds(m.bedtime), w = this._items[this._shelf] ?? [], v = g ? w.filter((S) => S.calm) : w, b = Math.max(0, Math.min(v.length - 1, this._crateAt));
     this._mode === "dial" && this._loadRadio();
-    const k = this._juke, y = (S) => k.picks.filter((j) => j.done && j.who === S).length, A = k.on ? k.picks.filter((S) => !S.done).sort((S, j) => +(j.who === this._dj) - +(S.who === this._dj) || y(S.who) - y(j.who) || S.t - j.t) : [], _ = A.length ? A.slice(0, 3).map((S) => ({ title: S.name, sub: `${S.who}’s pick`, art: S.img ?? "" })) : this._q?.next ? [{ title: this._q.next.name, sub: this._q.next.sub ?? "From the queue", art: this._q.next.img ?? "" }] : [], F = this._everyone, U = new Set(A.map((S) => S.who)), N = [...F].sort((S, j) => Number(U.has(S.name)) - Number(U.has(j.name)) || y(S.name) - y(j.name))[0]?.name ?? "", R = (this._items.Family ?? []).slice(0, 4), M = this._stations.filter((S) => !R.some((j) => j.name.toLowerCase() === S.name.toLowerCase())).slice(0, Math.max(0, 7 - R.length)), T = t && p ? nr[t.entity_id] : "", L = [...R.map((S) => ({ name: S.name, on: p && !T && this._lastUri === S.uri, go: () => {
+    const k = this._juke, y = (S) => k.picks.filter((W) => W.done && W.who === S).length, A = k.on ? k.picks.filter((S) => !S.done).sort((S, W) => +(W.who === this._dj) - +(S.who === this._dj) || y(S.who) - y(W.who) || S.t - W.t) : [], _ = A.length ? A.slice(0, 3).map((S) => ({ title: S.name, sub: `${S.who}’s pick`, art: S.img ?? "" })) : this._q?.next ? [{ title: this._q.next.name, sub: this._q.next.sub ?? "From the queue", art: this._q.next.img ?? "" }] : [], $ = this._everyone, U = new Set(A.map((S) => S.who)), N = [...$].sort((S, W) => Number(U.has(S.name)) - Number(U.has(W.name)) || y(S.name) - y(W.name))[0]?.name ?? "", R = (this._items.Family ?? []).slice(0, 4), F = this._stations.filter((S) => !R.some((W) => W.name.toLowerCase() === S.name.toLowerCase())).slice(0, Math.max(0, 7 - R.length)), T = t && p ? nr[t.entity_id] : "", L = [...R.map((S) => ({ name: S.name, on: p && !T && this._lastUri === S.uri, go: () => {
       t && this._gentle(t.entity_id, () => {
         delete nr[t.entity_id], this._shelfPlay(S, t);
       });
-    } })), ...M.map((S) => ({ name: S.name, on: T === S.name, go: () => {
+    } })), ...F.map((S) => ({ name: S.name, on: T === S.name, go: () => {
       t && this._gentle(t.entity_id, () => this._play(S));
     } }))], C = Xa();
     return {
@@ -13588,7 +13593,7 @@ const Wg = async (a) => {
       dial: {
         next: _,
         more: A.length ? Math.max(0, A.length - 3) : Math.max(0, (this._q?.items ?? 0) - 2),
-        turn: F.map((S) => ({ name: S.name, face: d`${this._face(S.name, 48)}`, colour: Z(S.colour), now: S.name === N })),
+        turn: $.map((S) => ({ name: S.name, face: d`${this._face(S.name, 48)}`, colour: Z(S.colour), now: S.name === N })),
         chooser: N,
         choose: (S) => {
           this._saveJuke({ who: S }), this._prev = "rooms", this._tab = "juke", this._jpick = !0;
@@ -13602,14 +13607,14 @@ const Wg = async (a) => {
         }
       },
       jog: { turn: f, at: h, read: f === null ? n ? lr(h) : "" : n ? lr(Math.max(0, Math.min(n, h + f / 360 * 120))) : Math.abs(f) < 60 ? "" : f > 0 ? "Next" : "Back", len: n, says: n ? `${lr(h)} of ${lr(n)}` : "No length" },
-      jogTo: (S, j) => this._jogTo(S, j, h, n),
+      jogTo: (S, W) => this._jogTo(S, W, h, n),
       seekBy: (S) => {
         n ? this._svc("media_seek", { seek_position: Math.max(0, Math.min(n - 1, Math.round(h + S))) }) : this._svc(S > 0 ? "media_next_track" : "media_previous_track");
       },
       prev: () => this._svc("media_previous_track"),
       next: () => this._svc("media_next_track"),
       crate: {
-        tabs: this._shelfNames.map((S) => ({ name: S, colour: Z(this.kids.find((j) => j.name === S)?.colour ?? "family") })),
+        tabs: this._shelfNames.map((S) => ({ name: S, colour: Z(this.kids.find((W) => W.name === S)?.colour ?? "family") })),
         who: this._shelf,
         pick: (S) => {
           S !== this._shelf && q("sleeve"), this._shelf = S, this._crateAt = 0;
@@ -13633,13 +13638,13 @@ const Wg = async (a) => {
       setDrag: (S) => {
         this._sd = S;
       },
-      join: (S, j) => {
-        S !== j && this._gentle(S, () => {
-          this._h.callService("media_player", "join", { group_members: [S] }, { entity_id: j }).catch((I) => this._oops("Couldn’t add that room", I));
+      join: (S, W) => {
+        S !== W && this._gentle(S, () => {
+          this._h.callService("media_player", "join", { group_members: [S] }, { entity_id: W }).catch((E) => this._oops("Couldn’t add that room", E));
         });
       },
       leave: (S) => {
-        this._h.callService("media_player", "unjoin", {}, { entity_id: S }).catch((j) => this._oops("Couldn’t take that room out", j));
+        this._h.callService("media_player", "unjoin", {}, { entity_id: S }).catch((W) => this._oops("Couldn’t take that room out", W));
       },
       // the moment pads stand at the end of the Scene's shelf on a wide screen (a phone's shelf has no room for them; the House has them there)
       pads: C === "phone" || C === "tall" ? u : this._padRow(),
@@ -13652,8 +13657,8 @@ const Wg = async (a) => {
       liftedItem: this._carry?.item ?? null,
       shelf: this._items.Family ?? [],
       now: { title: String(s.media_title ?? (e ? "Music" : "Nothing playing")), artist: String(s.media_artist ?? s.media_album_name ?? ""), art: s.entity_picture ? String(s.entity_picture) : "", playing: p, frac: c, lead: e?.entity_id ?? "" },
-      vol: (S, j, I) => this._setVol(S, j, I),
-      step: (S, j) => this._volStep(S, j),
+      vol: (S, W, E) => this._setVol(S, W, E),
+      step: (S, W) => this._volStep(S, W),
       drop: (S) => this._volDrop(S),
       held: this._held,
       toggle: (S) => {
@@ -13664,11 +13669,11 @@ const Wg = async (a) => {
       },
       playPause: () => this._svc("media_play_pause"),
       all: () => this._spread(),
-      carry: (S, j) => {
-        const I = this.hass.states[j];
-        I && this._carryDown(S, { lead: I });
+      carry: (S, W) => {
+        const E = this.hass.states[W];
+        E && this._carryDown(S, { lead: E });
       },
-      carryItem: (S, j, I) => this._carryDown(S, { item: j, flick: I }),
+      carryItem: (S, W, E) => this._carryDown(S, { item: W, flick: E }),
       playItem: (S) => {
         Date.now() - this._carried > 400 && this._start(S);
       }
@@ -13685,7 +13690,7 @@ const Wg = async (a) => {
     const f = async () => {
       this._momentBusy = t.name;
       try {
-        const m = n ? { name: n.title, uri: n.uri } : t.uri ? { name: t.name, uri: t.uri } : await Bv(e, t.find ?? t.name, t.kind ?? "playlist");
+        const m = n ? { name: n.title, uri: n.uri } : t.uri ? { name: t.name, uri: t.uri } : await Gv(e, t.find ?? t.name, t.kind ?? "playlist");
         if (!m) {
           this._say(`Couldn’t find “${t.find ?? t.name}” to play`);
           return;
@@ -13796,8 +13801,8 @@ const Wg = async (a) => {
     i && t.stopPropagation();
     const n = t.currentTarget, l = this.renderRoot.querySelector(".panel"), p = t.clientX, h = t.clientY, c = e.flick ? n.closest(".cratecol")?.getBoundingClientRect() : void 0, f = String(i?.attributes.entity_picture ?? s?.img ?? ""), m = (v, b) => {
       const k = (_) => {
-        const F = _.getBoundingClientRect();
-        return v >= F.left && v <= F.right && b >= F.top && b <= F.bottom;
+        const $ = _.getBoundingClientRect();
+        return v >= $.left && v <= $.right && b >= $.top && b <= $.bottom;
       }, y = [...this.renderRoot.querySelectorAll("[data-pin]")].find(k)?.dataset.pin;
       if (y) return `pin:${y}`;
       if ([...this.renderRoot.querySelectorAll('[data-drop="all"]')].some(k)) return "all";
@@ -13860,7 +13865,7 @@ const Wg = async (a) => {
   }
   _house() {
     const t = this._cur, e = t && this._leader(t), i = this._group(e), s = this._floors, o = this._carry, r = [...new Set(this._list.map((l) => this._leader(l)?.entity_id).filter((l) => !!l && l !== e?.entity_id))], n = (l, p) => {
-      const h = l.p, c = h.entity_id, f = this._leader(h), m = f?.state === "playing", g = c === t?.entity_id, w = i.includes(c) && c !== e?.entity_id, v = this._volOf(h), b = this._off(h), k = v !== null && !b, y = !!f && this._group(f).length > 1, A = f && f.entity_id !== e?.entity_id ? `--c:var(--p-${[3, 5, 4, 2][r.indexOf(f.entity_id) % 4]});` : "", _ = b ? "Offline" : f ? m ? String(f.attributes.media_title ?? "Music") : "Paused" : p ? "Asleep" : "Quiet", F = f?.attributes.entity_picture ? `--art:url(${f.attributes.entity_picture})` : "";
+      const h = l.p, c = h.entity_id, f = this._leader(h), m = f?.state === "playing", g = c === t?.entity_id, w = i.includes(c) && c !== e?.entity_id, v = this._volOf(h), b = this._off(h), k = v !== null && !b, y = !!f && this._group(f).length > 1, A = f && f.entity_id !== e?.entity_id ? `--c:var(--p-${[3, 5, 4, 2][r.indexOf(f.entity_id) % 4]});` : "", _ = b ? "Offline" : f ? m ? String(f.attributes.media_title ?? "Music") : "Paused" : p ? "Asleep" : "Quiet", $ = f?.attributes.entity_picture ? `--art:url(${f.attributes.entity_picture})` : "";
       return d`<div class="mzone" data-zone=${c} ?data-offline=${b} ?data-focus=${g} ?data-live=${!!f} ?data-playing=${m} ?data-asleep=${p} ?data-linked=${y} ?data-held=${this._held === c} ?data-hot=${o?.over === c && o.from !== c} style="${A}--v:${v ?? 0}" @pointerdown=${(U) => this._volDown(U, h)}>
         ${f && k ? d`<span class="pool"></span>` : u}
         ${f ? d`<span class="zspk" aria-hidden="true" style="--amp:${(1.15 + (v ?? 40) / 100 * 1.5).toFixed(2)}"><i></i><i></i>${g ? d`<b></b>` : u}</span>` : u}
@@ -13872,7 +13877,7 @@ const Wg = async (a) => {
         ${k ? d`${gs(l.name, v, !0, () => this._volStep(c, 5))}
           <span class="grab" role="slider" tabindex="0" aria-label="Volume in ${l.name}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${v} aria-valuetext="${v} per cent${f ? "" : ", quiet"}" @keydown=${lc(v, (U) => this._setVol(c, U, !0))}><i></i></span>
           ${gs(l.name, v, !1, () => this._volStep(c, -5))}<b class="zvol" aria-hidden="true">${v}</b>` : u}
-        ${f?.entity_id === c ? d`<span class="puck" role="button" tabindex="0" ?data-lifted=${o?.from === c} style=${F} aria-label="${f.attributes.media_title ?? "Music"} in ${l.name}. Tap to ${m ? "pause" : "play"}, drag to move it to another room."
+        ${f?.entity_id === c ? d`<span class="puck" role="button" tabindex="0" ?data-lifted=${o?.from === c} style=${$} aria-label="${f.attributes.media_title ?? "Music"} in ${l.name}. Tap to ${m ? "pause" : "play"}, drag to move it to another room."
           @pointerdown=${(U) => this._carryDown(U, { lead: f })} @keydown=${(U) => {
         (U.key === "Enter" || U.key === " ") && (U.preventDefault(), this._focus = c, this._svc("media_play_pause", {}, c));
       }}></span>` : u}
@@ -13891,7 +13896,7 @@ const Wg = async (a) => {
     return d`<div class="hpads" role="group" aria-label="Moments">${t.map((i, s) => d`<button class="hpad tap" style="--c:var(--p-${[2, 5, 3, 4][s % 4]})" ?data-on=${e === i.name} ?data-busy=${this._momentBusy === i.name} aria-pressed=${String(e === i.name)}
         @click=${() => {
       this._momentBusy || (q("pad"), this._moment(i));
-    }}><span aria-hidden="true">${i.icon ?? cy.find(([o]) => o.test(i.name))?.[1] ?? "🎵"}</span><b>${i.name}</b></button>`)}</div>`;
+    }}><span aria-hidden="true">${i.icon ?? fy.find(([o]) => o.test(i.name))?.[1] ?? "🎵"}</span><b>${i.name}</b></button>`)}</div>`;
   }
   _sideShelf() {
     const t = Ja(this.hass), e = this._cur, i = this._carry;
@@ -13921,7 +13926,7 @@ const Wg = async (a) => {
     if (!(!t || this._busy)) {
       this._busy = !0, this._sel = "";
       try {
-        this._hits = await Qv(this.hass, t, this._cur?.entity_id), this._keys = !1;
+        this._hits = await Bv(this.hass, t, this._cur?.entity_id), this._keys = !1;
       } catch (e) {
         this._hits = [], this._oops("Search didn’t work", e);
       } finally {
@@ -13935,7 +13940,7 @@ const Wg = async (a) => {
   }
   async _loadShelves() {
     const t = {};
-    for (const e of this._shelfNames) t[e] = await Zv(this.hass, Vs(e));
+    for (const e of this._shelfNames) t[e] = await Iv(this.hass, Vs(e));
     this._items = t;
   }
   /** Where a tapped record plays: the room picked on the little house, else the child's own speaker, else the room in focus. */
@@ -14054,7 +14059,7 @@ const Wg = async (a) => {
   }
   async _call(t = !1) {
     if (this._calling) return;
-    const e = this._callMsg.trim(), i = this._callTo.length ? this._callTo : [], s = Object.keys(this.hass.states).filter((M) => M.startsWith("tts.")).sort((M, T) => Number(T.includes("cloud")) - Number(M.includes("cloud")))[0], o = Qa(), r = Zl.indexOf(e);
+    const e = this._callMsg.trim(), i = this._callTo.length ? this._callTo : [], s = Object.keys(this.hass.states).filter((F) => F.startsWith("tts.")).sort((F, T) => Number(T.includes("cloud")) - Number(F.includes("cloud")))[0], o = Qa(), r = Zl.indexOf(e);
     if (!i.length) {
       this._say("Choose a room first");
       return;
@@ -14071,7 +14076,7 @@ const Wg = async (a) => {
       this._say("Give it a moment before calling again");
       return;
     }
-    const n = this._late, l = i.filter((M) => this._abed(M)), p = r < 0;
+    const n = this._late, l = i.filter((F) => this._abed(F)), p = r < 0;
     if (!t && this.pin && (n || l.length || p)) {
       this._pinAsk = { reason: l.length ? `It is after bedtime. ${this._name(this.hass.states[l[0]])} is asleep.` : n ? "It is after bedtime. A call now could wake someone." : "A typed message is spoken out loud. That needs a parent.", run: () => void this._call(!0) };
       return;
@@ -14082,15 +14087,15 @@ const Wg = async (a) => {
       this._calling = !1, this._lastCall = 0, this.isConnected && this._say("The call didn’t go through: no voice could be made for it. The voice comes from the internet, so try again in a few minutes.");
       return;
     }
-    const v = w && o ? { language: o.language, options: o.voice ? { voice: o.voice } : void 0 } : null, b = (M) => !!h.services?.music_assistant?.play_announcement && h.entities?.[M]?.platform === "music_assistant", k = (M) => s ? Promise.resolve(h.callService("tts", "speak", { media_player_entity_id: M, message: e, cache: !0, ...c ? { language: c } : {}, ...f }, { entity_id: s })).catch(() => h.callService("tts", "speak", { media_player_entity_id: M, message: e, cache: !0 }, { entity_id: s })) : Promise.reject(new Error("no built-in voice")), y = (M) => (v ? Promise.resolve(h.callService("tts", "speak", { media_player_entity_id: M, message: e, cache: !0, ...v.language ? { language: v.language } : {}, ...v.options ? { options: v.options } : {} }, { entity_id: o.tts })).catch(() => k(M)) : k(M)).then(() => !0, (T) => (console.warn("Family Hub: call failed", M, T), !1)), A = (M) => Promise.resolve(h.callService("media_player", "play_media", { media_content_id: g, media_content_type: "music", announce: !0, ...b(M) ? { extra: { announce_volume: m } } : {} }, { entity_id: M })).then(() => !0, () => y(M)), _ = g ? [] : i.filter(b), F = i.filter((M) => !_.includes(M)).map(g ? A : y);
+    const v = w && o ? { language: o.language, options: o.voice ? { voice: o.voice } : void 0 } : null, b = (F) => !!h.services?.music_assistant?.play_announcement && h.entities?.[F]?.platform === "music_assistant", k = (F) => s ? Promise.resolve(h.callService("tts", "speak", { media_player_entity_id: F, message: e, cache: !0, ...c ? { language: c } : {}, ...f }, { entity_id: s })).catch(() => h.callService("tts", "speak", { media_player_entity_id: F, message: e, cache: !0 }, { entity_id: s })) : Promise.reject(new Error("no built-in voice")), y = (F) => (v ? Promise.resolve(h.callService("tts", "speak", { media_player_entity_id: F, message: e, cache: !0, ...v.language ? { language: v.language } : {}, ...v.options ? { options: v.options } : {} }, { entity_id: o.tts })).catch(() => k(F)) : k(F)).then(() => !0, (T) => (console.warn("Family Hub: call failed", F, T), !1)), A = (F) => Promise.resolve(h.callService("media_player", "play_media", { media_content_id: g, media_content_type: "music", announce: !0, ...b(F) ? { extra: { announce_volume: m } } : {} }, { entity_id: F })).then(() => !0, () => y(F)), _ = g ? [] : i.filter(b), $ = i.filter((F) => !_.includes(F)).map(g ? A : y);
     if (_.length) {
-      const M = w ? Promise.resolve(w) : s ? Promise.resolve(h.callApi("POST", "tts_get_url", { engine_id: s, message: e, cache: !0, ...c ? { language: c } : {}, ...f })).then((T) => T?.url ?? "", () => "") : Promise.resolve("");
-      for (const T of _) F.push(M.then((L) => L ? Promise.resolve(h.callService("music_assistant", "play_announcement", { url: L, announce_volume: m }, { entity_id: T })).then(() => !0, () => y(T)) : y(T)));
+      const F = w ? Promise.resolve(w) : s ? Promise.resolve(h.callApi("POST", "tts_get_url", { engine_id: s, message: e, cache: !0, ...c ? { language: c } : {}, ...f })).then((T) => T?.url ?? "", () => "") : Promise.resolve("");
+      for (const T of _) $.push(F.then((L) => L ? Promise.resolve(h.callService("music_assistant", "play_announcement", { url: L, announce_volume: m }, { entity_id: T })).then(() => !0, () => y(T)) : y(T)));
     }
-    const U = await Promise.all(F), N = i.filter((M) => U[[...i.filter((T) => !_.includes(T)), ..._].indexOf(M)]);
+    const U = await Promise.all($), N = i.filter((F) => U[[...i.filter((T) => !_.includes(T)), ..._].indexOf(F)]);
     if (this._calling = !1, !this.isConnected) return;
-    const R = (M) => M.length === 1 ? this._name(h.states[M[0]]) : `${M.length} rooms`;
-    N.length === i.length ? this._say(`Calling ${R(i)}`) : (this._lastCall = 0, this._say(N.length ? `Calling ${R(N)}. ${R(i.filter((M) => !N.includes(M)))} didn’t answer` : "The call didn’t go through. Try again in a moment."));
+    const R = (F) => F.length === 1 ? this._name(h.states[F[0]]) : `${F.length} rooms`;
+    N.length === i.length ? this._say(`Calling ${R(i)}`) : (this._lastCall = 0, this._say(N.length ? `Calling ${R(N)}. ${R(i.filter((F) => !N.includes(F)))} didn’t answer` : "The call didn’t go through. Try again in a moment."));
   }
   /* ---------------- render ---------------- */
   render() {
@@ -14098,7 +14103,7 @@ const Wg = async (a) => {
     const [t, e] = Be(this, "msg", this._msg ? { m: this._msg, undo: !!this._undo } : null), i = this._cur, s = Ja(this.hass), o = this._one, r = [["rooms", "Rooms", "home"], ...s ? [...o ? [] : [["next", "Up next", "queue"]], ["shelves", "Shelves", "sleeve"], ["juke", "Jukebox", "jukebox"]] : [], ["radio", "Radio", "radio"], ["call", "Call a room", "megaphone"]], n = (w) => {
       w === "search" && this._tab !== "search" && (this._prev = this._tab, this._keys = !0), this._tab = w, this._adding = !1, w === "radio" && this._loadRadio(), w === "shelves" && this._loadShelves();
     }, l = this._tab === "search", p = this._carry, h = this._full, c = this._one, f = this._tab === "rooms";
-    this._tab === "rooms" && !this._viewAsk && this._coachFor !== this._mode && fy(this._mode, this._openDay) && (this._coachFor = this._mode, my(this._mode, this._openDay), window.setTimeout(() => this._showCoach(), 0));
+    this._tab === "rooms" && !this._viewAsk && this._coachFor !== this._mode && my(this._mode, this._openDay) && (this._coachFor = this._mode, gy(this._mode, this._openDay), window.setTimeout(() => this._showCoach(), 0));
     const m = d`<div class="tabs ${h ? "inline" : ""}" role="tablist">${r.map(([w, v, b]) => d`<button class="tap" role="tab" aria-label=${v} aria-selected=${String(this._tab === w)} @click=${() => n(w)}>${K(b, 26)}<span>${v}</span></button>`)}</div>`, g = p && s ? d`<div class="pinstrip" role="group" aria-label="Pin to a shelf"><span class="pinlbl">📌 Pin to</span>${this._shelfNames.map((w) => d`<span class="pinto" data-pin=${w} ?data-hot=${p.over === `pin:${w}`} style="--c:${this._shelfColour(w)}"><i aria-hidden="true">${w === "Family" ? K("home", 22) : this._face(w, 44)}</i><b>${w}</b></span>`)}</div>` : u;
     return d`${i ? this._hero(i) : d`<section class="glass stage"><div class="deck">No speakers found</div></section>`}
       <section class="glass panel" aria-label="Music" data-tab=${this._tab} ?data-one=${c} data-teach=${f && this._teach || u} ?data-picking=${this._jpick && this._tab === "juke"} @pointerdown=${{ capture: !0, handleEvent: (w) => {
@@ -14195,7 +14200,7 @@ const Wg = async (a) => {
   }
   /** The view's coach marks (three for the House and the Scene, one line for the others). */
   get _marks() {
-    return Iv(this._mode, oe(), this.theme);
+    return Pv(this._mode, oe(), this.theme);
   }
   /** What the line now showing is about: the page rings it. */
   get _teach() {
@@ -14232,13 +14237,13 @@ const Wg = async (a) => {
   }
   _rooms() {
     const t = this._cur, e = t && this._leader(t), i = this._group(e), s = Ja(this.hass), o = this._mode;
-    return d`${this._viewAsk ? ly(o, (r) => this._setView(r), () => {
+    return d`${this._viewAsk ? dy(o, (r) => this._setView(r), () => {
       this._viewAsk = !1;
     }, this._offered) : u}${this._one ? u : d`<div class="acts">
         ${this._tools()}
         ${o === "house" && t ? this._nowbar(t) : o !== "list" && t ? this._oneNow() : u}
       </div>`}
-      ${o === "house" ? this._house() : o === "dial" ? Jv(this._vctx()) : o === "desk" ? Xv(this._vctx()) : o === "cables" ? ty(this._vctx()) : o === "scene" ? ny(this._vctx()) : d`<div class="grid scrolly" data-fits @scroll=${Lt}>${this._list.map((r) => {
+      ${o === "house" ? this._house() : o === "dial" ? Xv(this._vctx()) : o === "desk" ? ty(this._vctx()) : o === "cables" ? ey(this._vctx()) : o === "scene" ? ly(this._vctx()) : d`<div class="grid scrolly" data-fits @scroll=${Lt}>${this._list.map((r) => {
       const n = r.attributes, l = r.entity_id, p = this._leader(r), h = r.state === "playing", c = l === t?.entity_id, f = i.includes(l) && l !== e?.entity_id, m = this._volOf(r), g = this._name(r), w = this._off(r), v = !!p && this._group(p).length > 1, b = w ? "Offline" : f ? `With ${this._name(e)}` : p ? p.state === "playing" ? String(p.attributes.media_title ?? "Playing") : "Paused" : this._asleep(l) ? "Asleep" : "Quiet";
       return d`<div class="spk ${c ? "focus" : f ? "inmix" : ""}" data-zone=${l} ?data-offline=${w}>
         <div class="top"><button class="rsel tap" aria-pressed=${String(c)} @click=${() => {
@@ -14287,7 +14292,7 @@ const Wg = async (a) => {
       Date.now() - this._carried > 400 && (this._sel = i.uri);
     }}>
           <span class="art" style=${i.img ? `--art:url(${i.img})` : ""}>${i.img ? "" : K("music", 18)}</span>
-          <span class="tx"><b>${i.name}</b><span>${i.sub ?? ""}</span></span><span class="kind">${uy[i.type] ?? i.type}</span></button>`)}</div>
+          <span class="tx"><b>${i.name}</b><span>${i.sub ?? ""}</span></span><span class="kind">${by[i.type] ?? i.type}</span></button>`)}</div>
         <div class="acts">${e ? this._adding ? d`<button class="pill tap primary" style="height:48px;padding:0 20px" @click=${() => this._addPick(e)}>＋ Add to the jukebox</button>` : d`<button class="pill tap primary" style="height:48px;padding:0 20px" @click=${() => this._start(e)}>▶ Play in ${this._name(this._cur)}</button>
             <button class="pill tap" style="height:48px" @click=${() => this._start(e, "next")}>Play next</button>
             <button class="pill tap" style="height:48px" @click=${() => this._start(e, "add")}>＋ Queue</button>
@@ -14321,7 +14326,7 @@ const Wg = async (a) => {
   _playsIn(t, e) {
     return d`<span class="playsin"><span class="soft">${e}</span><button class="pill tap roomb" aria-haspopup="true" aria-expanded=${String(this._roomAsk)} aria-label="${e} ${this._name(t)}. Choose another room" @click=${() => {
       this._roomAsk = !this._roomAsk;
-    }}>${K("home", 18)}<b>${this._name(t)}</b><i class="chev" aria-hidden="true">${gy}</i></button></span>`;
+    }}>${K("home", 18)}<b>${this._name(t)}</b><i class="chev" aria-hidden="true">${uy}</i></button></span>`;
   }
   /** The little house over the page: while a record is carried (let go on a room to play it there), or when the room's name was tapped (choose where a tap plays). It is not on the page otherwise. */
   _roomPop(t, e, i, s = !1, o = "Tap a room. Or carry a record onto one.") {
@@ -14417,7 +14422,7 @@ const Wg = async (a) => {
       <div class="grid presets" ?data-few=${this._stations.length <= 4}>${this._stations.map((i) => {
       const s = this._thumbs[i.name], o = e === i.name;
       return d`<button class="st tap ${o ? "on" : ""}" @click=${() => this._play(i)}>
-          <span class="img" style=${s ? `--art:url(${s})` : $o() ? "background:linear-gradient(160deg, #23272e, #0b0e13);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--glass-line)" : `background:linear-gradient(135deg, color-mix(in srgb, var(--p-${i.name.length % 5 + 1}) 72%, #000), color-mix(in srgb, var(--p-${i.name.length % 5 + 1}) 46%, #000));color:#fff`}>${s ? "" : by(i.name)}</span>${i.name}</button>`;
+          <span class="img" style=${s ? `--art:url(${s})` : $o() ? "background:linear-gradient(160deg, #23272e, #0b0e13);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--glass-line)" : `background:linear-gradient(135deg, color-mix(in srgb, var(--p-${i.name.length % 5 + 1}) 72%, #000), color-mix(in srgb, var(--p-${i.name.length % 5 + 1}) 46%, #000));color:#fff`}>${s ? "" : wy(i.name)}</span>${i.name}</button>`;
     })}</div>`;
   }
   /**
@@ -14438,7 +14443,7 @@ const Wg = async (a) => {
     const f = !h && c >= 0 ? p.slice(c + 1) : [], g = [...e?.next && !Cf(e.next, f[0]) ? [e.next] : [], ...f].slice(0, 30), w = jf(t.entity_id), v = !!w && this._upList === null, b = (k, y, A, _ = !0) => d`<li><button class="uprow tap" ?disabled=${!_} aria-label=${_ ? `${k.name}${k.sub ? `, ${k.sub}` : ""}. Play it next` : `${k.name}, ${y}`} @click=${() => {
       !_ || !k.uri || Ei(this._h, t.entity_id, k.uri, "next").then(() => {
         q("set"), this._say(`${k.name} plays next`);
-      }, (F) => this._oops(`Couldn’t move ${k.name}`, F));
+      }, ($) => this._oops(`Couldn’t move ${k.name}`, $));
     }}>
       <span class="upn" aria-hidden="true">${A + 1}</span><span class="upart" style=${k.img ? `--art:url(${k.img})` : ""} aria-hidden="true">${k.img ? "" : K("music", 22)}</span>
       <span class="uptxt"><b>${k.name}</b><span class="soft">${y}</span></span>${_ ? d`<span class="upgo" aria-hidden="true">${K("plus", 18)} Next</span>` : u}</button></li>`;
@@ -14496,7 +14501,7 @@ const Wg = async (a) => {
     }, !0)}</div>` : d`<span class="soft" style="font-size:var(--fs-2)">It is spoken over the music in that room, then the music carries on.</span>`}`;
   }
 };
-Fn.styles = [Jt, qi, dt`${Zt(bs)}`, dy, dt`
+Fn.styles = [Jt, qi, lt`${Zt(bs)}`, py, lt`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .stage { width: 380px; flex-shrink: 0; border-radius: 28px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; color: #fff; background: #111; }
     /* the cover, blurred and darkened behind the player. The blur is a backdrop filter over the picture, so nothing hangs outside the player and white text keeps its contrast on a bright cover. */
@@ -15114,7 +15119,7 @@ Fn.styles = [Jt, qi, dt`${Zt(bs)}`, dy, dt`
 };
 let Gp = Fn;
 customElements.get("fh-music") || customElements.define("fh-music", Gp);
-const Yp = /* @__PURE__ */ new Map(), wy = 6e4;
+const Yp = /* @__PURE__ */ new Map(), xy = 6e4;
 async function Eg(a, t = 6e3) {
   let e = a;
   try {
@@ -15122,7 +15127,7 @@ async function Eg(a, t = 6e3) {
   } catch {
   }
   const i = Yp.get(e);
-  if (i && Date.now() - i.at < wy) return i.ok;
+  if (i && Date.now() - i.at < xy) return i.ok;
   let s = !1;
   const o = typeof AbortController < "u" ? new AbortController() : null, r = window.setTimeout(() => o?.abort(), t);
   try {
@@ -15134,7 +15139,7 @@ async function Eg(a, t = 6e3) {
 }
 const Jg = () => Yp.clear();
 typeof window < "u" && window.addEventListener("online", Jg);
-const Xg = (a) => `${a} comes from the internet, which is not answering just now. It will try again in a few minutes.`, ye = 256, Pl = 4, Hl = 7, xy = "https://api.rainviewer.com/public/weather-maps.json", El = "https://server.arcgisonline.com/ArcGIS/rest/services", ky = { light: [`${El}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`], dark: [`${El}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${El}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`] }, vy = (a, t) => (a + 180) / 360 * 2 ** t, yy = (a, t) => (1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * 2 ** t, _y = (a) => {
+const Xg = (a) => `${a} comes from the internet, which is not answering just now. It will try again in a few minutes.`, ye = 256, Pl = 4, Hl = 7, ky = "https://api.rainviewer.com/public/weather-maps.json", El = "https://server.arcgisonline.com/ArcGIS/rest/services", vy = { light: [`${El}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`], dark: [`${El}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${El}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`] }, yy = (a, t) => (a + 180) / 360 * 2 ** t, _y = (a, t) => (1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * 2 ** t, Ky = (a) => {
   const t = new Date(a * 1e3), e = t.getHours();
   return `${e % 12 || 12}:${String(t.getMinutes()).padStart(2, "0")} ${e < 12 ? "am" : "pm"}`;
 }, Rn = class Rn extends St {
@@ -15159,7 +15164,7 @@ const Xg = (a) => `${a} comes from the internet, which is not answering just now
   }
   async _load() {
     try {
-      const t = await (await fetch(xy)).json(), e = (t?.radar?.past ?? []).slice(-12);
+      const t = await (await fetch(ky)).json(), e = (t?.radar?.past ?? []).slice(-12);
       if (!e.length) throw new Error("no frames");
       const i = e[e.length - 1].time !== this._frames[this._frames.length - 1]?.time;
       this._host = t.host, this._frames = e, this._err = !1, i && (!this._play || this._i >= e.length) && (this._i = e.length - 1);
@@ -15187,14 +15192,14 @@ const Xg = (a) => `${a} comes from the internet, which is not answering just now
   _tiles() {
     const [t, e] = this._size, i = this._zNow, s = 2 ** i;
     if (!t || !e) return [];
-    const o = vy(this.lon, i) * ye - this._pan[0], r = yy(this.lat, i) * ye - this._pan[1], n = [];
+    const o = yy(this.lon, i) * ye - this._pan[0], r = _y(this.lat, i) * ye - this._pan[1], n = [];
     for (let l = Math.floor((o - t / 2) / ye); l <= Math.floor((o + t / 2) / ye); l++)
       for (let p = Math.floor((r - e / 2) / ye); p <= Math.floor((r + e / 2) / ye); p++)
         p >= 0 && p < s && n.push({ x: (l % s + s) % s, y: p, left: Math.round(l * ye - o + t / 2), top: Math.round(p * ye - r + e / 2) });
     return n;
   }
   render() {
-    const t = this._tiles(), e = this._zNow, [i, s] = this._size, o = this._frames, r = o[Math.min(this._i, o.length - 1)], n = ky[this.dark ? "dark" : "light"], l = r ? Math.max(0, Math.round((Date.now() / 1e3 - r.time) / 60)) : 0;
+    const t = this._tiles(), e = this._zNow, [i, s] = this._size, o = this._frames, r = o[Math.min(this._i, o.length - 1)], n = vy[this.dark ? "dark" : "light"], l = r ? Math.max(0, Math.round((Date.now() / 1e3 - r.time) / 60)) : 0;
     return d`
       ${n.map((p, h) => d`<div class="layer ${h ? "names" : "map"}">${t.map((c) => d`<img alt="" draggable="false" @error=${(f) => {
       f.target.style.visibility = "hidden";
@@ -15220,12 +15225,12 @@ const Xg = (a) => `${a} comes from the internet, which is not answering just now
         <button class="tap" aria-label=${this._play ? "Pause the radar" : "Play the radar"} @click=${() => {
       this._play = !this._play, this._play || (this._i = o.length - 1);
     }}>${Ut(this._play ? "pause" : "play", 20)}</button>
-        <span><span class="when" aria-live="off">${_y(r.time)}</span><br><span class="ago">${l < 8 ? "now" : l < 60 ? `${l} min ago` : `${Math.floor(l / 60)} h ${l % 60} min ago`}</span></span>
+        <span><span class="when" aria-live="off">${Ky(r.time)}</span><br><span class="ago">${l < 8 ? "now" : l < 60 ? `${l} min ago` : `${Math.floor(l / 60)} h ${l % 60} min ago`}</span></span>
         <span class="ticks" aria-hidden="true">${o.map((p, h) => d`<i class=${h === this._i ? "cur" : h < this._i ? "seen" : ""}></i>`)}</span>
       </div>` : u}`;
   }
 };
-Rn.styles = [Jt, dt`
+Rn.styles = [Jt, lt`
     :host { position: absolute; inset: 0; display: block; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: var(--chip-soft); }
     :host(:active) { cursor: grabbing; }
     .layer { position: absolute; inset: 0; }
@@ -15292,9 +15297,9 @@ function Zp(a, t, e = Date.now()) {
   const i = a?.states[t]?.attributes.warnings;
   return (Array.isArray(i) ? i : []).filter((s) => s && s.phase !== "cancelled" && (!s.expiry_time || new Date(s.expiry_time).getTime() > e));
 }
-const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"], Ky = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" }, Ay = (a) => typeof a == "number" ? a : typeof a == "string" && Ip.includes(a.toUpperCase()) ? Ip.indexOf(a.toUpperCase()) * 22.5 : void 0, Uy = (a) => typeof a == "string" ? a.toUpperCase() : typeof a == "number" ? Ip[Math.round(a / 22.5) % 16] : "", qy = (a) => {
-  const t = Uy(a);
-  return Ky[t] ?? t;
+const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"], Ay = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" }, Uy = (a) => typeof a == "number" ? a : typeof a == "string" && Ip.includes(a.toUpperCase()) ? Ip.indexOf(a.toUpperCase()) * 22.5 : void 0, qy = (a) => typeof a == "string" ? a.toUpperCase() : typeof a == "number" ? Ip[Math.round(a / 22.5) % 16] : "", Sy = (a) => {
+  const t = qy(a);
+  return Ay[t] ?? t;
 }, $e = (a) => {
   const t = Number(a?.state);
   return a && a.state !== "" && Number.isFinite(t) ? t : void 0;
@@ -15306,12 +15311,12 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
 }, Hf = (a) => {
   const t = a.getHours();
   return t === 0 ? "12 am" : t === 12 ? "12 pm" : `${t % 12} ${t < 12 ? "am" : "pm"}`;
-}, pr = (a) => `hsl(${Math.round(Math.max(5, Math.min(210, 210 - (a - 5) / 30 * 205)))} 78% 54%)`, Sy = (a) => a >= 11 ? "Extreme" : a >= 8 ? "Very high" : a >= 6 ? "High" : a >= 3 ? "Moderate" : "Low", My = "M18 46a10 10 0 0 1 1.6-19.9A14 14 0 0 1 46.5 24 9.5 9.5 0 0 1 46 46z", Ef = (a = 32, t = 32, e = 11) => x`<g class="sun" style="transform-origin:${a}px ${t}px"><g class="rays">${[0, 45, 90, 135, 180, 225, 270, 315].map((i) => x`<path d="M${a} ${t - e - 4}v-6" transform="rotate(${i} ${a} ${t})"></path>`)}</g><circle class="disc" cx=${a} cy=${t} r=${e}></circle></g>`, $y = (a = 32, t = 32, e = 1) => x`<g transform="translate(${a - 32 * e} ${t - 32 * e}) scale(${e})"><path class="moon" d="M44 38.5A15 15 0 1 1 26.5 19a12 12 0 0 0 17.5 19.500z"></path><path class="star s1" d="M46 14l1.3 3.2 3.2 1.3-3.2 1.300L46 23l-1.3-3.2-3.2-1.3 3.2-1.300z"></path><path class="star s2" d="M52 30l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></g>`, je = (a = "", t = "") => x`<path class="cloud ${a}" d=${My} transform=${t}></path>`, Jl = (a) => x`<g class="drops">${Array.from({ length: a }, (t, e) => x`<path class="drop" style="animation-delay:${-(e * 0.37) % 1.2}s" d="M${32 - (a - 1) * 5 + e * 10} 50l-2.5 7"></path>`)}</g>`, Jf = x`<path class="bolt" d="M34 44l-7 10h6l-3 9 10-12h-6l4-7z"></path>`, au = (a = "") => {
+}, pr = (a) => `hsl(${Math.round(Math.max(5, Math.min(210, 210 - (a - 5) / 30 * 205)))} 78% 54%)`, My = (a) => a >= 11 ? "Extreme" : a >= 8 ? "Very high" : a >= 6 ? "High" : a >= 3 ? "Moderate" : "Low", $y = "M18 46a10 10 0 0 1 1.6-19.9A14 14 0 0 1 46.5 24 9.5 9.5 0 0 1 46 46z", Ef = (a = 32, t = 32, e = 11) => x`<g class="sun" style="transform-origin:${a}px ${t}px"><g class="rays">${[0, 45, 90, 135, 180, 225, 270, 315].map((i) => x`<path d="M${a} ${t - e - 4}v-6" transform="rotate(${i} ${a} ${t})"></path>`)}</g><circle class="disc" cx=${a} cy=${t} r=${e}></circle></g>`, Fy = (a = 32, t = 32, e = 1) => x`<g transform="translate(${a - 32 * e} ${t - 32 * e}) scale(${e})"><path class="moon" d="M44 38.5A15 15 0 1 1 26.5 19a12 12 0 0 0 17.5 19.500z"></path><path class="star s1" d="M46 14l1.3 3.2 3.2 1.3-3.2 1.300L46 23l-1.3-3.2-3.2-1.3 3.2-1.300z"></path><path class="star s2" d="M52 30l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></g>`, je = (a = "", t = "") => x`<path class="cloud ${a}" d=${$y} transform=${t}></path>`, Jl = (a) => x`<g class="drops">${Array.from({ length: a }, (t, e) => x`<path class="drop" style="animation-delay:${-(e * 0.37) % 1.2}s" d="M${32 - (a - 1) * 5 + e * 10} 50l-2.5 7"></path>`)}</g>`, Jf = x`<path class="bolt" d="M34 44l-7 10h6l-3 9 10-12h-6l4-7z"></path>`, au = (a = "") => {
   switch (a) {
     case "sunny":
       return Ef();
     case "clear-night":
-      return $y();
+      return Fy();
     case "partlycloudy":
       return x`${Ef(22, 22, 9)}${je("drift", "translate(4 6)")}`;
     case "cloudy":
@@ -15337,7 +15342,7 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
     default:
       return je();
   }
-}, Xl = (a, t) => d`<svg class="sky" viewBox="0 0 64 64" width=${t} height=${t} role="img" aria-label=${Dp[a ?? ""] ?? a ?? ""}>${au(a)}</svg>`, Fy = { sun: "Hat and sunscreen", rain: "Raincoat", jumper: "Jumper", water: "Water bottle", inside: "Stay inside", blanket: "Extra blanket", outside: "Play outside" }, Ry = {
+}, Xl = (a, t) => d`<svg class="sky" viewBox="0 0 64 64" width=${t} height=${t} role="img" aria-label=${Dp[a ?? ""] ?? a ?? ""}>${au(a)}</svg>`, Ry = { sun: "Hat and sunscreen", rain: "Raincoat", jumper: "Jumper", water: "Water bottle", inside: "Stay inside", blanket: "Extra blanket", outside: "Play outside" }, Ny = {
   sun: x`<ellipse cx="26" cy="38" rx="23" ry="6.500" fill="#f4c95d" stroke="#8a5a00" stroke-width="2.500"></ellipse><path d="M12 37c0-11 6-18 14-18s14 7 14 18z" fill="#ffe08a" stroke="#8a5a00" stroke-width="2.500" stroke-linejoin="round"></path><path d="M12.500 33.500h27" stroke="#d1495b" stroke-width="4"></path>
     <rect x="43" y="30" width="15" height="27" rx="4" fill="#fff" stroke="#8a5a00" stroke-width="2.500"></rect><rect x="46" y="23" width="9" height="7" rx="2" fill="#f77f00" stroke="#8a5a00" stroke-width="2.500"></rect><circle cx="50.500" cy="43.500" r="4" fill="#ffc533"></circle>`,
   rain: x`<path d="M22 12c3 4 17 4 20 0l12 9-5 9-5-3v29H20V27l-5 3-5-9z" fill="#ffd23f" stroke="#7a5200" stroke-width="2.500" stroke-linejoin="round"></path><path d="M22 12c1 8 5 12 10 12s9-4 10-12" fill="#f4b400" stroke="#7a5200" stroke-width="2.500" stroke-linejoin="round"></path><path d="M32 24v32" stroke="#7a5200" stroke-width="2.500"></path><circle cx="35.500" cy="33" r="1.800" fill="#7a5200"></circle><circle cx="35.500" cy="43" r="1.800" fill="#7a5200"></circle>
@@ -15347,7 +15352,7 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
   inside: x`<path d="M8 30L32 10l24 20" fill="none" stroke="#5c3d2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 28v28h36V28L32 13z" fill="#ffe8c2" stroke="#5c3d2e" stroke-width="2.500" stroke-linejoin="round"></path><path d="M34 28l-8 12h6l-3 10 10-13h-6l4-9z" fill="#ffd21f" stroke="#b27f00" stroke-width="1.500" stroke-linejoin="round"></path>`,
   blanket: x`<path d="M6 22v32M6 44h52v10M58 44v-8a6 6 0 0 0-6-6H24v14" fill="none" stroke="#5c3d2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="15" cy="34" r="5.500" fill="#ffd9b8" stroke="#5c3d2e" stroke-width="2.500"></circle><path d="M24 32h28a4 4 0 0 1 4 4v8H24z" fill="#7b8cde" stroke="#39428a" stroke-width="2.500" stroke-linejoin="round"></path><path d="M46 8a8 8 0 1 0 8 10 7 7 0 0 1-8-10z" fill="#f4dc7a" stroke="#8a6d00" stroke-width="1.500"></path>`,
   outside: x`<circle cx="46" cy="18" r="9" fill="#ffc533"></circle><circle cx="26" cy="40" r="17" fill="#ef476f" stroke="#7d1535" stroke-width="2.500"></circle><path d="M12 31c9 2 17 2 28-1M11 47c10-3 20-3 30 1M26 23v34" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"></path>`
-}, Ny = (a, t = 64) => d`<svg viewBox="0 0 64 64" width=${t} height=${t} aria-hidden="true">${Ry[a]}</svg>`, Ty = x`<svg class="i" viewBox="0 0 24 24" style="--s:26px" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`, Xf = {
+}, Ty = (a, t = 64) => d`<svg viewBox="0 0 64 64" width=${t} height=${t} aria-hidden="true">${Ny[a]}</svg>`, Vy = x`<svg class="i" viewBox="0 0 24 24" style="--s:26px" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`, Xf = {
   glass: ["Right now", "The next hours", "The week ahead", "From above"],
   fridge: ["Today", "Later on", "This week", "Rain and wind"],
   orbit: ["Weather now", "Next 24 hours", "Seven-day outlook", "Rain radar and wind"],
@@ -15502,7 +15507,7 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
     return Xf[oe()] ?? Xf.glass;
   }
   _compass(t) {
-    const e = Ay(t);
+    const e = Uy(t);
     return d`<svg class="wcomp" viewBox="0 -8 64 72" width="56" height="63" aria-hidden="true">
       ${x`<circle class="ring" cx="32" cy="32" r="24"></circle>
         <text x="32" y="-1">N</text>
@@ -15510,20 +15515,20 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
     </svg>`;
   }
   _now() {
-    const t = this.hass?.states[this.entity], e = t?.attributes ?? {}, i = this._today(), s = $e(this._o("temp")) ?? e.temperature, o = $e(this._o("temp_feels_like")) ?? e.apparent_temperature, r = $e(this._o("wind_speed_kilometre")) ?? e.wind_speed, n = $e(this._o("gust_speed_kilometre")) ?? e.wind_gust_speed, l = ba(this._o("wind_direction")) ?? e.wind_bearing, p = $e(this._o("humidity")) ?? e.humidity, h = $e(this._o("rain_since_9am")), c = $e(this._f("rain_chance")) ?? i?.precipitation_probability, f = ba(this._f("rain_amount_range")), m = this._uv(), g = ba(this._f("fire_danger")), w = dr(ba(this._f("astronomical_sunrise_time"))), v = dr(ba(this._f("astronomical_sunset_time"))), b = ba(this._f("extended_text")), k = Zp(this.hass, this._warnId), y = (M, T, L = "") => d`<div class="wfact ${L}"><b>${M}</b><small>${T}</small></div>`, A = this._tips(), _ = (/* @__PURE__ */ new Date()).getHours() >= 19 || (/* @__PURE__ */ new Date()).getHours() < 5, F = this._more, U = p !== void 0 || !!g || !!(w && v), N = [c !== void 0, h !== void 0, F && p !== void 0, F && !!g].filter(Boolean).length, R = N === 4 || N === 2 ? "half" : "";
+    const t = this.hass?.states[this.entity], e = t?.attributes ?? {}, i = this._today(), s = $e(this._o("temp")) ?? e.temperature, o = $e(this._o("temp_feels_like")) ?? e.apparent_temperature, r = $e(this._o("wind_speed_kilometre")) ?? e.wind_speed, n = $e(this._o("gust_speed_kilometre")) ?? e.wind_gust_speed, l = ba(this._o("wind_direction")) ?? e.wind_bearing, p = $e(this._o("humidity")) ?? e.humidity, h = $e(this._o("rain_since_9am")), c = $e(this._f("rain_chance")) ?? i?.precipitation_probability, f = ba(this._f("rain_amount_range")), m = this._uv(), g = ba(this._f("fire_danger")), w = dr(ba(this._f("astronomical_sunrise_time"))), v = dr(ba(this._f("astronomical_sunset_time"))), b = ba(this._f("extended_text")), k = Zp(this.hass, this._warnId), y = (F, T, L = "") => d`<div class="wfact ${L}"><b>${F}</b><small>${T}</small></div>`, A = this._tips(), _ = (/* @__PURE__ */ new Date()).getHours() >= 19 || (/* @__PURE__ */ new Date()).getHours() < 5, $ = this._more, U = p !== void 0 || !!g || !!(w && v), N = [c !== void 0, h !== void 0, $ && p !== void 0, $ && !!g].filter(Boolean).length, R = N === 4 || N === 2 ? "half" : "";
     return d`<section class="glass wnow scrolly" data-fits>
-      <div class="nhead"><h2>${this._titles()[0]}</h2>${U ? d`<button class="pill tap wmore" data-act="wmore" aria-expanded=${String(F)} @click=${() => {
+      <div class="nhead"><h2>${this._titles()[0]}</h2>${U ? d`<button class="pill tap wmore" data-act="wmore" aria-expanded=${String($)} @click=${() => {
       q("tap"), this._more = !this._more;
-    }}>${F ? "Less" : "More"}</button>` : u}</div>
+    }}>${$ ? "Less" : "More"}</button>` : u}</div>
       ${oe() === "sports" ? Ym(this._verdict(A), !0) : u}
-      ${k.map((M) => d`<div class="wwarn" role="alert"><span aria-hidden="true">⚠️</span><span>${M.short_title ?? M.title}</span></div>`)}
+      ${k.map((F) => d`<div class="wwarn" role="alert"><span aria-hidden="true">⚠️</span><span>${F.short_title ?? F.title}</span></div>`)}
       ${/* what to wear and bring comes first: it is the line a child needs (UX review 5.9) */
     u}
       <div class="wtip" role="group" aria-label="What to wear and bring today" data-first>
-        <div class="tips">${A.map((M) => d`<span class="tipone">${Ny(M.id)}<span>${Fy[M.id]}</span></span>`)}</div>
-        <button class="speak tap" aria-label="Read the advice aloud" @click=${(M) => {
-      q("tap"), O(A.map((T) => T.say).join(" "), M.currentTarget);
-    }}>${Ty}</button>
+        <div class="tips">${A.map((F) => d`<span class="tipone">${Ty(F.id)}<span>${Ry[F.id]}</span></span>`)}</div>
+        <button class="speak tap" aria-label="Read the advice aloud" @click=${(F) => {
+      q("tap"), O(A.map((T) => T.say).join(" "), F.currentTarget);
+    }}>${Vy}</button>
       </div>
       <div class="top">
         ${Xl(t?.state, 72)}
@@ -15536,13 +15541,13 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
         ${o !== void 0 ? d`Feels like ${Math.round(o)}°` : u}${i?.temperature !== void 0 ? d`${o !== void 0 ? " · " : ""}Top ${Math.round(i.temperature)}°` : u}${i?.templow !== void 0 && i.templow !== i.temperature ? d` · Low ${Math.round(i.templow)}°` : u}
       </div>
       <div class="facts">
-        ${r !== void 0 ? d`<div class="wfact wide">${this._compass(l)}<span style="display:flex;flex-direction:column;min-width:0"><b>${Math.round(r)} km/h</b><small>Wind${l !== void 0 ? ` from the ${qy(l)}` : ""}${n !== void 0 ? ` · gusts ${Math.round(n)}` : ""}</small></span></div>` : u}
+        ${r !== void 0 ? d`<div class="wfact wide">${this._compass(l)}<span style="display:flex;flex-direction:column;min-width:0"><b>${Math.round(r)} km/h</b><small>Wind${l !== void 0 ? ` from the ${Sy(l)}` : ""}${n !== void 0 ? ` · gusts ${Math.round(n)}` : ""}</small></span></div>` : u}
         ${c !== void 0 ? y(`${Math.round(c)}%`, f && f !== "0" ? `Rain · ${f} mm` : "Chance of rain", R) : u}
         ${h !== void 0 ? y(`${h} mm`, "Since 9 am", `${R} x3`) : u}
-        ${F && p !== void 0 ? y(`${Math.round(p)}%`, "Humidity", R) : u}
-        ${F && g ? y(g, "Fire danger", R) : u}
-        ${m.max !== void 0 ? y(`UV ${Math.round(m.max)} · ${Sy(m.max)}`, m.max >= 3 ? m.from && m.to ? `Cover up ${m.from} to ${m.to}` : _ ? "Cover up in the daytime" : "Cover up today" : "No sun protection needed", "wide stack") : u}
-        ${F && w && v ? y(d`${w} <span class="muted" style="font-weight:var(--w-semi, 600)">to</span> ${v}`, "Sunrise to sunset", "wide stack x2") : u}
+        ${$ && p !== void 0 ? y(`${Math.round(p)}%`, "Humidity", R) : u}
+        ${$ && g ? y(g, "Fire danger", R) : u}
+        ${m.max !== void 0 ? y(`UV ${Math.round(m.max)} · ${My(m.max)}`, m.max >= 3 ? m.from && m.to ? `Cover up ${m.from} to ${m.to}` : _ ? "Cover up in the daytime" : "Cover up today" : "No sun protection needed", "wide stack") : u}
+        ${$ && w && v ? y(d`${w} <span class="muted" style="font-weight:var(--w-semi, 600)">to</span> ${v}`, "Sunrise to sunset", "wide stack x2") : u}
       </div>
       ${b ? d`<p class="said">${b}</p>` : u}
     </section>`;
@@ -15651,7 +15656,7 @@ const Ip = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", 
     }}>Try again</button></section>` : d`${this._now()}${this._maps()}${this._week()}${this._hoursChart()}`;
   }
 };
-Nn.styles = [Jt, dt`
+Nn.styles = [Jt, lt`
     :host { display: grid; flex: 1; min-height: 0; gap: 16px; grid-template-columns: 330px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr) auto; }
     section { border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
     h2 { font-size: var(--fs-4); font-weight: var(--w-heavy, 800); }
@@ -15931,7 +15936,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   ["rainbow", "Rainbow", !1],
   ["glow", "Glow pen", !1],
   ["sparkle", "Sparkle pen", !1]
-], mn = ["#ff2bd6", "#00e5ff", "#7cff4f", "#ffd600", "#ff7a00", "#a46bff"], Ep = ["#f5b301", "#ff4fa3", "#22c3ee", "#8b5cf6", "#f97316"], a1 = ["#e63946", "#f77f00", "#fcbf49", "#38b000", "#4cc9f0", "#7b2cbf", "#ff70a6"], Vy = (a, t) => {
+], mn = ["#ff2bd6", "#00e5ff", "#7cff4f", "#ffd600", "#ff7a00", "#a46bff"], Ep = ["#f5b301", "#ff4fa3", "#22c3ee", "#8b5cf6", "#f97316"], a1 = ["#e63946", "#f77f00", "#fcbf49", "#38b000", "#4cc9f0", "#7b2cbf", "#ff70a6"], zy = (a, t) => {
   switch (a.pen) {
     case "dots":
       return a.size * t * 1.9 + 3 * t;
@@ -15947,7 +15952,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       return 0;
   }
 }, i1 = (a, t, e, i, s, o, r) => {
-  const n = Vy(a, r);
+  const n = zy(a, r);
   if (!n || a.erase) return [];
   if (o === 1)
     return a.acc = 0, a.count = 0, [[0, 0]];
@@ -15960,7 +15965,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   return a.acc = l - (h - n), p;
 }, Ee = (a, t, e, i, s) => {
   a.beginPath(), a.moveTo(t, e), a.lineTo(i + 0.01, s), a.stroke();
-}, zy = (a, t, e, i, s = 4, o = 0.28) => {
+}, jy = (a, t, e, i, s = 4, o = 0.28) => {
   a.beginPath();
   for (let r = 0; r < s * 2; r++) {
     const n = r * Math.PI / s - Math.PI / 2, l = r % 2 ? i * o : i;
@@ -15987,7 +15992,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     case "sparkle": {
       if (a.lineWidth = Math.max(1.5, f * 0.3), a.strokeStyle = "#e8a800", Ee(a, e, i, s, o), n % 3 === 1) {
         const w = (t.size * 0.55 + 4) * p * (0.6 + Q(n, 1) * 0.8), v = t.size * p * 1.4;
-        a.fillStyle = Ep[Math.floor(Q(n, 4) * Ep.length)], zy(a, s + (Q(n, 2) - 0.5) * v * 2, o + (Q(n, 3) - 0.5) * v * 2, w);
+        a.fillStyle = Ep[Math.floor(Q(n, 4) * Ep.length)], jy(a, s + (Q(n, 2) - 0.5) * v * 2, o + (Q(n, 3) - 0.5) * v * 2, w);
       }
       break;
     }
@@ -16019,8 +16024,8 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     case "spray": {
       const w = Math.hypot(s - e, o - i), v = Math.min(90, Math.ceil((w / (2.5 * p) + 1) * (3 + t.size / 3))), b = f * 1.6 + 4 * p;
       for (let k = 0; k < v; k++) {
-        const y = n * 131 + k + c, A = Q(y, 7) * Math.PI * 2, _ = Math.sqrt(Q(y, 8)) * b, [F, U] = m(Q(y, 9)), N = p * (0.8 + Q(y, 6) * 0.9);
-        a.fillRect(F + Math.cos(A) * _, U + Math.sin(A) * _, N, N);
+        const y = n * 131 + k + c, A = Q(y, 7) * Math.PI * 2, _ = Math.sqrt(Q(y, 8)) * b, [$, U] = m(Q(y, 9)), N = p * (0.8 + Q(y, 6) * 0.9);
+        a.fillRect($ + Math.cos(A) * _, U + Math.sin(A) * _, N, N);
       }
       break;
     }
@@ -16037,16 +16042,16 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       break;
     case "bubbles":
       for (const [w, v] of l) {
-        const [b, k] = m(w), y = v + c * 3, A = (t.size * 0.7 + 6) * p * (0.5 + Q(y, 40) * 0.9), _ = (Q(y, 41) - 0.5) * A * 1.6, F = (Q(y, 42) - 0.5) * A * 1.6;
-        a.lineWidth = Math.max(1.5 * p, A * 0.14), a.globalAlpha = 0.9, a.beginPath(), a.arc(b + _, k + F, A, 0, Math.PI * 2), a.stroke(), a.globalAlpha = 0.18, a.fill(), a.globalAlpha = 0.95, a.strokeStyle = "rgba(255,255,255,.9)", a.lineWidth = Math.max(1, A * 0.12), a.beginPath(), a.arc(b + _, k + F, A * 0.62, Math.PI * 1.1, Math.PI * 1.45), a.stroke(), a.strokeStyle = t.ink;
+        const [b, k] = m(w), y = v + c * 3, A = (t.size * 0.7 + 6) * p * (0.5 + Q(y, 40) * 0.9), _ = (Q(y, 41) - 0.5) * A * 1.6, $ = (Q(y, 42) - 0.5) * A * 1.6;
+        a.lineWidth = Math.max(1.5 * p, A * 0.14), a.globalAlpha = 0.9, a.beginPath(), a.arc(b + _, k + $, A, 0, Math.PI * 2), a.stroke(), a.globalAlpha = 0.18, a.fill(), a.globalAlpha = 0.95, a.strokeStyle = "rgba(255,255,255,.9)", a.lineWidth = Math.max(1, A * 0.12), a.beginPath(), a.arc(b + _, k + $, A * 0.62, Math.PI * 1.1, Math.PI * 1.45), a.stroke(), a.strokeStyle = t.ink;
       }
       break;
     case "fur": {
       const w = Math.atan2(o - i, s - e);
       a.lineWidth = Math.max(1, p * (0.8 + t.size / 14));
       for (const [v, b] of l) {
-        const [k, y] = m(v), A = b + c * 5, _ = w + (Q(A, 50) > 0.5 ? 1 : -1) * (Math.PI / 2) + (Q(A, 51) - 0.5) * 0.9, F = (t.size * 1.1 + 5) * p * (0.5 + Q(A, 52) * 0.7);
-        Ee(a, k, y, k + Math.cos(_) * F, y + Math.sin(_) * F);
+        const [k, y] = m(v), A = b + c * 5, _ = w + (Q(A, 50) > 0.5 ? 1 : -1) * (Math.PI / 2) + (Q(A, 51) - 0.5) * 0.9, $ = (t.size * 1.1 + 5) * p * (0.5 + Q(A, 52) * 0.7);
+        Ee(a, k, y, k + Math.cos(_) * $, y + Math.sin(_) * $);
       }
       break;
     }
@@ -16060,7 +16065,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       Ee(a, e, i, s, o);
   }
   return a.restore(), g;
-}, jy = (a, t, e) => a === "rainbow" || a === "confetti" ? ["#e63946", "#f77f00", "#fcbf49", "#2a9d8f", "#118ab2", "#7b2cbf"][e % 6] : a === "glow" ? mn[e % mn.length] : a === "sparkle" ? Ep[0] : t, Jp = [
+}, Wy = (a, t, e) => a === "rainbow" || a === "confetti" ? ["#e63946", "#f77f00", "#fcbf49", "#2a9d8f", "#118ab2", "#7b2cbf"][e % 6] : a === "glow" ? mn[e % mn.length] : a === "sparkle" ? Ep[0] : t, Jp = [
   ["paper", "White paper", !1, "#fffdf7"],
   ["chalk", "Chalkboard", !0, "#23332b"],
   ["dots", "Dotty paper", !1, "#fffdf7"],
@@ -16228,16 +16233,16 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   ["🍕", "Pizza"],
   ["🍦", "Ice cream"],
   ["🍉", "Watermelon"]
-], Wy = [4, 10, 22, 40], Cy = ["small", "medium", "big", "huge"], zs = "family-hub-fridge", r1 = "fh-doodle-stamps", n1 = "media-source://media_source/local/.", js = Hp[0][0], cr = "#ffffff", Ly = (a) => {
+], Cy = [4, 10, 22, 40], Ly = ["small", "medium", "big", "huge"], zs = "family-hub-fridge", r1 = "fh-doodle-stamps", n1 = "media-source://media_source/local/.", js = Hp[0][0], cr = "#ffffff", Qy = (a) => {
   const t = parseInt(a.replace("#", "").padEnd(6, "0"), 16);
   return [t >> 16 & 255, t >> 8 & 255, t & 255];
-}, ji = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, l1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, Qy = (a, t, e, i) => {
+}, ji = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, l1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, By = (a, t, e, i) => {
   const s = i / 48;
   a.save(), a.translate(t, e), a.rotate(40 * Math.PI / 180), a.scale(s, s), a.translate(-24, -24), a.fillStyle = "#8d5a3b", a.fillRect(21, 3, 6, 7), a.fillStyle = "#1d1d1f", a.fillRect(20, 9, 8, 27), a.beginPath(), a.moveTo(20, 35), a.lineTo(28, 35), a.lineTo(32, 44), a.lineTo(16, 44), a.closePath(), a.fill(), a.fillStyle = "#d4d4d8", a.fillRect(19.5, 15, 9, 2), a.fillRect(19.5, 29, 9, 2);
   for (const o of [20, 24.5])
     a.beginPath(), a.arc(24, o, 1.6, 0, Math.PI * 2), a.fill();
   a.restore();
-}, By = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4.500 15.500 13 7l5.500 5.500L11 20H7.500z"></path><path d="M9.500 10.500 15 16"></path><path d="M11 20h9"></path></svg>`, Gy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 12h6M9 16h6"></path></svg>`, Yy = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4 11 11 4l8 8-7 7z"></path><path d="M8 7.500 4.500 4"></path><path d="M4 11h15"></path><path d="M20 15c1 1.600 1.500 2.600 1.500 3.400a1.500 1.500 0 0 1-3 0c0-.8.500-1.800 1.500-3.400z" fill="currentColor"></path></svg>`, Oy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.500"></path><path d="M9 7C5 7 3 10 3 12s2 5 6 5z"></path><path d="M15 7c4 0 6 3 6 5s-2 5-6 5z"></path></svg>`, Dy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 16c1-4 3-6 5-6s3 3 5 2"></path><circle cx="9" cy="8.500" r="1.300"></circle></svg>`, Zy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.500v7l6-3.500z" fill="currentColor"></path></svg>`, Iy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9" stroke-dasharray="2 2.200"></path><circle cx="12" cy="7" r="2"></circle><circle cx="12" cy="17" r="2"></circle><circle cx="7.700" cy="9.500" r="2"></circle><circle cx="16.300" cy="14.500" r="2"></circle><circle cx="16.300" cy="9.500" r="2"></circle><circle cx="7.700" cy="14.500" r="2"></circle></svg>`, Py = x`<svg class="i" viewBox="0 0 24 24" style="--s:22px" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="13.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="3.500" y="13.500" width="7" height="7" rx="2"></rect><path d="M17 14v6M14 17h6"></path></svg>`, Hy = x`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z" fill="currentColor"></path><path d="M4 3h5v4H4zM15 3h5v4h-5z" fill="#fff" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"></path></svg>`, Tn = class Tn extends St {
+}, Gy = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4.500 15.500 13 7l5.500 5.500L11 20H7.500z"></path><path d="M9.500 10.500 15 16"></path><path d="M11 20h9"></path></svg>`, Yy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 12h6M9 16h6"></path></svg>`, Oy = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4 11 11 4l8 8-7 7z"></path><path d="M8 7.500 4.500 4"></path><path d="M4 11h15"></path><path d="M20 15c1 1.600 1.500 2.600 1.500 3.400a1.500 1.500 0 0 1-3 0c0-.8.500-1.800 1.500-3.400z" fill="currentColor"></path></svg>`, Dy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.500"></path><path d="M9 7C5 7 3 10 3 12s2 5 6 5z"></path><path d="M15 7c4 0 6 3 6 5s-2 5-6 5z"></path></svg>`, Zy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 16c1-4 3-6 5-6s3 3 5 2"></path><circle cx="9" cy="8.500" r="1.300"></circle></svg>`, Iy = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.500v7l6-3.500z" fill="currentColor"></path></svg>`, Py = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9" stroke-dasharray="2 2.200"></path><circle cx="12" cy="7" r="2"></circle><circle cx="12" cy="17" r="2"></circle><circle cx="7.700" cy="9.500" r="2"></circle><circle cx="16.300" cy="14.500" r="2"></circle><circle cx="16.300" cy="9.500" r="2"></circle><circle cx="7.700" cy="14.500" r="2"></circle></svg>`, Hy = x`<svg class="i" viewBox="0 0 24 24" style="--s:22px" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="13.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="3.500" y="13.500" width="7" height="7" rx="2"></rect><path d="M17 14v6M14 17h6"></path></svg>`, Ey = x`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z" fill="currentColor"></path><path d="M4 3h5v4H4zM15 3h5v4h-5z" fill="#fff" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"></path></svg>`, Tn = class Tn extends St {
   constructor() {
     super(...arguments), this.lookCtl = new he(this), this.fitCtl = new Ze(this), this._ink = js, this._pen = "marker", this._size = 10, this.artists = [], this.kids = [], this.pin = "", this._tidy = !1, this._askPin = !1, this._stamp = "", this._artist = "", this._erase = !1, this._paper = "paper", this._fill = !1, this._mirror = 0, this._picture = "", this._pickPage = !1, this._pickPaper = !1, this._stampTray = !1, this._recent = hr.slice(0, 7).map((t) => t[0]), this._replay = !1, this._replayRaf = 0, this._glowN = 0, this._blank = !0, this._pics = [], this._view = "", this._msg = "", this._stick = !1, this._askWho = !1, this._esc = (t) => {
       t.key !== "Escape" || !this._view && !this._askWho && !this._pickPage && !this._pickPaper && !this._stampTray || (t.stopPropagation(), this._view = "", this._askWho = !1, this._pickPage = !1, this._pickPaper = !1, this._stampTray = !1);
@@ -16340,7 +16345,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   _down(t) {
     if (!this._replay) {
       if (this._canvas.setPointerCapture(t.pointerId), this._last = this._pt(t), this._fill) {
-        const e = { ink: jy(this._pen, this._ink, this._glowN++), size: 0, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: !0, mirror: ji(this._mirror) };
+        const e = { ink: Wy(this._pen, this._ink, this._glowN++), size: 0, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: !0, mirror: ji(this._mirror) };
         this._drawFill(e) && (this._strokes.push(e), this._blank = !1, q("stamp")), this._last = null;
         return;
       }
@@ -16395,40 +16400,40 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     if (l < 0 || p < 0 || l >= r || p >= n) return !1;
     const h = o.getImageData(0, 0, r, n), c = h.data, f = this._lines && this._picture ? this._lines.getContext("2d").getImageData(0, 0, r, n).data : null, m = (l + p * r) * 4;
     if (f && f[m + 3] > 90) return !1;
-    const [g, w, v, b] = [c[m], c[m + 1], c[m + 2], c[m + 3]], [k, y, A] = Ly(t);
+    const [g, w, v, b] = [c[m], c[m + 1], c[m + 2], c[m + 3]], [k, y, A] = Qy(t);
     if (b > 200 && Math.abs(g - k) + Math.abs(w - y) + Math.abs(v - A) < 12) return !1;
     const _ = (R) => {
       if (f && f[R + 3] > 90) return !1;
-      const M = c[R + 3];
-      return b < 40 ? M < 70 : M > 150 && Math.abs(c[R] - g) + Math.abs(c[R + 1] - w) + Math.abs(c[R + 2] - v) < 90;
-    }, F = new Uint8Array(r * n), U = [l, p];
+      const F = c[R + 3];
+      return b < 40 ? F < 70 : F > 150 && Math.abs(c[R] - g) + Math.abs(c[R + 1] - w) + Math.abs(c[R + 2] - v) < 90;
+    }, $ = new Uint8Array(r * n), U = [l, p];
     for (; U.length; ) {
       const R = U.pop();
       let T = U.pop();
-      for (; T >= 0 && !F[T + R * r] && _((T + R * r) * 4); ) T--;
+      for (; T >= 0 && !$[T + R * r] && _((T + R * r) * 4); ) T--;
       T++;
       let L = !1, C = !1;
       for (let S = T; S < r; S++) {
-        const j = S + R * r;
-        if (F[j] || !_(j * 4)) break;
-        if (F[j] = 1, R > 0) {
-          const I = j - r, st = !F[I] && _(I * 4);
-          st && !L ? (U.push(S, R - 1), L = !0) : st || (L = !1);
+        const W = S + R * r;
+        if ($[W] || !_(W * 4)) break;
+        if ($[W] = 1, R > 0) {
+          const E = W - r, ct = !$[E] && _(E * 4);
+          ct && !L ? (U.push(S, R - 1), L = !0) : ct || (L = !1);
         }
         if (R < n - 1) {
-          const I = j + r, st = !F[I] && _(I * 4);
-          st && !C ? (U.push(S, R + 1), C = !0) : st || (C = !1);
+          const E = W + r, ct = !$[E] && _(E * 4);
+          ct && !C ? (U.push(S, R + 1), C = !0) : ct || (C = !1);
         }
       }
     }
     const N = (R) => {
-      const M = R * 4;
-      c[M] = k, c[M + 1] = y, c[M + 2] = A, c[M + 3] = 255;
+      const F = R * 4;
+      c[F] = k, c[F + 1] = y, c[F + 2] = A, c[F + 3] = 255;
     };
-    for (let R = 0; R < F.length; R++)
-      if (F[R]) {
+    for (let R = 0; R < $.length; R++)
+      if ($[R]) {
         N(R);
-        for (const M of [R - 1, R + 1, R - r, R + r]) M >= 0 && M < F.length && !F[M] && !(f && f[M * 4 + 3] > 90) && N(M);
+        for (const F of [R - 1, R + 1, R - r, R + r]) F >= 0 && F < $.length && !$[F] && !(f && f[F * 4 + 3] > 90) && N(F);
       }
     return o.putImageData(h, 0, 0), !0;
   }
@@ -16437,7 +16442,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     e.save(), e.globalCompositeOperation = "source-over", e.font = `${(30 + t.size * 3) * i}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`, e.textAlign = "center", e.textBaseline = "middle";
     for (const s of this._maps(t)) {
       const [o, r] = s(t.pts[0][0], t.pts[0][1]);
-      t.stamp === "clarinet" ? Qy(e, o, r, (38 + t.size * 3.6) * i) : e.fillText(t.stamp, o, r);
+      t.stamp === "clarinet" ? By(e, o, r, (38 + t.size * 3.6) * i) : e.fillText(t.stamp, o, r);
     }
     e.restore();
   }
@@ -16618,20 +16623,20 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
         <div class="grp" role="group" aria-label="Stamps">${this._recent.map((h) => d`<button class="size stampbtn tap" aria-label="${p(h)} stamp" aria-pressed=${String(this._stamp === h)} @click=${() => this._pickStamp(h)}>${l(h)}</button>`)}
           <button class="size tap more" aria-label="All the stamps" @click=${() => {
       this._stampTray = !0;
-    }}>${Py}</button></div>
+    }}>${Hy}</button></div>
         <span class="lab">${this._stamp ? "Stamp size" : this._erase ? "Eraser size" : "Size"}</span>
-        <div class="grp" role="group" aria-label="Sizes">${Wy.map((h, c) => {
-      const f = this._stamp, m = [4, 10, 18, 28][c], g = Cy[c] ?? String(h);
+        <div class="grp" role="group" aria-label="Sizes">${Cy.map((h, c) => {
+      const f = this._stamp, m = [4, 10, 18, 28][c], g = Ly[c] ?? String(h);
       return d`<button class="size tap" aria-label=${f ? `Stamp size: ${g}` : this._erase ? `Eraser size: ${g}` : `Brush ${h}`} ?disabled=${this._fill} aria-pressed=${String(this._size === h)} @click=${() => {
         this._size = h;
       }}>${f ? d`<span class="sz" style="font-size:${14 + c * 7}px" aria-hidden="true">${f === "clarinet" ? l1(16 + c * 9) : f}</span>` : this._erase ? d`<i class="rub" style="width:${8 + c * 7}px;height:${8 + c * 7}px"></i>` : d`<i style="width:${m}px;height:${m}px"></i>`}</button>`;
     })}
           <button class="size tap" aria-label="Eraser" aria-pressed=${String(this._erase)} @click=${() => {
       this._erase = !this._erase, this._erase && (this._stamp = "", this._fill = !1);
-    }}>${By}</button>
+    }}>${Gy}</button>
           <button class="size tap" aria-label="Paint pot: tap a shape to fill it" aria-pressed=${String(this._fill)} @click=${() => {
       this._fill = !this._fill, this._fill && (this._stamp = "", this._erase = !1);
-    }}>${Yy}</button></div>
+    }}>${Oy}</button></div>
       </section>
       <section class="glass easel ${this._stick ? "stick" : ""}">
         <div class="colours" role="group" aria-label="Colours">${Hp.map(([h, c]) => d`<button class="ink tap" style="background:${h}" aria-label=${c} aria-pressed=${String(!this._erase && !this._stamp && this._ink === h)} @click=${() => {
@@ -16650,17 +16655,17 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
           <button class="pill tap tool" @click=${() => this._clear()}>${K("close", 20)}Clear</button>
           <button class="pill tap tool" aria-label="Choose the paper" @click=${() => {
       this._pickPaper = !0;
-    }}>${Gy}Paper</button>
-          <button class="pill tap tool" aria-pressed=${String(i > 0)} aria-label=${i === 2 ? "Kaleidoscope: draw once, it spins round six times" : "Mirror: draw on one side, it appears on both"} @click=${() => this._cycleMirror()}>${i === 2 ? Iy : Oy}${i === 2 ? "Kaleido" : "Mirror"}</button>
+    }}>${Yy}Paper</button>
+          <button class="pill tap tool" aria-pressed=${String(i > 0)} aria-label=${i === 2 ? "Kaleidoscope: draw once, it spins round six times" : "Mirror: draw on one side, it appears on both"} @click=${() => this._cycleMirror()}>${i === 2 ? Py : Dy}${i === 2 ? "Kaleido" : "Mirror"}</button>
           <button class="pill tap tool" aria-label="Colour in a picture" @click=${() => {
       this._pickPage = !0;
-    }}>${Dy}Colour in</button>
-          <button class="pill tap tool" aria-pressed=${String(this._replay)} aria-label=${this._replay ? "Stop watching" : "Watch it draw again"} @click=${() => this._watch()}>${Zy}${this._replay ? "Stop" : "Watch it"}</button>
+    }}>${Zy}Colour in</button>
+          <button class="pill tap tool" aria-pressed=${String(this._replay)} aria-label=${this._replay ? "Stop watching" : "Watch it draw again"} @click=${() => this._watch()}>${Iy}${this._replay ? "Stop" : "Watch it"}</button>
           <div class="sign">
           ${this.artists.length ? d`<div class="artists" role="group" aria-label="Who drew it">${this.artists.map((h) => d`<button class="artist tap" aria-pressed=${String(this._artist === h)} @click=${() => {
       this._artist = this._artist === h ? "" : h;
     }}>${this._face(h)}<span>${h}</span></button>`)}</div>` : ""}
-          <button class="lead stickup tap" aria-label="Stick it up on the fridge" @click=${() => this._toFridge()}>${Hy}Stick it up</button>
+          <button class="lead stickup tap" aria-label="Stick it up on the fridge" @click=${() => this._toFridge()}>${Ey}Stick it up</button>
           </div>
         </div>
       </section>
@@ -16723,7 +16728,7 @@ const bt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       ${t ? d`<div class="toast" role="status" ?data-closing=${e}>${t}</div>` : u}`;
   }
 };
-Tn.styles = [Jt, dt`
+Tn.styles = [Jt, lt`
     ${Zt(bs)}
     :host { display: flex; gap: 14px; flex: 1; min-height: 0; position: relative; }
     /* (0.38.53) the rail: pens, stamps, sizes and the two tools, four to a row of 44 px buttons; it tightens (no words, more to a row) rather than scroll */
@@ -16888,7 +16893,7 @@ Tn.styles = [Jt, dt`
 let Xp = Tn;
 customElements.get("fh-doodle") || customElements.define("fh-doodle", Xp);
 const iu = "todo.family_notes", td = "family_hub_notes", th = `
-fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue", "#a9d8ff", "Blue"], ["green", "#b9efa5", "Green"], ["orange", "#ffc98a", "Orange"], ["purple", "#d8c2ff", "Purple"]], d1 = (a) => cc.find((t) => t[0] === a)?.[1] ?? "#ffe680", Ey = [
+fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue", "#a9d8ff", "Blue"], ["green", "#b9efa5", "Green"], ["orange", "#ffc98a", "Orange"], ["purple", "#d8c2ff", "Purple"]], d1 = (a) => cc.find((t) => t[0] === a)?.[1] ?? "#ffe680", Jy = [
   ["Beach day", ["Swimmers", "Towels", "Sunscreen", "Hats", "Rash vests", "Water bottles", "Snacks", "Beach umbrella", "Spare clothes", "Bucket and spade"]],
   ["Weekend away", ["Clothes for each day", "Pyjamas", "Toothbrushes", "Toothpaste", "Medicines", "Chargers", "Jumpers", "Shoes", "Books and games", "Snacks for the car"]],
   ["Camping", ["Tent", "Sleeping bags", "Pillows", "Torches", "Esky", "Camp chairs", "Cooker and gas", "Plates and cutlery", "First aid kit", "Insect repellent", "Warm clothes", "Water"]],
@@ -16897,7 +16902,7 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
 ], p1 = 60, sa = (a) => String(a).padStart(2, "0"), ed = (a) => {
   const t = -a.getTimezoneOffset(), e = t >= 0 ? "+" : "-", i = Math.abs(t);
   return `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}T${sa(a.getHours())}:${sa(a.getMinutes())}:00${e}${sa(Math.floor(i / 60))}:${sa(i % 60)}`;
-}, Ua = (a) => `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}`, Jy = (a) => {
+}, Ua = (a) => `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}`, Xy = (a) => {
   const t = [a.text.trim(), ...a.items.map((i) => `${i.d ? "☑" : "☐"} ${i.t}`)].filter(Boolean).join(`
 `), e = { v: 1, kind: a.kind, title: a.title, text: a.text, items: a.items, colour: a.colour, from: a.from, to: a.to, pin: a.pin, remind: a.remind ?? "", sent: !!a.sent, event: a.event ?? null, at: a.at };
   return `${t}${th}${JSON.stringify(e)}`;
@@ -16905,7 +16910,7 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   const t = a.title.trim() || a.text.trim().split(`
 `)[0] || (a.kind === "list" ? "List" : "Note");
   return t.length > 80 ? `${t.slice(0, 79)}…` : t;
-}, Xy = (a) => {
+}, t5 = (a) => {
   const t = a.description ?? "", e = t.lastIndexOf(th);
   let i = {};
   if (e >= 0)
@@ -16934,14 +16939,14 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   };
 }, su = async (a, t) => {
   try {
-    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(Xy).filter((i) => !!i);
+    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(t5).filter((i) => !!i);
   } catch {
     return null;
   }
-}, t5 = (a) => a.remind ? { due_datetime: a.remind.slice(0, 19).replace("T", " ") } : a.event ? { due_date: a.event.day } : {}, ad = async (a, t, e) => {
-  const i = { description: Jy(e), ...t5(e) };
+}, e5 = (a) => a.remind ? { due_datetime: a.remind.slice(0, 19).replace("T", " ") } : a.event ? { due_date: a.event.day } : {}, ad = async (a, t, e) => {
+  const i = { description: Xy(e), ...e5(e) };
   e.uid ? await a.callService("todo", "update_item", { item: e.uid, rename: Ta(e), status: e.done ? "completed" : "needs_action", ...i }, { entity_id: t }) : await a.callService("todo", "add_item", { item: Ta(e), ...i }, { entity_id: t });
-}, e5 = (a, t) => a.filter((e) => !e.done && e.event && e.event.title === t.title && e.event.day === Ua(t.start)), a5 = (a, t) => ({
+}, a5 = (a, t) => a.filter((e) => !e.done && e.event && e.event.title === t.title && e.event.day === Ua(t.start)), i5 = (a, t) => ({
   alias: "Family Hub: note reminders",
   description: "Sends a Family Hub note to the parents' phones when its reminder time comes, once. Written by the card (Notes); the phones are the approval phones unless notes.notify names others.",
   mode: "single",
@@ -16961,33 +16966,33 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       { action: "todo.update_item", target: { entity_id: a }, data: { item: "{{ repeat.item.uid }}", description: `{{ repeat.item.d | replace('"sent":false', '"sent":true') }}` }, continue_on_error: !0 }
     ] } }
   ]
-}), i5 = async (a, t, e) => {
+}), s5 = async (a, t, e) => {
   if (!e.length) return !1;
-  const i = a5(t, e);
+  const i = i5(t, e);
   try {
     const s = await a.callApi("GET", `config/automation/config/${td}`).catch(() => null), o = (r) => JSON.stringify(r ? { ...r, id: void 0 } : null);
     return o(s) === o(i) || await a.callApi("POST", `config/automation/config/${td}`, { id: td, ...i }), !0;
   } catch {
     return !1;
   }
-}, eh = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ou = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], s5 = (a) => {
+}, eh = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ou = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], o5 = (a) => {
   const t = a.getHours() % 12 || 12, e = a.getMinutes();
   return `${t}${e ? `:${sa(e)}` : ""} ${a.getHours() < 12 ? "am" : "pm"}`;
 }, id = (a, t = /* @__PURE__ */ new Date()) => {
   const e = new Date(a);
   if (Number.isNaN(e.getTime())) return "";
   const i = Math.round((new Date(e).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
-  return `${i === 0 ? "Today" : i === 1 ? "Tomorrow" : i === -1 ? "Yesterday" : i > 1 && i < 7 ? eh[e.getDay()] : `${eh[e.getDay()]} ${e.getDate()} ${ou[e.getMonth()]}`} ${s5(e)}`;
+  return `${i === 0 ? "Today" : i === 1 ? "Tomorrow" : i === -1 ? "Yesterday" : i > 1 && i < 7 ? eh[e.getDay()] : `${eh[e.getDay()]} ${e.getDate()} ${ou[e.getMonth()]}`} ${o5(e)}`;
 }, sd = (a, t = /* @__PURE__ */ new Date()) => {
   const e = /* @__PURE__ */ new Date(`${a}T12:00:00`), i = Math.round((new Date(e).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   return i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${eh[e.getDay()]} ${e.getDate()} ${ou[e.getMonth()]}`;
-}, o5 = (a) => {
+}, r5 = (a) => {
   const t = (i, s) => {
     const o = new Date(a);
     return o.setDate(o.getDate() + i), o.setHours(s, 0, 0, 0), o;
   }, e = [["In an hour", new Date(Math.ceil((a.getTime() + 36e5) / 3e5) * 3e5)]];
   return a.getHours() < 17 && e.push(["Tonight 6 pm", t(0, 18)]), e.push(["Tomorrow 7 am", t(1, 7)], ["Tomorrow 6 pm", t(1, 18)]), e;
-}, r5 = [7, 8, 9, 12, 15, 17, 18, 19, 20], Vn = class Vn extends St {
+}, n5 = [7, 8, 9, 12, 15, 17, 18, 19, 20], Vn = class Vn extends St {
   constructor() {
     super(...arguments), this.lookCtl = new he(this), this.fitCtl = new Ze(this), this.entity = iu, this.people = [], this.pin = "", this.events = [], this.notify = [], this.draft = null, this._notes = null, this._edit = null, this._field = "", this._caps = !0, this._item = "", this._when = !1, this._showDone = !1, this._askPin = null, this._msg = "", this._busy = !1, this._missing = !1, this._stateWas = "", this._autoDone = !1, this._draftSeen = null;
   }
@@ -17045,10 +17050,10 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
     t.remind && (!e || e.remind !== t.remind) && (t.sent = !1), this._busy = !0;
     const i = await Va(null, ad(this.hass, this.entity, t));
     if (this._busy = !1, !i) {
-      q("error"), this._say(Jr() ? lt : "That didn’t save. Try again");
+      q("error"), this._say(Jr() ? nt : "That didn’t save. Try again");
       return;
     }
-    q("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${id(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", t.remind && !this._autoDone && (this._autoDone = !0, i5(this.hass, this.entity, this.notify)), this._load();
+    q("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${id(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", t.remind && !this._autoDone && (this._autoDone = !0, s5(this.hass, this.entity, this.notify)), this._load();
   }
   /** a tick on a list, straight from the board: saved at once, the board shows it before the list answers */
   async _tick(t, e) {
@@ -17207,7 +17212,7 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       t.items = t.items.filter((p, h) => h !== l);
     })}>${K("close", 16)}</button></li>`)}</ul>
               <div class="eadd">${this._field$("item", t.items.length ? "Add another thing" : "Add the first thing", this._item)}<button class="pill tap" ?disabled=${!this._item.trim()} @click=${() => this._addItem()}>${K("plus", 18)}Add</button></div>
-              ${t.items.length ? u : d`<div class="etpl"><span class="label">Or start from</span>${Ey.map(([n, l]) => d`<button class="pill tap" @click=${() => r(() => {
+              ${t.items.length ? u : d`<div class="etpl"><span class="label">Or start from</span>${Jy.map(([n, l]) => d`<button class="pill tap" @click=${() => r(() => {
       t.items = l.map((p) => ({ t: p, d: !1 })), t.title || (t.title = n === "Swimming" ? "Swimming bag" : `Packing: ${n.toLowerCase()}`);
     })}>${n}</button>`)}</div>`}`}
           </div>
@@ -17222,7 +17227,7 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
               <button class="echip tap" aria-pressed=${String(!t.remind)} @click=${() => r(() => {
       t.remind = void 0, this._when = !1;
     })}>None</button>
-              ${o5(e).map(([n, l]) => d`<button class="echip tap" aria-pressed=${String(t.remind === ed(l))} @click=${() => r(() => {
+              ${r5(e).map(([n, l]) => d`<button class="echip tap" aria-pressed=${String(t.remind === ed(l))} @click=${() => r(() => {
       t.remind = ed(l), this._when = !1;
     })}>${K("timer", 16)}${n}</button>`)}
               <button class="echip tap" aria-pressed=${String(this._when)} @click=${() => {
@@ -17273,7 +17278,7 @@ fh:`, cc = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       t.remind = ed(l), this.requestUpdate();
     };
     return d`<div class="ewhen"><div class="ewho">${s.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && Ua(i) === Ua(r))} @click=${() => o(r, null)}>${sd(Ua(r))}</button>`)}</div>
-      <div class="ewho">${r5.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && i.getHours() === r && i.getMinutes() === 0)} @click=${() => o(null, r)}>${r % 12 || 12} ${r < 12 ? "am" : "pm"}</button>`)}</div></div>`;
+      <div class="ewho">${n5.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && i.getHours() === r && i.getMinutes() === 0)} @click=${() => o(null, r)}>${r % 12 || 12} ${r < 12 ? "am" : "pm"}</button>`)}</div></div>`;
   }
 };
 Vn.properties = {
@@ -17295,7 +17300,7 @@ Vn.properties = {
   _msg: { state: !0 },
   _busy: { state: !0 },
   _missing: { state: !0 }
-}, Vn.styles = [Jt, qi, dt`
+}, Vn.styles = [Jt, qi, lt`
     :host { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; position: relative; }
     .nbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 22px; border-radius: 24px; flex-wrap: wrap; }
     .nhead { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: var(--fs-5); font-weight: var(--w-heavy, 800); }
@@ -17419,10 +17424,10 @@ Vn.properties = {
   `];
 let ah = Vn;
 customElements.get("fh-notes") || customElements.define("fh-notes", ah);
-const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
-  const e = nt(t), i = ct(e, 1);
+const l5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
+  const e = rt(t), i = ht(e, 1);
   return a.start < i && a.end > e && !(a.allDay && a.end.getTime() === e.getTime());
-}, h1 = d`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, l5 = Pd, d5 = Rr, p5 = (a) => a >= 60 && a % 60 === 0 ? `${a / 60} hour${a === 60 ? "" : "s"} later` : `${a} minute${a === 1 ? "" : "s"} later`, od = (a) => a.lane === "routine" && a.slot === "am", h5 = [
+}, h1 = d`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, d5 = Pd, p5 = Rr, h5 = (a) => a >= 60 && a % 60 === 0 ? `${a / 60} hour${a === 60 ? "" : "s"} later` : `${a} minute${a === 1 ? "" : "s"} later`, od = (a) => a.lane === "routine" && a.slot === "am", c5 = [
   [/hat|cap/i, "🧢"],
   [/sunscreen|sun cream/i, "🧴"],
   [/library|book|reader/i, "📚"],
@@ -17443,7 +17448,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
   [/scooter|bike|helmet/i, "🛴"],
   [/toy|teddy|show/i, "🧸"],
   [/art|paint|smock/i, "🎨"]
-], c5 = (a) => `${a} minute${a === 1 ? "" : "s"}`, c1 = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"], f5 = (a) => {
+], f5 = (a) => `${a} minute${a === 1 ? "" : "s"}`, c1 = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"], m5 = (a) => {
   const t = Math.floor(a / 60) % 24, e = (a % 60 + 60) % 60, i = c1[t % 12], s = c1[(t + 1) % 12];
   if (e === 0) return `${i} o’clock`;
   if (e === 15) return `quarter past ${i}`;
@@ -17455,14 +17460,14 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
   const s = a.name.toLowerCase();
   return t.filter((o) => ru(o, e) && (o.who === a.name || o.title.toLowerCase().includes(s))).flatMap((o) => Gn(i, o) ? o.who === a.name ? [{ ...o, title: "Private", location: void 0, description: void 0, priv: !0 }] : [] : [o]);
 }, lu = (a, t, e, i, s, o = []) => {
-  const r = nu(a, t, e, o).filter((p) => !p.allDay && rt(p.start, e) && p.start.getHours() < 10).sort((p, h) => p.start.getTime() - h.start.getTime())[0], n = vt(a.leave_by ?? i), l = r ? r.start.getHours() * 60 + r.start.getMinutes() - s : 1 / 0;
+  const r = nu(a, t, e, o).filter((p) => !p.allDay && ot(p.start, e) && p.start.getHours() < 10).sort((p, h) => p.start.getTime() - h.start.getTime())[0], n = vt(a.leave_by ?? i), l = r ? r.start.getHours() * 60 + r.start.getMinutes() - s : 1 / 0;
   return l < n ? { at: l, why: r.title } : { at: n, why: "school" };
 }, du = (a, t, e, i, s, o = []) => {
   const r = Ht(e), n = a.map((c) => ({ k: c, ...lu(c, t, e, i, s, o) })), l = n.filter((c) => c.at - r > -5).sort((c, f) => c.at - f.at)[0], p = l ? n.filter((c) => c.at === l.at) : [], h = l ? p.length === n.length ? "everyone leaves" : p.length > 1 ? `${p.map((c) => c.k.name).join(" & ")} leave` : `${p[0].k.name} leaves` : "";
   return { legs: n, next: l, left: l ? l.at - r : -99, who: h };
 }, f1 = (a) => {
   const t = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u.exec(a), e = a.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").trim() || a;
-  return [t ? t[0] : h5.find(([i]) => i.test(a))?.[1] ?? "🎒", e];
+  return [t ? t[0] : c5.find(([i]) => i.test(a))?.[1] ?? "🎒", e];
 }, zn = class zn extends St {
   constructor() {
     super(...arguments), this.lookCtl = new he(this), this.fit = new Ze(this), this.kids = [], this.events = [], this.leaveBy = "08:15", this.dinner = "", this.rules = [], this.privateWords = [], this.uv = 0, this.warning = "", this.termLabel = "", this.travel = 15, this._items = {}, this._now = /* @__PURE__ */ new Date(), this._cheer = 0, this._wasReady = !0, this._just = {}, this._justT = {}, this._msg = {}, this._busy = /* @__PURE__ */ new Set(), this._pending = /* @__PURE__ */ new Map(), this._unsubs = [], this._refit = () => {
@@ -17512,7 +17517,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
     t.has("kids") && this._subKey && this._sub();
   }
   _bring(t, e) {
-    const i = new Set(t.bring?.[n5[this._now.getDay()]] ?? []), s = e.filter((o) => !o.priv && (o.who === t.name || o.title.toLowerCase().includes(t.name.toLowerCase()))).map((o) => o.title.toLowerCase()).join(" | ");
+    const i = new Set(t.bring?.[l5[this._now.getDay()]] ?? []), s = e.filter((o) => !o.priv && (o.who === t.name || o.title.toLowerCase().includes(t.name.toLowerCase()))).map((o) => o.title.toLowerCase()).join(" | ");
     for (const o of this.rules)
       o.kid && o.kid !== t.name || new RegExp(o.match, "i").test(s) && i.add(o.item);
     return this.uv >= 3 && i.add("Hat 🧢"), [...i];
@@ -17550,9 +17555,9 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
   async _tick(t, e, i) {
     if (!this.hass || this._busy.has(e.uid)) return;
     const s = i.currentTarget, o = e.status === "completed", r = this._just[t.name];
-    if (o && (!r || r.uid !== e.uid || Date.now() - r.at < d5)) return;
+    if (o && (!r || r.uid !== e.uid || Date.now() - r.at < p5)) return;
     if (!gt()) {
-      q("error"), this._msg = { ...this._msg, [t.name]: lt }, window.setTimeout(() => {
+      q("error"), this._msg = { ...this._msg, [t.name]: nt }, window.setTimeout(() => {
         this._msg = { ...this._msg, [t.name]: "" };
       }, 5e3);
       return;
@@ -17571,7 +17576,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
         }
         await X(Cr(this.hass, this.asks, { v: 1, id: Wr(), k: "job", kid: h.slug, who: t.name, name: e.summary, cost: e.pts, t: Date.now(), list: h.chores, uid: e.uid })), q("tap"), c("Asked a parent to check");
       } catch (f) {
-        c(f instanceof At ? lt : "That did not send – find a parent");
+        c(f instanceof At ? nt : "That did not send – find a parent");
       } finally {
         this._busy.delete(e.uid);
       }
@@ -17579,7 +17584,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
     }
     this._busy.add(e.uid);
     const n = o ? "needs_action" : "completed", l = tt(t);
-    this._pending.set(e.uid, n), this._setStatus(t, e.uid, n), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), l5), Ct("tick", s.querySelector(".check") ?? s)), q(o ? "untick" : "tick");
+    this._pending.set(e.uid, n), this._setStatus(t, e.uid, n), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), d5), Ct("tick", s.querySelector(".check") ?? s)), q(o ? "untick" : "tick");
     const p = window.setTimeout(() => {
       s.setAttribute("aria-busy", "true");
     }, 250);
@@ -17592,7 +17597,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
       }
       !o && t.mode === "picture" && O(`${e.summary}. Done!`);
     } catch (h) {
-      console.warn("Family Hub: chore update failed", h), this._pending.delete(e.uid) && (this._setStatus(t, e.uid, e.status), this._unhold(t.name, e.uid)), this._msg = { ...this._msg, [t.name]: h instanceof At ? lt : "Couldn’t save that one – try again" }, window.setTimeout(() => {
+      console.warn("Family Hub: chore update failed", h), this._pending.delete(e.uid) && (this._setStatus(t, e.uid, e.status), this._unhold(t.name, e.uid)), this._msg = { ...this._msg, [t.name]: h instanceof At ? nt : "Couldn’t save that one – try again" }, window.setTimeout(() => {
         this._msg = { ...this._msg, [t.name]: "" };
       }, 4e3);
     } finally {
@@ -17613,31 +17618,31 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
         ${l.total ? d`<div class="team" data-part="team" role="img" aria-label=${p ? "Morning jobs: all done" : `Morning jobs to go: ${f.map((g) => `${g.k.name} ${g.n}`).join(", ")}`}>
           ${p ? u : d`<div class="faces" aria-hidden="true">${f.map((g) => g.n > 1 ? d`<span class="fc" data-who=${g.k.name} data-n=${g.n}>${c(g.k)}<b>${g.n}</b></span>` : d`<span class="fc" data-who=${g.k.name}>${c(g.k)}</span>`)}</div>`}
           <span class="nextstep ${p ? "set" : ""}">${p ? "Morning jobs: all done. Go team! 🎉" : `Morning jobs: ${l.total - l.done} to go between us`}</span></div>` : u}
-        <div class="goclock ${s > 0 && s <= 10 ? "soon" : ""}" data-part="goclock" role="timer" aria-label=${s > 0 ? `Time to leave: ${c5(s)} until ${o} at ${r(i.at)}` : s > -5 ? "Time to go" : "Everyone has left"}>
+        <div class="goclock ${s > 0 && s <= 10 ? "soon" : ""}" data-part="goclock" role="timer" aria-label=${s > 0 ? `Time to leave: ${f5(s)} until ${o} at ${r(i.at)}` : s > -5 ? "Time to go" : "Everyone has left"}>
           <span class="face" aria-hidden="true">${xe(oe(), "timer", { frac: s > 0 ? Math.min(1, s / 60) : 0, size: 96 })}<b>${s > -5 ? "🚪" : "👋"}</b></span>
           <div class="words"><div class="leave ${s <= 0 && s > -5 ? "go" : ""} ${s > 0 ? "" : "say"}">${s > 0 ? `${s} min` : s > -5 ? "Time to go!" : "Have a great day"}</div>
-            ${i && s > 0 ? d`<span class="at">Leave at <b>${r(i.at)}</b></span><span class="who">${f5(i.at)} · ${o}</span>` : u}</div></div>
+            ${i && s > 0 ? d`<span class="at">Leave at <b>${r(i.at)}</b></span><span class="who">${m5(i.at)} · ${o}</span>` : u}</div></div>
       </section>
       ${m.length ? d`<section class="glass fam" aria-label="Everyone today"><span class="label">Everyone today</span>${m.slice(0, 4).map((g) => d`<span class="fev"><span class="mt">${Ae(g, n).label}</span><span>${g.title}</span></span>`)}</section>` : u}
       <div class="kcols" style="--n:${this.kids.length}">
         ${this.kids.map((g) => {
-      const w = h(g), v = this._own(g), b = this._bring(g, v), k = e.find((M) => M.k === g), y = k.at - t, A = y <= -5, _ = !A && !!i && k.at !== i.at, F = this._job(g), U = F.c, N = U?.status === "completed", R = this._msg[g.name];
+      const w = h(g), v = this._own(g), b = this._bring(g, v), k = e.find((F) => F.k === g), y = k.at - t, A = y <= -5, _ = !A && !!i && k.at !== i.at, $ = this._job(g), U = $.c, N = U?.status === "completed", R = this._msg[g.name];
       return d`<section class="glass kcol" data-fits data-kid=${g.name} style="--kid:${Z(g.colour)}" aria-label=${g.name}>
-            <button class="khead tap" data-act="open" aria-label=${`${g.name}: ${A ? "has left" : `leaves at ${r(k.at)}`}${b.length ? `. Bring and wear: ${b.map((M) => f1(M)[1]).join(", ")}` : ""}. Opens ${g.name}’s page`} @click=${() => this.dispatchEvent(new CustomEvent("open-kid", { detail: g.name }))}>
+            <button class="khead tap" data-act="open" aria-label=${`${g.name}: ${A ? "has left" : `leaves at ${r(k.at)}`}${b.length ? `. Bring and wear: ${b.map((F) => f1(F)[1]).join(", ")}` : ""}. Opens ${g.name}’s page`} @click=${() => this.dispatchEvent(new CustomEvent("open-kid", { detail: g.name }))}>
               ${de(w, { size: 60, crop: "head", jump: this._cheer, age: g.age, ring: Z(g.colour), name: g.name })}<h2>${g.name}</h2><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></span></button>
-            ${U ? d`<button class="jobbtn big tap ${N ? "done" : ""}" data-part="job" data-uid=${U.uid} aria-pressed=${N ? "true" : "false"} aria-label=${N ? `${g.name}: ${U.summary}, done. Tap to undo` : `${g.name}, now: ${U.summary}. Tap when it is done`} @click=${(M) => {
-        this._tick(g, U, M);
+            ${U ? d`<button class="jobbtn big tap ${N ? "done" : ""}" data-part="job" data-uid=${U.uid} aria-pressed=${N ? "true" : "false"} aria-label=${N ? `${g.name}: ${U.summary}, done. Tap to undo` : `${g.name}, now: ${U.summary}. Tap when it is done`} @click=${(F) => {
+        this._tick(g, U, F);
       }}>
                 ${g.older ? u : d`<span class="jpic" aria-hidden="true">${io(U)}</span>`}
                 <span class="jtx"><span class="label">${N ? "Done" : "Now"}</span><span class="jname">${U.summary}</span>${N ? d`<span class="jundo">Tap to undo</span>` : u}</span>
-                <span class="check" aria-hidden="true">${N ? h1 : u}</span></button>` : F.total ? d`<div class="jobsdone" data-part="job">${h1}<span>Morning jobs done</span></div>` : u}
+                <span class="check" aria-hidden="true">${N ? h1 : u}</span></button>` : $.total ? d`<div class="jobsdone" data-part="job">${h1}<span>Morning jobs done</span></div>` : u}
             ${R ? d`<span class="jmsg" role="status">${R}</span>` : u}
             <span class="label">Today</span>
-            ${v.length ? v.slice(0, 3).map((M) => d`<div class="mev2"><span class="mt">${Ae(M, n).label}</span><span>${M.title}</span></div>`) : d`<span class="muted" style="font-size:var(--fs-2)">Just school today</span>`}
+            ${v.length ? v.slice(0, 3).map((F) => d`<div class="mev2"><span class="mt">${Ae(F, n).label}</span><span>${F.title}</span></div>`) : d`<span class="muted" style="font-size:var(--fs-2)">Just school today</span>`}
             <div class="klow">
-              ${A ? d`<div class="lchip" data-part="leaves"><span>Left</span></div>` : _ ? d`<div class="lchip" data-part="leaves"><span>You leave ${p5(k.at - i.at)}</span><span class="lt">${r(k.at)}${k.why !== "school" ? ` · ${k.why}` : ""}</span></div>` : u}
-              ${b.length ? d`<div class="tiles" data-part="bring">${b.map((M) => {
-        const [T, L] = f1(M);
+              ${A ? d`<div class="lchip" data-part="leaves"><span>Left</span></div>` : _ ? d`<div class="lchip" data-part="leaves"><span>You leave ${h5(k.at - i.at)}</span><span class="lt">${r(k.at)}${k.why !== "school" ? ` · ${k.why}` : ""}</span></div>` : u}
+              ${b.length ? d`<div class="tiles" data-part="bring">${b.map((F) => {
+        const [T, L] = f1(F);
         return d`<span class="tile"><span class="te" aria-hidden="true">${T}</span><span class="tl">${L}</span></span>`;
       })}</div>` : u}
             </div>
@@ -17647,7 +17652,7 @@ const n5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ru = (a, t) => {
       ${this._cheer ? Re(this._cheer, Eh(this._cheer)) : u}`;
   }
 };
-zn.styles = [Jt, dt`
+zn.styles = [Jt, lt`
     :host { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; position: relative; }
     .board { border-radius: 26px; padding: 12px 20px; display: flex; align-items: center; gap: 18px; }
     .team { flex: 1.4; display: flex; flex-direction: column; gap: 4px; align-items: center; }
@@ -17761,10 +17766,10 @@ zn.styles = [Jt, dt`
 };
 let ih = zn;
 customElements.get("fh-morning") || customElements.define("fh-morning", ih);
-const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], pu = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], m1 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], g5 = ["first", "second", "third", "fourth", "last"], g1 = { DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" }, _o = (a) => (a.getDay() + 6) % 7, oh = (a) => {
+const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], g5 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], pu = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], m1 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], u5 = ["first", "second", "third", "fourth", "last"], g1 = { DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" }, _o = (a) => (a.getDay() + 6) % 7, oh = (a) => {
   const t = Math.ceil(a.getDate() / 7);
   return t >= 5 ? -1 : t;
-}, u5 = (a) => `${a}${a % 100 >= 11 && a % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][a % 10] ?? "th"}`, qa = (a, t, e = {}) => ({ freq: a, every: 1, days: [_o(t)], monthBy: "date", end: "never", ...e }), u1 = (a) => [
+}, b5 = (a) => `${a}${a % 100 >= 11 && a % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][a % 10] ?? "th"}`, qa = (a, t, e = {}) => ({ freq: a, every: 1, days: [_o(t)], monthBy: "date", end: "never", ...e }), u1 = (a) => [
   qa("DAILY", a),
   qa("WEEKLY", a),
   qa("WEEKLY", a, { every: 2 }),
@@ -17776,7 +17781,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
   if (!a) return "Does not repeat";
   const e = Math.max(1, a.every), i = [...new Set(a.days)].sort((o, r) => o - r);
   let s = e === 1 ? `Every ${g1[a.freq]}` : e === 2 && a.freq === "WEEKLY" ? "Every fortnight" : `Every ${e} ${g1[a.freq]}s`;
-  if (a.freq === "WEEKLY" ? s = i.join() === "0,1,2,3,4" && e === 1 ? "Every weekday (Mon to Fri)" : i.length === 7 && e === 1 ? "Every day" : `${s} on ${i.map((o) => m5[o]).join(", ").replace(/, ([^,]*)$/, " and $1")}` : a.freq === "MONTHLY" ? s += a.monthBy === "weekday" ? ` on the ${g5[oh(t) === -1 ? 4 : oh(t) - 1]} ${pu[_o(t)]}` : ` on the ${u5(t.getDate())}` : a.freq === "YEARLY" && (s += ` on ${t.getDate()} ${m1[t.getMonth()]}`), a.end === "after" && a.count && (s += `, ${a.count} times`), a.end === "on" && a.until) {
+  if (a.freq === "WEEKLY" ? s = i.join() === "0,1,2,3,4" && e === 1 ? "Every weekday (Mon to Fri)" : i.length === 7 && e === 1 ? "Every day" : `${s} on ${i.map((o) => g5[o]).join(", ").replace(/, ([^,]*)$/, " and $1")}` : a.freq === "MONTHLY" ? s += a.monthBy === "weekday" ? ` on the ${u5[oh(t) === -1 ? 4 : oh(t) - 1]} ${pu[_o(t)]}` : ` on the ${b5(t.getDate())}` : a.freq === "YEARLY" && (s += ` on ${t.getDate()} ${m1[t.getMonth()]}`), a.end === "after" && a.count && (s += `, ${a.count} times`), a.end === "on" && a.until) {
     const o = /* @__PURE__ */ new Date(`${a.until}T00:00:00`);
     s += `, until ${o.getDate()} ${m1[o.getMonth()].slice(0, 3)}${o.getFullYear() === t.getFullYear() ? "" : ` ${o.getFullYear()}`}`;
   }
@@ -17796,7 +17801,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
     }
   }
   return i.join(";");
-}, b5 = (a, t) => {
+}, w5 = (a, t) => {
   if (!a) return null;
   const e = {};
   for (const o of a.replace(/^RRULE:/i, "").split(";")) {
@@ -17826,9 +17831,9 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
     s.end = "on", s.until = `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, "0")}-${String(r.getDate()).padStart(2, "0")}`;
   }
   return s;
-}, w5 = ["M", "T", "W", "T", "F", "S", "S"], x5 = pu, Wi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Ci = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, k5 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], v5 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), b1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, mr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, gr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), as = class as extends St {
+}, x5 = ["M", "T", "W", "T", "F", "S", "S"], k5 = pu, Wi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Ci = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, v5 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], y5 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), b1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, mr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, gr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), as = class as extends St {
   constructor() {
-    super(...arguments), this.lookCtl = new he(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = nt(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._listShut = !1, this._drawnDay = nt(/* @__PURE__ */ new Date()).getTime(), this._hardKeys = !1, this._onKey = (t) => {
+    super(...arguments), this.lookCtl = new he(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = rt(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._listShut = !1, this._drawnDay = rt(/* @__PURE__ */ new Date()).getTime(), this._hardKeys = !1, this._onKey = (t) => {
       if (t.key === "Escape" && this._pick)
         t.preventDefault(), t.stopPropagation(), this._pick = !1, this._pickFor = "date";
       else if (t.key === "Escape" && this._repOpen)
@@ -17844,13 +17849,13 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
   }
   connectedCallback() {
     super.connectedCallback(), this._dayT = window.setInterval(() => {
-      const s = nt(/* @__PURE__ */ new Date()).getTime();
+      const s = rt(/* @__PURE__ */ new Date()).getTime();
       s !== this._drawnDay && (this._drawnDay = s, this.requestUpdate());
     }, 15e3);
     const t = /* @__PURE__ */ new Date(), e = (t.getHours() + 1) % 24;
-    this._pm = e >= 12, this._h = e % 12 || 12, this._m = 0, e === 0 && (this._date = ct(nt(t), 1));
+    this._pm = e >= 12, this._h = e % 12 || 12, this._m = 0, e === 0 && (this._date = ht(rt(t), 1));
     const i = this.edit;
-    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = nt(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = b5(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
+    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = rt(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = w5(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
       const s = i.start.getHours();
       this._pm = s >= 12, this._h = s % 12 || 12, this._m = i.start.getMinutes() - i.start.getMinutes() % 5, this._dur = Math.max(5, Math.round((i.end.getTime() - i.start.getTime()) / 6e4));
     }
@@ -17908,7 +17913,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
         if (e !== this._seekGen) return;
         const n = /* @__PURE__ */ new Set();
         this._found = (r?.features ?? []).map(({ properties: l }) => {
-          const p = [l.housenumber, l.street].filter(Boolean).join(" "), h = l.name || p || l.city || "", c = [l.name && p ? p : "", l.district || l.locality || l.city, [v5[l.state] ?? l.state, l.postcode].filter(Boolean).join(" ")].filter((f) => f && f !== h);
+          const p = [l.housenumber, l.street].filter(Boolean).join(" "), h = l.name || p || l.city || "", c = [l.name && p ? p : "", l.district || l.locality || l.city, [y5[l.state] ?? l.state, l.postcode].filter(Boolean).join(" ")].filter((f) => f && f !== h);
           return { name: h, detail: [...new Set(c)].join(", ") };
         }).filter((l) => l.name && !n.has(`${l.name}|${l.detail}`) && n.add(`${l.name}|${l.detail}`));
       } catch {
@@ -17975,7 +17980,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
       ${e.map((o, r) => d`<i ?data-on=${o === i} @click=${() => this._pickAt(t, r)}>${t === "h" ? o : na(o)}</i>`)}</div>`;
   }
   _monthGrid() {
-    const t = nt(/* @__PURE__ */ new Date()), e = this._shown.getFullYear(), i = this._shown.getMonth(), s = new Date(e, i, 1), o = (s.getDay() + 6) % 7, r = new Date(e, i + 1, 0).getDate(), n = (f, m) => {
+    const t = rt(/* @__PURE__ */ new Date()), e = this._shown.getFullYear(), i = this._shown.getMonth(), s = new Date(e, i, 1), o = (s.getDay() + 6) % 7, r = new Date(e, i + 1, 0).getDate(), n = (f, m) => {
       this._shown = new Date(e + f, i + m, 1);
     }, l = this._pickFor === "until", p = l && this._rep?.until ? /* @__PURE__ */ new Date(`${this._rep.until}T00:00:00`) : this._date, h = l ? this._date : t, c = (f) => {
       q("tap"), l ? this._rep && (this._rep = { ...this._rep, end: "on", until: mr(f) }) : this._date = f, this._pick = !1, this._pickFor = "date";
@@ -17986,7 +17991,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
       <div class="month top" role="dialog" aria-label=${l ? "Pick the last day" : "Pick a date"}>
         <div class="mnav">
           <button class="tap" aria-label="Year before" @click=${() => n(-1, 0)}>«</button><button class="tap" aria-label="Month before" @click=${() => n(0, -1)}>${K("left", 18)}</button>
-          <b aria-live="polite">${k5[i]} ${e}</b>
+          <b aria-live="polite">${v5[i]} ${e}</b>
           <button class="tap" aria-label="Month after" @click=${() => n(0, 1)}>${K("right", 18)}</button><button class="tap" aria-label="Year after" @click=${() => n(1, 0)}>»</button>
         </div>
         <div class="mgrid">
@@ -18025,14 +18030,14 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
         </div>
         ${this._custom && e ? d`<div class="rrow"><span class="sub">Every</span>${r("How many", e.every, 1, 99, (h) => o({ every: h }))}
             <div class="rseg" role="radiogroup" aria-label="Days, weeks, months or years">${l.map(([h, c]) => n(e.every > 1 ? `${c}s` : c, e.freq === h, () => o({ freq: h })))}</div></div>
-          ${e.freq === "WEEKLY" ? d`<div class="rrow"><span class="sub">On</span><div class="rdays" role="group" aria-label="Which days">${w5.map((h, c) => d`<button class="tap" aria-label=${x5[c]} aria-pressed=${String(e.days.includes(c))} @click=${() => {
+          ${e.freq === "WEEKLY" ? d`<div class="rrow"><span class="sub">On</span><div class="rdays" role="group" aria-label="Which days">${x5.map((h, c) => d`<button class="tap" aria-label=${k5[c]} aria-pressed=${String(e.days.includes(c))} @click=${() => {
       const f = e.days.includes(c), m = f ? e.days.filter((g) => g !== c) : [...e.days, c];
       o({ days: m.length ? m : [_o(t)] });
     }}>${h}</button>`)}</div></div>` : u}
           ${e.freq === "MONTHLY" ? d`<div class="rrow"><span class="sub">On</span><div class="rseg" role="radiogroup" aria-label="Which day of the month">${n(fr({ ...e, every: 1, end: "never", monthBy: "date" }, t).replace("Every month on ", ""), e.monthBy === "date", () => o({ monthBy: "date" }))}${n(fr({ ...e, every: 1, end: "never", monthBy: "weekday" }, t).replace("Every month on ", ""), e.monthBy === "weekday", () => o({ monthBy: "weekday" }))}</div></div>` : u}` : u}
         ${e ? d`<div class="rrow"><span class="sub">Ends</span><div class="rseg" role="radiogroup" aria-label="When it ends">
             ${n("Never", e.end === "never", () => o({ end: "never" }), "end-never")}${n("On a date", e.end === "on", () => {
-      o({ end: "on", until: e.until ?? mr(ct(t, 84)) });
+      o({ end: "on", until: e.until ?? mr(ht(t, 84)) });
     }, "end-on")}${n("After", e.end === "after", () => o({ end: "after", count: e.count ?? 10 }), "end-after")}</div>
             ${e.end === "on" && p ? d`<button class="tap calbtn" data-act="end-date" aria-haspopup="dialog" @click=${() => {
       this._shown = p, this._pickFor = "until", this._pick = !0;
@@ -18058,7 +18063,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
       return;
     }
     if (this._all)
-      s.start_date = mr(i), s.end_date = mr(ct(i, o?.allDay ? this._span : 1));
+      s.start_date = mr(i), s.end_date = mr(ht(i, o?.allDay ? this._span : 1));
     else {
       const c = new Date(i);
       c.setHours(this._hour24(), this._m, 0, 0), s.start_date_time = b1(c), s.end_date_time = b1(new Date(c.getTime() + this._dur * 6e4));
@@ -18094,9 +18099,9 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
     }
   }
   render() {
-    const t = nt(/* @__PURE__ */ new Date());
+    const t = rt(/* @__PURE__ */ new Date());
     this._drawnDay = t.getTime();
-    const e = this._cal || this.defaultCal || this.calendars[0]?.entity, i = Gh(this.calendars.map((c) => c.name ?? c.entity)), s = ft() === "phone", o = !Array.from({ length: 7 }, (c, f) => ct(t, f)).some((c) => gr(c, this._date)), r = this._found?.length ? [{ name: this._loc.trim(), detail: "As typed", typed: !0 }, ...this._found] : this._found, n = this._in === "where" && !this._listShut ? r ?? (this._loc.trim().length < 3 ? this._zones() : []) : [], l = this._summary(), p = s || this._hardKeys, h = d`<button class="tap lead" style="height:60px;padding:0 26px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._save()}>${this._busy ? this.edit ? "Saving…" : "Adding…" : this.edit ? "Save" : "Add"}</button>`;
+    const e = this._cal || this.defaultCal || this.calendars[0]?.entity, i = Gh(this.calendars.map((c) => c.name ?? c.entity)), s = ft() === "phone", o = !Array.from({ length: 7 }, (c, f) => ht(t, f)).some((c) => gr(c, this._date)), r = this._found?.length ? [{ name: this._loc.trim(), detail: "As typed", typed: !0 }, ...this._found] : this._found, n = this._in === "where" && !this._listShut ? r ?? (this._loc.trim().length < 3 ? this._zones() : []) : [], l = this._summary(), p = s || this._hardKeys, h = d`<button class="tap lead" style="height:60px;padding:0 26px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._save()}>${this._busy ? this.edit ? "Saving…" : "Adding…" : this.edit ? "Save" : "Add"}</button>`;
     return d`<div class="glass sheet box" tabindex="-1" role="dialog" aria-modal="true" aria-label=${this.edit ? "Change this event" : "Add to the calendar"} @click=${(c) => c.stopPropagation()} @pointerdown=${(c) => {
       c.composedPath().some((f) => f instanceof Element && (f.classList?.contains("places") || f.classList?.contains("where"))) || (this._listShut = !0);
     }} @keydown=${this._onKey}>
@@ -18145,7 +18150,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
     }}>${K("repeat", 22)}<span>${this._rule() ? this._repWords() : "Repeat"}</span></button>`}</div>
           <div class="chips days" role="group" aria-label="Which day">
             ${Array.from({ length: 7 }, (c, f) => {
-      const m = ct(t, f);
+      const m = ht(t, f);
       return d`<button class="tap" aria-pressed=${String(gr(m, this._date))} @click=${() => {
         this._date = m;
       }}>${f === 0 ? "Today" : f === 1 ? "Tomorrow" : `${Fa(m)} ${m.getDate()}`}</button>`;
@@ -18184,7 +18189,7 @@ const sh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], m5 = ["Mon", "Tue", "Wed"
     </div>`;
   }
 };
-as.styles = [Jt, qi, dt`
+as.styles = [Jt, qi, lt`
     /* the same scrim as every sheet. It never overlaps the dock; it sits under the header when there is room for that (data-under) */
     :host { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; padding: var(--pad-y, 12px) var(--pad-x, 12px) var(--bot, 122px); background: var(--scrim, rgba(6,16,28,.52)); /* a look that blurs its sheets' backdrop (Obsidian's .scrim) blurs this one too: backlog 144 */ -webkit-backdrop-filter: var(--scrim-filter, none); backdrop-filter: var(--scrim-filter, none); }
     :host([data-under]) { padding-top: var(--top, 110px); }
@@ -18318,7 +18323,7 @@ const fc = (a, t) => {
     localStorage.setItem(a, JSON.stringify(t));
   } catch {
   }
-}, y5 = (a, t, e, i, s, o = 30) => {
+}, _5 = (a, t, e, i, s, o = 30) => {
   const r = [], n = [];
   let l = null;
   for (const p of t) {
@@ -18331,14 +18336,14 @@ const fc = (a, t) => {
     f !== void 0 && (l = l === null ? f : Math.min(l, f)), s - (f ?? i) > o * 6e4 && n.push(c);
   }
   return { age: l === null ? null : Math.max(0, Math.floor((s - l) / 6e4)), down: r, stale: n };
-}, gn = (a) => a < 1 ? "just now" : a < 90 ? `${a} min ago` : `${Math.round(a / 60)} h ago`, _5 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`, nh = (a) => a < 90 ? `${Math.max(1, a)} min` : `${Math.round(a / 60)} h`, K5 = (a) => {
-  const t = (e) => `The ${_5(e)} calendar${e.length > 1 ? "s" : ""}`;
+}, gn = (a) => a < 1 ? "just now" : a < 90 ? `${a} min ago` : `${Math.round(a / 60)} h ago`, K5 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`, nh = (a) => a < 90 ? `${Math.max(1, a)} min` : `${Math.round(a / 60)} h`, A5 = (a) => {
+  const t = (e) => `The ${K5(e)} calendar${e.length > 1 ? "s" : ""}`;
   return a.down.length ? `${t(a.down)} can’t be reached. What’s shown may be out of date.` : a.stale.length ? `${t(a.stale)} ${a.stale.length > 1 ? "haven’t" : "hasn’t"} updated${a.age !== null ? ` for ${nh(a.age)}` : ""}. What’s shown may be out of date.` : "";
-}, Te = () => fc("fh-wall", !1) === !0, A5 = (a) => mc("fh-wall", a), w1 = 5 * 6e4, gc = () => {
+}, Te = () => fc("fh-wall", !1) === !0, U5 = (a) => mc("fh-wall", a), w1 = 5 * 6e4, gc = () => {
   let a = fc("fh-screen", "");
   return /^[a-z0-9]{4}$/.test(a) || (a = Math.random().toString(36).slice(2, 6).padEnd(4, "0"), mc("fh-screen", a)), a;
-}, U5 = (a) => a.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "other";
-class q5 {
+}, q5 = (a) => a.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "other";
+class S5 {
   constructor() {
     this.day = "", this.c = {}, this.dirty = !1, this.written = "", this.busy = !1, this.screen = gc();
     const t = fc("fh-use", {});
@@ -18350,7 +18355,7 @@ class q5 {
   }
   _bump(t, e) {
     this._roll();
-    const i = U5(t);
+    const i = q5(t);
     (this.c[i] ??= [0, 0])[e]++, this.dirty = !0, mc("fh-use", { day: this.day, c: this.c });
   }
   open(t) {
@@ -18379,7 +18384,7 @@ class q5 {
     }
   }
 }
-const x1 = 10 * 6e4, S5 = (a, t) => {
+const x1 = 10 * 6e4, M5 = (a, t) => {
   const e = {};
   for (const i of a)
     if (i.summary.startsWith(t + " "))
@@ -18398,7 +18403,7 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
 }, k1 = (a, t) => {
   const e = a.states[t]?.state;
   return e === void 0 || e === "unknown" || e === "unavailable" ? "" : String(e);
-}, M5 = (a, t, e = [], i = zt(/* @__PURE__ */ new Date())) => ({
+}, $5 = (a, t, e = [], i = zt(/* @__PURE__ */ new Date())) => ({
   v: 1,
   d: i,
   jar: Cs(a, Ko),
@@ -18407,14 +18412,14 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
     return [o.slug, { p: Cs(a, o.points), l: Cs(a, o.lifetime), s: Cs(a, o.streak), g: Cs(a, o.grow), w: k1(a, o.week), goal: k1(a, o.goal) }];
   })),
   owed: [...e]
-}), $5 = (a) => ns + JSON.stringify(a), F5 = (a) => {
+}), F5 = (a) => ns + JSON.stringify(a), R5 = (a) => {
   try {
     const t = JSON.parse(String(a ?? "").replace(/^snap\s+/, ""));
     return t && t.v === 1 && typeof t.kids == "object" && Number.isFinite(t.jar) ? t : null;
   } catch {
     return null;
   }
-}, R5 = (a, t, e = [], i = "todo.rewards_owed") => {
+}, N5 = (a, t, e = [], i = "todo.rewards_owed") => {
   const s = [{ domain: "input_number", service: "set_value", data: { value: a.jar }, target: { entity_id: Ko } }];
   for (const r of t.kids ?? []) {
     const n = tt(r), l = a.kids[n.slug];
@@ -18499,7 +18504,7 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
     });
   }
   return r;
-}, N5 = 3 * 6e4, T5 = 45e3, lh = 3 * 6e4, V5 = 5 * 6e4, rd = 6e4, hu = 10 * 6e4, z5 = 6 * 36e5, y1 = 6, j5 = 5 * 6e4, W5 = 10, C5 = 30, _1 = 30 * 6e4, L5 = 5 * 6e4, Q5 = 2, B5 = 15e3, G5 = 5e4, dh = "fh-reloads", ur = "fh-reload", nd = "fh-resume", ld = "fh-reload-night", K1 = "fh-build", A1 = (() => {
+}, T5 = 3 * 6e4, V5 = 45e3, lh = 3 * 6e4, z5 = 5 * 6e4, rd = 6e4, hu = 10 * 6e4, j5 = 6 * 36e5, y1 = 6, W5 = 5 * 6e4, C5 = 10, L5 = 30, _1 = 30 * 6e4, Q5 = 5 * 6e4, B5 = 2, G5 = 15e3, Y5 = 5e4, dh = "fh-reloads", ur = "fh-reload", nd = "fh-resume", ld = "fh-reload-night", K1 = "fh-build", A1 = (() => {
   try {
     return new URL(import.meta.url).pathname;
   } catch {
@@ -18511,7 +18516,7 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
   } catch {
     return "";
   }
-})(), Y5 = (a) => a.pathname.split("/").pop() === "family-hub.js", un = (a) => {
+})(), O5 = (a) => a.pathname.split("/").pop() === "family-hub.js", un = (a) => {
   const t = /[0-9a-f]{40}/.exec(a);
   if (t) return t[0].slice(0, 7);
   try {
@@ -18538,7 +18543,7 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
   memory: "its memory had kept climbing",
   socket: "Home Assistant was answering but this screen’s link to it would not come back",
   build: "a new build was ready"
-}, O5 = {
+}, D5 = {
   "in use": "until nobody has touched the screen for three minutes and nothing is open",
   house: "for Home Assistant to have answered for a minute",
   "too soon": "ten minutes after its last reload",
@@ -18549,7 +18554,7 @@ const x1 = 10 * 6e4, S5 = (a, t) => {
   hidden: "until the page is shown",
   "held back": "for a person: it has held back"
 };
-function D5(a = ph) {
+function Z5(a = ph) {
   let t = "other";
   try {
     const e = new URL(a);
@@ -18558,8 +18563,8 @@ function D5(a = ph) {
   }
   return { href: a, where: t, name: a ? un(a) : "" };
 }
-const Z5 = (a) => a ? un(a) : "", ro = () => Lr(dh, []).filter((a) => a && typeof a.at == "number"), I5 = () => ro().slice(-1)[0] ?? null;
-function P5(a, t, e) {
+const I5 = (a) => a ? un(a) : "", ro = () => Lr(dh, []).filter((a) => a && typeof a.at == "number"), P5 = () => ro().slice(-1)[0] ?? null;
+function H5(a, t, e) {
   let i = 0, s = e;
   for (let o = t.length - 1; o >= 0; o--) {
     const r = t[o];
@@ -18568,7 +18573,7 @@ function P5(a, t, e) {
       i++, s = r.at;
     }
   }
-  return Math.min(hu * 2 ** Math.max(0, i - 1), z5);
+  return Math.min(hu * 2 ** Math.max(0, i - 1), j5);
 }
 class cu {
   constructor() {
@@ -18586,7 +18591,7 @@ class cu {
   }
   /** The card is on screen. A card made afresh (Home Assistant does after a reconnect) takes over from the last. */
   attach(t) {
-    this.host = t, this.drawnAt = Date.now(), this.iv || (this.lastCycle = Date.now(), this.iv = window.setInterval(() => this.cycle(), B5)), this.writePending();
+    this.host = t, this.drawnAt = Date.now(), this.iv || (this.lastCycle = Date.now(), this.iv = window.setInterval(() => this.cycle(), G5)), this.writePending();
   }
   detach(t) {
     this.host === t && (this.host = null);
@@ -18620,13 +18625,13 @@ class cu {
   /** What is wrong, if anything (the first that holds). */
   fault(t) {
     if (!this.host) return null;
-    if (!gt() && this.downShownAt && Ls() && t - this.downShownAt > V5) return { why: "socket" };
-    if (Ls() && t - Math.max(this.drawnAt, this.shownAt) > N5) return { why: "stalled" };
-    if (this.errs = this.errs.filter((i) => t - i.at < j5), this.errs.length && t - this.errs[this.errs.length - 1].at < 6e4) {
+    if (!gt() && this.downShownAt && Ls() && t - this.downShownAt > z5) return { why: "socket" };
+    if (Ls() && t - Math.max(this.drawnAt, this.shownAt) > T5) return { why: "stalled" };
+    if (this.errs = this.errs.filter((i) => t - i.at < W5), this.errs.length && t - this.errs[this.errs.length - 1].at < 6e4) {
       const i = /* @__PURE__ */ new Map();
       for (const r of this.errs) i.set(r.key, (i.get(r.key) ?? 0) + 1);
       const [s, o] = [...i].sort((r, n) => n[1] - r[1])[0];
-      if (o >= W5 || this.errs.length >= C5) return { why: "errors", note: `${o}× ${s.slice(0, 60)}` };
+      if (o >= C5 || this.errs.length >= L5) return { why: "errors", note: `${o}× ${s.slice(0, 60)}` };
     }
     if (this.base > 0) {
       const i = this.mem.filter((r) => t - r.at <= _1), s = performance.memory?.jsHeapSizeLimit ?? 4e9, o = Math.min(Math.max(this.base * 4, this.base + 4e8), s * 0.7);
@@ -18644,7 +18649,7 @@ class cu {
   /** Every 15 seconds. */
   cycle() {
     const t = Date.now();
-    if (t - this.lastCycle > G5) {
+    if (t - this.lastCycle > Y5) {
       this.restart();
       return;
     }
@@ -18655,12 +18660,12 @@ class cu {
     !this.downShownAt && !gt() && (this.downShownAt = t), this.sampleMemory(t);
     const e = this.host;
     if (!e) return;
-    if (t - this.drawnAt > T5)
+    if (t - this.drawnAt > V5)
       try {
         e.poke();
       } catch {
       }
-    this.writePending(), gt() && t - this.upAt >= rd && t - this.buildAt >= L5 && !this.busy && (this.buildAt = t, this.readBuild());
+    this.writePending(), gt() && t - this.upAt >= rd && t - this.buildAt >= Q5 && !this.busy && (this.buildAt = t, this.readBuild());
     const i = this.fault(t), s = this.nightDue(t), o = i ?? (this.next ? { why: "build", note: `to ${un(this.next)}` } : s ? { why: "nightly" } : null);
     if (this.wish = o?.why ?? null, this.state.wish = this.wish ?? "", !o) {
       this.state.wait = "";
@@ -18700,9 +18705,9 @@ class cu {
     if (!p && h >= y1)
       return this.held(t, e), o("held back");
     const c = Lr(K1, { url: "", n: 0 });
-    if (t === "build" && c.url === this.next && c.n >= Q5)
+    if (t === "build" && c.url === this.next && c.n >= B5)
       return this.held(t, e, `${ls.build} (${un(this.next)}), but this screen came back on the old one ${c.n} times`), o("held back");
-    if (l && i - l.at < (p ? hu : P5(t, n, i))) return o("too soon");
+    if (l && i - l.at < (p ? hu : H5(t, n, i))) return o("too soon");
     this.busy = !0;
     try {
       if (t === "socket") {
@@ -18786,7 +18791,7 @@ class cu {
       const s = i.flatMap((o) => {
         try {
           const r = new URL(String(o?.url ?? ""), location.href);
-          return o?.type !== "css" && Y5(r) ? [r.href] : [];
+          return o?.type !== "css" && O5(r) ? [r.href] : [];
         } catch {
           return [];
         }
@@ -18862,27 +18867,27 @@ class cu {
 }
 const oa = new cu();
 typeof window < "u" && (window.__fhWatchdog = oa);
-const H5 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], E5 = 48 * 36e5, J5 = 165, fu = 864e5, U1 = (a) => String(a).padStart(2, "0"), uc = (a) => `${a.getFullYear()}-${U1(a.getMonth() + 1)}-${U1(a.getDate())}`, q1 = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), dd = (a, t) => new Promise((e, i) => {
+const E5 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], J5 = 48 * 36e5, X5 = 165, fu = 864e5, U1 = (a) => String(a).padStart(2, "0"), uc = (a) => `${a.getFullYear()}-${U1(a.getMonth() + 1)}-${U1(a.getDate())}`, q1 = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), dd = (a, t) => new Promise((e, i) => {
   const s = window.setTimeout(() => i(new Error("slow")), t);
   a.then((o) => {
     clearTimeout(s), e(o);
   }, (o) => {
     clearTimeout(s), i(o);
   });
-}), X5 = (a) => {
+}), t4 = (a) => {
   const t = Date.parse(String(a?.last_updated ?? a?.last_changed ?? ""));
   return Number.isFinite(t) ? t : 0;
 }, pd = (a, t) => String(a.states[t]?.attributes?.friendly_name ?? t.split(".")[1] ?? t), Qr = (a) => !a || a.state === "unavailable", ka = (a, t) => {
-  if (rt(a, t)) return "today";
+  if (ot(a, t)) return "today";
   const e = new Date(t);
-  return e.setDate(e.getDate() - 1), rt(a, e) ? "yesterday" : `${a.toLocaleDateString("en-AU", { weekday: "short" })} ${a.getDate()} ${a.toLocaleDateString("en-AU", { month: "short" })}`;
+  return e.setDate(e.getDate() - 1), ot(a, e) ? "yesterday" : `${a.toLocaleDateString("en-AU", { weekday: "short" })} ${a.getDate()} ${a.toLocaleDateString("en-AU", { month: "short" })}`;
 }, wr = (a) => {
   const [t, e, i] = a.split("-").map(Number);
   return new Date(t, (e || 1) - 1, i || 1);
-}, t4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) ((?:reloaded|held back).*)$/, e4 = (a) => {
-  const t = t4.exec(a.trim());
+}, e4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) ((?:reloaded|held back).*)$/, a4 = (a) => {
+  const t = e4.exec(a.trim());
   return t ? { day: t[1], screen: t[2], words: t[3] } : null;
-}, bc = 5e3, a4 = 3e3, i4 = 9, s4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) (frames at .*)$/, o4 = (a) => `${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`, r4 = (a) => `frames at ${o4(new Date(a.at))}: ${a.n} in 5 s (${Math.round(a.n / (bc / 1e3))} a second), longest gap ${a.gap} ms, on ${a.page} (${a.look}, ${a.dark ? "dark" : "light"}${a.calm ? ", calm" : ""}${a.reduce ? ", reduced motion" : ""})`, n4 = (a = bc) => new Promise((t) => {
+}, bc = 5e3, i4 = 3e3, s4 = 9, o4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) (frames at .*)$/, r4 = (a) => `${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`, n4 = (a) => `frames at ${r4(new Date(a.at))}: ${a.n} in 5 s (${Math.round(a.n / (bc / 1e3))} a second), longest gap ${a.gap} ms, on ${a.page} (${a.look}, ${a.dark ? "dark" : "light"}${a.calm ? ", calm" : ""}${a.reduce ? ", reduced motion" : ""})`, l4 = (a = bc) => new Promise((t) => {
   let e = 0, i = 0, s = !1;
   const o = performance.now();
   let r = o;
@@ -18893,14 +18898,14 @@ const H5 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], E5 = 48
   };
   requestAnimationFrame(l), window.setTimeout(n, a + 3e3);
 });
-async function l4(a, t, e) {
+async function d4(a, t, e) {
   const i = Ao(t);
-  return i ? (await a.callService("todo", "add_item", { item: `${uc(new Date(e.at))} ${gc()} ${r4(e)}`, description: JSON.stringify({ v: 1, k: "frames", ...e }) }, { entity_id: i }), !0) : !1;
+  return i ? (await a.callService("todo", "add_item", { item: `${uc(new Date(e.at))} ${gc()} ${n4(e)}`, description: JSON.stringify({ v: 1, k: "frames", ...e }) }, { entity_id: i }), !0) : !1;
 }
 const Ao = (a) => a.health?.log ?? a.health?.use_log;
-async function d4(a, t, e = Date.now()) {
+async function p4(a, t, e = Date.now()) {
   const i = { at: e }, s = async (l) => (await dd(a.callWS({ type: "todo/item/list", entity_id: l }), 8e3)).items ?? [], o = [];
-  o.push(Promise.all(H5.map((l) => Eg(l, 6e3))).then((l) => {
+  o.push(Promise.all(E5.map((l) => Eg(l, 6e3))).then((l) => {
     i.internet = l.some(Boolean);
   }, () => {
     i.internet = !1;
@@ -18926,11 +18931,11 @@ async function d4(a, t, e = Date.now()) {
     }
     try {
       const l = uc(new Date(e - 6 * fu)), p = await s(n);
-      i.log = p.map((h) => e4(h.summary)).filter((h) => !!h && h.day >= l).reverse().sort((h, c) => h.day < c.day ? 1 : h.day > c.day ? -1 : 0).slice(0, 8), Te() && (i.frames = p.map((h) => s4.exec(h.summary.trim())).filter((h) => !!h).map((h) => `${h[1]}, ${h[3]}`).reverse().slice(0, i4));
+      i.log = p.map((h) => a4(h.summary)).filter((h) => !!h && h.day >= l).reverse().sort((h, c) => h.day < c.day ? 1 : h.day > c.day ? -1 : 0).slice(0, 8), Te() && (i.frames = p.map((h) => o4.exec(h.summary.trim())).filter((h) => !!h).map((h) => `${h[1]}, ${h[3]}`).reverse().slice(0, s4));
     } catch {
       i.log = "error", Te() && (i.frames = "error");
     }
-  })()), o.push(dd(ik(), 4e3).then((l) => {
+  })()), o.push(dd(sk(), 4e3).then((l) => {
     i.media = l;
   }, () => {
   })), o.push((async () => {
@@ -18945,7 +18950,7 @@ async function d4(a, t, e = Date.now()) {
     }
   })()), await Promise.all(o), i;
 }
-function p4(a) {
+function h4(a) {
   const t = [];
   for (const e of a.music_map ?? []) for (const i of e.rooms ?? []) {
     i.player && t.push(i.player);
@@ -18955,7 +18960,7 @@ function p4(a) {
   for (const e of a.kids ?? []) e.speaker && t.push(e.speaker);
   return [...new Set(t.filter((e) => typeof e == "string" && e.startsWith("media_player.")))];
 }
-function h4(a) {
+function c4(a) {
   const t = /* @__PURE__ */ new Map(), e = (i, s) => {
     for (const o of i ?? []) if (typeof o == "string" && o.startsWith("notify.")) {
       const r = t.get(o) ?? [];
@@ -18964,15 +18969,15 @@ function h4(a) {
   };
   return e(a.digest?.notify, "the evening digest"), e(a.approve?.notify, "approvals"), e(a.emergency?.notify, "the emergency alert"), [...t].map(([i, s]) => ({ service: i, uses: s }));
 }
-const c4 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
-function f4(a, t) {
+const f4 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+function m4(a, t) {
   const e = t.replace(/^notify\./, "").replace(/^mobile_app_/, ""), i = Object.values(a.devices ?? {}).find((n) => q1(String(n.name_by_user ?? n.name ?? "")) === e || q1(String(n.name ?? "")) === e);
   let s = 0;
   const o = i ? Object.values(a.entities ?? {}).filter((n) => n.device_id === i.id).map((n) => n.entity_id) : [];
   o.length || o.push(...Object.keys(a.states).filter((n) => n === `device_tracker.${e}` || n.startsWith(`sensor.${e}_`)));
   for (const n of o) {
     const l = a.states[n];
-    Qr(l) || (s = Math.max(s, X5(l)));
+    Qr(l) || (s = Math.max(s, t4(l)));
   }
   const r = a.states[`device_tracker.${e}`];
   return { name: String(i?.name_by_user ?? i?.name ?? r?.attributes?.friendly_name ?? e), at: s };
@@ -18985,87 +18990,87 @@ function S1(a) {
     wall: Te(),
     loadedAt: typeof performance < "u" && performance.timeOrigin ? performance.timeOrigin : r,
     memory: Number((typeof performance < "u" ? performance.memory?.usedJSHeapSize : 0) ?? 0),
-    from: D5(),
-    last: I5(),
+    from: Z5(),
+    last: P5(),
     wish: oa.state.wish,
     wait: oa.state.wait,
-    cam: ak(),
+    cam: ik(),
     seenCam: H0("camera"),
     seenMic: H0("microphone"),
     ...a.self
   }, p = [], h = { id: "away", name: "Not checked", mark: "wait", words: "Can’t be checked while Home Assistant isn’t answering." }, c = !!t && l.up, f = Math.max(1, Math.round((r - l.heard) / 6e4)), m = t?.config?.version;
   p.push({ id: "house", title: "Home Assistant and the internet", rows: [
-    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${m ? ` (version ${m})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${rt(new Date(l.heard), n) ? "" : `${ka(new Date(l.heard), n)} `}${it(new Date(l.heard))} (${nh(f)}). The panel shows what it last had, and reconnects by itself.` },
+    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${m ? ` (version ${m})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${ot(new Date(l.heard), n) ? "" : `${ka(new Date(l.heard), n)} `}${it(new Date(l.heard))} (${nh(f)}). The panel shows what it last had, and reconnects by itself.` },
     i?.internet === void 0 ? { id: "net", name: "The internet", mark: "wait", words: "Checking…" } : i.internet ? { id: "net", name: "The internet", mark: "ok", words: "Answering." } : { id: "net", name: "The internet", mark: "bad", words: "Not answering. The rain radar, the wind map, the house voice, Ask and new builds need it; the rest of the panel does not." }
   ] });
   const g = [], w = (e.health?.calendar_minutes ?? 30) * 6e4;
   for (const T of e.calendars ?? []) {
-    const L = t?.states[T.entity], C = T.name ?? L?.attributes?.friendly_name ?? "A calendar", S = s.seen[T.entity], j = `cal:${T.entity}`;
-    c && (Qr(L) ? g.push({ id: j, name: C, mark: "bad", words: "Can’t be reached in Home Assistant." }) : S === void 0 ? g.push({ id: j, name: C, mark: r - s.since > w ? "warn" : "wait", words: "Not read on this screen yet." }) : r - S > w ? g.push({ id: j, name: C, mark: "warn", words: `Not read for ${nh(Math.floor((r - S) / 6e4))}.` }) : g.push({ id: j, name: C, mark: "ok", words: `Read ${gn(Math.floor((r - S) / 6e4))}.` }));
+    const L = t?.states[T.entity], C = T.name ?? L?.attributes?.friendly_name ?? "A calendar", S = s.seen[T.entity], W = `cal:${T.entity}`;
+    c && (Qr(L) ? g.push({ id: W, name: C, mark: "bad", words: "Can’t be reached in Home Assistant." }) : S === void 0 ? g.push({ id: W, name: C, mark: r - s.since > w ? "warn" : "wait", words: "Not read on this screen yet." }) : r - S > w ? g.push({ id: W, name: C, mark: "warn", words: `Not read for ${nh(Math.floor((r - S) / 6e4))}.` }) : g.push({ id: W, name: C, mark: "ok", words: `Read ${gn(Math.floor((r - S) / 6e4))}.` }));
   }
   e.calendars?.length && p.push({ id: "cals", title: "Calendars", rows: c ? g : [h] });
-  const v = p4(e).filter((T, L, C) => !t || C.findIndex((S) => pd(t, S).toLowerCase() === pd(t, T).toLowerCase()) === L);
+  const v = h4(e).filter((T, L, C) => !t || C.findIndex((S) => pd(t, S).toLowerCase() === pd(t, T).toLowerCase()) === L);
   v.length && p.push({ id: "speakers", title: "Speakers", rows: c ? v.map((T) => {
     const L = t.states[T], C = pd(t, T);
     return Qr(L) ? { id: `spk:${T}`, name: C, mark: "bad", words: "Can’t be reached." } : { id: `spk:${T}`, name: C, mark: "ok", words: L.state === "playing" ? "Answering, playing now." : "Answering." };
   }) : [h] });
   const b = e.voice, k = Qa();
   if (b?.tts) {
-    const T = t?.states[b.tts], L = Wh(b)?.name, C = Lh(), S = Nm(), j = `The house voice${L ? ` (${L})` : ""}`, I = [];
-    if (c ? Qr(T) ? I.push({ id: "voice", name: j, mark: "bad", words: "Not available in Home Assistant: the screen’s own voice speaks instead." }) : I.push({ id: "voice", name: j, mark: "ok", words: "Ready. It is made on the internet: with the internet down, only lines said before can play." }) : I.push(h), k && I.push(C >= S ? { id: "allowance", name: "Today’s allowance", mark: "warn", words: `Used up (${C.toLocaleString("en-AU")} of ${S.toLocaleString("en-AU")} new characters): new lines are spoken in the screen’s own voice until midnight.` } : { id: "allowance", name: "Today’s allowance", mark: "ok", words: `${C.toLocaleString("en-AU")} of ${S.toLocaleString("en-AU")} new characters used.` }), k) {
-      const st = wb(), ut = st ? bb(st.lang) : "";
-      I.push(st === void 0 ? { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: "This browser can’t speak: when the house voice can’t say something, nothing is said." } : st === null ? { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: "None in English on this screen: when the house voice can’t say something, the browser chooses. Add the English (Australia) speech pack." } : ut === "Australian" || ut === "British" ? { id: "ownvoice", name: "This screen’s own voice", mark: "ok", words: `${st.name.replace(/^Microsoft /, "")} (${ut}${st.local ? "" : ", made on the internet"}): it speaks when the house voice can’t.${ut === "British" ? " No Australian voice on this screen." : ""}` } : { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: `${st.name.replace(/^Microsoft /, "")} (${ut}): no Australian or British voice on this screen. Add the English (Australia) speech pack.` });
+    const T = t?.states[b.tts], L = Wh(b)?.name, C = Lh(), S = Nm(), W = `The house voice${L ? ` (${L})` : ""}`, E = [];
+    if (c ? Qr(T) ? E.push({ id: "voice", name: W, mark: "bad", words: "Not available in Home Assistant: the screen’s own voice speaks instead." }) : E.push({ id: "voice", name: W, mark: "ok", words: "Ready. It is made on the internet: with the internet down, only lines said before can play." }) : E.push(h), k && E.push(C >= S ? { id: "allowance", name: "Today’s allowance", mark: "warn", words: `Used up (${C.toLocaleString("en-AU")} of ${S.toLocaleString("en-AU")} new characters): new lines are spoken in the screen’s own voice until midnight.` } : { id: "allowance", name: "Today’s allowance", mark: "ok", words: `${C.toLocaleString("en-AU")} of ${S.toLocaleString("en-AU")} new characters used.` }), k) {
+      const ct = wb(), ut = ct ? bb(ct.lang) : "";
+      E.push(ct === void 0 ? { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: "This browser can’t speak: when the house voice can’t say something, nothing is said." } : ct === null ? { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: "None in English on this screen: when the house voice can’t say something, the browser chooses. Add the English (Australia) speech pack." } : ut === "Australian" || ut === "British" ? { id: "ownvoice", name: "This screen’s own voice", mark: "ok", words: `${ct.name.replace(/^Microsoft /, "")} (${ut}${ct.local ? "" : ", made on the internet"}): it speaks when the house voice can’t.${ut === "British" ? " No Australian voice on this screen." : ""}` } : { id: "ownvoice", name: "This screen’s own voice", mark: "warn", words: `${ct.name.replace(/^Microsoft /, "")} (${ut}): no Australian or British voice on this screen. Add the English (Australia) speech pack.` });
     }
-    p.push({ id: "voice", title: "The voice", rows: I });
+    p.push({ id: "voice", title: "The voice", rows: E });
   }
-  const y = h4(e);
+  const y = c4(e);
   if (y.length && p.push({ id: "phones", title: "Phones", rows: c ? y.map((T) => {
-    const L = T.service.replace(/^notify\./, ""), C = !!t.services?.notify?.[L], S = f4(t, T.service), j = `phone:${L}`, I = c4(T.uses);
-    if (!C) return { id: j, name: S.name, mark: "bad", words: `Home Assistant no longer knows this phone, so ${I} can’t reach it.` };
-    if (!S.at) return { id: j, name: S.name, mark: "ok", words: `Home Assistant can send to it (${I}).` };
-    const st = r - S.at;
-    return st > E5 ? { id: j, name: S.name, mark: "warn", words: `Not heard from for ${Math.floor(st / fu)} days: it may be off, or its Home Assistant app signed out. It gets ${I}.` } : { id: j, name: S.name, mark: "ok", words: `Last heard from ${gn(Math.max(0, Math.floor(st / 6e4)))}. It gets ${I}.` };
+    const L = T.service.replace(/^notify\./, ""), C = !!t.services?.notify?.[L], S = m4(t, T.service), W = `phone:${L}`, E = f4(T.uses);
+    if (!C) return { id: W, name: S.name, mark: "bad", words: `Home Assistant no longer knows this phone, so ${E} can’t reach it.` };
+    if (!S.at) return { id: W, name: S.name, mark: "ok", words: `Home Assistant can send to it (${E}).` };
+    const ct = r - S.at;
+    return ct > J5 ? { id: W, name: S.name, mark: "warn", words: `Not heard from for ${Math.floor(ct / fu)} days: it may be off, or its Home Assistant app signed out. It gets ${E}.` } : { id: W, name: S.name, mark: "ok", words: `Last heard from ${gn(Math.max(0, Math.floor(ct / 6e4)))}. It gets ${E}.` };
   }) : [h] }), e.health?.backup) {
     const T = i?.snap, L = new Date(n);
-    n.getHours() * 60 + n.getMinutes() < J5 && L.setDate(L.getDate() - 1);
+    n.getHours() * 60 + n.getMinutes() < X5 && L.setDate(L.getDate() - 1);
     const C = uc(L), S = T === void 0 ? { id: "snap", name: "The nightly snapshot", mark: "wait", words: "Checking…" } : T === "error" ? { id: "snap", name: "The nightly snapshot", mark: "wait", words: c ? "Couldn’t be read just now." : "Can’t be read while Home Assistant isn’t answering." } : T === null ? { id: "snap", name: "The nightly snapshot", mark: "bad", words: "There isn’t one yet: the snapshot at 2:15 am has not run." } : T >= C ? { id: "snap", name: "The nightly snapshot", mark: "ok", words: `Points and the jar copied ${ka(wr(T), n) === "today" ? "last night" : ka(wr(T), n)} (${T}).` } : { id: "snap", name: "The nightly snapshot", mark: "bad", words: `The newest is from ${ka(wr(T), n)} (${T}): the snapshot at 2:15 am has not run since.` };
     p.push({ id: "backup", title: "Backups", rows: [S] });
   }
   const A = [], _ = l.memory > 0 ? `, using ${Math.round(l.memory / 1e6)} MB` : "";
   A.push({ id: "screen", name: "This screen", mark: "ok", words: `Called ${l.screen}${l.wall ? ", the wall panel" : ""}. This page loaded ${ka(new Date(l.loadedAt), n) === "today" ? "" : `${ka(new Date(l.loadedAt), n)} `}at ${it(new Date(l.loadedAt))}${_}.` });
-  const F = l.from;
-  A.push(F.where === "jsdelivr" ? { id: "build", name: "This build", mark: "warn", words: `${o} (${F.name}), loaded from jsDelivr: it needs the internet to start. A deploy copies it into Home Assistant.` } : { id: "build", name: "This build", mark: "ok", words: `${o}${F.name ? ` (${F.name})` : ""}, loaded from ${F.where === "house" ? "Home Assistant" : "its own address"}.` });
+  const $ = l.from;
+  A.push($.where === "jsdelivr" ? { id: "build", name: "This build", mark: "warn", words: `${o} (${$.name}), loaded from jsDelivr: it needs the internet to start. A deploy copies it into Home Assistant.` } : { id: "build", name: "This build", mark: "ok", words: `${o}${$.name ? ` (${$.name})` : ""}, loaded from ${$.where === "house" ? "Home Assistant" : "its own address"}.` });
   const U = i?.build;
-  A.push(U === void 0 ? { id: "next", name: "A newer build", mark: "wait", words: "Checking…" } : U === "error" ? { id: "next", name: "A newer build", mark: "wait", words: c ? "Couldn’t be checked just now." : "Can’t be checked while Home Assistant isn’t answering." } : U ? { id: "next", name: "A newer build", mark: "wait", words: `Waiting (${Z5(U)}): this screen takes it by itself at its next quiet moment.` } : { id: "next", name: "A newer build", mark: "ok", words: "None waiting: this is the build the dashboard names." });
+  A.push(U === void 0 ? { id: "next", name: "A newer build", mark: "wait", words: "Checking…" } : U === "error" ? { id: "next", name: "A newer build", mark: "wait", words: c ? "Couldn’t be checked just now." : "Can’t be checked while Home Assistant isn’t answering." } : U ? { id: "next", name: "A newer build", mark: "wait", words: `Waiting (${I5(U)}): this screen takes it by itself at its next quiet moment.` } : { id: "next", name: "A newer build", mark: "ok", words: "None waiting: this is the build the dashboard names." });
   const N = l.last;
   A.push(N ? { id: "reload", name: "Its last reload", mark: "ok", words: `${ka(new Date(N.at), n).replace(/^./, (T) => T.toUpperCase())} at ${it(new Date(N.at))}: ${ls[N.why] ?? N.why}.` } : { id: "reload", name: "Its last reload", mark: "ok", words: "It has not needed to reload itself." });
-  const R = l.wish, M = l.wait;
-  if (A.push(M === "held back" && R ? { id: "watch", name: "Its watchdog", mark: "bad", words: `Held back a reload (${ls[R]}): it has reloaded too often today. A person should look.` } : R ? { id: "watch", name: "Its watchdog", mark: "wait", words: `Will reload (${ls[R]})${M ? `, waiting ${O5[M] ?? M}` : ""}.` } : { id: "watch", name: "Its watchdog", mark: "ok", words: "Watching: nothing to do." }), A.push(...u4(e, i?.media, l.cam, l.seenCam, l.seenMic, r, l.wall)), l.wall && Ao(e)) {
+  const R = l.wish, F = l.wait;
+  if (A.push(F === "held back" && R ? { id: "watch", name: "Its watchdog", mark: "bad", words: `Held back a reload (${ls[R]}): it has reloaded too often today. A person should look.` } : R ? { id: "watch", name: "Its watchdog", mark: "wait", words: `Will reload (${ls[R]})${F ? `, waiting ${D5[F] ?? F}` : ""}.` } : { id: "watch", name: "Its watchdog", mark: "ok", words: "Watching: nothing to do." }), A.push(...b4(e, i?.media, l.cam, l.seenCam, l.seenMic, r, l.wall)), l.wall && Ao(e)) {
     const T = i?.frames, L = Array.isArray(T) && T.length > 0 && Number(/\((\d+) a second\)/.exec(T[0])?.[1] ?? 99) < 50;
     A.push(T === void 0 ? { id: "frames", name: "Frame count", mark: "wait", words: "Checking…" } : T === "error" ? { id: "frames", name: "Frame count", mark: "wait", words: "The health log couldn’t be read just now." } : T.length ? { id: "frames", name: "Frame count", mark: L ? "warn" : "ok", words: `${T.join("; ")}.${L ? " The newest is under 50 a second." : ""}` } : { id: "frames", name: "Frame count", mark: "ok", words: "Not counted yet. Press “Count frames”, then leave the screen as it is (or tap, or draw) for eight seconds." });
   }
   if (p.push({ id: "screen", title: "This screen", rows: A }), Ao(e)) {
     const T = i?.log, L = T === void 0 ? [{ id: "log", name: "Reloads", mark: "wait", words: "Checking…" }] : T === "error" ? [{ id: "log", name: "Reloads", mark: "wait", words: c ? "The health log couldn’t be read just now." : "Can’t be read while Home Assistant isn’t answering." }] : T.length ? T.map((C, S) => {
-      const j = C.words.startsWith("held back"), I = (ut) => ut.words.startsWith("reloaded") && !/the nightly fresh start|a new build was ready/.test(ut.words), st = I(C) && T.filter((ut) => ut.day === C.day && ut.screen === C.screen && I(ut)).length > 1;
+      const W = C.words.startsWith("held back"), E = (ut) => ut.words.startsWith("reloaded") && !/the nightly fresh start|a new build was ready/.test(ut.words), ct = E(C) && T.filter((ut) => ut.day === C.day && ut.screen === C.screen && E(ut)).length > 1;
       return {
         id: `log:${S}`,
         name: `${ka(wr(C.day), n).replace(/^./, (ut) => ut.toUpperCase())}, ${C.screen === l.screen ? "this screen" : `screen ${C.screen}`}`,
-        mark: j ? "bad" : st ? "warn" : "ok",
-        words: `${C.words.replace(/^./, (ut) => ut.toUpperCase())}${st ? " (more than once that day: worth a look)" : j ? " (a person should look)" : ""}.`
+        mark: W ? "bad" : ct ? "warn" : "ok",
+        words: `${C.words.replace(/^./, (ut) => ut.toUpperCase())}${ct ? " (more than once that day: worth a look)" : W ? " (a person should look)" : ""}.`
       };
     }) : [{ id: "log", name: "Reloads", mark: "ok", words: "No screen has reloaded itself this week." }];
     p.push({ id: "log", title: "Every screen, this week", rows: L });
   }
   return p;
 }
-const m4 = (a) => {
+const g4 = (a) => {
   const t = a.flatMap((n) => n.rows.map((l) => ({ ...l, g: n.title }))), e = t.filter((n) => n.mark === "bad"), i = t.filter((n) => n.mark === "warn"), s = t.some((n) => n.mark === "wait" && n.words === "Checking…"), o = (n) => `${n.slice(0, 4).map((p) => p.g === "Every screen, this week" ? `the health log (${p.name.toLowerCase()})` : p.name === p.g || p.g === "This screen" || p.g.startsWith("Home Assistant") ? p.name : `${p.name} (${p.g.toLowerCase()})`).join("; ")}${n.length > 4 ? `; and ${n.length - 4} more` : ""}`, r = [e.length ? `Not working: ${o(e)}.` : "", i.length ? `Worth a look: ${o(i)}.` : ""].filter(Boolean).join(" ");
   return e.length ? { mark: "bad", words: `${e.length === 1 ? "One thing is" : `${e.length} things are`} not working${i.length ? `, and ${i.length === 1 ? "one is" : `${i.length} are`} worth a look` : ""}.`, which: r } : i.length ? { mark: "warn", words: `Everything is working. ${i.length === 1 ? "One thing is" : `${i.length} things are`} worth a look.`, which: r } : s ? { mark: "wait", words: "Checking…", which: r } : { mark: "ok", words: "Everything the panel needs is answering.", which: r };
-}, g4 = (a) => a.map((t) => `${t.title}
+}, u4 = (a) => a.map((t) => `${t.title}
 ${t.rows.map((e) => `  [${e.mark}] ${e.name}: ${e.words}`).join(`
 `)}`).join(`
 `);
-function u4(a, t, e, i, s, o, r = !0) {
+function b4(a, t, e, i, s, o, r = !0) {
   if (!t) return [{ id: "camera", name: "Its camera", mark: "wait", words: "Checking…" }, { id: "mic", name: "Its microphone", mark: "wait", words: "Checking…" }];
   const n = a.art?.presence ?? "none", l = n === "camera", p = `${n === "sensor" ? "a sensor or a touch wakes" : "a touch wakes"} the screensaver`, h = i?.label ? ` (${i.label})` : "", c = { id: "camera", name: "Its camera", mark: "ok", words: "" };
   l ? r ? e.watching && o - e.lookedAt < 1e4 ? c.words = `Watching for people${h}: a movement in front wakes the screensaver.` : !t.secure || e.fault === "insecure" ? Object.assign(c, { mark: "bad", words: "Can’t be used: the browser lends the camera only to a secure address (https). Until then only a touch wakes the screensaver." }) : !t.camera.found || e.fault === "nocamera" ? Object.assign(c, { mark: "bad", words: "None found. Camera wake is on, so until one is plugged in only a touch wakes the screensaver." }) : t.camera.allowed === "denied" || e.fault === "denied" ? Object.assign(c, { mark: "bad", words: "Blocked for this site in the browser. Camera wake needs it: allow the camera in the browser’s site settings." }) : e.fault === "busy" ? Object.assign(c, { mark: "bad", words: "Another app is using it, so it can’t watch. Close that app, or reload the page." }) : t.camera.allowed === "prompt" ? Object.assign(c, { mark: "warn", words: "Not allowed yet: the browser asks once, the first time it starts watching. Answer Allow on the screen." }) : Object.assign(c, { mark: "wait", words: "Starting to watch…" }) : c.words = "Not used on this screen: camera wake is for the screen marked as the wall panel only." : c.words = t.camera.found ? `There${h}, not used: ${p}.` : `Not used: ${p}.`;
@@ -19075,8 +19080,8 @@ function u4(a, t, e, i, s, o, r = !0) {
 const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   const t = Number(a?.jar?.term_points);
   return Number.isFinite(t) && t >= 1 ? Math.round(t) : 0;
-}, wc = (a) => [...new Set((a?.school_terms ?? []).map(([, t]) => t).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t))))].sort(), b4 = (a) => ri(a) > 0 && wc(a).length > 0 && (a?.kids ?? []).length > 0, w4 = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === hh), xr = (a) => JSON.stringify(a), Uo = (a) => {
-  if (!a || !b4(a)) return null;
+}, wc = (a) => [...new Set((a?.school_terms ?? []).map(([, t]) => t).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t))))].sort(), w4 = (a) => ri(a) > 0 && wc(a).length > 0 && (a?.kids ?? []).length > 0, x4 = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === hh), xr = (a) => JSON.stringify(a), Uo = (a) => {
+  if (!a || !w4(a)) return null;
   const t = ri(a), e = (a.kids ?? []).map((i) => {
     const s = tt(i);
     return { n: i.name, k: s.slug, p: s.points };
@@ -19099,17 +19104,17 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
       { action: "input_number.set_value", target: { entity_id: hd }, data: { value: `{{ [(states(${xr(hd)}) | float(0)) + (total | int), (state_attr(${xr(hd)}, 'max') | float(100000))] | min }}` }, continue_on_error: !0 }
     ]
   };
-}, x4 = async (a, t) => {
-  const e = Uo(t), i = w4(a);
+}, k4 = async (a, t) => {
+  const e = Uo(t), i = x4(a);
   return e ? (await a.callApi("POST", `config/automation/config/${hh}`, { id: hh, ...e }), i && a.states[i].state === "off" && await a.callService("automation", "turn_on", {}, { entity_id: i }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
-}, wn = "family_hub_cues", k4 = "script.fh_announce", v4 = 0.4, xn = 10, y4 = /^media_player\.[a-z0-9_]+$/, mu = (a) => (a?.music_map ?? []).flatMap((t) => t.rooms ?? []), En = (a, t) => mu(a).find((e) => !!e.player && Array.isArray(e.kids) && e.kids.length === 1 && e.kids[0] === t.name)?.player ?? "", _4 = (a, t, e) => {
+}, wn = "family_hub_cues", v4 = "script.fh_announce", y4 = 0.4, xn = 10, _4 = /^media_player\.[a-z0-9_]+$/, mu = (a) => (a?.music_map ?? []).flatMap((t) => t.rooms ?? []), En = (a, t) => mu(a).find((e) => !!e.player && Array.isArray(e.kids) && e.kids.length === 1 && e.kids[0] === t.name)?.player ?? "", K4 = (a, t, e) => {
   const i = En(a, t);
   if (!i) return [];
   const s = String(e?.states[i]?.attributes.friendly_name ?? "").trim().toLowerCase();
   return [...(s ? Object.keys(e?.states ?? {}).filter((r) => r !== i && r.startsWith("media_player.") && String(e.states[r].attributes.friendly_name ?? "").trim().toLowerCase() === s) : []).sort(), i];
 }, xc = (a, t) => {
   const e = t.cues?.speaker ?? "";
-  return En(a, t) ? y4.test(e) ? (a?.kids ?? []).some((i) => i !== t && i.name !== t.name && (i.cues?.speaker === e || i.speaker === e)) ? "Another child has the same speaker, so it is not his alone." : mu(a).some((i) => i.player === e && !(i.kids?.length === 1 && i.kids[0] === t.name) || (i.zones ?? []).some((s) => s.player === e)) ? "That speaker is in a shared room." : "" : "Choose his speaker." : `${t.name} has no room of his own on the Music map, so there are no spoken cues for him: a cue is only ever spoken on a child’s own speaker.`;
+  return En(a, t) ? _4.test(e) ? (a?.kids ?? []).some((i) => i !== t && i.name !== t.name && (i.cues?.speaker === e || i.speaker === e)) ? "Another child has the same speaker, so it is not his alone." : mu(a).some((i) => i.player === e && !(i.kids?.length === 1 && i.kids[0] === t.name) || (i.zones ?? []).some((s) => s.player === e)) ? "That speaker is in a shared room." : "" : "Choose his speaker." : `${t.name} has no room of his own on the Music map, so there are no spoken cues for him: a cue is only ever spoken on a child’s own speaker.`;
 }, gu = (a) => (a?.kids ?? []).filter((t) => t.cues?.on === !0 && !xc(a, t)).map((t) => ({
   n: t.name,
   s: t.cues.speaker,
@@ -19124,7 +19129,7 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   for (const e of kc(a))
     await zm(e) || t.push(e);
   return t;
-}, M1 = "fh-cues-warm", K4 = async (a) => {
+}, M1 = "fh-cues-warm", A4 = async (a) => {
   const t = Qa(), e = kc(a);
   if (!t || !e.length) return;
   const i = JSON.stringify([t.tts, t.voice ?? "", t.language ?? "", e]);
@@ -19143,7 +19148,7 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
 }, mi = (a) => {
   const t = gu(a);
   if (!a || !t.length) return null;
-  const e = Number.isFinite(Number(a.bedtime_weekend_extra ?? NaN)) ? Math.max(0, Math.min(180, Number(a.bedtime_weekend_extra))) : 30, i = /^script\.[a-z0-9_]+$/.test(String(a.cues?.script ?? "")) ? a.cues.script : k4, s = typeof a.cues?.volume == "number" && a.cues.volume >= 0 && a.cues.volume <= 1 ? a.cues.volume : v4, o = a.voice ? qm(a.voice) : void 0, r = o?.count && /^input_number\.[a-z0-9_]+$/.test(o.count) ? o.count : "", n = o && Number.isFinite(Number(o.daily_chars)) && Number(o.daily_chars) >= 0 ? Number(o.daily_chars) : Sm, l = [];
+  const e = Number.isFinite(Number(a.bedtime_weekend_extra ?? NaN)) ? Math.max(0, Math.min(180, Number(a.bedtime_weekend_extra))) : 30, i = /^script\.[a-z0-9_]+$/.test(String(a.cues?.script ?? "")) ? a.cues.script : v4, s = typeof a.cues?.volume == "number" && a.cues.volume >= 0 && a.cues.volume <= 1 ? a.cues.volume : y4, o = a.voice ? qm(a.voice) : void 0, r = o?.count && /^input_number\.[a-z0-9_]+$/.test(o.count) ? o.count : "", n = o && Number.isFinite(Number(o.daily_chars)) && Number(o.daily_chars) >= 0 ? Number(o.daily_chars) : Sm, l = [];
   t.some((h) => h.m) && l.push({ trigger: "time", at: Qs(vt(a.morning?.start ?? "06:30")), id: "morning" }), t.forEach((h, c) => {
     h.l && l.push({ trigger: "time", at: Qs(h.lv - xn), id: `leave_${c}` }), h.w && (e ? l.push({ trigger: "time", at: Qs(h.bed - 60), id: `wind_${c}_a` }, { trigger: "time", at: Qs(h.bed + e - 60), id: `wind_${c}_b` }) : l.push({ trigger: "time", at: Qs(h.bed - 60), id: `wind_${c}_x` }));
   });
@@ -19182,7 +19187,7 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   if (!a || !t) return !1;
   const e = (i) => Array.isArray(i) ? i.map(e) : i && typeof i == "object" ? Object.fromEntries(Object.keys(i).filter((s) => s !== "id" || typeof i.trigger == "string").sort().map((s) => [s, e(i[s])])) : i;
   return JSON.stringify(e(a)) === JSON.stringify(e(t));
-}, A4 = async (a, t) => {
+}, U4 = async (a, t) => {
   const e = mi(t), i = uu(a);
   return e ? (await a.callApi("POST", `config/automation/config/${wn}`, { id: wn, ...e }), i && a.states[i].state === "off" && await a.callService("automation", "turn_on", {}, { entity_id: i }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
 }, kn = "family_hub_digest", vn = "19:30", md = 8, Qi = 4, xi = (a, t) => {
@@ -19191,10 +19196,10 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
 }, Rt = (a) => JSON.stringify(a), wu = (a) => (a?.digest?.notify ?? []).some((t) => /^notify\.[a-z0-9_]+$/.test(t)), ch = (a) => {
   const t = xi(a, xi(vn, 0));
   return `${Math.floor(t / 60) % 12 || 12}:${String(t % 60).padStart(2, "0")} ${t < 720 ? "am" : "pm"}`;
-}, xu = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === kn), ku = (a) => (a.private ?? []).map((t) => t.toLowerCase()).filter(Boolean), yn = (a) => (a ?? []).map((t) => String(t).trim().toLowerCase()).filter(Boolean), U4 = (a, t) => {
+}, xu = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === kn), ku = (a) => (a.private ?? []).map((t) => t.toLowerCase()).filter(Boolean), yn = (a) => (a ?? []).map((t) => String(t).trim().toLowerCase()).filter(Boolean), q4 = (a, t) => {
   const e = (a.calendars ?? []).find((i) => i.entity === t);
   return { only: yn(e?.only), hide: yn(e?.hide) };
-}, q4 = (a, t) => {
+}, S4 = (a, t) => {
   const e = (a.calendars ?? []).map((h) => {
     const c = (a.kids ?? []).find((f) => tt(f).calendar === h.entity || h.name && f.name.toLowerCase() === h.name.toLowerCase());
     return { e: h.entity, n: h.name ?? "", only: yn(h.only), hide: yn(h.hide), who: c?.name ?? "" };
@@ -19287,7 +19292,7 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
       { action: "todo.get_items", target: { entity_id: t }, data: { status: ["needs_action"] }, response_variable: "owed", continue_on_error: !0 },
       ...r ? [{ action: "todo.get_items", target: { entity_id: r }, response_variable: "had", continue_on_error: !0 }] : [],
       ...Ro(a) ? [{ action: "todo.get_items", target: { entity_id: Pt(a) }, data: { status: ["needs_action"] }, response_variable: "waiting", continue_on_error: !0 }] : [],
-      { variables: { title: "Tomorrow, {{ (today_at('00:00') + timedelta(days=1)).strftime('%A %-d %B') }}", message: q4(a, t) } },
+      { variables: { title: "Tomorrow, {{ (today_at('00:00') + timedelta(days=1)).strftime('%A %-d %B') }}", message: S4(a, t) } },
       ...i.map((n) => ({ action: n, data: { title: "{{ title }}", message: "{{ message if message is string and message | trim else 'Nothing to report for tomorrow.' }}", data: { tag: "family-hub-digest", group: "family-hub" } }, continue_on_error: !0 }))
     ]
   };
@@ -19295,7 +19300,7 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   if (!a || !t) return !1;
   const e = (i) => Array.isArray(i) ? i.map(e) : i && typeof i == "object" ? Object.fromEntries(Object.keys(i).filter((s) => s !== "id").sort().map((s) => [s, e(i[s])])) : i;
   return JSON.stringify(e(a)) === JSON.stringify(e(t));
-}, S4 = async (a, t) => {
+}, M4 = async (a, t) => {
   const e = gi(t), i = xu(a);
   return e ? (await a.callApi("POST", `config/automation/config/${kn}`, { id: kn, ...e }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
 }, fh = /^\d{1,2}:\d{2}(:\d{2})?$/, we = (a) => {
@@ -19379,12 +19384,12 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
     if (n.list !== void 0 && !/^todo\.[a-z0-9_]+$/.test(String(n.list))) return "Family Hub: approve.list should be a to-do list, e.g. todo.family_hub_asks";
   }
   return null;
-}, F1 = "family_hub_nightly_art", M4 = /family hub.*art/i, $4 = 0.6, vu = (a, t) => {
+}, F1 = "family_hub_nightly_art", $4 = /family hub.*art/i, F4 = 0.6, vu = (a, t) => {
   if (t && a?.states[t]) return t;
   if (!a?.services?.ai_task?.evaluate) return "";
   const e = Object.keys(a.states).filter((i) => i.startsWith("ai_task.") && (Number(a.states[i].attributes?.supported_features) || 0) & 8);
   return e.find((i) => /evaluat|judge|check/i.test(i)) ?? e[0] ?? "";
-}, F4 = [
+}, R4 = [
   "riding friendly dragons over mountains",
   "sailing a pirate ship to a treasure island",
   "flying a home-made spaceship past ringed planets",
@@ -19421,15 +19426,15 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   "a fossil dig that finds a whole dinosaur",
   "kite flying on a windy headland with enormous kites",
   "a treehouse city joined by zip-lines"
-], Bi = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", R4 = {
+], Bi = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", N4 = {
   house: `${Bi}, in bright, warm colours`,
   glass: `${Bi}, in bright, warm colours`,
   fridge: `${Bi}, drawn as if with felt pens and cut paper`,
   orbit: `${Bi}, in deep blues with warm highlights, like a retro space-age poster`,
   sports: `${Bi}, in bold floodlit colours, like a vintage sports poster`,
   obsidian: `${Bi}, set at night in deep blacks with soft champagne light and a cool rim light`
-}, N4 = ["dr", "gp", "ot"], T4 = ["doctor", "dentist", "ortho", "physio", "psych", "paed", "clinic", "hospital", "therap", "counsel", "speech", "specialist", "surgery", "scan", "x-ray", "patholog", "blood test", "vaccin", "immunis", "chemist"], V4 = `\\b(?:${N4.join("|")})\\b|\\b(?:${T4.join("|")})`, gd = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && M4.test(String(a.states[t].attributes.friendly_name ?? ""))), z4 = (a) => a.name, j4 = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, kr = (a, t) => Ai(a, pa(t).painter) ? a?.states[De(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", vr = (a, t) => {
-  const e = De(t), i = Ai(a, pa(t).painter), s = (t.kids ?? []).filter((m) => m.sheet), o = pa(t).likeness === !1 ? "" : vu(a, pa(t).judge), r = s.map((m) => ({ name: z4(m), sheet: `media-source://media_source/local/${m.sheet}`, mime: /\.png$/i.test(m.sheet ?? "") ? "image/png" : "image/jpeg", about: m.about ?? "", likes: m.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(j4), ...(t.calendars ?? []).filter((m) => m.colour === "family").map((m) => m.entity)])].filter((m) => !!a?.states[m]), l = r.map((m) => m.name).join(", "), p = (m) => ({ description: m, required: !0, selector: { text: {} } }), h = {};
+}, T4 = ["dr", "gp", "ot"], V4 = ["doctor", "dentist", "ortho", "physio", "psych", "paed", "clinic", "hospital", "therap", "counsel", "speech", "specialist", "surgery", "scan", "x-ray", "patholog", "blood test", "vaccin", "immunis", "chemist"], z4 = `\\b(?:${T4.join("|")})\\b|\\b(?:${V4.join("|")})`, gd = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && $4.test(String(a.states[t].attributes.friendly_name ?? ""))), j4 = (a) => a.name, W4 = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, kr = (a, t) => Ai(a, pa(t).painter) ? a?.states[De(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", vr = (a, t) => {
+  const e = De(t), i = Ai(a, pa(t).painter), s = (t.kids ?? []).filter((m) => m.sheet), o = pa(t).likeness === !1 ? "" : vu(a, pa(t).judge), r = s.map((m) => ({ name: j4(m), sheet: `media-source://media_source/local/${m.sheet}`, mime: /\.png$/i.test(m.sheet ?? "") ? "image/png" : "image/jpeg", about: m.about ?? "", likes: m.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(W4), ...(t.calendars ?? []).filter((m) => m.colour === "family").map((m) => m.entity)])].filter((m) => !!a?.states[m]), l = r.map((m) => m.name).join(", "), p = (m) => ({ description: m, required: !0, selector: { text: {} } }), h = {};
   for (const m of [1, 2, 3])
     h[`scene${m}`] = p(`Picture ${m}: one or two sentences describing the scene, what each boy in it is doing, and the setting. No names of real places, brands or other people.`), h[`who${m}`] = p(`Picture ${m}: the names of the boys in it, separated by commas. Only from: ${l}.`), h[`theme${m}`] = p(`Picture ${m}: its theme in two to four words.`), h[`event${m}`] = p(`Picture ${m}: the calendar event it is about, in a few words, or an empty string when it is an adventure.`);
   const c = [
@@ -19469,12 +19474,12 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
       painter: i,
       judge: o,
       boys: r,
-      adventures: F4,
-      styles: R4,
+      adventures: R4,
+      styles: N4,
       // what a title must pass before it is sent (batch 3): the parents' private words, each calendar's own "only" and "hide" words, the care words
       priv: ku(t),
-      calwords: Object.fromEntries(n.map((m) => [m, U4(t, m)])),
-      care: V4,
+      calwords: Object.fromEntries(n.map((m) => [m, q4(t, m)])),
+      care: z4,
       defaults: { cap: mt.cap, cost: mt.cost }
     },
     actions: [
@@ -19538,20 +19543,20 @@ const hh = "family_hub_term", hd = "input_number.family_jar", ri = (a) => {
   } catch {
     return null;
   }
-}, W4 = "custom:family-hub-card", _u = "family_hub_previous", Ku = "family-hub-settings-history", C4 = 5, We = (a) => a === void 0 ? a : JSON.parse(JSON.stringify(a)), R1 = (a) => JSON.stringify(a, (t, e) => e && typeof e == "object" && !Array.isArray(e) ? Object.fromEntries(Object.entries(e).sort(([i], [s]) => i < s ? -1 : i > s ? 1 : 0)) : e), no = (a, t) => R1(a) === R1(t), yc = (a) => {
+}, C4 = "custom:family-hub-card", _u = "family_hub_previous", Ku = "family-hub-settings-history", L4 = 5, We = (a) => a === void 0 ? a : JSON.parse(JSON.stringify(a)), R1 = (a) => JSON.stringify(a, (t, e) => e && typeof e == "object" && !Array.isArray(e) ? Object.fromEntries(Object.entries(e).sort(([i], [s]) => i < s ? -1 : i > s ? 1 : 0)) : e), no = (a, t) => R1(a) === R1(t), yc = (a) => {
   const { parent_pin: t, ...e } = a;
   return We(e);
 }, Jn = (a) => {
   const t = a.panelUrl ?? location.pathname.split("/").filter(Boolean)[0] ?? "";
   return !t || t === "lovelace" ? null : t;
-}, L4 = (a) => a.panels?.[Jn(a) ?? "lovelace"]?.config?.mode === "yaml", Q4 = (a) => {
+}, Q4 = (a) => a.panels?.[Jn(a) ?? "lovelace"]?.config?.mode === "yaml", B4 = (a) => {
   const t = [], e = (i, s) => {
     if (Array.isArray(i)) {
       i.forEach((o, r) => e(o, [...s, r]));
       return;
     }
     if (!(!i || typeof i != "object")) {
-      if (i.type === W4) {
+      if (i.type === C4) {
         t.push({ path: s, card: i });
         return;
       }
@@ -19581,20 +19586,20 @@ class gh extends Error {
 }
 const Uu = async (a) => X(a.callWS({ type: "lovelace/config", url_path: Jn(a), force: !1 })), qu = (a, t) => {
   if (!a || typeof a != "object" || !Array.isArray(a.views)) throw new gh("nocard");
-  const e = Q4(a), i = e.find((s) => no(s.card, t));
+  const e = B4(a), i = e.find((s) => no(s.card, t));
   if (i) return { ...i, stale: !1 };
   if (e.length === 1) return { ...e[0], stale: !0 };
   throw new gh(e.length ? "many" : "nocard");
-}, B4 = (a) => {
+}, G4 = (a) => {
   const t = a[_u];
   return t?.card && typeof t.card == "object" && t.saved ? { t: t.saved, what: "Kept in the dashboard", config: t.card, from: "dashboard" } : null;
-}, G4 = async (a, t) => {
+}, Y4 = async (a, t) => {
   if (!a) return { ok: !1, why: "offline" };
   if (!a.user?.is_admin) return { ok: !1, why: "admin" };
-  if (L4(a)) return { ok: !1, why: "yaml" };
+  if (Q4(a)) return { ok: !1, why: "yaml" };
   try {
     const e = await Uu(a), i = qu(e, t);
-    return { ok: !0, latest: i.stale ? i.card : void 0, previous: B4(e) };
+    return { ok: !0, latest: i.stale ? i.card : void 0, previous: G4(e) };
   } catch (e) {
     return { ok: !1, why: e instanceof gh ? e.why : "offline" };
   }
@@ -19604,7 +19609,7 @@ const Uu = async (a) => X(a.callWS({ type: "lovelace/config", url_path: Jn(a), f
   const o = await Uu(a), r = qu(o, t);
   if (r.stale) throw new Au(r.card);
   const n = mh(o, r.path, e);
-  n[_u] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: yc(t) }, await X(a.callWS({ type: "lovelace/config/save", url_path: Jn(a), config: n })), Y4(t, i);
+  n[_u] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: yc(t) }, await X(a.callWS({ type: "lovelace/config/save", url_path: Jn(a), config: n })), O4(t, i);
 }, uh = () => {
   try {
     const a = JSON.parse(localStorage.getItem(Ku) || "[]");
@@ -19612,24 +19617,24 @@ const Uu = async (a) => X(a.callWS({ type: "lovelace/config", url_path: Jn(a), f
   } catch {
     return [];
   }
-}, Y4 = (a, t) => {
+}, O4 = (a, t) => {
   try {
-    localStorage.setItem(Ku, JSON.stringify([{ t: (/* @__PURE__ */ new Date()).toISOString(), what: t, config: yc(a) }, ...uh().map(({ t: e, what: i, config: s }) => ({ t: e, what: i, config: s }))].slice(0, C4)));
+    localStorage.setItem(Ku, JSON.stringify([{ t: (/* @__PURE__ */ new Date()).toISOString(), what: t, config: yc(a) }, ...uh().map(({ t: e, what: i, config: s }) => ({ t: e, what: i, config: s }))].slice(0, L4)));
   } catch {
   }
-}, O4 = 6e4;
+}, D4 = 6e4;
 let Su = 0;
-const D4 = () => Date.now() < Su, T1 = () => {
-  Su = Date.now() + O4;
+const Z4 = () => Date.now() < Su, T1 = () => {
+  Su = Date.now() + D4;
 };
 let Mu = "";
-const Z4 = () => Mu, V1 = (a) => {
+const I4 = () => Mu, V1 = (a) => {
   Mu = a;
 };
 let bh = 0;
 const z1 = (a = 8e3) => {
   bh = Date.now() + a;
-}, I4 = () => {
+}, P4 = () => {
   const a = Date.now() < bh;
   return bh = 0, a;
 };
@@ -19639,7 +19644,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
 }, yr = (a) => {
   const [t, e] = String(a ?? "").split(":").map(Number);
   return (t || 0) * 60 + (e || 0);
-}, P4 = (a) => {
+}, H4 = (a) => {
   const t = [], e = (h, c) => {
     t.push({ pane: h, msg: c });
   }, i = /* @__PURE__ */ new Set();
@@ -19672,16 +19677,16 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
   for (const h of a.babysitter?.contacts ?? []) (!(h.name ?? "").trim() || !(h.phone ?? "").trim()) && e("info", "Every contact needs a name and a number.");
   const p = vc(a);
   return p && !t.length && e("advanced", p.replace(/^Family Hub: /, "")), t;
-}, $u = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u, H4 = new RegExp(`^\\s*(${$u.source})\\s+(?=\\S)`, "u"), E4 = (a) => {
-  const t = a.description ?? "", e = H4.exec(a.summary), i = /@icon[:=]\s*(\S+)/.exec(t), s = /\+(\d+)/.exec(t) ?? /^(\d+)$/.exec(t.trim()), o = s ? Number(s[1]) : 0, r = /@grow/.test(t) ? "grow" : /@routine/.test(t) ? "routine" : /@job/.test(t) || o ? "job" : "routine", n = /@am/.test(t) ? "am" : /@after/.test(t) ? "after" : /@bed/.test(t) ? "bed" : "any", l = e ? a.summary.slice(e[0].length) : a.summary, p = /(\d+)\s*min/i.exec(l), h = /(\d+)\s*min\w*/i.exec(t), c = t.replace(/\+\d+/, "").replace(/^\s*\d+\s*$/, "").replace(/@(grow|routine|job|am|after|bed)\b/g, "").replace(/@icon[:=]\s*\S+/, "").replace(/@song\b(?![:=])/, "").replace(p ? /$^/ : /\d+\s*min\w*/i, "").replace(/\s+/g, " ").trim();
+}, $u = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u, E4 = new RegExp(`^\\s*(${$u.source})\\s+(?=\\S)`, "u"), J4 = (a) => {
+  const t = a.description ?? "", e = E4.exec(a.summary), i = /@icon[:=]\s*(\S+)/.exec(t), s = /\+(\d+)/.exec(t) ?? /^(\d+)$/.exec(t.trim()), o = s ? Number(s[1]) : 0, r = /@grow/.test(t) ? "grow" : /@routine/.test(t) ? "routine" : /@job/.test(t) || o ? "job" : "routine", n = /@am/.test(t) ? "am" : /@after/.test(t) ? "after" : /@bed/.test(t) ? "bed" : "any", l = e ? a.summary.slice(e[0].length) : a.summary, p = /(\d+)\s*min/i.exec(l), h = /(\d+)\s*min\w*/i.exec(t), c = t.replace(/\+\d+/, "").replace(/^\s*\d+\s*$/, "").replace(/@(grow|routine|job|am|after|bed)\b/g, "").replace(/@icon[:=]\s*\S+/, "").replace(/@song\b(?![:=])/, "").replace(p ? /$^/ : /\d+\s*min\w*/i, "").replace(/\s+/g, " ").trim();
   return { name: l, lane: r, slot: n, pts: r === "grow" ? 0 : o, minutes: Number((p ?? h)?.[1] ?? 0), pic: i?.[1] ?? e?.[1] ?? "", song: /@song/.test(t), rest: c };
-}, J4 = (a) => {
+}, X4 = (a) => {
   let t = a.name.trim().replace(/\s+/g, " ");
   const e = /(\d+)\s*min\w*/i.exec(t);
   e && Number(e[1]) !== a.minutes && (t = a.minutes ? t.replace(/\d+(\s*min)/i, `${a.minutes}$1`) : t.replace(/\s*\d+\s*min\w*/i, "").trim());
   const i = a.minutes && !/(\d+)\s*min/i.test(t) ? `${a.minutes} min` : "", s = [a.lane !== "grow" && a.pts > 0 ? `+${a.pts}` : "", `@${a.lane}`, a.slot === "any" ? "" : `@${a.slot}`, i, a.pic ? `@icon:${a.pic}` : "", a.song && !/@song[:=]/.test(a.rest) ? "@song" : "", a.rest];
   return { summary: t, description: s.filter(Boolean).join(" ") };
-}, X4 = (a) => $u.exec(a)?.[0] ?? "", t6 = (a, t, e) => {
+}, t6 = (a) => $u.exec(a)?.[0] ?? "", e6 = (a, t, e) => {
   const i = `${a} ${t}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "medicine";
   let s = i, o = 2;
   for (; e.includes(s); ) s = `${i}_${o++}`;
@@ -19700,14 +19705,14 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
   { id: "pin", name: "PIN", sub: "The parent PIN and what it guards", ic: "lock", group: "Safety" },
   { id: "health", name: "Health", sub: "Whether everything the panel needs is answering", ic: "health", group: "System" },
   { id: "advanced", name: "Advanced", sub: "What is wired up, and earlier versions", ic: "cog", group: "System" }
-], e6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, a6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, bd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? e6 : a6}</svg>` : K(a, t), W1 = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Yi = ["health", "advanced"], i6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, s6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], o6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, _r = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ai = (a) => String(a).padStart(2, "0"), ya = (a) => {
+], a6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, i6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, bd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? a6 : i6}</svg>` : K(a, t), W1 = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Yi = ["health", "advanced"], s6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, o6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], r6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, _r = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ai = (a) => String(a).padStart(2, "0"), ya = (a) => {
   if (!we(a)) return a ? String(a) : "Not set";
   const [t, e] = String(a).split(":").map(Number);
   return `${t % 12 || 12}:${ai(e)} ${t < 12 ? "am" : "pm"}`;
 }, C1 = (a) => {
   const t = new Date(a), e = /* @__PURE__ */ new Date();
   return `${t.toDateString() === e.toDateString() ? "Today" : t.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${t.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
-}, xd = (a, t = 80) => a.length > t ? `${a.slice(0, t - 1)}…` : a, r6 = [
+}, xd = (a, t = 80) => a.length > t ? `${a.slice(0, t - 1)}…` : a, n6 = [
   ["weather", "Weather"],
   ["weather_page", "Weather page"],
   ["calendars", "Calendars"],
@@ -19759,7 +19764,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
   /* ---------------- life ---------------- */
   connectedCallback() {
     super.connectedCallback();
-    const t = Z4();
+    const t = I4();
     Gi.some((e) => e.id === t) && (this._pane = t), this._hist = uh(), window.addEventListener("keydown", this._keys, !0), this._noteT = window.setInterval(() => {
       this._tick++, this._pane === "health" && !this._hbusy && (!this._hreads || Date.now() - this._hreads.at > 6e4) && this._healthRead();
     }, 1e3), T1();
@@ -19771,7 +19776,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     t.has("config") && this.config && ((!this._draft || !this._from || no(this._draft, this._from)) && (this._draft = We(this.config)), this._from = this.config, this._kid >= (this.config.kids ?? []).length && (this._kid = 0)), (t.has("hass") || t.has("config")) && this.hass && !this._access && !this._checking && this._check(), !this.config?.parent_pin && this._access?.ok && this._pane !== "pin" && !Yi.includes(this._pane) && (this._pane = "pin");
   }
   async _check() {
-    this._checking = !0, this._access = await G4(this.hass, this.config), this._checking = !1;
+    this._checking = !0, this._access = await Y4(this.hass, this.config), this._checking = !1;
   }
   firstUpdated() {
     this.renderRoot.querySelector('.snav button[aria-current="page"]')?.focus({ preventScroll: !0, focusVisible: !1 });
@@ -19874,7 +19879,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       if (e.next !== e.again) return "The two new PINs are not the same.";
       t.parent_pin = e.next;
     }
-    const s = P4(t);
+    const s = H4(t);
     if (s.length) {
       const o = s.find((r) => r.pane === this._pane) ?? s[0];
       return o.pane === this._pane ? o.msg : `${o.msg} (Fix this under ${Gi.find((r) => r.id === o.pane)?.name ?? "Advanced"}.)`;
@@ -19913,7 +19918,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     }
   }
   _failed(t, e) {
-    t instanceof Au ? (this._access = { ...this._access ?? { ok: !0 }, latest: t.latest }, this._err = "This card was changed on another screen, so nothing was saved here.") : this._err = t instanceof At ? `${lt} ${e}` : `That did not save: Home Assistant did not answer. ${e}`, q("error");
+    t instanceof Au ? (this._access = { ...this._access ?? { ok: !0 }, latest: t.latest }, this._err = "This card was changed on another screen, so nothing was saved here.") : this._err = t instanceof At ? `${nt} ${e}` : `That did not save: Home Assistant did not answer. ${e}`, q("error");
   }
   /** The running card takes the new configuration at once; this screen's own choices of look and sound follow what was just set. */
   _adopt(t, e) {
@@ -19930,7 +19935,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       });
     } catch {
     }
-    this._draft = We(e), this._from = e, this._pin = { cur: "", next: "", again: "" }, this._hist = uh(), this._sure = "", this._access = { ...this._access ?? { ok: !0 }, latest: void 0, previous: { t: (/* @__PURE__ */ new Date()).toISOString(), what: "Kept in the dashboard", config: yc(t), from: "dashboard" } }, V1(this._pane), z1(), this.dispatchEvent(new CustomEvent("fh-config", { detail: e, bubbles: !0, composed: !0 })), JSON.stringify(gi(t)) !== JSON.stringify(gi(e)) && this._digestSync(e, !0), JSON.stringify(fi(t)) !== JSON.stringify(fi(e)) && this._approveSync(e, !0), JSON.stringify(mi(t)) !== JSON.stringify(mi(e)) && this._cuesSync(e, !0), JSON.stringify(Uo(t)) !== JSON.stringify(Uo(e)) && this.hass && x4(ge() ?? this.hass, e).catch(() => this._say("Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 }));
+    this._draft = We(e), this._from = e, this._pin = { cur: "", next: "", again: "" }, this._hist = uh(), this._sure = "", this._access = { ...this._access ?? { ok: !0 }, latest: void 0, previous: { t: (/* @__PURE__ */ new Date()).toISOString(), what: "Kept in the dashboard", config: yc(t), from: "dashboard" } }, V1(this._pane), z1(), this.dispatchEvent(new CustomEvent("fh-config", { detail: e, bubbles: !0, composed: !0 })), JSON.stringify(gi(t)) !== JSON.stringify(gi(e)) && this._digestSync(e, !0), JSON.stringify(fi(t)) !== JSON.stringify(fi(e)) && this._approveSync(e, !0), JSON.stringify(mi(t)) !== JSON.stringify(mi(e)) && this._cuesSync(e, !0), JSON.stringify(Uo(t)) !== JSON.stringify(Uo(e)) && this.hass && k4(ge() ?? this.hass, e).catch(() => this._say("Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 }));
     {
       const i = ge() ?? this.hass;
       i && gd(i) && !kr(i, e) && JSON.stringify(vr(i, t)) !== JSON.stringify(vr(i, e)) && this._nightSync(e);
@@ -19965,7 +19970,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     if (!(!this.hass || this._cuBusy)) {
       this._cuBusy = !0, this._tick++;
       try {
-        const i = await A4(ge() ?? this.hass, t);
+        const i = await U4(ge() ?? this.hass, t);
         if (this._cuHeld = mi(t), (i === "made" || i === "updated" ? await bu(t) : []).length) {
           this._say("Saved, but the house voice could not make the cue lines just now (its daily allowance, or the voice service). The first cue may be silent; it will be made the next time this screen loads.", { bad: !0 });
           return;
@@ -19980,8 +19985,8 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
   }
   /** One child's cues: off until switched on, on his own speaker only. */
   _cuesCard(t, e) {
-    const i = this._draft, s = ge() ?? this.hass, o = t.cues ?? {}, r = En(i, t), n = _4(i, t, s), l = (_) => this._edit((F) => {
-      const U = F.kids[e];
+    const i = this._draft, s = ge() ?? this.hass, o = t.cues ?? {}, r = En(i, t), n = K4(i, t, s), l = (_) => this._edit(($) => {
+      const U = $.kids[e];
       U.cues = U.cues ?? {}, _(U.cues);
     }), p = (_) => String(s?.states[_]?.attributes.friendly_name ?? _.split(".")[1]), h = uu(s), c = this.config.kids?.[e]?.cues?.on === !0, f = mi(this.config);
     this._cuHeld === void 0 && h && (this._cuHeld = null, this._cuesLoad());
@@ -19992,9 +19997,9 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       _.on ? delete _.on : (_.on = !0, (!_.speaker || !n.includes(_.speaker)) && (_.speaker = n[0]));
     })))}
         ${o.on ? d`
-          ${n.length > 1 ? this._row("Speaker", "This speaker has more than one name in Home Assistant. Choose the one announcements use.", d`<div class="schips" role="group" aria-label="Speaker">${n.map((_) => d`<button class="tap" data-spk=${_} aria-pressed=${String(o.speaker === _)} @click=${() => l((F) => {
-      F.speaker = _;
-    })}>${p(_)}${n.filter((F) => p(F) === p(_)).length > 1 ? d` <span class="muted">${_.split(".")[1]}</span>` : u}</button>`)}</div>`) : u}
+          ${n.length > 1 ? this._row("Speaker", "This speaker has more than one name in Home Assistant. Choose the one announcements use.", d`<div class="schips" role="group" aria-label="Speaker">${n.map((_) => d`<button class="tap" data-spk=${_} aria-pressed=${String(o.speaker === _)} @click=${() => l(($) => {
+      $.speaker = _;
+    })}>${p(_)}${n.filter(($) => p($) === p(_)).length > 1 ? d` <span class="muted">${_.split(".")[1]}</span>` : u}</button>`)}</div>`) : u}
           ${this._row("When the school morning starts", `“Good morning, ${t.name}. Time to start your morning jobs.” At ${ya(i.morning?.start ?? "06:30")} on a school day.`, this._sw("Morning start", o.morning !== !1, () => l((_) => {
       _.morning === !1 ? delete _.morning : _.morning = !1;
     })))}
@@ -20025,7 +20030,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     if (!(!this.hass || this._dgBusy)) {
       this._dgBusy = "sync", this._tick++;
       try {
-        const i = await S4(ge() ?? this.hass, t);
+        const i = await M4(ge() ?? this.hass, t);
         this._dgHeld = gi(t), e || this._say(i === "made" ? `Set up. The first one comes at ${ch(t.digest?.time)}.` : i === "updated" ? "The evening digest has been updated." : i === "off" ? "The evening digest is switched off." : "Choose a phone first.");
       } catch {
         this._say(e ? "Saved, but Home Assistant would not take the evening digest. Under People and safety, press “Set it up”." : "Home Assistant would not save the evening digest. It needs an administrator.", { bad: !0 });
@@ -20060,7 +20065,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     if (!(!this.hass || this._apBusy)) {
       this._apBusy = !0, this._tick++;
       try {
-        const i = await uv(ge() ?? this.hass, t);
+        const i = await bv(ge() ?? this.hass, t);
         this._apHeld = fi(t), e || this._say(i === "made" ? "Set up. The next big reward a child asks for comes to the phone." : i === "updated" ? "Approving from a phone has been updated." : i === "off" ? "Approving from a phone is switched off." : "Choose a phone first.");
       } catch {
         this._say(e ? "Saved, but Home Assistant would not set up approving from a phone. Under People and safety, press “Set it up”." : "Home Assistant would not set it up. It needs an administrator.", { bad: !0 });
@@ -20171,7 +20176,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       @focus=${() => {
       r && (this._kb = t, this._caps = !i.length);
     }} @input=${(n) => {
-      const l = n.target, p = o.digits ? l.value.replace(/\D/g, "") : o.pic ? X4(l.value) : l.value;
+      const l = n.target, p = o.digits ? l.value.replace(/\D/g, "") : o.pic ? t6(l.value) : l.value;
       p !== l.value && (l.value = p), s(p);
     }}>`;
   }
@@ -20314,7 +20319,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     try {
       return await X(e()), await this._loadList(t), this._busy = "", ud(null), this._say(i), s ? (this._jobUndo = s, this._jobUndoId = t) : this._jobUndo = null, !0;
     } catch (o) {
-      return this._busy = "", this._say(o instanceof At ? `${lt} The list was not changed.` : "That did not save: Home Assistant did not answer. The list was not changed.", { bad: !0 }), !1;
+      return this._busy = "", this._say(o instanceof At ? `${nt} The list was not changed.` : "That did not save: Home Assistant did not answer. The list was not changed.", { bad: !0 }), !1;
     }
   }
   async _saveJob() {
@@ -20324,7 +20329,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       this._say("Give the job a name first.", { bad: !0 });
       return;
     }
-    const e = J4(t.form), i = this.hass;
+    const e = X4(t.form), i = this.hass;
     await this._jobCall(t.entity, () => t.uid ? i.callService("todo", "update_item", { item: t.uid, rename: e.summary, description: e.description }, { entity_id: t.entity }) : i.callService("todo", "add_item", { item: e.summary, description: e.description }, { entity_id: t.entity }), t.uid ? `Changed: ${e.summary}.` : `Added: ${e.summary}.`) && (this._job = null);
   }
   async _removeJob(t, e) {
@@ -20342,22 +20347,22 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     const i = tt(this.config.kids?.[this._kid] ?? t).chores, s = this._lists[i], o = this.hass?.states[i];
     if (s === "fail") return d`<div class="snote ro" role="note"><span><b>${t.name}’s job list could not be read.</b> Home Assistant has ${o ? "not answered for" : "no to-do list called"} <code>${i}</code>. ${o ? "Try again in a moment." : "Make a to-do list with that name in Home Assistant (Settings, Devices and services, Helpers, To-do list), then come back."}</span></div>`;
     if (!s) return d`<span class="shint" role="status">Reading ${t.name}’s list…</span>`;
-    const r = s, n = Number(o?.attributes.supported_features ?? 0), l = (n & 8) === 8, p = this._ro, h = ft() === "phone", c = [["am", "Morning"], ["after", "After school"], ["bed", "Bedtime"], ["any", "Any time"]], f = { routine: "Routine", job: "Job", grow: "Practice" }, m = (U) => U.lane === "routine" && U.slot === "am", g = r.map((U, N) => ({ c: U, i: N, f: E4(U) })), w = e ? g.filter((U) => m(U.f)) : g, v = e ? [w] : c.map(([U]) => w.filter((N) => N.f.slot === U)), b = (U) => {
+    const r = s, n = Number(o?.attributes.supported_features ?? 0), l = (n & 8) === 8, p = this._ro, h = ft() === "phone", c = [["am", "Morning"], ["after", "After school"], ["bed", "Bedtime"], ["any", "Any time"]], f = { routine: "Routine", job: "Job", grow: "Practice" }, m = (U) => U.lane === "routine" && U.slot === "am", g = r.map((U, N) => ({ c: U, i: N, f: J4(U) })), w = e ? g.filter((U) => m(U.f)) : g, v = e ? [w] : c.map(([U]) => w.filter((N) => N.f.slot === U)), b = (U) => {
       for (const N of v) {
-        const R = N.findIndex((M) => M.c.uid === U);
+        const R = N.findIndex((F) => F.c.uid === U);
         if (R >= 0) return { g: N, at: R };
       }
       return { g: [], at: -1 };
     }, k = (U, N) => {
-      const { g: R, at: M } = b(U), T = R[M], L = R[N];
+      const { g: R, at: F } = b(U), T = R[F], L = R[N];
       T && L && this._moveJob(i, r, T.i, L.i);
     }, y = (U) => {
       const N = U.form, R = (C) => {
         this._job = { ...U, form: { ...N, ...C } };
-      }, M = N.lane === "routine" ? "A step in his day, like brushing teeth. Points are optional." : N.lane === "job" ? "Earns points and a marble in the jar." : "Earns a growth mark, not points.", T = N.slot !== "am" ? "" : m(N) ? "Also shows on the Out the door board." : "Shows on his page, not on the Out the door board: only routines go there.", L = U.uid ? b(U.uid) : null;
+      }, F = N.lane === "routine" ? "A step in his day, like brushing teeth. Points are optional." : N.lane === "job" ? "Earns points and a marble in the jar." : "Earns a growth mark, not points.", T = N.slot !== "am" ? "" : m(N) ? "Also shows on the Out the door board." : "Shows on his page, not on the Out the door board: only routines go there.", L = U.uid ? b(U.uid) : null;
       return d`<div class="sform" role="group" aria-label=${U.uid ? `Change ${N.name}` : "New job"}>
         ${this._row("Name", "", d`${this._txt("job.pic", "Picture (an emoji)", N.pic, (C) => R({ pic: C }), { cls: "pic", ph: "🙂", pic: !0, max: 16 })}${this._txt("job.name", "Job name", N.name, (C) => R({ name: C }), { ph: e ? "e.g. Shoes on" : "e.g. Feed the fish" })}`, !0)}
-        ${e ? u : this._row("Kind", M, this._seg("Kind", N.lane, [["routine", "Routine"], ["job", "Job"], ["grow", "Practice"]], (C) => R({ lane: C })))}
+        ${e ? u : this._row("Kind", F, this._seg("Kind", N.lane, [["routine", "Routine"], ["job", "Job"], ["grow", "Practice"]], (C) => R({ lane: C })))}
         ${e ? u : this._row("When", T, this._seg("When", N.slot, c, (C) => R({ slot: C })))}
         ${N.lane === "grow" ? u : this._row("Points", e ? "Optional: most morning steps have none." : "", this._step("Points", N.pts, (C) => R({ pts: C }), { max: 500, step: 5 }))}
         ${this._row("Timer", "A timed job shows a start button.", this._step("Timer minutes", N.minutes, (C) => R({ minutes: C, song: C ? N.song : !1 }), { max: 120, step: 5, say: (C) => C ? `${C} min` : "None" }))}
@@ -20372,19 +20377,19 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       }}>Cancel</button>
           <button class="pill tap primary" data-act="job-save" ?data-busy=${this._busy === "job"} ?disabled=${!!this._busy} @click=${() => void this._saveJob()}>${U.uid ? "Save this job" : e ? "Add this step" : "Add this job"}</button></div></div>`;
     }, A = (U, N, R) => {
-      const { c: M, f: T } = U;
-      return this._job?.uid === M.uid && this._job.entity === i ? y(this._job) : d`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${p} aria-label=${`Change ${T.name}`} @click=${() => this._guardJob(() => {
-        this._job = { entity: i, uid: M.uid, form: T, was: T };
+      const { c: F, f: T } = U;
+      return this._job?.uid === F.uid && this._job.entity === i ? y(this._job) : d`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${p} aria-label=${`Change ${T.name}`} @click=${() => this._guardJob(() => {
+        this._job = { entity: i, uid: F.uid, form: T, was: T };
       })}>
         <span class="spic" aria-hidden="true">${T.pic || "•"}</span><span class="sname sgrow">${T.name}</span>
         ${T.minutes ? d`<span class="stag">${T.minutes} min${T.song ? " ♪" : ""}</span>` : u}${e ? u : d`<span class="stag">${f[T.lane]}</span>`}${T.pts ? d`<span class="stag">+${T.pts}</span>` : u}${p ? u : d`<span class="sgo" aria-hidden="true">${K("right", 18)}</span>`}</button>
-        ${l && !p && !h ? this._move(T.name, N, R.length, (L) => k(M.uid, L)) : u}</div>`;
-    }, _ = this._job && this._job.uid === null && this._job.entity === i ? y(this._job) : u, F = () => {
+        ${l && !p && !h ? this._move(T.name, N, R.length, (L) => k(F.uid, L)) : u}</div>`;
+    }, _ = this._job && this._job.uid === null && this._job.entity === i ? y(this._job) : u, $ = () => {
       this._job = { entity: i, uid: null, form: { name: "", lane: e ? "routine" : "job", slot: e ?? "any", pts: e ? 0 : 10, minutes: 0, pic: "", song: !1, rest: "" } }, this._focusSoon("job.name");
     };
     return d`<div class="sjobs">
       ${p ? u : d`<span class="shint">${e ? "These steps show on the Out the door board, in this order. " : ""}${w.length ? `Tap ${e ? "one" : "a job"} to change or remove it. ` : ""}Changes here are saved straight away: no need to press Save.</span>`}
-      ${this._job?.entity === i || p ? u : d`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${F}>${K("plus", 18)}${e ? "Add a morning step" : "Add a job or routine"}</button>
+      ${this._job?.entity === i || p ? u : d`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${$}>${K("plus", 18)}${e ? "Add a morning step" : "Add a job or routine"}</button>
         ${this._jobUndo && this._jobUndoId === i ? d`<button class="pill tap" data-act="job-undo" @click=${() => {
       const U = this._jobUndo;
       this._jobUndo = null, q("undo"), this._jobCall(i, U, "Put back.");
@@ -20392,7 +20397,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       ${_}
       ${e ? w.map((U, N) => A(U, N, w)) : c.map(([, U], N) => {
       const R = v[N];
-      return R.length ? d`<span class="label">${U}</span>${R.map((M, T) => A(M, T, R))}` : u;
+      return R.length ? d`<span class="label">${U}</span>${R.map((F, T) => A(F, T, R))}` : u;
     })}
       ${w.length ? u : d`<span class="shint">${e ? "No morning steps yet." : "Nothing here yet."}</span>`}</div>`;
   }
@@ -20585,7 +20590,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       this._ktab = "jobs", this._go("children");
     })}>All of ${s.name}’s jobs and routines${K("right", 18)}</button></div>`}
         <span class="label">Things to bring, by day</span>
-        ${o6.map(([h, c]) => {
+        ${r6.map(([h, c]) => {
       const f = s.bring?.[h] ?? [];
       return this._row(c, "", d`${f.map((m, g) => d`<span class="sitem" style="border:0;padding:0;min-height:0">${this._txt(`bring.${o}.${h}.${g}`, `${c}: thing ${g + 1}`, m, (w) => this._edit((v) => {
         v.kids[o].bring[h][g] = w;
@@ -20645,7 +20650,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       }
       this._say(`Made the helpers for ${t.label}. It can be recorded now.`);
     } catch (o) {
-      this._say(o instanceof At ? `${lt} The helpers were not made.` : "The helpers could not be made from here. Make the two listed in Home Assistant by hand.", { bad: !0 });
+      this._say(o instanceof At ? `${nt} The helpers were not made.` : "The helpers could not be made from here. Make the two listed in Home Assistant by hand.", { bad: !0 });
     }
     this._busy = "";
   }
@@ -20679,7 +20684,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
         <div><button class="pill tap" data-act="med-add" @click=${() => {
       const l = i[0]?.name ?? "";
       r((p) => {
-        p.push({ id: t6(l, `med ${p.length + 1}`, p.map((h) => h.id)), label: "", time: "07:00", ...l ? { who: l } : {} });
+        p.push({ id: e6(l, `med ${p.length + 1}`, p.map((h) => h.id)), label: "", time: "07:00", ...l ? { who: l } : {} });
       }), this._focusSoon(`med.${e.length}.label`);
     }}>${K("plus", 18)}Add a medicine</button></div>
       </div>
@@ -20808,10 +20813,10 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       rm(b), q("set"), this.requestUpdate();
     }))}
         ${this.config.parent_pin && !Te() ? this._row("A parent’s own phone or tablet", "No PIN here: the phone’s own lock keeps children out. Never for the wall or a children’s tablet.", this._sw("This screen is a parent’s own: no PIN here", Le(), () => void this._strict("Change this screen?").then((b) => {
-      b && (hv(!Le()), q("set"), this.requestUpdate());
+      b && (cv(!Le()), q("set"), this.requestUpdate());
     }))) : u}
         ${h?.heartbeat ? this._row("This is the wall panel", "The wall panel tells Home Assistant it is running, and is the only screen that uses its camera.", this._sw("This screen is the wall panel", Te(), () => void this._strict("Change this screen?").then((b) => {
-      b && (A5(!Te()), q("set"), this.requestUpdate());
+      b && (U5(!Te()), q("set"), this.requestUpdate());
     }))) : u}
       </div>` : u}
       ${t === "home" ? d`<div class="scard"><h3>${K("list", 20)}Words and lists</h3>
@@ -20888,9 +20893,9 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     }
   }
   _pictures(t) {
-    const e = this._draft, i = e.art ?? {}, s = (ge() ?? this.hass)?.states ?? {}, o = (_) => this._edit((F) => {
-      const U = { ...F.art ?? {} };
-      _(U), Object.keys(U).length ? F.art = U : delete F.art;
+    const e = this._draft, i = e.art ?? {}, s = (ge() ?? this.hass)?.states ?? {}, o = (_) => this._edit(($) => {
+      const U = { ...$.art ?? {} };
+      _(U), Object.keys(U).length ? $.art = U : delete $.art;
     }), r = i.idle_minutes ?? mt.idle, n = i.interval_minutes ?? mt.interval, l = i.presence ?? "none", p = De(e), h = !!s[p], c = Ai(this.hass, i.painter);
     this._lib === void 0 && h && (this._lib = null, this._loadLib());
     const f = this._lib ?? [], m = Mg(f, i.cost ?? mt.cost), g = i.cap ?? mt.cap, w = Object.keys(s).find((_) => _.startsWith("automation.") && /family hub.*art/i.test(String(s[_].attributes.friendly_name ?? ""))), v = (e.kids ?? []).map((_) => _.bedtime ?? "20:00").sort()[0], b = {
@@ -20898,102 +20903,102 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
       nocamera: d`<b>No camera was found on this screen.</b> The panel wakes by touch.`,
       denied: d`<b>The browser has not allowed the camera.</b> Allow it for this address in the browser’s site settings, then test again.`,
       busy: d`<b>The camera could not be opened.</b> Something else may be using it.`
-    }, k = this._camFault || (l === "camera" ? rg() : ""), y = f.filter((_) => _.kind === this._libShow).sort((_, F) => _.d < F.d ? 1 : _.d > F.d ? -1 : 0), A = async (_, F) => {
+    }, k = this._camFault || (l === "camera" ? rg() : ""), y = f.filter((_) => _.kind === this._libShow).sort((_, $) => _.d < $.d ? 1 : _.d > $.d ? -1 : 0), A = async (_, $) => {
       if (!this.hass || this._libBusy) return;
-      if (F === "del" && this._zap !== _.uid) {
+      if ($ === "del" && this._zap !== _.uid) {
         this._zap = _.uid;
         return;
       }
       this._libBusy = _.uid, this._zap = "";
-      const U = F === "del" ? await ev(this.hass, p, _) : await tv(this.hass, p, _, F === "fav" ? { fav: !_.fav } : { hidden: !_.hidden });
+      const U = $ === "del" ? await av(this.hass, p, _) : await ev(this.hass, p, _, $ === "fav" ? { fav: !_.fav } : { hidden: !_.hidden });
       this._libBusy = "", U || this._say("Home Assistant did not answer. Try again."), await this._loadLib();
     };
     return t === "screen" ? d`
       <div class="scard"><h3>${K("moon", 20)}Screensaver</h3>
         <p class="sintro">With nobody using it, the panel fades into artwork and a clock. The touch that wakes it presses nothing else.</p>
-        ${this._row("Show the artwork after", "With no touch, and nobody near.", this._seg("Show the artwork after", r, [[0, "Never"], [1, "1 min"], [3, "3 min"], [5, "5 min"], [10, "10 min"], [15, "15 min"]], (_) => o((F) => {
-      F.idle_minutes = _;
+        ${this._row("Show the artwork after", "With no touch, and nobody near.", this._seg("Show the artwork after", r, [[0, "Never"], [1, "1 min"], [3, "3 min"], [5, "5 min"], [10, "10 min"], [15, "15 min"]], (_) => o(($) => {
+      $.idle_minutes = _;
     })))}
-        ${r ? this._row("Each picture stays", "", this._seg("Each picture stays", n, [[1, "1 min"], [3, "3 min"], [5, "5 min"], [10, "10 min"], [30, "30 min"]], (_) => o((F) => {
-      F.interval_minutes = _;
+        ${r ? this._row("Each picture stays", "", this._seg("Each picture stays", n, [[1, "1 min"], [3, "3 min"], [5, "5 min"], [10, "10 min"], [30, "30 min"]], (_) => o(($) => {
+      $.interval_minutes = _;
     }))) : u}
-        ${r ? this._row("The pictures", "An upright screen always frames them.", this._seg("How the pictures show", i.frame ?? "full", [["full", "Fill the screen"], ["mat", "Framed on a mat"]], (_) => o((F) => {
-      _ === "full" ? delete F.frame : F.frame = _;
+        ${r ? this._row("The pictures", "An upright screen always frames them.", this._seg("How the pictures show", i.frame ?? "full", [["full", "Fill the screen"], ["mat", "Framed on a mat"]], (_) => o(($) => {
+      _ === "full" ? delete $.frame : $.frame = _;
     }))) : u}
         <span class="shint">${v ? `From ${ya(v)} (the earliest bedtime) until morning, the pictures are dimmed and warm, with a dim clock.` : ""} It never comes up over a timer, an alarm, a call, an open sheet or the keyboard.</span>
       </div>
       <div class="scard"><h3>${K("home", 20)}Wake when someone walks up</h3>
         ${this._row("The panel knows someone is there from", "", this._seg("Presence source", l, [["none", "Touch only"], ["sensor", "A sensor"], ["camera", "This screen’s camera"]], (_) => {
-      this._camStop(), o((F) => {
-        _ === "none" ? delete F.presence : F.presence = _;
+      this._camStop(), o(($) => {
+        _ === "none" ? delete $.presence : $.presence = _;
       });
     }))}
         ${l === "sensor" ? d`<span class="shint">Any occupancy, motion or presence sensor in Home Assistant.</span>
-          ${this._picker("presence", "sensors", i.presence_entity ? [i.presence_entity] : [], ["binary_sensor"], (_) => o((F) => {
+          ${this._picker("presence", "sensors", i.presence_entity ? [i.presence_entity] : [], ["binary_sensor"], (_) => o(($) => {
       const U = _.filter((N) => N !== i.presence_entity).pop() ?? (_.includes(i.presence_entity ?? "") ? i.presence_entity : void 0);
-      U ? F.presence_entity = U : delete F.presence_entity;
+      U ? $.presence_entity = U : delete $.presence_entity;
     }))}
           ${i.presence_entity && s[i.presence_entity] ? d`<span class="stag" role="status">Right now: ${s[i.presence_entity].state === "on" ? "someone is there" : "nobody there"}</span>` : u}` : u}
         ${l === "camera" ? d`
           <span class="shint">Only the wall panel uses its camera, never a phone or tablet. It looks for movement twice a second; nothing is recorded or sent. The camera light stays on.</span>
           ${k ? d`<div class="snote" role="note"><span>${b[k]}</span></div>` : u}
-          ${this._row("How little movement counts", "Higher notices smaller movements.", this._step("Camera sensitivity", i.camera_sensitivity ?? mt.sensitivity, (_) => o((F) => {
-      F.camera_sensitivity = _;
+          ${this._row("How little movement counts", "Higher notices smaller movements.", this._step("Camera sensitivity", i.camera_sensitivity ?? mt.sensitivity, (_) => o(($) => {
+      $.camera_sensitivity = _;
     }), { min: 1, max: 10 }))}
-          ${this._row("Ignore the edges", "So a doorway or a window at the side does not wake it.", this._step("Ignore the edges", i.camera_margin ?? mt.margin, (_) => o((F) => {
-      F.camera_margin = _;
+          ${this._row("Ignore the edges", "So a doorway or a window at the side does not wake it.", this._step("Ignore the edges", i.camera_margin ?? mt.margin, (_) => o(($) => {
+      $.camera_margin = _;
     }), { min: 0, max: 40, step: 5, unit: "%" }))}
           ${this._row("Try it", "Shows what the camera sees, on this screen only.", d`<button class="pill tap" data-act="cam-test" @click=${() => void this._camTest()}>${this._cam ? "Stop" : "Test the camera"}</button>`)}
           ${this._cam ? d`<div class="scam" style="--m:${i.camera_margin ?? mt.margin}%"><i class="sarea" aria-hidden="true"></i><span class="smeter" role="status" data-on=${String(Date.now() - this._camSeen < 1500)}>${Date.now() - this._camSeen < 1500 ? "Movement seen" : "Still"} · ${(this._cam.level * 100).toFixed(1)}% (wakes at ${(ig(i.camera_sensitivity) * 100).toFixed(1)}%)</span></div>` : u}` : u}
       </div>
       <div class="scard"><h3>${K("bulb", 20)}Screen brightness <span class="muted">optional</span></h3>
         <span class="shint">The light or number that sets this screen’s backlight, if there is one. The screen is never switched off.</span>
-        ${this._picker("backlight", "lights and numbers", i.backlight ? [i.backlight] : [], ["light", "number", "input_number"], (_) => o((F) => {
+        ${this._picker("backlight", "lights and numbers", i.backlight ? [i.backlight] : [], ["light", "number", "input_number"], (_) => o(($) => {
       const U = _.filter((N) => N !== i.backlight).pop();
-      U ? F.backlight = U : delete F.backlight;
+      U ? $.backlight = U : delete $.backlight;
     }))}
-        ${i.backlight ? d`${this._row("While the artwork shows", "", this._step("Brightness with the artwork", i.backlight_art ?? mt.dimArt, (_) => o((F) => {
-      F.backlight_art = _;
+        ${i.backlight ? d`${this._row("While the artwork shows", "", this._step("Brightness with the artwork", i.backlight_art ?? mt.dimArt, (_) => o(($) => {
+      $.backlight_art = _;
     }), { min: 5, max: 100, step: 5, unit: "%" }))}
-          ${this._row("At night", "", this._step("Brightness at night", i.backlight_night ?? mt.dimNight, (_) => o((F) => {
-      F.backlight_night = _;
+          ${this._row("At night", "", this._step("Brightness at night", i.backlight_night ?? mt.dimNight, (_) => o(($) => {
+      $.backlight_night = _;
     }), { min: 1, max: 100, step: 1, unit: "%" }))}` : u}
       </div>` : d`
       <div class="scard"><h3>${K("palette", 20)}The painter</h3>
         ${c ? d`<span class="shint">Pictures are painted by <b>${this._name(c)}</b>, in Home Assistant. The key stays there.</span>` : d`<div class="snote" role="note"><span><b>No painter yet.</b> Add an AI Task entity that can make images (for example through the OpenAI integration) in Home Assistant.</span></div>`}
         ${h ? u : d`<div class="snote" role="note"><span><b>The picture list is missing.</b> Every picture is noted in a to-do list called “${p}”, so its cost can be counted and you can remove any of them.</span><button class="pill tap" data-act="make-list" ?disabled=${!!this._libBusy} @click=${() => void this._makeList()}>Make the list</button></div>`}
-        ${this._row("Stop at", `This month: ${m.n} picture${m.n === 1 ? "" : "s"}, about US$${m.usd.toFixed(2)}.`, this._step("Monthly limit", g, (_) => o((F) => {
-      F.cap = _;
+        ${this._row("Stop at", `This month: ${m.n} picture${m.n === 1 ? "" : "s"}, about US$${m.usd.toFixed(2)}.`, this._step("Monthly limit", g, (_) => o(($) => {
+      $.cap = _;
     }), { min: 0, max: 200, step: 5, say: (_) => `US$${_} a month` }))}
-        ${this._row("A picture is reckoned at", "An estimate: check it against your OpenAI bill.", this._step("Cost of one picture", Math.round((i.cost ?? mt.cost) * 100), (_) => o((F) => {
-      F.cost = _ / 100;
+        ${this._row("A picture is reckoned at", "An estimate: check it against your OpenAI bill.", this._step("Cost of one picture", Math.round((i.cost ?? mt.cost) * 100), (_) => o(($) => {
+      $.cost = _ / 100;
     }), { min: 1, max: 200, step: 1, say: (_) => `US$${(_ / 100).toFixed(2)}` }))}
-        ${this._row("New looks a day, each child", "In the style studio. Looks made before are free.", this._step("New looks a day", i.looks_per_day ?? mt.looks, (_) => o((F) => {
-      F.looks_per_day = _;
+        ${this._row("New looks a day, each child", "In the style studio. Looks made before are free.", this._step("New looks a day", i.looks_per_day ?? mt.looks, (_) => o(($) => {
+      $.looks_per_day = _;
     }), { min: 0, max: 10 }))}
         ${w ? d`${this._row("Three new artworks every night", `At 2 am, about US$${(3 * (i.cost ?? mt.cost)).toFixed(2)} a night. ${s[w].attributes.last_triggered ? `Last ran ${new Date(String(s[w].attributes.last_triggered)).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}.` : "Has not run yet."}${this._night?.d ? ` ${this._night.made ?? 0} painted on ${this._night.d}. ${this._night.note ?? ""}` : ""}`, this._sw("Nightly artwork", s[w].state === "on", () => {
       Promise.resolve(this.hass?.callService("automation", s[w].state === "on" ? "turn_off" : "turn_on", {}, { entity_id: w })).then(() => window.setTimeout(() => this.requestUpdate(), 600));
     }))}
           ${this._row("After changing the children, their sheets or their calendars", "Save first, then rewrite the nightly automation from what is saved.", d`<button class="pill tap" data-act="night-update" ?disabled=${!!this._libBusy || !!kr(this.hass, this.config)} @click=${() => void this._setUpNightly(w)}>Update it</button>`)}` : this._row("Three new artworks every night", kr(this.hass, this.config) || `Painted in Home Assistant at 2 am from the saved character sheets, about US$${(3 * (i.cost ?? mt.cost)).toFixed(2)} a night. It is set up switched off.`, d`<button class="pill tap" data-act="night-setup" ?disabled=${!!this._libBusy || !!kr(this.hass, this.config)} @click=${() => void this._setUpNightly()}>Set it up</button>`)}
-        ${w ? this._row("The artwork is painted", "", this._seg("Artwork style", i.style ?? "look", [["look", "In the panel’s look"], ["house", "In the house style"]], (_) => o((F) => {
-      _ === "look" ? delete F.style : F.style = _;
+        ${w ? this._row("The artwork is painted", "", this._seg("Artwork style", i.style ?? "look", [["look", "In the panel’s look"], ["house", "In the house style"]], (_) => o(($) => {
+      _ === "look" ? delete $.style : $.style = _;
     }))) : u}
       </div>
       <div class="scard"><h3>${bd("kid", 20)}The children’s characters</h3>
         <span class="shint">A character sheet gives a child his painted character and studio looks. The sheet and words stay in Home Assistant.</span>
-        ${(e.kids ?? []).map((_, F) => d`<div class="sitem" style="align-items:flex-start;flex-wrap:wrap">
+        ${(e.kids ?? []).map((_, $) => d`<div class="sitem" style="align-items:flex-start;flex-wrap:wrap">
           <span class="spic">${_t(s[tt(_).avatar]?.state, _.look ? _t(_.look) : {}).img ? d`<fh-pic .media=${_t(s[tt(_).avatar]?.state, _.look ? _t(_.look) : {}).img}></fh-pic>` : _.name[0]}</span>
           <span style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px"><b>${_.name}</b>
-            ${this._txt(`sheet.${F}`, `${_.name}’s character sheet, a file in Home Assistant’s media`, _.sheet ?? "", (U) => this._edit((N) => {
-      const R = N.kids[F];
+            ${this._txt(`sheet.${$}`, `${_.name}’s character sheet, a file in Home Assistant’s media`, _.sheet ?? "", (U) => this._edit((N) => {
+      const R = N.kids[$];
       U.trim() ? R.sheet = U.trim() : delete R.sheet;
     }), { ph: "Character sheet file, e.g. sheet.png", cls: "sgrow", pic: !0 })}
-            ${this._txt(`about.${F}`, `A few words about ${_.name} for the painter`, _.about ?? "", (U) => this._edit((N) => {
-      const R = N.kids[F];
+            ${this._txt(`about.${$}`, `A few words about ${_.name} for the painter`, _.about ?? "", (U) => this._edit((N) => {
+      const R = N.kids[$];
       U ? R.about = U : delete R.about;
     }), { ph: "A few words for the painter: age, hair, eyes, build", cls: "sgrow", max: 400 })}
-            ${this._txt(`likes.${F}`, `What ${_.name} likes, for the nightly artwork`, _.likes ?? "", (U) => this._edit((N) => {
-      const R = N.kids[F];
+            ${this._txt(`likes.${$}`, `What ${_.name} likes, for the nightly artwork`, _.likes ?? "", (U) => this._edit((N) => {
+      const R = N.kids[$];
       U ? R.likes = U : delete R.likes;
     }), { ph: "What he likes: swimming, dragons, trucks…", cls: "sgrow", max: 200 })}</span></div>`)}
       </div>
@@ -21217,16 +21222,16 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     if (!this._hbusy) {
       this._hbusy = !0, this._tick++;
       try {
-        this._hreads = await d4(this.hass, this.config);
+        this._hreads = await p4(this.hass, this.config);
       } finally {
         this._hbusy = !1, this._tick++;
       }
     }
   }
   _health() {
-    const t = S1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }), e = m4(t);
-    window.__fhHealth = () => g4(S1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }));
-    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${s6[o]}>${K(i6[o], r)}</span>`, s = this._hreads ? it(new Date(this._hreads.at)) : "";
+    const t = S1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }), e = g4(t);
+    window.__fhHealth = () => u4(S1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }));
+    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${o6[o]}>${K(s6[o], r)}</span>`, s = this._hreads ? it(new Date(this._hreads.at)) : "";
     return d`<div class="hsum" data-mark=${e.mark} role="status">${i(e.mark, 28)}<span class="sgrow"><b>${e.words}</b>${e.which ? d`<span class="hwhich">${e.which}</span>` : u}<span class="shint">${this._hbusy ? "Checking now…" : s ? `Checked at ${s}. Everything else is as this screen sees it now.` : "Checking now…"}</span></span>
         <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => {
       q("tap"), this._healthRead();
@@ -21258,7 +21263,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
         ${o.length ? u : d`<span class="shint">Nothing has been changed from Settings yet.</span>`}
       </div>
       <div class="scard"><h3>Wired up in YAML</h3>
-        <div class="sadv">${r6.filter(([n]) => t[n] !== void 0).map(([n, l]) => d`<b>${l}</b><span><code>${n}</code>: ${s(t[n])}</span>`)}
+        <div class="sadv">${n6.filter(([n]) => t[n] !== void 0).map(([n, l]) => d`<b>${l}</b><span><code>${n}</code>: ${s(t[n])}</span>`)}
           ${i.map((n) => {
       const l = tt(n);
       return d`<b>${n.name}’s helpers</b><span>${[l.chores, l.points, l.lifetime, l.streak, l.avatar, l.calendar].map((p) => d`<code>${p}</code>${this.hass?.states[p] ? "" : " (missing)"} `)}</span>`;
@@ -21341,7 +21346,7 @@ const j1 = () => Br && Date.now() < Br.until ? Br : null, ud = (a) => {
     </div>`;
   }
 };
-ni.styles = [Jt, qi, dt`
+ni.styles = [Jt, qi, lt`
     :host { position: absolute; inset: 0; z-index: 30; display: flex; align-items: stretch; justify-content: center; padding: 16px; background: var(--scrim, rgba(6,16,28,.52)); /* a look that blurs its sheets' backdrop (Obsidian's .scrim) blurs this one too: backlog 144 */ -webkit-backdrop-filter: var(--scrim-filter, none); backdrop-filter: var(--scrim-filter, none); animation: scrimin var(--m-2, 160ms) var(--e-out, ease) backwards; }
     :host([data-closing]) { animation: fhout var(--m-2, 160ms) var(--e-in, ease-in) forwards; pointer-events: none; }
     :host([data-phone]) { position: fixed; padding: calc(8px + var(--sat, 0px)) 6px calc(8px + var(--sab, 0px)); }
@@ -21584,10 +21589,10 @@ ni.styles = [Jt, qi, dt`
 }, ni._pinKeys = (t) => [String(t.parent_pin ?? ""), t.pin_minutes ?? 5, t.pin_shuffle !== !1, t.meds_pin !== !1, t.chat?.pin_after_bedtime !== !1];
 let wh = ni;
 customElements.get("fh-settings") || customElements.define("fh-settings", wh);
-const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
+const l6 = 0.15, d6 = 2, p6 = 15 * 6e4, h6 = (a, t, e = F4) => {
   const i = Math.max(0, ...t.filter((s) => Number.isFinite(s)));
-  return { p: a, best: i, ok: Number.isFinite(a) && a >= e && a - i >= n6 };
-}, h6 = (a, t = Date.now()) => a.kind === "art" && !!a.chk && (a.chk === "wait" || /^busy@\d+$/.test(a.chk) && t - Number(a.chk.slice(5)) > d6), c6 = (a, t, e, i) => {
+  return { p: a, best: i, ok: Number.isFinite(a) && a >= e && a - i >= l6 };
+}, c6 = (a, t = Date.now()) => a.kind === "art" && !!a.chk && (a.chk === "wait" || /^busy@\d+$/.test(a.chk) && t - Number(a.chk.slice(5)) > p6), f6 = (a, t, e, i) => {
   if (!a) return null;
   const s = {};
   for (const o of t) {
@@ -21598,7 +21603,7 @@ const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
     s[o] = [l * e / 100, p * i / 100, h * e / 100, c * i / 100];
   }
   return s;
-}, f6 = (a, t, e) => {
+}, m6 = (a, t, e) => {
   const i = t - e;
   if (i <= 0 || !a.length) return 0.2;
   const s = Math.min(...a.map((p) => p[1])), o = Math.max(...a.map((p) => p[3])), r = t * 0.04, n = Math.max(0, Math.min(i, s - r)), l = Math.max(0, Math.min(i, o + r - e));
@@ -21615,17 +21620,17 @@ const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
 }, vd = async (a, t, e) => {
   const i = await a.callService.call(a, "ai_task", t, e, void 0, !1, !0);
   return i?.response ?? i;
-}, m6 = async (a, t, e, i) => {
+}, g6 = async (a, t, e, i) => {
   let [s, o, r, n] = i;
   const l = (r - s) * 0.06, p = (n - o) * 0.06;
   s = Math.max(0, s - l), o = Math.max(0, o - p), r = Math.min(t, r + l), n = Math.min(e, n + p);
   const h = 768, c = r - s, f = n - o, m = h * 0.92 / Math.max(c, f), [g, w] = ii(h, h);
   return w.fillStyle = "#efe9df", w.fillRect(0, 0, h, h), w.drawImage(a, s, o, c, f, (h - c * m) / 2, (h - f * m) / 2, c * m, f * m), xh(g);
-}, g6 = (a, t, e, i = 0.45) => {
+}, u6 = (a, t, e, i = 0.45) => {
   const [s, o, r, n] = a, l = Math.min(t, e, Math.max(r - s, n - o) * (1 + 2 * i)), p = (s + r) / 2, h = (o + n) / 2;
   return [Math.max(0, Math.min(t - l, p - l / 2)), Math.max(0, Math.min(e - l, h - l / 2)), l];
-}, u6 = (a) => (a.kids ?? []).filter((t) => !!t.sheet).map((t) => ({ name: t.name, sheet: t.sheet, about: t.about ?? "" })), b6 = async (a, t, e, i = "x") => {
-  const s = De(t), o = pa(t), r = u6(t), n = Ai(a, o.painter), l = vu(a, o.judge), p = o.locator && a.states[o.locator] ? o.locator : n, h = (b, k = {}) => a.callService("todo", "update_item", { item: e.uid, description: rn({ ...e, ...b }), ...k }, { entity_id: s }), c = r.filter((b) => e.who.includes(b.name)), f = [], m = [];
+}, b6 = (a) => (a.kids ?? []).filter((t) => !!t.sheet).map((t) => ({ name: t.name, sheet: t.sheet, about: t.about ?? "" })), w6 = async (a, t, e, i = "x") => {
+  const s = De(t), o = pa(t), r = b6(t), n = Ai(a, o.painter), l = vu(a, o.judge), p = o.locator && a.states[o.locator] ? o.locator : n, h = (b, k = {}) => a.callService("todo", "update_item", { item: e.uid, description: rn({ ...e, ...b }), ...k }, { entity_id: s }), c = r.filter((b) => e.who.includes(b.name)), f = [], m = [];
   let g = 0;
   const w = async (b) => {
     for (const k of f) Xs(a, k);
@@ -21642,19 +21647,19 @@ const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
   try {
     const b = await L1(a, e.file), k = b.width, y = b.height, [A, _] = ii(k, y);
     _.drawImage(b, 0, 0), b.close?.();
-    const F = {};
-    for (const et of c) for (const Ft of ["left", "top", "right", "bottom"]) F[`${et.name.toLowerCase()}_${Ft}`] = { description: `${et.name}'s head: its ${Ft} edge as a percentage (0 to 100) of the picture's ${Ft === "left" || Ft === "right" ? "width, from the left" : "height, from the top"}. The box holds his face and all his hair, from the top of his hair to his chin and from ear to ear.`, required: !0, selector: { number: { min: 0, max: 100, step: 0.1 } } };
+    const $ = {};
+    for (const et of c) for (const Ft of ["left", "top", "right", "bottom"]) $[`${et.name.toLowerCase()}_${Ft}`] = { description: `${et.name}'s head: its ${Ft} edge as a percentage (0 to 100) of the picture's ${Ft === "left" || Ft === "right" ? "width, from the left" : "height, from the top"}. The box holds his face and all his hair, from the top of his hair to his chin and from ear to ear.`, required: !0, selector: { number: { min: 0, max: 100, step: 0.1 } } };
     const U = r.map((et) => `${et.name}: ${et.about.split(".")[0]}`).join("; "), N = await vd(a, "generate_data", {
       entity_id: p,
       task_name: "Family Hub find the faces",
-      structure: F,
+      structure: $,
       instructions: `The attached picture is a storybook painting with ${c.length === 1 ? "one boy" : `${c.length} boys`} in it: ${c.map((et) => et.name).join(", ")}. Tell them apart by age and look (${U}). Give each boy's head as a box in percentages of the picture.`,
       attachments: [{ media_content_id: e.file, media_content_type: /\.png$/i.test(e.file) ? "image/png" : "image/jpeg" }]
-    }), R = c6(N?.data, c.map((et) => et.name), k, y);
+    }), R = f6(N?.data, c.map((et) => et.name), k, y);
     if (!R) return await v();
-    const M = async (et) => {
+    const F = async (et) => {
       const Ft = `fhchk-${i}-${et.name.toLowerCase()}-${f.length}.png`;
-      if (!await fo(a, Ft, await m6(A, k, y, R[et.name]))) throw new Error("could not save the face");
+      if (!await fo(a, Ft, await g6(A, k, y, R[et.name]))) throw new Error("could not save the face");
       f.push(Ft);
       const ws = r.map((Qt, vs) => `picture ${vs + 1} is ${Qt.name} (${Qt.about.split(".")[0].replace(/^He is /, "aged ")})`).join(", "), xs = {};
       r.forEach((Qt, vs) => {
@@ -21662,12 +21667,12 @@ const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
       });
       const ks = await vd(a, "evaluate", { entity_id: l, task_name: "Family Hub who is it", questions: xs, attachments: [...r.map((Qt) => ({ media_content_id: `media-source://media_source/local/${Qt.sheet}`, media_content_type: /\.png$/i.test(Qt.sheet) ? "image/png" : "image/jpeg" })), { media_content_id: `media-source://media_source/local/${Ft}`, media_content_type: "image/png" }] }), Ya = (Qt) => Number(ks?.answers?.[Qt.toLowerCase()]?.noul ?? NaN);
       if (!ks?.answers) throw new Error("no answer");
-      return p6(Ya(et.name), r.filter((Qt) => Qt.name !== et.name).map((Qt) => Ya(Qt.name)));
+      return h6(Ya(et.name), r.filter((Qt) => Qt.name !== et.name).map((Qt) => Ya(Qt.name)));
     }, T = {};
     for (const et of c) {
-      let Ft = await M(et);
-      for (let ws = 0; ws < l6 && !Ft.ok; ws++) {
-        const [xs, ks, Ya] = g6(R[et.name], k, y), [Qt, vs] = ii(1024, 1024);
+      let Ft = await F(et);
+      for (let ws = 0; ws < d6 && !Ft.ok; ws++) {
+        const [xs, ks, Ya] = u6(R[et.name], k, y), [Qt, vs] = ii(1024, 1024);
         vs.drawImage(A, xs, ks, Ya, Ya, 0, 0, 1024, 1024);
         const Xn = `fhchk-${i}-${et.name.toLowerCase()}-win${ws}.png`;
         if (!await fo(a, Xn, await xh(Qt))) throw new Error("could not save the window");
@@ -21693,33 +21698,33 @@ const n6 = 0.15, l6 = 2, d6 = 15 * 6e4, p6 = (a, t, e = $4) => {
         Oa.translate(Tu, Vu), Oa.scale(1, zu / Vo);
         const al = Oa.createRadialGradient(0, 0, Vo * 0.78, 0, 0, Vo);
         al.addColorStop(0, "rgba(0,0,0,1)"), al.addColorStop(1, "rgba(0,0,0,0)"), Oa.fillStyle = al, Oa.beginPath(), Oa.arc(0, 0, Vo, 0, Math.PI * 2), Oa.fill(), el.globalCompositeOperation = "destination-in", el.drawImage(ju, 0, 0), _.drawImage(Nu, 0, 0);
-        const zo = await M(et);
+        const zo = await F(et);
         zo.ok || zo.p - zo.best > Ft.p - Ft.best ? Ft = zo : (_.clearRect(0, 0, k, y), _.drawImage(_c[0], 0, 0));
       }
       if (T[et.name] = Math.round(Ft.p * 100) / 100, !Ft.ok)
         return await a.callService("todo", "remove_item", { item: e.uid }, { entity_id: s }), Xs(a, kd(e.file)), w({ result: "dropped", lk: T, repaired: g });
     }
-    const L = Math.round(k * 9 / 16) <= y ? Math.round(k * 9 / 16) : y, C = L === y ? Math.round(y * 16 / 9) : k, S = Math.round((y - L) * f6(Object.values(R), y, L)), j = Math.round((k - C) / 2), [I, st] = ii(1920, 1080);
-    st.drawImage(A, j, S, C, L, 0, 0, 1920, 1080);
+    const L = Math.round(k * 9 / 16) <= y ? Math.round(k * 9 / 16) : y, C = L === y ? Math.round(y * 16 / 9) : k, S = Math.round((y - L) * m6(Object.values(R), y, L)), W = Math.round((k - C) / 2), [E, ct] = ii(1920, 1080);
+    ct.drawImage(A, W, S, C, L, 0, 0, 1920, 1080);
     let ut = 2166136261;
     for (let et = 0; et < e.file.length; et++) ut = Math.imul(ut ^ e.file.charCodeAt(et), 16777619);
     const Xt = `fhart-${e.d.replace(/-/g, "")}-${(ut >>> 0).toString(36)}.jpg`;
-    return await fo(a, Xt, await xh(I, "image/jpeg", 0.92)) ? (await a.callService("todo", "update_item", { item: e.uid, rename: Xt, description: rn({ ...e, chk: void 0, tries: void 0, lk: T }) }, { entity_id: s }), Xs(a, kd(e.file)), w({ result: "kept", lk: T, repaired: g, file: Xt })) : await v();
+    return await fo(a, Xt, await xh(E, "image/jpeg", 0.92)) ? (await a.callService("todo", "update_item", { item: e.uid, rename: Xt, description: rn({ ...e, chk: void 0, tries: void 0, lk: T }) }, { entity_id: s }), Xs(a, kd(e.file)), w({ result: "kept", lk: T, repaired: g, file: Xt })) : await v();
   } catch {
     return v();
   }
 };
 let yd = !1;
-const w6 = async (a, t, e) => {
+const x6 = async (a, t, e) => {
   if (!a?.user?.is_admin || yd) return 0;
-  const i = e.filter((r) => h6(r));
+  const i = e.filter((r) => c6(r));
   if (!i.length) return 0;
   yd = !0;
   let s = 0;
   const o = { kept: 0, dropped: 0, repaired: 0, later: 0 };
   try {
     for (const p of i.slice(0, 6)) {
-      const h = await b6(a, t, p, (s + 1).toString(36) + Date.now().toString(36).slice(-3));
+      const h = await w6(a, t, p, (s + 1).toString(36) + Date.now().toString(36).slice(-3));
       s++, o.repaired += h.repaired, h.result === "kept" ? o.kept++ : h.result === "dropped" ? o.dropped++ : o.later++;
     }
     const r = De(t), n = i[0].d, l = o.dropped ? `${o.kept} kept on the screen's check; ${o.dropped} did not look enough like the boys${o.repaired ? ` (faces repainted ${o.repaired} times)` : ""}.` : o.later ? "Some pictures could not be checked yet; the screen will try again." : "";
@@ -21729,20 +21734,20 @@ const w6 = async (a, t, e) => {
     yd = !1;
   }
   return s;
-}, x6 = (a = [], t = {}, e = /* @__PURE__ */ new Date()) => {
+}, k6 = (a = [], t = {}, e = /* @__PURE__ */ new Date()) => {
   if (!a.length) return !1;
   const i = Ht(e), s = Math.max(300, vt(t.end ?? "06:30"));
   return i < s || a.some((o) => i >= vt(Qe(o.bedtime, e)));
-}, k6 = (a) => {
+}, v6 = (a) => {
   const t = a.getHours() * 60 + a.getMinutes() + a.getSeconds() / 60;
   return [0.5 + 0.5 * Math.sin(t / 9), 0.5 + 0.5 * Math.cos(t / 14)];
-}, v6 = 3 * 6e4, y6 = 6e4, Q1 = 6, Fu = (a) => {
+}, y6 = 3 * 6e4, _6 = 6e4, Q1 = 6, Fu = (a) => {
   const t = Math.max(1, Math.min(100, a.floor ?? mt.brightFloor)), e = Math.max(t, Math.min(100, a.ceiling ?? 100)), i = Number.isFinite(a.elevation), s = Number.isFinite(a.lux) && a.lux >= 0;
   if (!i && !s) return e;
   const o = i ? Math.max(0, Math.min(1, (a.elevation + 6) / 36)) : 0.5, r = s ? Math.max(0, Math.min(1, Math.log10(a.lux + 1) / 3)) : o;
   return Math.round(Math.max(t, Math.min(e, t + (e - t) * (i ? o : r) + (i && s ? (r - 0.5) * 40 : 0))));
 };
-class _6 {
+class K6 {
   constructor(t, e, i) {
     this.host = t, this.cfg = e, this.touched = i, this.on = !1, this.since = 0, this.cur = null, this.prev = null, this.items = [], this.camFault = "", this._pool = [], this._seen = /* @__PURE__ */ new Set(), this._n = 0, this._shownAt = 0, this._loadedAt = 0, this._loading = !1, this._cam = null, this._level = -1, this._hub = -1, this._hubAt = 0, this._state = "", this.camQuietUntil = 0;
   }
@@ -21767,7 +21772,7 @@ class _6 {
       this.wake();
       return;
     }
-    const o = this.idleMs || (s ? v6 : 0);
+    const o = this.idleMs || (s ? y6 : 0);
     !this.on && o && t >= o && !e && !document.hidden && this.enter(i), this.on && Date.now() - this._shownAt >= this.intervalMs && this._next(), this.on && Date.now() - this._loadedAt > 10 * 6e4 && this._load(i);
   }
   enter(t = []) {
@@ -21794,14 +21799,14 @@ class _6 {
       this._loading = !0;
       try {
         const e = await ac(this.host.hass, De(this.cfg()));
-        this._loadedAt = Date.now(), e && ov(this.host.hass, De(this.cfg()), e).then((s) => {
+        this._loadedAt = Date.now(), e && rv(this.host.hass, De(this.cfg()), e).then((s) => {
           s && (this._loadedAt = 0);
         });
         const i = this.cfg();
-        e && i && w6(this.host.hass, i, e).then((s) => {
+        e && i && x6(this.host.hass, i, e).then((s) => {
           s && (this._loadedAt = 0);
         }).catch(() => {
-        }), e && (this.items = e, this._pool = iv(e));
+        }), e && (this.items = e, this._pool = sv(e));
       } finally {
         this._loading = !1;
       }
@@ -21821,7 +21826,7 @@ class _6 {
   }
   async _fetch() {
     for (let t = 0; t < Math.min(6, this._pool.length); t++) {
-      const e = sv(this._pool, this._seen, this.cur?.file);
+      const e = ov(this._pool, this._seen, this.cur?.file);
       if (!e || (this._seen.add(e.file), e.file === this.cur?.file)) return null;
       const i = await Fo(e.file, this.host.hass);
       if (!(!i || !await new Promise((s) => {
@@ -21845,7 +21850,7 @@ class _6 {
       return;
     }
     const n = Number(o.states["sun.sun"]?.attributes.elevation), l = i.backlight_room ? Number(o.states[i.backlight_room]?.state) : NaN, p = i.backlight_auto === !1 ? Math.max(1, Math.min(100, i.backlight_max ?? 100)) : Fu({ elevation: o.states["sun.sun"] ? n : void 0, lux: Number.isFinite(l) ? l : void 0, floor: i.backlight_min, ceiling: i.backlight_max });
-    this._hub < 0 ? (this._hub = p, this._hubAt = e) : p !== this._hub && e - this._hubAt >= y6 && (this._hub += Math.max(-Q1, Math.min(Q1, p - this._hub)), this._hubAt = e);
+    this._hub < 0 ? (this._hub = p, this._hubAt = e) : p !== this._hub && e - this._hubAt >= _6 && (this._hub += Math.max(-Q1, Math.min(Q1, p - this._hub)), this._hubAt = e);
     const h = Math.round(this._hub * Math.max(1, Math.min(100, i.backlight_art ?? mt.dimArt)) / 100), c = Math.min(h, Math.max(1, Math.min(100, i.backlight_night ?? mt.dimNight))), f = Math.max(1, Math.min(100, t === "hub" ? this._hub : t === "art" ? h : c));
     if (f === this._level && t === this._state || (this._state = t, f === this._level)) return;
     this._level = f;
@@ -21865,8 +21870,8 @@ class _6 {
     this._cam?.stop(), this._cam = null;
   }
 }
-const K6 = (a, t) => {
-  const [e, i] = k6(t.now), s = `left:${(e * 100).toFixed(2)}%;top:${(i * 100).toFixed(2)}%;transform:translate(${(-e * 100).toFixed(2)}%, ${(-i * 100).toFixed(2)}%)`, o = (l, p) => d`<img class="aimg" alt="" draggable="false" ?data-out=${p} src=${l.url}>`, r = a.cur, n = t.frame !== "mat" && ft() !== "phone" && ft() !== "tall";
+const A6 = (a, t) => {
+  const [e, i] = v6(t.now), s = `left:${(e * 100).toFixed(2)}%;top:${(i * 100).toFixed(2)}%;transform:translate(${(-e * 100).toFixed(2)}%, ${(-i * 100).toFixed(2)}%)`, o = (l, p) => d`<img class="aimg" alt="" draggable="false" ?data-out=${p} src=${l.url}>`, r = a.cur, n = t.frame !== "mat" && ft() !== "phone" && ft() !== "tall";
   return r && n ? d`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${t.night} ?data-closing=${t.closing} data-full
       @pointerdown=${t.onWake} @keydown=${t.onWake}>
     ${a.prev ? Re(a.prev.n, o(a.prev, !0)) : u}${Re(a.cur.n, o(a.cur, !1))}
@@ -21895,7 +21900,7 @@ const K6 = (a, t) => {
         ${t.lines.map((l) => d`<span class="ainfo">${l}</span>`)}</div>
     </div></div>
   </div>`;
-}, A6 = `
+}, U6 = `
   .artm { position: absolute; inset: 0; z-index: 38; overflow: hidden; isolation: isolate; background: #0b0d12; color: #fff; cursor: pointer; animation: afade 2.5s linear backwards; touch-action: none;
     --ink: #fff; --ink2: rgba(255,255,255,.82); --ink3: rgba(255,255,255,.6); --paper: transparent; --track: rgba(255,255,255,.26); --accent: #fff; --danger: #fff; --ground: transparent; }
   .artm:focus-visible { outline: none; }
@@ -22038,7 +22043,7 @@ const K6 = (a, t) => {
   const i = Ru(t);
   return a.find((s) => s.start <= i && i <= s.end) ?? [...a].filter((s) => s.start > i && Yr(t, kh(s.start)) <= e).sort((s, o) => s.start.localeCompare(o.start))[0];
 }, Bs = (a, t) => t.phase === "before" ? t.sleeps === 1 ? `1 sleep to ${a.title}!` : `${t.sleeps} sleeps to ${a.title}!` : t.phase === "during" ? `Day ${t.day} of ${t.of} in ${a.title}` : `${a.title} is over`, vh = `
-fh:`, U6 = (a) => {
+fh:`, q6 = (a) => {
   const t = a.description ?? "", e = t.lastIndexOf(vh);
   if (e < 0) return null;
   let i;
@@ -22052,26 +22057,26 @@ fh:`, U6 = (a) => {
   return { uid: a.uid, title: String(i.title ?? a.summary).slice(0, 60), start: i.start, end: i.end < i.start ? i.start : i.end, theme: ae(String(i.theme)).id, event: s?.title ? s : void 0, at: Number(i.at) || 0 };
 }, Ad = async (a, t) => {
   try {
-    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(U6).filter((i) => !!i).sort((i, s) => i.start.localeCompare(s.start));
+    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(q6).filter((i) => !!i).sort((i, s) => i.start.localeCompare(s.start));
   } catch {
     return null;
   }
-}, q6 = (a) => `${`${ae(a.theme).emoji} A family holiday: ${a.title}, ${a.start} to ${a.end}. The Family Hub counts the sleeps and dresses the calendar for it.`}${vh}${JSON.stringify({ v: 1, kind: "holiday", title: a.title, start: a.start, end: a.end, theme: a.theme, event: a.event ?? null, at: a.at ?? Date.now() })}`, Y1 = async (a, t, e) => {
-  const i = { description: q6(e), due_date: e.start, status: "completed" }, s = `${ae(e.theme).emoji} ${e.title} (family holiday)`;
+}, S6 = (a) => `${`${ae(a.theme).emoji} A family holiday: ${a.title}, ${a.start} to ${a.end}. The Family Hub counts the sleeps and dresses the calendar for it.`}${vh}${JSON.stringify({ v: 1, kind: "holiday", title: a.title, start: a.start, end: a.end, theme: a.theme, event: a.event ?? null, at: a.at ?? Date.now() })}`, Y1 = async (a, t, e) => {
+  const i = { description: S6(e), due_date: e.start, status: "completed" }, s = `${ae(e.theme).emoji} ${e.title} (family holiday)`;
   if (e.uid) await a.callService("todo", "update_item", { item: e.uid, rename: s, ...i }, { entity_id: t });
   else {
     await a.callService("todo", "add_item", { item: s, description: i.description, due_date: i.due_date }, { entity_id: t });
     const r = ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).find((n) => n.summary === s && n.status !== "completed");
     r && await a.callService("todo", "update_item", { item: r.uid, status: "completed" }, { entity_id: t });
   }
-}, S6 = async (a, t, e) => {
+}, M6 = async (a, t, e) => {
   await a.callService("todo", "remove_item", { item: [e] }, { entity_id: t });
 }, Gs = (a, t, e) => x`
   <path d="M-40 0 l-12 -10 v20 z" fill=${t}/>
   <ellipse cx="-20" cy="0" rx="21" ry="11" fill=${a}/>
   ${e ? x`<path d="M-30 -10 q4 10 0 20 M-17 -11 q5 11 0 22" stroke=${e} stroke-width="4" fill="none"/>` : ""}
   <path d="M-24 -10 q6 -8 12 -1" fill=${t}/>
-  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Oi = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, M6 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, $6 = (a) => x`
+  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Oi = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, $6 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, F6 = (a) => x`
   <defs><linearGradient id="hsSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3f6"/><stop offset=".3" stop-color="#2fcadf"/><stop offset=".75" stop-color="#1182bf"/><stop offset="1" stop-color="#0b4f86"/></linearGradient>
     <linearGradient id="hsSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b3"/><stop offset="1" stop-color="#e8c27f"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSea)"/>
@@ -22083,7 +22088,7 @@ fh:`, U6 = (a) => {
     ${[[24, -6], [40, -10], [56, -4], [72, -11], [88, -5], [104, -9], [120, -3], [36, 2], [64, 4], [96, 2]].map(([t, e]) => x`<circle cx=${t} cy=${e} r="2.2" fill="#eaf4ff"/>`)}
     <circle cx="12" cy="-3" r="1.8" fill="#0b1626"/></g></g>
   <g class="hs-manta"><g transform="translate(0 46)"><g class="hs-flap"><path d="M0 0 c-10 -4 -26 -22 -44 -20 c14 8 20 22 22 30 c10 -4 16 -8 22 -10 c6 2 12 6 22 10 c2 -8 8 -22 22 -30 c-18 -2 -34 16 -44 20z" fill="#1d3557"/><path d="M0 10 v26" stroke="#1d3557" stroke-width="2"/></g></g></g>
-  ${M6([60, 140, 205, 330, 410, 470, 540], 200)}
+  ${$6([60, 140, 205, 330, 410, 470, 540], 200)}
   <path d="M0 200 q90 -16 180 -4 t200 2 t220 -6 v48 h-600z" fill="url(#hsSand)"/>
   <path d="M30 222 q20 -4 40 0 M260 228 q24 -5 48 0 M470 224 q20 -4 40 0" stroke="#d8ae66" stroke-width="2" fill="none"/>
   <g class="hs-sway" style="--t:5s"><path d="M30 214 q-10 -22 4 -44 q12 -18 0 -40" stroke="#3fb86a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M44 214 q8 -20 -2 -36" stroke="#2f9a56" stroke-width="6" stroke-linecap="round" fill="none"/></g>
@@ -22101,7 +22106,7 @@ fh:`, U6 = (a) => {
   ${Oi(126, 15, -5.8, 0.62, Gs("#ff8a1f", "#ff8a1f", "#fff"))}
   ${Oi(90, 17, -10.2, 0.75, Gs("#2463eb", "#ffd23f"), !0)}
   ${a ? Oi(160, 19, -4.2, 0.5, Gs("#ffd23f", "#ffd23f"), !0) : ""}
-  ${Oi(60, 22, -12.6, 0.45, Gs("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, F6 = () => x`
+  ${Oi(60, 22, -12.6, 0.45, Gs("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, R6 = () => x`
   <defs><linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".6" stop-color="#d9f3ff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSky)"/><circle class="hs-sun" cx="500" cy="54" r="30" fill="#ffd23f"/>
   <g class="hs-cloud"><path d="M90 50 q10 -20 30 -10 q14 -16 32 0 q20 0 18 16 h-90 q-6 -8 10 -6z" fill="#fff"/></g>
@@ -22109,27 +22114,27 @@ fh:`, U6 = (a) => {
   <path d="M0 176 q150 -16 300 -2 t300 -4 v70 h-600z" fill="#ffe0a3"/>
   <g class="hs-sway" style="--t:4.8s"><path d="M110 200 q-6 -60 18 -110" stroke="#8a5a2b" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M128 90 q-40 -10 -56 10 M128 90 q30 -24 56 -6 M128 90 q-20 -30 -40 -30 M128 90 q14 -30 40 -26 M128 90 q4 26 30 34" stroke="#3fb86a" stroke-width="8" stroke-linecap="round" fill="none"/></g>
   <g class="hs-bob"><circle cx="300" cy="196" r="16" fill="#fff"/><path d="M284 196 a16 16 0 0 1 16 -16 v16z" fill="#ff5d8f"/><path d="M316 196 a16 16 0 0 1 -16 16 v-16z" fill="#2463eb"/><path d="M300 180 a16 16 0 0 1 16 16 h-16z" fill="#ffd23f"/></g>
-  <g class="hs-swim" style="--t:18s"><g transform="translate(0 212)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#ef4444"/><path d="M-10 -6 l-8 -8 M10 -6 l8 -8" stroke="#ef4444" stroke-width="3"/><circle cx="-4" cy="-8" r="2" fill="#10202c"/><circle cx="4" cy="-8" r="2" fill="#10202c"/></g></g>`, R6 = () => x`
+  <g class="hs-swim" style="--t:18s"><g transform="translate(0 212)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#ef4444"/><path d="M-10 -6 l-8 -8 M10 -6 l8 -8" stroke="#ef4444" stroke-width="3"/><circle cx="-4" cy="-8" r="2" fill="#10202c"/><circle cx="4" cy="-8" r="2" fill="#10202c"/></g></g>`, N6 = () => x`
   <defs><linearGradient id="hsSnowSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb6ff"/><stop offset="1" stop-color="#e8f2ff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSnowSky)"/>
   <path d="M0 170 l120 -110 70 60 90 -90 120 120 80 -60 120 90 v100 h-600z" fill="#7d93c9"/><path d="M120 60 l-24 22 16 -4 8 12 10 -14 16 8z M280 30 l-30 30 18 -6 12 14 10 -16 20 8z M480 90 l-20 18 12 -2 8 8 6 -10 14 4z" fill="#fff"/>
   <path d="M0 200 q150 -30 300 -10 t300 -10 v60 h-600z" fill="#fff"/>
   <g class="hs-swim" style="--t:16s"><g transform="translate(0 182) rotate(8)"><path d="M-14 14 h34" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><circle cx="2" cy="-14" r="5" fill="#ffd23f"/><path d="M2 -9 v14 l-6 8 M2 5 l8 8 M-6 -4 l16 4" stroke="#2463eb" stroke-width="4" stroke-linecap="round"/></g></g>
-  ${Array.from({ length: 22 }, (a, t) => x`<circle class="hs-snow" cx=${t * 53 % 600} cy="-6" r=${1.6 + t % 3} fill="#fff" style="--dl:${t * 0.7 % 8}s;--t:${7 + t % 5}s"/>`)}`, N6 = () => x`
+  ${Array.from({ length: 22 }, (a, t) => x`<circle class="hs-snow" cx=${t * 53 % 600} cy="-6" r=${1.6 + t % 3} fill="#fff" style="--dl:${t * 0.7 % 8}s;--t:${7 + t % 5}s"/>`)}`, T6 = () => x`
   <defs><linearGradient id="hsDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2b5a"/><stop offset=".7" stop-color="#e98a4f"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsDusk)"/>${Array.from({ length: 16 }, (a, t) => x`<circle class="hs-tw" cx=${t * 71 % 600} cy=${10 + t * 37 % 70} r="1.6" fill="#fff" style="--dl:${t % 5 * 0.6}s"/>`)}
   <path d="M0 180 q100 -40 200 -10 t200 -20 t200 10 v80 h-600z" fill="#2f5d3a"/>
   ${[40, 90, 470, 540].map((a, t) => x`<g class="hs-sway" style="--t:${5 + t}s"><path d="M${a} 200 v-60" stroke="#5a3b22" stroke-width="7"/><circle cx=${a} cy="128" r="26" fill="#3f8a4f"/><circle cx=${a - 14} cy="142" r="18" fill="#357a45"/></g>`)}
   <path d="M250 206 l50 -60 50 60z" fill="#ff9f43"/><path d="M300 146 l-14 60 h28z" fill="#e07a22"/>
-  <g><path d="M380 210 l20 -8 l20 8" stroke="#5a3b22" stroke-width="6" stroke-linecap="round"/><path class="hs-fire" d="M400 204 c-10 -10 -4 -22 0 -30 c4 8 12 14 6 26 c4 -4 6 -10 4 -14 c8 8 4 18 -10 18z" fill="#ffb703"/></g>`, T6 = () => x`
+  <g><path d="M380 210 l20 -8 l20 8" stroke="#5a3b22" stroke-width="6" stroke-linecap="round"/><path class="hs-fire" d="M400 204 c-10 -10 -4 -22 0 -30 c4 8 12 14 6 26 c4 -4 6 -10 4 -14 c8 8 4 18 -10 18z" fill="#ffb703"/></g>`, V6 = () => x`
   <defs><linearGradient id="hsCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#7b5cff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsCity)"/>
   ${[[20, 120], [70, 90], [120, 140], [170, 70], [230, 110], [290, 60], [350, 130], [400, 80], [460, 120], [520, 95], [570, 140]].map(([a, t]) => x`<rect x=${a} y=${240 - t - 30} width="44" height=${t + 30} fill="#2a1f66"/>${Array.from({ length: Math.floor(t / 22) }, (e, i) => x`<rect class="hs-tw" x=${a + 8 + i % 2 * 18} y=${240 - t - 20 + i * 20} width="8" height="8" fill="#ffd23f" style="--dl:${(a + i) % 5 * 0.4}s"/>`)}`)}
   <g class="hs-turn" style="transform-origin:300px 120px"><circle cx="300" cy="120" r="70" fill="none" stroke="#fff" stroke-width="3"/>${Array.from({ length: 8 }, (a, t) => x`<line x1="300" y1="120" x2=${300 + Math.cos(t * Math.PI / 4) * 70} y2=${120 + Math.sin(t * Math.PI / 4) * 70} stroke="#fff" stroke-width="2"/><circle cx=${300 + Math.cos(t * Math.PI / 4) * 70} cy=${120 + Math.sin(t * Math.PI / 4) * 70} r="8" fill=${["#ff5d8f", "#ffd23f", "#3fb86a", "#2463eb"][t % 4]}/>`)}</g>
   ${[[120, "#ff5d8f"], [430, "#ffd23f"], [520, "#3fb86a"]].map(([a, t], e) => x`<g class="hs-rise" style="--dl:${e * 2.2}s;--t:${9 + e * 2}s"><ellipse cx=${a} cy="250" rx="12" ry="15" fill=${t}/><path d="M${a} 265 q-4 10 2 20" stroke="#fff" fill="none"/></g>`)}`, Ys = (a, t = "card", e = 0) => {
-  const i = a === "reef" ? $6(t !== "card") : a === "snow" ? R6() : a === "bush" ? N6() : a === "city" ? T6() : F6(), s = t === "col" ? `${e % 4 * 150} 96 150 144` : "0 0 600 240";
+  const i = a === "reef" ? F6(t !== "card") : a === "snow" ? N6() : a === "bush" ? T6() : a === "city" ? V6() : R6(), s = t === "col" ? `${e % 4 * 150} 96 150 144` : "0 0 600 240";
   return d`<svg class="hs hs-${a} hs-${t}" viewBox=${s} preserveAspectRatio=${t === "col" ? "xMidYMax slice" : "xMidYMid slice"} aria-hidden="true">${i}</svg>`;
-}, V6 = dt`
+}, z6 = lt`
   .hs { display: block; width: 100%; height: 100%; }
   .hs * { transform-box: fill-box; }
   .hs .hs-swim { animation: hs-swim var(--t, 20s) linear var(--dl, 0s) infinite backwards; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); transform-box: view-box; }
@@ -22266,7 +22271,7 @@ fh:`, U6 = (a) => {
   .holthemes.sm { gap: 6px; } .holthemes.sm .holtheme { width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; font-size: var(--fs-4); }
   :host([data-phone]) .sheet.holsheet { width: 100%; height: 100%; border-radius: 0; }
   :host([data-phone]) .holsheet .holnum { font-size: var(--fs-d5); }
-`, z6 = "dinner ", yh = 60, Xi = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, ds = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, yh), j6 = (a) => {
+`, j6 = "dinner ", yh = 60, Xi = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, ds = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, yh), W6 = (a) => {
   const t = /^dinner (\{.*\})\s*$/s.exec(String(a ?? ""));
   if (!t) return null;
   try {
@@ -22275,10 +22280,10 @@ fh:`, U6 = (a) => {
   } catch {
     return null;
   }
-}, O1 = (a, t) => !!t && !!a?.states[t], W6 = async (a, t, e = /* @__PURE__ */ new Date()) => {
+}, O1 = (a, t) => !!t && !!a?.states[t], C6 = async (a, t, e = /* @__PURE__ */ new Date()) => {
   const i = await a.callWS({ type: "todo/item/list", entity_id: t }), s = {}, o = Xi(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1));
   for (const r of i.items) {
-    const n = j6(r.description);
+    const n = W6(r.description);
     if (n) {
       if (n.d < o || s[n.d]) {
         r.uid && a.callService("todo", "remove_item", { item: r.uid }, { entity_id: t }).catch(() => {
@@ -22289,20 +22294,20 @@ fh:`, U6 = (a) => {
     }
   }
   return s;
-}, C6 = async (a, t, e, i, s) => {
+}, L6 = async (a, t, e, i, s) => {
   const o = ds(i);
-  s?.uid && await a.callService("todo", "remove_item", { item: s.uid }, { entity_id: t }), o && await a.callService("todo", "add_item", { item: `Dinner ${e}: ${o}`, description: z6 + JSON.stringify({ v: 1, d: e, text: o }) }, { entity_id: t });
-}, L6 = (a) => [...new Set(String(a ?? "").split(/\s*(?:,|;|\band\b)\s*/i).map((t) => t.trim()).filter((t) => t.length > 1).map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].slice(0, 12), Q6 = d`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  s?.uid && await a.callService("todo", "remove_item", { item: s.uid }, { entity_id: t }), o && await a.callService("todo", "add_item", { item: `Dinner ${e}: ${o}`, description: j6 + JSON.stringify({ v: 1, d: e, text: o }) }, { entity_id: t });
+}, Q6 = (a) => [...new Set(String(a ?? "").split(/\s*(?:,|;|\band\b)\s*/i).map((t) => t.trim()).filter((t) => t.length > 1).map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].slice(0, 12), B6 = d`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="120" cy="32" r="14"></circle><path d="M120 6v6M120 52v6M94 32h6M140 32h6M102 14l4 4M134 46l4 4M102 50l4-4M134 18l4-4"></path>
   <path d="M28 60l24-30 16 24-28 14zM52 30l-12 38M28 60l40-6"></path><path d="M40 68c3 9-9 11-5 20s14 5 19 12"></path>
-  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, Ar = 120, B6 = 30, G6 = 3 * 6e4, Y6 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, O6 = (a, t) => {
+  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, Ar = 120, G6 = 30, Y6 = 3 * 6e4, O6 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, D6 = (a, t) => {
   const e = ["unknown", "unavailable"].includes(t) ? "" : t, i = a ? new Date(a * 1e3) : null;
-  return !i || !e && i.getHours() === 0 && i.getMinutes() === 0 && i.getSeconds() === 0 ? null : rt(i, /* @__PURE__ */ new Date()) ? { at: i, by: e } : null;
-}, D6 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", Z6 = [
+  return !i || !e && i.getHours() === 0 && i.getMinutes() === 0 && i.getSeconds() === 0 ? null : ot(i, /* @__PURE__ */ new Date()) ? { at: i, by: e } : null;
+}, Z6 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", I6 = [
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], I6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, P6 = 5e3, _h = "0.38.70", H6 = 4e3, Ud = "fh-settings-after", E6 = 3e4, D1 = "family-hub-theme", Z1 = "family-hub-sounds", qd = {
+], P6 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, H6 = 5e3, _h = "0.38.71", E6 = 4e3, Ud = "fh-settings-after", J6 = 3e4, D1 = "family-hub-theme", Z1 = "family-hub-sounds", qd = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22318,9 +22323,9 @@ fh:`, U6 = (a) => {
   sunny: "Sunny",
   windy: "Windy",
   "windy-variant": "Windy"
-}, J6 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Tt = class Tt extends St {
+}, X6 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Tt = class Tt extends St {
   constructor() {
-    super(...arguments), this.fitCtl = new Ze(this), this.lookCtl = new he(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new q5(), this._useAt = Date.now() - x1 + 6e4, this._wifiUntil = 0, this._vis = () => {
+    super(...arguments), this.fitCtl = new Ze(this), this.lookCtl = new he(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new S5(), this._useAt = Date.now() - x1 + 6e4, this._wifiUntil = 0, this._vis = () => {
       document.visibilityState === "hidden" && this._use.flush(this.hass, this._config?.health?.use_log);
     }, this._waiting = [], this._waitSeen = "", this._waitBusy = "", this._dinners = {}, this._dnSeen = "", this._dn = { day: "", text: "", buy: "", field: "text", caps: !0, busy: !1, ok: !1 }, this._nt = { text: "", caps: !0, busy: !1 }, this._dinner = null, this._dinnerCooldown = 0, this._alarm = 0, this._alarmSeen = 0, this._pinAsk = null, this._asker = "", this._fetchedKey = "", this._fetchGen = 0, this._dayKey = "", this._noMenu = (t) => {
       !Te() || t.composedPath()[0]?.closest?.('input, textarea, [contenteditable="true"]') || t.preventDefault();
@@ -22345,7 +22350,7 @@ fh:`, U6 = (a) => {
         return;
       }
       this._touchFx(t);
-    }, this._art = new _6(this, () => this._config, () => {
+    }, this._art = new K6(this, () => this._config, () => {
       this._lastTouch = Date.now(), this._idle && (this._idle = !1);
     }), this._nightKey = "", this._musicAt = 0, this._wakeDown = !1, this._swallowUntil = 0, this._wakeUp = () => {
       this._fingerDown = !1, this._wakeDown && (this._wakeDown = !1, this._swallowUntil = Date.now() + 120);
@@ -22522,9 +22527,9 @@ fh:`, U6 = (a) => {
     if (!(!this.hass || this._waitBusy)) {
       this._waitBusy = t.id, this.requestUpdate();
       try {
-        await X(gv(this.hass, t.id, e)), this._waiting = this._waiting.filter((i) => i.id !== t.id), this._say(t.k === "chat" ? `Seen: ${t.who}.` : `${e ? "Approved" : "Not yet"}: ${t.who}, ${t.name}.`), this._waiting.length || (this._sheet = "");
+        await X(uv(this.hass, t.id, e)), this._waiting = this._waiting.filter((i) => i.id !== t.id), this._say(t.k === "chat" ? `Seen: ${t.who}.` : `${e ? "Approved" : "Not yet"}: ${t.who}, ${t.name}.`), this._waiting.length || (this._sheet = "");
       } catch (i) {
-        this._say(i instanceof At ? lt : "Home Assistant did not take that. It needs an administrator’s screen.");
+        this._say(i instanceof At ? nt : "Home Assistant did not take that. It needs an administrator’s screen.");
       } finally {
         this._waitBusy = "", this.requestUpdate();
       }
@@ -22541,7 +22546,7 @@ fh:`, U6 = (a) => {
    * screen it is one line, "1 private message, on your phone", with no name, face or Seen; a phone-sized screen (a parent's own) shows the rows.
    */
   _waitingBody() {
-    const t = this._waiting, e = ft() === "phone", i = t.filter((o) => o.k === "chat").length, s = Z6.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
+    const t = this._waiting, e = ft() === "phone", i = t.filter((o) => o.k === "chat").length, s = I6.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
     return d`${this._sheetHead("Waiting for a parent", t.length ? "Each one waits here and on a parent’s phone until it is answered." : "", "bell")}
       <div class="waitlist">${s.map((o) => d`<section class="waitgrp" data-kind=${o.k} aria-label=${o.title}>
         <div class="wgh"><span class="wgi" aria-hidden="true">${K(o.ic, 20)}</span><span class="wgt"><b>${o.title}</b><span>${o.say}</span></span></div>
@@ -22562,7 +22567,7 @@ fh:`, U6 = (a) => {
       return;
     }
     try {
-      this._dinners = await W6(this.hass, t, this._now), this.requestUpdate();
+      this._dinners = await C6(this.hass, t, this._now), this.requestUpdate();
     } catch {
     }
   }
@@ -22581,8 +22586,8 @@ fh:`, U6 = (a) => {
     if (!(!this.hass || t.busy || !t.day)) {
       this._dn = { ...t, busy: !0 }, this.requestUpdate();
       try {
-        await X(C6(this.hass, e, t.day, t.text, this._dinners[t.day]));
-        const s = ds(t.text) ? L6(t.buy) : [];
+        await X(L6(this.hass, e, t.day, t.text, this._dinners[t.day]));
+        const s = ds(t.text) ? Q6(t.buy) : [];
         let o = 0;
         if (s.length && this.hass.states[i]) {
           const r = (await this.hass.callWS({ type: "todo/item/list", entity_id: i })).items.filter((n) => n.status === "needs_action").map((n) => n.summary.toLowerCase());
@@ -22590,7 +22595,7 @@ fh:`, U6 = (a) => {
         }
         this._dn = { ...this._dn, day: "", text: "", buy: "", busy: !1 }, this._say(ds(t.text) ? o ? `Dinner set. ${o} thing${o === 1 ? "" : "s"} added to the shopping list.` : "Dinner set." : "Dinner cleared.");
       } catch (s) {
-        this._dn = { ...this._dn, busy: !1 }, this._say(s instanceof At ? lt : "That dinner was not kept. Try again.");
+        this._dn = { ...this._dn, busy: !1 }, this._say(s instanceof At ? nt : "That dinner was not kept. Try again.");
       }
       this.requestUpdate();
     }
@@ -22620,9 +22625,9 @@ fh:`, U6 = (a) => {
     if (!(!e || !this.hass || this._nt.busy || !yo(t))) {
       this._nt = { ...this._nt, busy: !0 }, this.requestUpdate();
       try {
-        await X(kv(this.hass, i, { slug: tt(e).slug, name: e.name }, t)), this._nt = { text: "", caps: !0, busy: !1 }, this._sheet = "", this._say(`Left on ${e.name}’s page. It stays until ${e.name} taps Thanks.`);
+        await X(vv(this.hass, i, { slug: tt(e).slug, name: e.name }, t)), this._nt = { text: "", caps: !0, busy: !1 }, this._sheet = "", this._say(`Left on ${e.name}’s page. It stays until ${e.name} taps Thanks.`);
       } catch (s) {
-        this._nt = { ...this._nt, busy: !1 }, this._say(s instanceof At ? lt : "That note was not kept. Try again.");
+        this._nt = { ...this._nt, busy: !1 }, this._say(s instanceof At ? nt : "That note was not kept. Try again.");
       }
       this.requestUpdate();
     }
@@ -22633,7 +22638,7 @@ fh:`, U6 = (a) => {
     };
     return t ? d`${this._sheetHead(`A note for ${t.name}`, `It shows on ${t.name}’s page until ${t.name} taps Thanks. It gives no points.`, "note")}
       <div class="noticed">
-        <div class="nsays" role="group" aria-label="Ready notes: tap one to leave it">${wv.map((s) => d`<button class="nsay tap" data-act="note-say" ?disabled=${e.busy} @click=${() => void this._leaveNote(s)}><span class="nq" aria-hidden="true"></span><span>${s}</span></button>`)}</div>
+        <div class="nsays" role="group" aria-label="Ready notes: tap one to leave it">${xv.map((s) => d`<button class="nsay tap" data-act="note-say" ?disabled=${e.busy} @click=${() => void this._leaveNote(s)}><span class="nq" aria-hidden="true"></span><span>${s}</span></button>`)}</div>
         <span class="label">Or in your own words</span>
         <div class="nown"><input class="field" data-act="note-text" inputmode="none" maxlength=${Rp} aria-label="Your note" placeholder="I noticed…" .value=${e.text} @input=${(s) => i({ text: s.target.value })}>
           <button class="pill tap primary" data-act="note-send" ?disabled=${e.busy || !yo(e.text)} @click=${() => void this._leaveNote(e.text)}>Leave it</button></div>
@@ -22646,7 +22651,7 @@ fh:`, U6 = (a) => {
   setConfig(t) {
     const e = vc(t);
     if (e) throw new Error(e);
-    this._page === "kid" && !(t.kids ?? [])[this._kid] && (this._page = "planner"), fb(t.bedtime_weekend_extra), nb(t.voice, () => this.hass), pb(), this._voiceSynced = !1, this._cuesWarmed = !1, lv(t.pin_shuffle !== !1), dv(t.pin_minutes ?? 5), this._config = t;
+    this._page === "kid" && !(t.kids ?? [])[this._kid] && (this._page = "planner"), fb(t.bedtime_weekend_extra), nb(t.voice, () => this.hass), pb(), this._voiceSynced = !1, this._cuesWarmed = !1, dv(t.pin_shuffle !== !1), pv(t.pin_minutes ?? 5), this._config = t;
     let i = null;
     try {
       i = localStorage.getItem(Z1);
@@ -22690,7 +22695,7 @@ fh:`, U6 = (a) => {
     }
     this._tick = window.setInterval(() => this._onTick(), 1e3), this._unlockOff = Fg(() => {
       this._lockMins = Math.ceil(nn() / 6e4), this.requestUpdate();
-    }), I4() && (this._sheet = "settings"), this._poll = window.setInterval(() => {
+    }), P4() && (this._sheet = "settings"), this._poll = window.setInterval(() => {
       this._fetchedKey = "", this._refresh(), this._loadSoon();
     }, 5 * 6e4), this._pinger = window.setInterval(() => void this._ping(), 6e4), this._offHouse = Mo((t) => this._houseChanged(t)), oa.attach(this._watchHost);
     {
@@ -22755,7 +22760,7 @@ fh:`, U6 = (a) => {
   /** The one plain line while Home Assistant is away, in place of the header's chips (on every page, a child's included). */
   _houseLine() {
     if (gt() || R2() < Lc) return null;
-    const t = new Date(F2()), e = rt(t, /* @__PURE__ */ new Date()) ? it(t) : `${Fa(t)} ${it(t)}`;
+    const t = new Date(F2()), e = ot(t, /* @__PURE__ */ new Date()) ? it(t) : `${Fa(t)} ${it(t)}`;
     return d`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(V2, 9e3)}>${K("alert", 20)}<span>${T2(e)}</span></button></div>`;
   }
   /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
@@ -22796,10 +22801,10 @@ fh:`, U6 = (a) => {
     const o = this._soon.find((l) => !l.allDay && l.start.getTime() > i && l.start.getTime() - i < 18 * 36e5 && !this._private(l));
     if (o) {
       const l = Math.round((o.start.getTime() - i) / 6e4);
-      s.push(l <= 45 ? `${o.title} in ${l} min` : `${rt(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${it(o.start)}`);
+      s.push(l <= 45 ? `${o.title} in ${l} min` : `${ot(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${it(o.start)}`);
     }
     const r = this._bins(e);
-    r && r.bins.length && (rt(r.night, e) || rt(r.night, ct(e, 1))) && s.push(`${rt(r.night, e) ? "Bins out tonight" : "Bins out tomorrow night"}: ${r.bins.join(" and ")}`);
+    r && r.bins.length && (ot(r.night, e) || ot(r.night, ht(e, 1))) && s.push(`${ot(r.night, e) ? "Bins out tonight" : "Bins out tomorrow night"}: ${r.bins.join(" and ")}`);
     const n = this.hass?.states[t.weather ?? ""];
     if (n) {
       const l = Number(n.attributes.temperature), p = this._wx.max, h = !this._sunUp();
@@ -22850,16 +22855,16 @@ fh:`, U6 = (a) => {
   _goHome(t, e) {
     if (this._art.on || this._fingerDown) return;
     if (ft() === "phone" || Le()) {
-      this._sheet === "meds" && t > E6 && (this._sheet = "");
+      this._sheet === "meds" && t > J6 && (this._sheet = "");
       return;
     }
     if (e <= 0) return;
     const i = this._musicPlaying();
     i && (this._musicHeld = Date.now());
     const s = i ? "music" : this._morningWindow() ? "morning" : "planner";
-    if (this._page === s && !this._sheet && (s === "music" || this._view === "week" && rt(this._anchor, /* @__PURE__ */ new Date()))) return;
+    if (this._page === s && !this._sheet && (s === "music" || this._view === "week" && ot(this._anchor, /* @__PURE__ */ new Date()))) return;
     const o = Math.min(t, i ? 1 / 0 : Date.now() - this._musicHeld), r = i && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1e3 : i ? Math.max(e, (this._config?.music_home_seconds ?? 15) * 1e3) : e;
-    if (!(o <= (this._midWay() ? Math.max(r, G6) : r))) {
+    if (!(o <= (this._midWay() ? Math.max(r, Y6) : r))) {
       if (s === "music") {
         this._page = "music", this._sheet = "";
         return;
@@ -22870,11 +22875,11 @@ fh:`, U6 = (a) => {
   /** (batch 18) the wall's frame count, asked for from the health sheet: Settings closes, 3 s pass, frames are counted for 5 s on whatever page
    *  shows, and one line goes to the health log (health.ts). Removed at the release candidate. */
   async _countFrames() {
-    this._sheet = "", await new Promise((r) => window.setTimeout(r, a4));
-    const { n: t, gap: e } = await n4(), i = this.renderRoot.querySelector(".fh"), s = { n: t, gap: e, page: this._page === "planner" ? `planner (${this._view})` : this._page, look: this._lk, dark: !!i?.hasAttribute("data-dark"), calm: !!i?.hasAttribute("data-calm"), reduce: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, at: Date.now() };
+    this._sheet = "", await new Promise((r) => window.setTimeout(r, i4));
+    const { n: t, gap: e } = await l4(), i = this.renderRoot.querySelector(".fh"), s = { n: t, gap: e, page: this._page === "planner" ? `planner (${this._view})` : this._page, look: this._lk, dark: !!i?.hasAttribute("data-dark"), calm: !!i?.hasAttribute("data-calm"), reduce: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, at: Date.now() };
     let o = !1;
     try {
-      o = !!this.hass && await l4(this.hass, this._config, s);
+      o = !!this.hass && await d4(this.hass, this._config, s);
     } catch {
     }
     this._say(`${Math.round(t / (bc / 1e3))} frames a second, longest gap ${e} ms.${o ? " Written to the health log." : " It couldn’t be written to the health log."}`, 8e3);
@@ -22909,7 +22914,7 @@ fh:`, U6 = (a) => {
       this._art.tick(Date.now() - this._lastTouch, this._artBlocked(), this._eventsOn(t, this._soon).map((l) => l.title), n), this._art.on !== r && (this._now = t), !this._art.on && this._nightManual && (this._nightManual = !1), this._art.backlight(this._art.on ? n ? "night" : "art" : "hub", t.getTime());
     }
     (e || this._dinner || this._off || t.getSeconds() % 15 === 0) && (this._now = t);
-    const i = Date.now() - this._lastTouch, s = (this._config?.idle_seconds ?? B6) * 1e3;
+    const i = Date.now() - this._lastTouch, s = (this._config?.idle_seconds ?? G6) * 1e3;
     if (this._goHome(i, s), t.getSeconds() % 15) return;
     {
       const r = this._config?.health, n = Date.now();
@@ -22923,13 +22928,13 @@ fh:`, U6 = (a) => {
   }
   /** Pass fresh hass to the open page without re-rendering the whole card. */
   shouldUpdate(t) {
-    if (t.has("hass") && yk(this.hass), t.has("hass")) {
+    if (t.has("hass") && _k(this.hass), t.has("hass")) {
       const e = gt();
       if (this._houseEval(), gt() !== e) return !0;
     }
     if (t.size === 1 && t.has("hass") && this._config) {
       const e = t.get("hass");
-      return this.renderRoot?.querySelectorAll(J6).forEach((i) => {
+      return this.renderRoot?.querySelectorAll(X6).forEach((i) => {
         i.hass = this.hass;
       }), Ln(e, this.hass, this._watch());
     }
@@ -22957,7 +22962,7 @@ fh:`, U6 = (a) => {
     }), t.offsetWidth, t.setAttribute(e, ""), clearTimeout(this._moveT), this._moveT = window.setTimeout(() => t.removeAttribute(e), i));
   }
   updated(t) {
-    if (oa.drawn(), !this._voiceSynced && this.hass?.states && this._config?.voice?.sync && (this._voiceSynced = !0, hb(this.hass, this._config.chat?.pipeline)), !this._cuesWarmed && this.hass?.states && this._config && (this._cuesWarmed = !0, K4(this._config)), t.has("_page") && t.get("_page") !== void 0 && this._page !== "kid" && this._move(this.renderRoot.querySelector('.dock .item[aria-current="page"]:not(.kidbtn)'), "data-arrive", 900), t.has("hass") && this._watchJar(), t.has("_page") && this._use.open(this._page), t.has("_sheet") && (this._sheet && this._use.open(`s-${this._sheet}`), this._sheet !== "sitter" && this._wifiUntil && (this._wifiUntil = 0)), this.hass && this._config) {
+    if (oa.drawn(), !this._voiceSynced && this.hass?.states && this._config?.voice?.sync && (this._voiceSynced = !0, hb(this.hass, this._config.chat?.pipeline)), !this._cuesWarmed && this.hass?.states && this._config && (this._cuesWarmed = !0, A4(this._config)), t.has("_page") && t.get("_page") !== void 0 && this._page !== "kid" && this._move(this.renderRoot.querySelector('.dock .item[aria-current="page"]:not(.kidbtn)'), "data-arrive", 900), t.has("hass") && this._watchJar(), t.has("_page") && this._use.open(this._page), t.has("_sheet") && (this._sheet && this._use.open(`s-${this._sheet}`), this._sheet !== "sitter" && this._wifiUntil && (this._wifiUntil = 0)), this.hass && this._config) {
       const s = `${JSON.stringify(this._config.art ?? {})}|${this._lk}|${!!this.hass.states[De(this._config)]}`;
       s !== this._nightKey && (this._nightKey = s, yu(this.hass, this._config, this._lk));
     }
@@ -23104,7 +23109,7 @@ fh:`, U6 = (a) => {
         const k = f - 30 - l;
         for (let _ = 0; _ < s.length && w() > k + 1; _++) s[_].classList.contains("past") && (g[_] = !1);
         for (let _ = s.length - 1; _ >= 0 && w() > k + 1; _--) g[_] = !1;
-        const y = (_) => s[_].classList.contains("past"), A = () => s.some((_, F) => !g[F] && !y(F));
+        const y = (_) => s[_].classList.contains("past"), A = () => s.some((_, $) => !g[$] && !y($));
         for (let _ = s.length - 1; _ >= 0; _--) !g[_] && !(y(_) && A()) && (g[_] = !0, w() > k + 1 && (g[_] = !1));
       }
       s.forEach((k, y) => {
@@ -23122,15 +23127,15 @@ fh:`, U6 = (a) => {
   // ---------- data ----------
   _range() {
     if (this._view === "day") {
-      const i = nt(this._anchor);
-      return [i, ct(i, 1)];
+      const i = rt(this._anchor);
+      return [i, ht(i, 1)];
     }
     if (this._view === "month") {
       const i = bf(this._anchor);
-      return [i, ct(i, 42)];
+      return [i, ht(i, 42)];
     }
-    const t = this._span, e = t < 7 ? nt(this._anchor) : eo(this._anchor);
-    return [e, ct(e, t)];
+    const t = this._span, e = t < 7 ? rt(this._anchor) : eo(this._anchor);
+    return [e, ht(e, t)];
   }
   /** How many days the week view shows: all seven where they fit, five or three on a narrower tablet (then starting from the chosen day, not from Monday). */
   get _span() {
@@ -23151,7 +23156,7 @@ fh:`, U6 = (a) => {
     }), this._loadWeather(), this._loadReminders(), (s || !this._soon.length) && this._loadSoon(), this._config.photos && !this._photos.length && !this._photoTimer && this._loadPhotos();
   }
   async _loadSoon() {
-    const t = nt(/* @__PURE__ */ new Date()), e = await this._loadEvents(t, ct(t, 3), !0);
+    const t = rt(/* @__PURE__ */ new Date()), e = await this._loadEvents(t, ht(t, 3), !0);
     e && (this._soon = e);
   }
   async _loadPhotos() {
@@ -23241,7 +23246,7 @@ fh:`, U6 = (a) => {
     const e = this._config.reminders;
     if (!e || !this.hass || this._remOut.has(t.uid)) return;
     if (!gt()) {
-      q("error"), this._say(lt);
+      q("error"), this._say(nt);
       return;
     }
     const i = t.uid in this._remTk;
@@ -23270,7 +23275,7 @@ fh:`, U6 = (a) => {
           this._remDue.has(t.uid) && o();
           return;
         }
-        clearTimeout(this._remTk[t.uid]), this._remDue.delete(t.uid), i ? this._loadReminders() : s(), q("error"), this._say(Jr() ? lt : i ? "That did not save. It is still ticked off." : "That did not save. Try again in a moment.");
+        clearTimeout(this._remTk[t.uid]), this._remDue.delete(t.uid), i ? this._loadReminders() : s(), q("error"), this._say(Jr() ? nt : i ? "That did not save. It is still ticked off." : "That did not save. Try again in a moment.");
       }
     }), i || this._say(`Done: ${t.summary}`, 8e3, { label: "Undo", run: () => this._untickReminder(t) });
   }
@@ -23310,12 +23315,12 @@ fh:`, U6 = (a) => {
     return Gn(this._config.private, t);
   }
   _eventsOn(t, e = this._events) {
-    const i = nt(t), s = ct(i, 1);
+    const i = rt(t), s = ht(i, 1);
     return e.filter((o) => o.start < s && o.end > i && !(o.allDay && o.end.getTime() === i.getTime())).map((o, r) => ({ ev: o, i: r, k: Ae(o, i).sort })).sort((o, r) => o.k - r.k || o.i - r.i).map((o) => o.ev);
   }
   _openEvent(t, e) {
-    this._private(t) && !Le() || (q("tap"), this._evAsk = "", this._evBusy = !1, this._evOpen = { ev: t, day: nt(e) }, this._sheet = "event", this._evNotes = [], this._notesOn && this.hass && su(this.hass, this._notesList).then((i) => {
-      i && this._evOpen?.ev === t && (this._evNotes = e5(i, t));
+    this._private(t) && !Le() || (q("tap"), this._evAsk = "", this._evBusy = !1, this._evOpen = { ev: t, day: rt(e) }, this._sheet = "event", this._evNotes = [], this._notesOn && this.hass && su(this.hass, this._notesList).then((i) => {
+      i && this._evOpen?.ev === t && (this._evNotes = a5(i, t));
     }));
   }
   /** What the calendar an event lives in lets this screen do with it: delete needs the calendar's "delete", a change needs "update" or (remove and add again) "delete" and "create". For one of a repeating series it asks which: just this one, this and all later ones, or (to delete) all of them. */
@@ -23356,7 +23361,7 @@ fh:`, U6 = (a) => {
     return d`<div class="shead"><h2 class="t-head evtitle" id="evt">${e.title}</h2></div>
       <div class="evd" style="--c:${Z(e.colour)}">
         ${r(K("calendar", 22), Ns(i), "evday")}
-        ${r(K("timer", 22), d`${jk(e)}${/^(Day|until|continues)/.test(s) ? d`<span class="muted evpart"> · ${s === "continues" ? "continues all day" : s.replace(/^Day/, "day")}</span>` : u}`, "evwhen")}
+        ${r(K("timer", 22), d`${Wk(e)}${/^(Day|until|continues)/.test(s) ? d`<span class="muted evpart"> · ${s === "continues" ? "continues all day" : s.replace(/^Day/, "day")}</span>` : u}`, "evwhen")}
         ${r(this._chip(e.who, e.colour), e.who, "evwho2")}
         ${e.location ? r(K("pin", 22), e.location, "evplace") : u}
         ${o ? d`<div class="evnotebox"><span class="label" id="evnl">Notes</span><p class="evnotes scrolly" aria-labelledby="evnl" tabindex="0" @scroll=${Lt}>${o}</p></div>` : u}
@@ -23425,7 +23430,7 @@ fh:`, U6 = (a) => {
     const i = Je(t, e), s = ae(t.theme);
     return d`<button class="holday tap" style=${this._holVars(t)} data-act="hol-day" aria-label=${`${t.title}: day ${i.day} of ${i.of}. Open the countdown`} @click=${() => this._holShow(t)}>
       <span class="holbg" aria-hidden="true">${Ys(t.theme, "card")}</span>
-      <span class="holfg"><span class="holtag">${s.emoji} Family holiday</span><b class="holname">${t.title}</b><span class="holsub">${rt(e, Gr(t.end)) ? "Home day" : `Day ${i.day} of ${i.of}`}</span></span></button>`;
+      <span class="holfg"><span class="holtag">${s.emoji} Family holiday</span><b class="holname">${t.title}</b><span class="holsub">${ot(e, Gr(t.end)) ? "Home day" : `Day ${i.day} of ${i.of}`}</span></span></button>`;
   }
   /** the planner's card: the sleeps to go (or the day of it), over the theme's scene */
   _holCard() {
@@ -23483,11 +23488,11 @@ fh:`, U6 = (a) => {
   _holSheet(t, e) {
     const i = this._holOpen;
     if (!i) return u;
-    const s = this._hols.find((m) => m.uid && m.uid === i.uid || m.title === i.title && m.start === i.start) ?? i, o = Je(s, this._now), r = ae(s.theme), n = Gr(s.start), l = Gr(s.end), p = this._soon.filter((m) => m.start < ct(l, 1) && m.end > n && !this._isHolEvent(m, s) && !this._private(m)).slice(0, 6), h = o.phase === "before" ? Array.from({ length: Math.min(o.sleeps, 21) }, (m, g) => d`<span class="hm" style="--i:${g}">🌙</span>`) : Array.from({ length: Math.min(o.of, 21) }, (m, g) => d`<span class="hm ${g < o.day ? "done" : ""}" style="--i:${g}">${g < o.day - 1 ? "⭐" : g === o.day - 1 ? r.emoji : "○"}</span>`), c = () => {
+    const s = this._hols.find((m) => m.uid && m.uid === i.uid || m.title === i.title && m.start === i.start) ?? i, o = Je(s, this._now), r = ae(s.theme), n = Gr(s.start), l = Gr(s.end), p = this._soon.filter((m) => m.start < ht(l, 1) && m.end > n && !this._isHolEvent(m, s) && !this._private(m)).slice(0, 6), h = o.phase === "before" ? Array.from({ length: Math.min(o.sleeps, 21) }, (m, g) => d`<span class="hm" style="--i:${g}">🌙</span>`) : Array.from({ length: Math.min(o.of, 21) }, (m, g) => d`<span class="hm ${g < o.day ? "done" : ""}" style="--i:${g}">${g < o.day - 1 ? "⭐" : g === o.day - 1 ? r.emoji : "○"}</span>`), c = () => {
       const m = async () => {
         if (!(!s.uid || !this.hass))
           try {
-            await X(S6(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((g) => g.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
+            await X(M6(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((g) => g.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
           } catch {
             q("error"), this._say("That didn’t change: Home Assistant did not answer.", 8e3);
           }
@@ -23571,7 +23576,7 @@ fh:`, U6 = (a) => {
   /** Ask Home Assistant to do something. Resolves true when it did; when it did not, says so and resolves false. It never throws. */
   async _call(t, e, i, s, o = Date.now() - this._pressAt < 1200 ? this._pressEl : null) {
     const r = await Va(o?.isConnected ? o : null, this.hass?.callService(t, e, i, s));
-    return r || this._say(Jr() ? lt : "That did not work. Try again in a moment."), r;
+    return r || this._say(Jr() ? nt : "That did not work. Try again in a moment."), r;
   }
   firstUpdated() {
     const t = (e) => {
@@ -23639,7 +23644,7 @@ fh:`, U6 = (a) => {
    * afternoon one, midnight for an evening one), then nothing on the header: the 7:30 pm digest names it. The sheet still says Overdue all day.
    */
   _medStatus(t, e) {
-    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && rt(r, /* @__PURE__ */ new Date()) ? r : null, p = Ht(this._now), h = vt(e), c = Math.max(h + Ar + 120, Y6(h));
+    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && ot(r, /* @__PURE__ */ new Date()) ? r : null, p = Ht(this._now), h = vt(e), c = Math.max(h + Ar + 120, O6(h));
     return {
       given: l,
       by: o,
@@ -23680,7 +23685,7 @@ fh:`, U6 = (a) => {
   }
   /** The question, in the dose's own card: the hour and the day, then two answers that each name their day and where it lies from now. */
   _medQuestion(t) {
-    const e = /* @__PURE__ */ new Date(), i = e.toLocaleDateString("en-AU", { weekday: "long" }), s = ct(e, -1).toLocaleDateString("en-AU", { weekday: "long" }), [o, r] = t.split(":").map(Number), n = it(new Date(new Date(e).setHours(o, r, 0, 0))), l = o < 12 ? "this morning" : o < 17 ? "this afternoon" : "tonight";
+    const e = /* @__PURE__ */ new Date(), i = e.toLocaleDateString("en-AU", { weekday: "long" }), s = ht(e, -1).toLocaleDateString("en-AU", { weekday: "long" }), [o, r] = t.split(":").map(Number), n = it(new Date(new Date(e).setHours(o, r, 0, 0))), l = o < 12 ? "this morning" : o < 17 ? "this afternoon" : "tonight";
     return d`<div class="medask" role="group" aria-label="Which dose is this?" style="display:flex;flex-direction:column;gap:8px">
       <span class="mq1" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">It is ${it(e)} on ${i}.</span><b style="font-size:var(--fs-3)">Which dose is this?</b>
       <button class="pill tap" data-act="med-today" style="min-height:52px;padding:6px 18px;font-size:var(--fs-2);text-align:left;white-space:normal;justify-content:flex-start" @click=${() => this._medAnswer(!0)}>${i}’s: it is due at ${n} ${l}</button>
@@ -23693,7 +23698,7 @@ fh:`, U6 = (a) => {
     const e = this._medAsk;
     if (!e) return;
     this._medAsk = null;
-    const i = /* @__PURE__ */ new Date(), s = i.toLocaleDateString("en-AU", { weekday: "long" }), o = ct(i, -1).toLocaleDateString("en-AU", { weekday: "long" });
+    const i = /* @__PURE__ */ new Date(), s = i.toLocaleDateString("en-AU", { weekday: "long" }), o = ht(i, -1).toLocaleDateString("en-AU", { weekday: "long" });
     if (t) {
       this._medGuard("Record this medicine?", () => {
         this._giveMed(e.id, e.by, s);
@@ -23714,19 +23719,19 @@ fh:`, U6 = (a) => {
     try {
       await X(this.hass.callService("todo", "add_item", { item: n }, { entity_id: i })), q("tick"), this._say(`Noted for ${s}, recorded late. ${o}’s is still to give.`, 1e4), await this._loadMedLog();
     } catch (l) {
-      this._say(l instanceof At ? `${lt} Nothing was written.` : "That was not written: Home Assistant did not answer. Please try again.", 7e3);
+      this._say(l instanceof At ? `${nt} Nothing was written.` : "That was not written: Home Assistant did not answer. Please try again.", 7e3);
     }
   }
   async _giveMed(t, e, i = "") {
     const s = this.hass;
     if (this._medBusy) return;
     this._medBusy = t, this._medBy = e, this.requestUpdate();
-    const o = { ts: s.states[`input_datetime.fh_med_${t}`]?.attributes.timestamp, by: s.states[`input_text.fh_med_${t}_by`]?.state ?? "" }, r = Math.floor(nt(/* @__PURE__ */ new Date()).getTime() / 1e3);
+    const o = { ts: s.states[`input_datetime.fh_med_${t}`]?.attributes.timestamp, by: s.states[`input_text.fh_med_${t}_by`]?.state ?? "" }, r = Math.floor(rt(/* @__PURE__ */ new Date()).getTime() / 1e3);
     let n = ["unavailable", ""].includes(o.by) ? "unknown" : o.by, l = !1, p = 0, h = !1;
     try {
       const c = await X(Promise.all([s.callApi("GET", `states/input_datetime.fh_med_${t}`), s.callApi("GET", `states/input_text.fh_med_${t}_by`)]));
       o.ts = Number(c[0]?.attributes?.timestamp ?? 0) || void 0, o.by = c[1]?.state ?? "", n = ["unavailable", ""].includes(o.by) ? "unknown" : o.by;
-      const f = O6(Number(c[0]?.attributes?.timestamp ?? 0), c[1]?.state ?? "");
+      const f = D6(Number(c[0]?.attributes?.timestamp ?? 0), c[1]?.state ?? "");
       if (f) {
         this._medAlready = { id: t, ...f };
         return;
@@ -23748,14 +23753,14 @@ fh:`, U6 = (a) => {
     } catch (c) {
       h && s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: n }).catch(() => {
       }), p === 1 && s.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: o.ts ?? r }).catch(() => {
-      }), l ? this._say(c instanceof At ? "Home Assistant is slow: this may still be recorded. Check the row before trying again." : "Home Assistant did not say whether it was recorded. Check the row before trying again.", 9e3) : this._say(c instanceof At ? `${lt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
+      }), l ? this._say(c instanceof At ? "Home Assistant is slow: this may still be recorded. Check the row before trying again." : "Home Assistant did not say whether it was recorded. Check the row before trying again.", 9e3) : this._say(c instanceof At ? `${nt} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
     } finally {
       this._medBusy = "", this._medBy = "", this.requestUpdate();
     }
   }
   /** Undo of "Given by": today's record for that medicine is cleared by putting both helpers back to what they said before. */
   async _ungiveMed(t, e) {
-    const i = this.hass, s = Math.floor(nt(/* @__PURE__ */ new Date()).getTime() / 1e3);
+    const i = this.hass, s = Math.floor(rt(/* @__PURE__ */ new Date()).getTime() / 1e3);
     try {
       await i.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: e.ts ?? s }), await i.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: ["unavailable"].includes(e.by) ? "unknown" : e.by }), q("untick"), this._say("Record taken back. Nothing is recorded for today.");
     } catch {
@@ -23799,7 +23804,7 @@ fh:`, U6 = (a) => {
         [...this.renderRoot.querySelectorAll(".sheet .irow[data-at]")].find((l) => l.dataset.at === r)?.scrollIntoView({ block: "nearest", behavior: this.renderRoot.querySelector(".fh[data-calm]") ? "auto" : "smooth" });
       }
     } catch (r) {
-      this._say(r instanceof At ? lt : "That could not be saved. Try again.");
+      this._say(r instanceof At ? nt : "That could not be saved. Try again.");
     }
   }
   async _unlogMed(t) {
@@ -23819,7 +23824,7 @@ fh:`, U6 = (a) => {
   _bins(t) {
     const e = this._config.bins;
     if (!e) return null;
-    const i = ct(t, (e.day - t.getDay() + 7) % 7), s = (e.alternate ?? []).filter(ja);
+    const i = ht(t, (e.day - t.getDay() + 7) % 7), s = (e.alternate ?? []).filter(ja);
     let o = [];
     if (s.length) {
       const r = e.anchor ? /* @__PURE__ */ new Date(`${e.anchor}T00:00:00`) : new Date(2026, 0, 5), n = Math.round((new Date(i.getFullYear(), i.getMonth(), i.getDate()).getTime() - r.getTime()) / (7 * 864e5));
@@ -23905,7 +23910,7 @@ fh:`, U6 = (a) => {
   }
   _shift(t) {
     const e = this._anchor;
-    this._anchor = this._view === "day" ? ct(e, t) : this._view === "week" ? ct(e, this._span * t) : new Date(e.getFullYear(), e.getMonth() + t, 1);
+    this._anchor = this._view === "day" ? ht(e, t) : this._view === "week" ? ht(e, this._span * t) : new Date(e.getFullYear(), e.getMonth() + t, 1);
   }
   /**
    * What "All off" leaves alone: everything named in `keep_on`, anything inside a group named there, and any group that has one of
@@ -24080,7 +24085,7 @@ fh:`, U6 = (a) => {
   }
   _artView(t, e, i, s) {
     const o = this._now, r = wf(o), n = this._isNight(), l = this._arcs(this._eventsOn(o, this._soon)).map((p) => n ? { ...p, colour: "rgba(255,178,107,.7)" } : p);
-    return K6(this._art, {
+    return A6(this._art, {
       now: o,
       hm: r.hm,
       ampm: r.ampm,
@@ -24102,7 +24107,7 @@ fh:`, U6 = (a) => {
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
   _isNight() {
     const t = this._config.night;
-    return this._nightManual || !!t && xf(this._now, t.start, t.end) || x6(this._config.kids, this._config.quiet, this._now);
+    return this._nightManual || !!t && xf(this._now, t.start, t.end) || k6(this._config.kids, this._config.quiet, this._now);
   }
   /**
    * One fixed row of at most two chips, so the header never changes height. One order for all of them (second review, item 3):
@@ -24126,7 +24131,7 @@ fh:`, U6 = (a) => {
       } else if (m.length && !b)
         i.push([2, d`<button class="cap tap" data-kind="med" data-p="2" aria-label=${`Medicine: ${m.length} due`} @click=${v}>${wt("pill", 22)}<span style="white-space:nowrap">${m.length} due</span></button>`]);
       else if (g.length && !b) {
-        const k = D6(vt(g[0].m.time)), y = `${g.length === 1 ? `${k} dose` : `${g.length} ${k.toLowerCase()} doses`} not recorded`;
+        const k = Z6(vt(g[0].m.time)), y = `${g.length === 1 ? `${k} dose` : `${g.length} ${k.toLowerCase()} doses`} not recorded`;
         i.push([3.5, d`<button class="cap tap" data-kind="med" data-quiet data-p="3" aria-label=${`Medicine: ${y}: check before giving`} @click=${v}>${wt("pill", 22)}<span class="mq"><b>${y}</b><span>Check before giving</span></span></button>`]);
       } else !f.length && !m.length && !g.length && w.length && this._now.getHours() < 12 && i.push([5, d`<button class="cap tap ok" data-kind="med" data-p="5" aria-label=${`Medication given${w.length === 1 ? ` at ${it(w[0].s.given)}` : `: ${w.length}`}`} @click=${v}>${wt("pill", 22)}${K("check", 18)}<span>${w.length === 1 ? it(w[0].s.given) : `${w.length} given`}</span></button>`]);
     }
@@ -24134,13 +24139,13 @@ fh:`, U6 = (a) => {
       this._wantsChat = this._wantsChat.filter((f) => f !== c);
     }}>${K("ask", 20)}<span>${c} would like a chat</span></button>`]);
     const r = this._bins(this._now);
-    if (r && rt(r.night, this._now) && r.bins.length) {
+    if (r && ot(r.night, this._now) && r.bins.length) {
       const c = this._now.getHours() >= 16 ? 3.2 : 5;
       i.push([c, d`<span class="cap" data-kind="bin" data-p=${c < 4 ? 3 : 5} role="img" aria-label=${`Bin night: ${r.bins.join(" and ")} bins go out tonight`}>${K("bin", 20)}<span>Bins tonight</span>${this._binDots(r.bins)}<span>${r.bins.join(" + ")}</span></span>`]);
     }
     const n = Date.now(), l = this._soon.find((c) => !c.allDay && c.start.getTime() > n && c.start.getTime() - n < 12 * 36e5 && !this._private(c));
     if (l) {
-      const c = Math.round((l.start.getTime() - n) / 6e4), f = c < 60 ? `in ${c} min` : `${rt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${it(l.start)}`;
+      const c = Math.round((l.start.getTime() - n) / 6e4), f = c < 60 ? `in ${c} min` : `${ot(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${it(l.start)}`;
       i.push([3, d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(l, l.start)}`} @click=${() => this._openEvent(l, l.start)}>${this._chip(l.who, l.colour)}<span class="ell">${l.title}</span><span style="white-space:nowrap">· ${f}</span></button>`]);
     }
     const p = e.music_player ? this.hass?.states[e.music_player] : void 0;
@@ -24182,7 +24187,7 @@ fh:`, U6 = (a) => {
     }
     const n = t.name.toLowerCase(), l = this._soon.find((p) => !p.allDay && p.start.getTime() > i && p.start.getTime() - i < 12 * 36e5 && !this._private(p) && (p.who === t.name || p.title.toLowerCase().includes(n)));
     if (l) {
-      const p = Math.round((l.start.getTime() - i) / 6e4), h = p < 60 ? `in ${p} min` : `${rt(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${it(l.start)}`;
+      const p = Math.round((l.start.getTime() - i) / 6e4), h = p < 60 ? `in ${p} min` : `${ot(l.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${it(l.start)}`;
       s.push(d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(l, l.start)}`} @click=${() => this._openEvent(l, l.start)}>${this._chip(t.name, t.colour)}<span class="ell">Next: ${l.title}</span><span style="white-space:nowrap">· ${h}</span></button>`);
     }
     return d`<div class="capsule" aria-live="polite">${r ?? u}${s}</div>`;
@@ -24210,7 +24215,7 @@ fh:`, U6 = (a) => {
       <header>
         <div class="clock" @pointerdown=${(f) => this._wallDown(f)} @pointermove=${(f) => this._wallMove(f)} @pointerup=${() => this._wallUp()} @pointercancel=${() => this._wallUp()} @pointerleave=${() => this._wallUp()}>
           ${xe(this._lk, "clock", { now: i, arcs: this._arcs(this._eventsOn(i, this._soon)) })}
-          <span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted greet">${zk(i)}${n ? `, ${n.name}` : t.family_name ? `, ${t.family_name}` : ""}</span>
+          <span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted greet">${jk(i)}${n ? `, ${n.name}` : t.family_name ? `, ${t.family_name}` : ""}</span>
           <span style="display:flex;align-items:baseline;gap:10px"><span class="display hm">${s.hm}</span><span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${s.ampm} · ${ci(i)}</span></span>
         </div>
         ${n ? this._kidCapsule(n) : this._capsule()}
@@ -24249,8 +24254,8 @@ fh:`, U6 = (a) => {
       </header>`;
   }
   _planner() {
-    const t = this._view, [e, i] = this._range(), s = t === "week" ? ["This week", Vk(e, ct(i, -1))] : t === "day" ? [rt(e, /* @__PURE__ */ new Date()) ? "Today" : Fa(e), Ns(e)] : [this._anchor.toLocaleDateString("en-AU", { month: "long" }), String(this._anchor.getFullYear())];
-    t === "week" && this._span < 7 ? s[0] = rt(e, /* @__PURE__ */ new Date()) ? `Next ${this._span} days` : `${this._span} days` : t === "week" && !rt(eo(/* @__PURE__ */ new Date()), e) && (s[0] = "Week of");
+    const t = this._view, [e, i] = this._range(), s = t === "week" ? ["This week", zk(e, ht(i, -1))] : t === "day" ? [ot(e, /* @__PURE__ */ new Date()) ? "Today" : Fa(e), Ns(e)] : [this._anchor.toLocaleDateString("en-AU", { month: "long" }), String(this._anchor.getFullYear())];
+    t === "week" && this._span < 7 ? s[0] = ot(e, /* @__PURE__ */ new Date()) ? `Next ${this._span} days` : `${this._span} days` : t === "week" && !ot(eo(/* @__PURE__ */ new Date()), e) && (s[0] = "Week of");
     const o = this._config.calendars ?? [];
     return d`
       <section class="glass planner" aria-label="Family planner">
@@ -24288,13 +24293,13 @@ fh:`, U6 = (a) => {
   _calNote() {
     const t = this._config.calendars ?? [];
     if (!t.length || this._calError || !gt()) return u;
-    const e = y5(this.hass, t, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), i = this._isNight() ? "" : K5(e);
+    const e = _5(this.hass, t, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), i = this._isNight() ? "" : A5(e);
     if (i) return d`<span class="calnote" data-warn role="status">${K("alert", 18)}<span>${i}</span><button class="pill tap" data-act="cal-retry" @click=${() => {
       this._fetchedKey = "", this._refresh(), this._loadSoon();
     }}>Try again</button></span>`;
     if (this._calMissed.length) {
       const s = this._calKept || this._calFull, o = this._calMissed.length < 2 ? this._calMissed[0] : `${this._calMissed.slice(0, -1).join(", ")} and ${this._calMissed[this._calMissed.length - 1]}`;
-      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${rt(new Date(s), /* @__PURE__ */ new Date()) ? it(new Date(s)) : `${Fa(new Date(s))} ${it(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
+      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${ot(new Date(s), /* @__PURE__ */ new Date()) ? it(new Date(s)) : `${Fa(new Date(s))} ${it(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
     }
     return e.age === null ? u : d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${gn(e.age)}</span>`;
   }
@@ -24325,19 +24330,19 @@ fh:`, U6 = (a) => {
     </button>`;
   }
   _week(t) {
-    const e = /* @__PURE__ */ new Date(), i = Array.from({ length: this._span }, (n, l) => ct(t, l)), s = this._idle && i.some((n) => rt(n, e)) && !this._sheet, o = i.map((n) => rt(n, e) ? s ? "2.3fr" : "1.4fr" : "1fr").join(" "), r = this._evKey === this._fetchedKey && !this._events.length;
+    const e = /* @__PURE__ */ new Date(), i = Array.from({ length: this._span }, (n, l) => ht(t, l)), s = this._idle && i.some((n) => ot(n, e)) && !this._sheet, o = i.map((n) => ot(n, e) ? s ? "2.3fr" : "1.4fr" : "1fr").join(" "), r = this._evKey === this._fetchedKey && !this._events.length;
     return d`<div class="weekwrap"><div class="week" ?data-rest=${s} style="grid-template-columns:${o}">
       ${i.map((n) => {
-      const l = this._eventsOn(n), p = rt(n, e), h = l.filter((y) => !this._private(y)), c = l.filter((y) => this._private(y)), f = zt(n), m = this._clip[f], g = m ? m.e + m.m : 0, w = this._bins(n), v = !!w && rt(w.night, n) && w.bins.length > 0, b = _d(this._hols, n), k = b ? h.filter((y) => !this._isHolEvent(y, b)) : h;
+      const l = this._eventsOn(n), p = ot(n, e), h = l.filter((y) => !this._private(y)), c = l.filter((y) => this._private(y)), f = zt(n), m = this._clip[f], g = m ? m.e + m.m : 0, w = this._bins(n), v = !!w && ot(w.night, n) && w.bins.length > 0, b = _d(this._hols, n), k = b ? h.filter((y) => !this._isHolEvent(y, b)) : h;
       return d`<div class="col ${p ? "today" : ""} ${b ? "holi" : ""}" style=${b ? this._holVars(b) : ""}>
           ${b ? d`<div class="holfloor" aria-hidden="true">${Ys(b.theme, "col", Je(b, n).day - 1)}</div>` : u}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${Fa(n)}</span><span class="num">${n.getDate()}</span>${xe(this._lk, "day", { now: n, arcs: this._arcs(h) })}${c.length ? Le() ? d`<button class="pchip tap" aria-label=${`Private event${c.length > 1 ? "s" : ""}. Open the day`} title="Private" @click=${() => {
         this._anchor = n, this._view = "day";
       }}>${wt("lock", 17)}</button>` : d`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${wt("lock", 17)}</span>` : u}${v ? d`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${w.bins.join(" and ")} bin${w.bins.length > 1 ? "s go" : " goes"} out`} title="Bin night">${K("bin", 16)}${this._binDots(w.bins)}</span>` : u}</div>
           ${b ? this._holStrip(b, n) : u}
-          <div class="evs" data-day=${f}>${k.map((y) => this._evCard(y, n))}${!k.length && !b && !r && nt(n) >= nt(e) ? d`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : u}</div>
+          <div class="evs" data-day=${f}>${k.map((y) => this._evCard(y, n))}${!k.length && !b && !r && rt(n) >= rt(e) ? d`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : u}</div>
           ${g ? (() => {
-        const y = nt(n) < nt(e), A = y || !m.e ? `+${g} more` : m.m ? `${m.e} earlier · +${m.m} more` : `${m.e} earlier`, _ = y || !m.e ? `${g} more` : m.m ? `${m.e} earlier and ${m.m} more` : `${m.e} earlier`;
+        const y = rt(n) < rt(e), A = y || !m.e ? `+${g} more` : m.m ? `${m.e} earlier · +${m.m} more` : `${m.e} earlier`, _ = y || !m.e ? `${g} more` : m.m ? `${m.e} earlier and ${m.m} more` : `${m.e} earlier`;
         return d`<button class="more tap" aria-label="${_} on ${Ns(n)}. Open the day" @click=${() => {
           this._anchor = n, this._view = "day";
         }}><span class="mpill">${A}${K("right", 16)}</span></button>`;
@@ -24347,7 +24352,7 @@ fh:`, U6 = (a) => {
     </div>${r ? d`<div class="quiet"><span>${this._span < 7 ? "Nothing planned" : "Nothing planned this week"}</span></div>` : u}</div>`;
   }
   _day(t) {
-    const e = _d(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = rt(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${Lt}>
+    const e = _d(this._hols, t), i = this._eventsOn(t).filter((n) => !e || !this._isHolEvent(n, e)), s = ot(t, /* @__PURE__ */ new Date()), o = d`<div class="daylist scrolly" data-fits @scroll=${Lt}>
       ${e ? this._holBanner(e, t) : u}
       ${i.length ? i.map((n) => this._private(n) ? Le() ? d`<button class="dayrow tap priv" aria-label=${`Private event, ${Ae(n, t).label}. Open it`} @click=${() => this._openEvent(n, t)}><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${Ae(n, t).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${wt("lock", 20)}Private</span></button>` : d`<div class="dayrow priv"><span style="width:90px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted">${Ae(n, t).label}</span><span class="muted" style="font-size:var(--fs-3);display:inline-flex;align-items:center;gap:8px">${wt("lock", 20)}Private</span></div>` : d`
         <button class="dayrow tap ${this._evState(n)}" style="--c:${Z(n.colour)}" aria-label=${this._evName(n, t)} @click=${() => this._openEvent(n, t)}>
@@ -24355,17 +24360,17 @@ fh:`, U6 = (a) => {
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span class="content" style="font-size:var(--fs-4);font-weight:var(--w-bold, 700)">${n.title}</span>
           <span class="muted evwho" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600);display:flex;align-items:center;gap:6px">${this._chip(n.who, n.colour, !0)}${n.who}</span>
           ${n.location ? d`<span class="muted loc">${K("pin", 16)}<span class="ell">${n.location}</span></span>` : u}</span>
-        </button>`) : this._evKey !== this._fetchedKey ? u : d`<div class="empty freeday"><span class="pic">${Q6}</span><h2 class="t-sub">Nothing on.</h2><span style="font-size:var(--fs-3)">A free day!</span></div>`}
+        </button>`) : this._evKey !== this._fetchedKey ? u : d`<div class="empty freeday"><span class="pic">${B6}</span><h2 class="t-sub">Nothing on.</h2><span style="font-size:var(--fs-3)">A free day!</span></div>`}
     </div>`, r = xe(this._lk, "dayview", { arcs: this._arcs(i), now: s ? this._now : void 0, size: 340 });
     return r === u ? o : d`<div class="dayview"><div class="dayart">${r}</div>${o}</div>`;
   }
   _month() {
     const t = bf(this._anchor), e = this._anchor.getMonth(), i = /* @__PURE__ */ new Date();
     return d`<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:6px">
-      <div class="mhead">${Array.from({ length: 7 }, (s, o) => d`<span>${Fa(ct(t, o))}</span>`)}</div>
+      <div class="mhead">${Array.from({ length: 7 }, (s, o) => d`<span>${Fa(ht(t, o))}</span>`)}</div>
       <div class="month">
-        ${Array.from({ length: 42 }, (s, o) => ct(t, o)).map((s) => {
-      const o = this._eventsOn(s), r = o.filter((h) => !this._private(h)), n = o.length - r.length, l = rt(s, i), p = _d(this._hols, s);
+        ${Array.from({ length: 42 }, (s, o) => ht(t, o)).map((s) => {
+      const o = this._eventsOn(s), r = o.filter((h) => !this._private(h)), n = o.length - r.length, l = ot(s, i), p = _d(this._hols, s);
       return d`<button class="cell tap ${s.getMonth() !== e ? "out" : ""} ${l ? "today" : ""} ${p ? "holi" : ""}" style="text-align:left;${p ? this._holVars(p) : ""}" aria-label="${Ns(s)}${l ? ", today" : ""}, ${o.length ? `${o.length} event${o.length > 1 ? "s" : ""}${n ? `, ${n === o.length ? n > 1 ? "all private" : "private" : `${n} private`}` : ""}` : "nothing on"}" @click=${(h) => {
         const c = h.target.closest?.(".mev[data-i]"), f = c ? r[Number(c.getAttribute("data-i"))] : void 0;
         f ? this._openEvent(f, s) : (this._anchor = s, this._view = "day");
@@ -24424,7 +24429,7 @@ fh:`, U6 = (a) => {
         ${O1(this.hass, Pt(t)) ? d`<button class="rem tap dinline" data-act="dinner" aria-label=${this._dinnerTonight ? `Dinner tonight: ${this._dinnerTonight}. Tap for the week` : "No dinner set for tonight. Tap to plan the week"} @click=${() => {
       this._dn = { ...this._dn, day: "", ok: !1 }, this._sheet = "dinner";
     }}>
-          <span class="dinmark" aria-hidden="true">${I6}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : u}
+          <span class="dinmark" aria-hidden="true">${P6}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : u}
         ${this._remState !== "ok" ? d`<span class="muted remfail" role="alert" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600);line-height:1.3">${this._remState === "missing" ? "The reminders list is not in Home Assistant. Check the card settings." : "Can’t load the reminders."}</span>
           ${this._remState === "failed" ? d`<button class="pill tap" style="align-self:flex-start" @click=${() => {
       this._loadReminders();
@@ -24596,13 +24601,13 @@ fh:`, U6 = (a) => {
         e && (this._sheet = "settings");
       });
     };
-    this._config.parent_pin && !D4() ? this._pinAsk = { reason: "Open Settings?", sheet: "sitter", run: t } : t();
+    this._config.parent_pin && !Z4() ? this._pinAsk = { reason: "Open Settings?", sheet: "sitter", run: t } : t();
   }
   async _onDeployedBuild() {
     if (!gt()) return !0;
     let t = 0;
     if (!await Promise.race([oa.checkBuild(), new Promise((i) => {
-      t = window.setTimeout(() => i(""), H6);
+      t = window.setTimeout(() => i(""), E6);
     })]).catch(() => "").finally(() => clearTimeout(t))) return !0;
     this._say("This screen is on another version. Reloading.");
     try {
@@ -24666,7 +24671,7 @@ fh:`, U6 = (a) => {
   _wallDown(t) {
     !Te() || !t.isPrimary || (clearTimeout(this._wallHoldT), this._wallAt = { x: t.clientX, y: t.clientY }, this._wallHoldT = window.setTimeout(() => {
       this._wallAt = void 0, this._wallOpen();
-    }, P6));
+    }, H6));
   }
   _wallMove(t) {
     this._wallAt && Math.hypot(t.clientX - this._wallAt.x, t.clientY - this._wallAt.y) > 24 && this._wallUp();
@@ -24825,7 +24830,7 @@ fh:`, U6 = (a) => {
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${K("pill", 24)}</span>
                 <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${b.who ? `${b.who} – ` : ""}${b.label}</b><span class="muted">Due ${c(b.time)}</span></span>
                 ${this._medBusy === b.id ? d`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>` : d`<b class="mstate" ?data-late=${!k.given && !k.missing && !!k.late && !k.past} style="font-size:var(--fs-2);color:${k.given ? "var(--ok)" : k.late && !k.past ? "var(--danger, #dc2626)" : "var(--ink2)"}">${k.given ? `✓ ${it(k.given)}${k.by ? ` · ${k.by}` : ""}` : k.missing ? "Not set up" : k.past ? "Not recorded" : k.late ? "Overdue" : "Not yet"}</b>`}</div>
-              ${k.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAlready?.id === b.id && rt(this._medAlready.at, this._now) && !k.given ? d`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${it(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ""}. Nothing was changed.</b>
+              ${k.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAlready?.id === b.id && ot(this._medAlready.at, this._now) && !k.given ? d`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${it(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ""}. Nothing was changed.</b>
                   <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => {
         this._medAlready = null, this._sheet = "";
       }}>Close</button></div>` : this._medAsk?.id === b.id ? this._medQuestion(b.time) : k.given && this._medBusy !== b.id ? u : d`
@@ -24918,7 +24923,7 @@ fh:`, U6 = (a) => {
       const [b, k] = v.split(":").map(Number);
       return `${b % 12 || 12}:${String(k).padStart(2, "0")} ${b < 12 ? "am" : "pm"}`;
     }, c = (v) => d`<span class="label">${v}</span>`, f = this._bins(s), m = (t.people ?? []).some((v) => v.entity), g = [];
-    r.length && g.push(d`${c("Who to ring")}${r.map((v) => d`<a class="irow tap" href=${`tel:${v.phone.replace(/[^\d+]/g, "")}`} aria-label=${`Ring ${v.name} on ${v.phone}`}><b>${v.name}</b><span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${v.phone}</span></a>`)}`), l.length && g.push(d`${c("Bedtimes tonight")}${l.map((v) => d`<div class="irow"><b>${v.name}</b><span>${h(v.at)}</span></div>`)}`), p.length && g.push(d`${c("Still on today")}${p.map((v) => d`<div class="irow"><b class="ell">${v.title}</b><span style="white-space:nowrap">${Ae(v, s).label}</span></div>`)}`), f && g.push(d`${c("Bin night")}<div class="irow"><b>${rt(f.night, s) ? "Tonight" : `${f.night.toLocaleDateString("en-AU", { weekday: "long" })} night, ${f.night.toLocaleDateString("en-AU", { day: "numeric", month: "short" }).replace(" ", " ")}`}</b><span style="display:inline-flex;align-items:center;gap:6px">${this._binDots(f.bins)}${f.bins.join(" + ")}</span></div>`), e.wifi && g.push(d`${c("Wi-Fi")}<div class="irow"><span>Network</span><b>${e.wifi.name}</b></div>${e.wifi.password ? d`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!t.parent_pin || Date.now() < this._wifiUntil ? d`<b>${e.wifi.password}</b>` : d`<button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${K("lock", 16)}Show</button>`}</div>` : u}`), m && g.push(d`${c("Who is home")}<div class="iline">${this._whoHome()}</div>`), n.length && g.push(d`${c("Good to know")}${n.map((v) => d`<div class="iline">${v}</div>`)}`);
+    r.length && g.push(d`${c("Who to ring")}${r.map((v) => d`<a class="irow tap" href=${`tel:${v.phone.replace(/[^\d+]/g, "")}`} aria-label=${`Ring ${v.name} on ${v.phone}`}><b>${v.name}</b><span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${v.phone}</span></a>`)}`), l.length && g.push(d`${c("Bedtimes tonight")}${l.map((v) => d`<div class="irow"><b>${v.name}</b><span>${h(v.at)}</span></div>`)}`), p.length && g.push(d`${c("Still on today")}${p.map((v) => d`<div class="irow"><b class="ell">${v.title}</b><span style="white-space:nowrap">${Ae(v, s).label}</span></div>`)}`), f && g.push(d`${c("Bin night")}<div class="irow"><b>${ot(f.night, s) ? "Tonight" : `${f.night.toLocaleDateString("en-AU", { weekday: "long" })} night, ${f.night.toLocaleDateString("en-AU", { day: "numeric", month: "short" }).replace(" ", " ")}`}</b><span style="display:inline-flex;align-items:center;gap:6px">${this._binDots(f.bins)}${f.bins.join(" + ")}</span></div>`), e.wifi && g.push(d`${c("Wi-Fi")}<div class="irow"><span>Network</span><b>${e.wifi.name}</b></div>${e.wifi.password ? d`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!t.parent_pin || Date.now() < this._wifiUntil ? d`<b>${e.wifi.password}</b>` : d`<button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${K("lock", 16)}Show</button>`}</div>` : u}`), m && g.push(d`${c("Who is home")}<div class="iline">${this._whoHome()}</div>`), n.length && g.push(d`${c("Good to know")}${n.map((v) => d`<div class="iline">${v}</div>`)}`);
     const w = d`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" data-act="settings" aria-label="Settings, for parents" @click=${() => this._openSettings()}>${K("cog", 22)}</button>`;
     return d`${this._sheetHead(e.title ?? "House info", "For babysitters, grandparents and visitors", "info", w)}
       <div class="sos">
@@ -24936,7 +24941,7 @@ fh:`, U6 = (a) => {
       <div class="info2">${g.map((v) => d`<div class="icol">${v}</div>`)}</div>`;
   }
 };
-Tt.styles = [Jt, qi, dt`${Zt(bs)}`, dt`${Zt(A6)}`, V6], Tt.properties = {
+Tt.styles = [Jt, qi, lt`${Zt(bs)}`, lt`${Zt(U6)}`, z6], Tt.properties = {
   hass: { attribute: !1 },
   _config: { state: !0 },
   _notesDraft: { state: !0 },
@@ -24997,7 +25002,7 @@ Tt.styles = [Jt, qi, dt`${Zt(bs)}`, dt`${Zt(A6)}`, V6], Tt.properties = {
   _compact: { state: !0 },
   _top: { state: !0 },
   _bot: { state: !0 }
-}, Tt.cues = { haCues: mi, cueBlock: xc, ownRoom: En, cueLines: kc }, Tt.term = { haTerm: Uo }, Tt.bright = Fu, Tt.trust = { snapshotOf: M5, snapText: $5, snapParse: F5, restoreCalls: R5, useTotals: S5, haTrust: v1 }, Tt.digest = { haDigest: gi }, Tt.approve = { haApprove: fi, askParse: oc }, Tt.MED_KEY = "family-hub-med-log";
+}, Tt.cues = { haCues: mi, cueBlock: xc, ownRoom: En, cueLines: kc }, Tt.term = { haTerm: Uo }, Tt.bright = Fu, Tt.trust = { snapshotOf: $5, snapText: F5, snapParse: R5, restoreCalls: N5, useTotals: M5, haTrust: v1 }, Tt.digest = { haDigest: gi }, Tt.approve = { haApprove: fi, askParse: oc }, Tt.MED_KEY = "family-hub-med-log";
 let Kh = Tt;
 customElements.get("family-hub-card") || customElements.define("family-hub-card", Kh);
 const Ah = window;

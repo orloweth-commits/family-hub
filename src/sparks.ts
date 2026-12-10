@@ -6,8 +6,11 @@
  * `at` is the element the effect belongs to (or a point in client coordinates). The look comes from the nearest
  * host's `data-look` (or `opts.look`), the colours from the CSS variables on `at`, and calm mode from `--m-d`
  * (0 = nothing travels or scales: the effect is a brief change of opacity instead).
- * Everything is drawn in one fixed, pointer-events-none overlay in the shadow root `at` lives in: created on first
- * use, reused, removed when empty. Web Animations on transform and opacity only; every node is removed when it ends.
+ * Everything is drawn in one fixed, pointer-events-none overlay in the card's own shadow root (`family-hub-card`), outside its
+ * zoomed page, whichever component `at` lives in (batch 11, R-109: a layer inside a component's own root sits inside the zoom, so
+ * its sparks were drawn at the finger's place times the zoom, and that much too large). Above every sheet and the PIN pad; hidden
+ * while the screensaver is up. Outside a card (the demo page) it is the shadow root `at` lives in. Created on first use, reused,
+ * removed when empty. Web Animations on transform and opacity only; every node is removed when it ends.
  * Never throws, never takes a touch, and never has more than 40 pieces alive at once (an effect that would go over
  * the cap is dropped and returns null). The Animation returned is the effect's lead piece: await `.finished` to chain.
  *
@@ -58,6 +61,7 @@ export const SPARK_KINDS: SparkKind[] = ['tick', 'points', 'done', 'add', 'marbl
 const OUT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.2,1.4,.4,1)', IN = 'cubic-bezier(.4,0,1,1)', GOLD = '#f6b90f';
 const CSS = `
 .spk-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;contain:layout style}
+.fh:has(> .artm) ~ .spk-layer{visibility:hidden}
 .spk-fx{position:absolute;transform-origin:0 0;pointer-events:none}
 .spk-fx *{pointer-events:none}
 .spk-p,.spk-q{position:absolute;left:0;top:0}
@@ -635,6 +639,12 @@ const lookOf = (n: Element): SparkLook => {
   while (c) { const h: Element | null = c.closest('[data-look]'); if (h) { const l = h.getAttribute('data-look'); return l === 'obsidian' ? 'orbit' : l === 'fridge' || l === 'orbit' || l === 'sports' ? l : 'glass'; } const r = c.getRootNode(); c = r instanceof ShadowRoot ? r.host : null; }
   return 'glass';
 };
+/** The shadow root the sparks are drawn in: the card's own, outside its zoomed page, for anything inside a card; else `at`'s own (batch 11) */
+const stageFor = (target: Element): Node => {
+  const own = target.getRootNode();
+  for (let r: Node = own; r instanceof ShadowRoot; r = r.host.getRootNode()) if (r.host.localName === 'family-hub-card') return r;
+  return own instanceof ShadowRoot ? own : document.body;
+};
 const layerFor = (root: Node): HTMLElement => {
   let l = byRoot.get(root);
   if (l && l.parentNode === root && l.isConnected) return l;
@@ -650,7 +660,7 @@ export function spark(kind: SparkKind, at: SparkAt, opts: SparkOpts = {}): Anima
     const point = at instanceof Element ? null : at, target = point ? deepest(point.x, point.y) ?? document.body : (at as Element);
     if (!target.isConnected) return null;
     const cs = getComputedStyle(target), v = (n: string, d = ''): string => cs.getPropertyValue(n).trim() || d;
-    const rn = target.getRootNode(), root: Node = rn instanceof ShadowRoot ? rn : document.body;
+    const root = stageFor(target);
     const look = opts.look ?? lookOf(target);
     const calm = opts.calm ?? (parseFloat(v('--m-d', '1')) === 0 || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const layer = layerFor(root), lr = layer.getBoundingClientRect(), r = target.getBoundingClientRect();
