@@ -330,4 +330,19 @@ for (const [w, h] of [[1920, 1080], [390, 844]]) { const small = [];
   console.log(`batch 13 (R-056): at ${w}x${h} every button on his page is at least 72 by 72 card px, by day and in wind-down:`, ok(!small.length), small.join(' | ') || 'none under 72'); }
 });
 
+await section('batch 15 (R-050): a tick the youngest made is taken back after six seconds with one hold and one PIN', async () => {
+// batch 15 (R-050): six seconds after his tick, a parent holds the Undo arrow at the top of his page (1.6 s), types the PIN once, and holds the
+// done job in his list (1.6 s): it is taken back. The page's clock is paused, so the holds are exact
+  const p = await open('look=glass&page=kid&kid=2', '18:30'); await p.clock.pauseAt(new Date('2026-11-10T18:30:20+08:00')); await p.waitForTimeout(300);
+  const hold = async (sel, ms) => { const b = await p.locator(sel).first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.clock.runFor(ms); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(200); };
+  await p.locator('fh-kid .focus .pic.big').click(); await p.waitForTimeout(150); await p.clock.runFor(6000); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__calls = []; });
+  await hold('fh-kid [data-act="undo-hold"]', 1600); const pads1 = await p.locator('fh-pin').count();
+  for (const d of '1234') await p.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.clock.runFor(400); await p.waitForTimeout(300);
+  await hold('fh-kid .pics .pic.done', 1600);
+  const c = await calls(p), untick = (c.match(/todo\.update_item todo\.max_chores [^\n]*"status":"needs_action"/g) ?? []).length, pads = await p.locator('fh-pin').count();
+  console.log('batch 15 (R-050): six seconds after his tick, one hold on the Undo arrow, one PIN and one hold on the job take it back:', ok(pads1 === 1 && untick === 1 && pads === 0), JSON.stringify({ pads1, untick, padsAfter: pads }));
+  await p.close();
+});
+
 await finish();

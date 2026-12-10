@@ -13,6 +13,9 @@ const P: Record<string, string> = {
   bulbOff: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3zM3.5 3.5l17 17',
   megaphone: 'M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1zM17 9a4 4 0 0 1 0 6',
   left: 'M15 6l-6 6 6 6',
+  // (batch 15) the PIN pad's way out: a plain arrow back. The Undo arrow on a child's page is a different picture (a hook that turns back)
+  back: 'M19.5 12H5M11 5.5L4.5 12l6.5 6.5',
+  undo: 'M9 14.5L4 9.5l5-5M4 9.5h10a5.5 5.5 0 0 1 0 11h-3',
   right: 'M9 6l6 6-6 6',
   plus: 'M12 5v14M5 12h14',
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
