@@ -1,7 +1,7 @@
 // click-base, shell part (split from click-base.mjs by page, 23 Nov 2026: plan section 3, backlog 52 and 34): the frame and the looks: fonts, scaling and reflow, one grammar per look, motion, the cold reviewers' round 5, Home Ground, a few looks' colours.
 // Each section runs in its own block: one that stops (a missing element) prints a FAIL line naming it and the next section carries on (backlog 34).
 import fs from 'node:fs'; import path from 'node:path';
-import { browser, ctx, srv, errs, PORT, PREV, ROOT, HOME, MORE, open, openAt, shot, ok, calls, toastOf, sr, srStudio, ratio, section, finish } from './lib/click.mjs';
+import { browser, ctx, srv, errs, settle, PORT, PREV, ROOT, HOME, MORE, open, openAt, shot, ok, calls, toastOf, sr, srStudio, ratio, section, finish } from './lib/click.mjs';
 let page;
 // Since 23 Nov (backlog 52) this part waits for the thing itself (a sheet, a toast, an attribute, a call in window.__calls), never a
 // fixed time, except open()'s and openAt()'s own (see lib/click.mjs) and the opening of a page written out for a phone's context. Not
@@ -416,61 +416,74 @@ await section('D18. Sports: filled yellow is for action only. Nothing that is me
 await section('batch 11 (R-109, N5): sparks and blooms sit where the finger is', async () => {
 // batch 11 (R-109, N5): every spark and bloom is drawn in one layer in the card's own shadow root, outside its zoomed page. Before, a component
 // with a shadow root of its own (a child's page, the board, Music, Groceries, Settings, Notes, Doodle) drew them in a layer inside the zoom:
-// at the finger's place times the zoom (1.35 at the wall), and that much too large. At 1920 x 1080 with touch; each bloom is read with its
-// pieces held at 150 ms, so the line does not depend on the machine's speed.
-const at = async (qs, time = '16:20') => { const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const p = await c.newPage();
-  p.on('pageerror', (e) => errs.push(String(e))); await p.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await p.goto(`http://localhost:${PORT}/?${qs}`); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(900); return p; };
-// the first control matching `q` inside `host` (any depth of shadow roots; the card itself when host is ''), wholly on the screen
-const boxIn = (p, host, q) => p.evaluate(([host, q]) => { const all = []; const walk = (r, inH) => { if (inH) r.querySelectorAll(q).forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot, inH || n.localName === (host || 'family-hub-card'))); }; walk(document, false);
-  const n = all.find((x) => { const b = x.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }); if (!n) return null;
-  const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, [host, q]);
-// the newest effect of a kind, its pieces held at 150 ms: the drawing's centre and width, and the effect's own box
-const fxOf = (p, kind) => p.evaluate((kind) => { const all = []; const walk = (r) => { r.querySelectorAll(`.spk-fx[data-kind="${kind}"]`).forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot)); }; walk(document);
-  const w = all.at(-1); if (!w) return null; for (const a of w.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 150; }
-  let L = 1e9, T = 1e9, R = -1e9, B = -1e9; for (const n of w.querySelectorAll('*')) { const b = n.getBoundingClientRect(); if (b.width < 1) continue; L = Math.min(L, b.left); T = Math.min(T, b.top); R = Math.max(R, b.right); B = Math.max(B, b.bottom); }
-  const wb = w.getBoundingClientRect(); return { cx: (L + R) / 2, cy: (T + B) / 2, width: R - L, box: { x: wb.left, y: wb.top, w: wb.width, h: wb.height } }; }, kind);
+// at the finger's place times the zoom (1.35 at the wall), and that much too large. With touch; each bloom is read with its pieces held at
+// 150 ms, so the line does not depend on the machine's speed. The press's 3 per cent is set to nothing (--press: 0), so a box read before
+// a tap is the box the tick is drawn from; and the page is let settle (its cards arrive one after another) before anything is read.
+const at = async (qs, time = '16:20', w = 1920, h = 1080) => { const c = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const p = await c.newPage();
+  p.on('pageerror', (e) => errs.push(String(e))); await p.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await p.goto(`http://localhost:${PORT}/?${qs}`); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('family-hub-card').style.setProperty('--press', '0')); await settle(p); return p; };
+// the controls matching `q` inside `host` (any depth of shadow roots; the card itself when host is ''), wholly on the screen, each with
+// whether what lies under its centre is that control, inside that host (so an overlay that takes the tap is not counted as the host's)
+const boxesIn = (p, host, q) => p.evaluate(([host, q]) => { const H = host || 'family-hub-card', all = []; const walk = (r, inH) => { if (inH) r.querySelectorAll(q).forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot, inH || n.localName === H)); }; walk(document, false);
+  const deep = (x, y) => { let n = document.elementFromPoint(x, y); while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m; } return n; };
+  const inHost = (n) => { for (let c = n; c; c = c.getRootNode() instanceof ShadowRoot ? c.getRootNode().host : null) if (c.localName === H) return true; return false; };
+  return all.map((n) => { const b = n.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; if (!(b.width > 4 && b.height > 4 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth)) return null;
+    const d = deep(x, y); return { x, y, hit: !!d && (d === n || n.contains(d) || n.shadowRoot?.contains(d)) && inHost(n) }; }).filter(Boolean); }, [host, q]);
+// how many effects of a kind there are, and the newest, its pieces held at 150 ms: the drawing's centre, width and piece count, the effect's
+// own box, and where its layer is (one layer, in the card's own shadow root, after its page)
+const FX = (kind) => { const all = [], layers = []; const walk = (r) => { r.querySelectorAll(`.spk-fx[data-kind="${kind}"]`).forEach((n) => all.push(n)); r.querySelectorAll('.spk-layer').forEach((n) => layers.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot)); }; walk(document); return { all, layers }; };
+const fxN = (p, kind) => p.evaluate(`(${FX})(${JSON.stringify(kind)}).all.length`);
+const fxOf = (p, kind) => p.evaluate(`(() => { const { all, layers } = (${FX})(${JSON.stringify(kind)}); const w = all.at(-1); if (!w) return null; for (const a of w.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 150; }
+  let L = 1e9, T = 1e9, R = -1e9, B = -1e9, n = 0; for (const e of w.querySelectorAll('*')) { const b = e.getBoundingClientRect(); if (b.width < 1) continue; n++; L = Math.min(L, b.left); T = Math.min(T, b.top); R = Math.max(R, b.right); B = Math.max(B, b.bottom); }
+  const wb = w.getBoundingClientRect(), lay = w.parentNode, sr = document.querySelector('family-hub-card').shadowRoot, fh = sr.querySelector('.fh');
+  return { cx: (L + R) / 2, cy: (T + B) / 2, width: R - L, pieces: n, box: { x: wb.left, y: wb.top, w: wb.width, h: wb.height }, layers: layers.length, inCard: lay?.parentNode === sr && !!(fh && (fh.compareDocumentPosition(lay) & Node.DOCUMENT_POSITION_FOLLOWING)) }; })()`);
+// a tap, then the newest effect of a kind once one more of it is there (a few short looks: it is drawn as the finger lands)
+const tapFx = async (p, x, y, kind) => { const n0 = await fxN(p, kind); await p.touchscreen.tap(x, y); for (let i = 0; i < 20 && (await fxN(p, kind)) <= n0; i++) await p.waitForTimeout(25); return (await fxN(p, kind)) > n0 ? fxOf(p, kind) : null; };
 const r1 = (v) => Math.round(v);
 const blooms = {};
 for (const [name, qs, host, q, time] of [
-  ['the planner (a day column)', 'look=glass', '', '.col', '16:20'],
+  ['the planner (an event)', 'look=glass', '', '.col button.ev', '16:20'],
   ['the dock (a place)', 'look=glass', '', 'nav.dock .item', '16:20'],
   ['the header (a button)', 'look=glass', '', 'header button', '16:20'],
   ['a child’s page (a job)', 'page=kid&kid=0', 'fh-kid', '[data-uid]', '16:20'],
   ['the morning board (a job)', 'page=morning', 'fh-morning', '.jobbtn', '07:10'],
   ['Music (a room)', 'page=music', 'fh-music', '.mzone', '16:20'],
   ['Groceries (a usual)', 'page=groceries', 'fh-groceries', '.quick', '16:20'],
-  ['Settings (a section in its side list)', 'sheet=settings&pane=children', 'fh-settings', 'button.tap:not(.xbtn)', '16:20'],
+  ['Settings (a section in its side list)', 'sheet=settings&pane=children', 'fh-settings', 'nav.snav button', '16:20'],
   ['Notes (add a note)', 'page=notes', 'fh-notes', '.nadd', '16:20'],
   ['Doodle’s tools (a pen)', 'page=doodle', 'fh-doodle', '.pen', '16:20'],
 ]) {
-  const p = await at(qs, time), t = await boxIn(p, host, q);
-  if (!t) { console.log(`B11 bloom on ${name}: no control found FAIL`); await p.context().close(); continue; }
-  await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(60); const f = await fxOf(p, 'touch'); blooms[name] = f;
+  const p = await at(qs, time), t = (await boxesIn(p, host, q)).find((b) => b.hit);
+  if (!t) { console.log(`B11 bloom on ${name}: no control found under a finger FAIL`); await p.context().close(); continue; }
+  const f = await tapFx(p, t.x, t.y, 'touch'); blooms[name] = f;
   const off = f ? Math.hypot(f.cx - t.x, f.cy - t.y) : Infinity;
   console.log(`B11 bloom on ${name}: touched ${r1(t.x)},${r1(t.y)}, its centre at 150 ms`, f ? `${r1(f.cx)},${r1(f.cy)} (${r1(off)} px off)` : 'none', '(expect within 8 px)', ok(off <= 8));
+  if (name === 'a child’s page (a job)') console.log('B11 that bloom is in the one layer, the card’s own, after its page:', f ? `${f.layers} layer(s), in the card’s root after its page: ${f.inCard}` : 'no bloom', '(expect 1, true)', ok(!!f && f.layers === 1 && f.inCard));
   await p.context().close();
 }
-{ const wk = blooms['a child’s page (a job)']?.width ?? 0, wp = blooms['the planner (a day column)']?.width ?? 0;
-  console.log('B11 a bloom on a child’s page is as wide as one on the planner:', r1(wk), 'px against', r1(wp), '(expect within 10 per cent)', ok(wk > 0 && wp > 0 && Math.abs(wk / wp - 1) <= 0.1)); }
+{ const k = blooms['a child’s page (a job)'], pl = blooms['the planner (an event)'], wk = k?.width ?? 0, wp = pl?.width ?? 0;
+  console.log('B11 a bloom on a child’s page is as wide as one on the planner (both a press):', r1(wk), 'px against', r1(wp), '| pieces', k?.pieces, 'and', pl?.pieces, '(expect the same pieces, width within 10 per cent)', ok(wk > 0 && wp > 0 && k.pieces === pl.pieces && Math.abs(wk / wp - 1) <= 0.1)); }
+// another zoom (the iPad's size) and none (a phone's): a child's job blooms under the finger there too
+for (const [name, w, h] of [['the iPad’s size', 1180, 820], ['a phone’s size', 390, 844]]) {
+  const p = await at('page=kid&kid=0', '16:20', w, h), t = (await boxesIn(p, 'fh-kid', '[data-uid]')).find((b) => b.hit); const f = t ? await tapFx(p, t.x, t.y, 'touch') : null, off = f ? Math.hypot(f.cx - t.x, f.cy - t.y) : Infinity;
+  console.log(`B11 bloom on a child’s job at ${name}:`, t ? `touched ${r1(t.x)},${r1(t.y)}` : 'no job under a finger', f ? `its centre ${r1(off)} px off, ${r1(f.width)} wide` : 'none', '(expect within 8 px)', ok(off <= 8)); await p.context().close(); }
 // a tick's spark comes from the tick: its box is the tick circle's box (within 8 px), its width within 10 per cent
 const tickLine = async (name, qs, time, host, q, inner) => {
-  const p = await at(qs, time), list = await p.evaluate(([host, q]) => { const all = []; const walk = (r, inH) => { if (inH) r.querySelectorAll(q).forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot, inH || n.localName === host)); }; walk(document, false);
-    return all.map((n) => { const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, ok: b.width > 4 && b.top >= 0 && b.bottom <= innerHeight }; }).filter((b) => b.ok); }, [host, q]);
+  const p = await at(qs, time), list = (await boxesIn(p, host, q)).filter((b) => b.hit);
   let f = null, c = null;
   for (const t of list.slice(0, 4)) { // the first that ticks (a job worth enough points asks a parent instead, and draws no tick)
     c = await p.evaluate(([x, y, inner]) => { let n = document.elementFromPoint(x, y); while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m; } const row = n?.closest('[data-uid], [data-key], .jobbtn'); const e = row?.querySelector(inner) ?? row; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, [t.x, t.y, inner]);
-    await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(80); f = await fxOf(p, 'tick'); if (f) break; }
+    f = await tapFx(p, t.x, t.y, 'tick'); if (f) break; }
   const good = !!(f && c && Math.abs(f.box.x - c.x) <= 8 && Math.abs(f.box.y - c.y) <= 8 && Math.abs(f.box.w / c.w - 1) <= 0.1);
   console.log(`B11 a tick on ${name}: the spark’s box`, f ? `${r1(f.box.x)},${r1(f.box.y)} ${r1(f.box.w)} wide` : 'none', 'against the tick circle’s', c ? `${r1(c.x)},${r1(c.y)} ${r1(c.w)} wide` : 'none', '(expect within 8 px, width within 10 per cent)', ok(good));
   await p.context().close(); };
 await tickLine('a child’s page', 'page=kid&kid=0', '16:20', 'fh-kid', '[data-uid]', '.check');
 await tickLine('the morning board', 'page=morning', '07:10', 'fh-morning', '.jobbtn', '.check');
 await tickLine('Groceries', 'page=groceries', '16:20', 'fh-groceries', '.item.row:not(.pending)', '.check');
-// the layer is under the screensaver: a spark drawn while it is up is not seen
+// the layer is under the screensaver: a spark drawn while it is up is drawn, and not seen
 { const p = await at('look=glass&art=1'); await p.waitForFunction(() => !!document.querySelector('family-hub-card').shadowRoot.querySelector('.artm'), null, { timeout: 4000 }).catch(() => {});
-  const seen = await p.evaluate(() => { window.fhSpark('touch', { x: 960, y: 540 }, { variant: 'glass:sea' }); const all = []; const walk = (r) => { r.querySelectorAll('.spk-layer').forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot)); }; walk(document);
-    const art = document.querySelector('family-hub-card').shadowRoot.querySelector('.artm'); return { art: !!art, shown: all.filter((l) => l.querySelector('.spk-fx') && getComputedStyle(l).visibility !== 'hidden').length }; });
-  console.log('B11 a spark while the screensaver is up: screensaver', seen.art, '| layers with a spark that show:', seen.shown, '(expect 0)', ok(seen.art && seen.shown === 0)); await p.context().close(); }
+  const seen = await p.evaluate(() => { const a = window.fhSpark('touch', { x: 960, y: 540 }, { variant: 'glass:sea' }); const all = []; const walk = (r) => { r.querySelectorAll('.spk-layer').forEach((n) => all.push(n)); r.querySelectorAll('*').forEach((n) => n.shadowRoot && walk(n.shadowRoot)); }; walk(document);
+    const held = all.filter((l) => l.querySelector('.spk-fx')); return { art: !!document.querySelector('family-hub-card').shadowRoot.querySelector('.artm'), drawn: !!a, held: held.length, shown: held.filter((l) => getComputedStyle(l).visibility !== 'hidden').length }; });
+  console.log('B11 a spark while the screensaver is up: screensaver', seen.art, '| drawn', seen.drawn, '| layers holding it', seen.held, '| of them shown', seen.shown, '(expect true, true, 1, 0)', ok(seen.art && seen.drawn && seen.held === 1 && seen.shown === 0)); await p.context().close(); }
 });
-
 await finish();

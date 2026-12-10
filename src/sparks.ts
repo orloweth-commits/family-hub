@@ -9,8 +9,8 @@
  * Everything is drawn in one fixed, pointer-events-none overlay in the card's own shadow root (`family-hub-card`), outside its
  * zoomed page, whichever component `at` lives in (batch 11, R-109: a layer inside a component's own root sits inside the zoom, so
  * its sparks were drawn at the finger's place times the zoom, and that much too large). Above every sheet and the PIN pad; hidden
- * while the screensaver is up. Outside a card (the demo page) it is the shadow root `at` lives in. Created on first use, reused,
- * removed when empty. Web Animations on transform and opacity only; every node is removed when it ends.
+ * while the screensaver is up. Outside a card (the demo page) it is the shadow root `at` lives in. Created on first use, reused;
+ * a layer outside a card is removed when empty. Web Animations on transform and opacity only; every node is removed when it ends.
  * Never throws, never takes a touch, and never has more than 40 pieces alive at once (an effect that would go over
  * the cap is dropped and returns null). The Animation returned is the effect's lead piece: await `.finished` to chain.
  *
@@ -61,7 +61,7 @@ export const SPARK_KINDS: SparkKind[] = ['tick', 'points', 'done', 'add', 'marbl
 const OUT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.2,1.4,.4,1)', IN = 'cubic-bezier(.4,0,1,1)', GOLD = '#f6b90f';
 const CSS = `
 .spk-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;contain:layout style}
-.fh:has(> .artm) ~ .spk-layer{visibility:hidden}
+.fh:has(> .artm:not([data-closing])) ~ .spk-layer{visibility:hidden}
 .spk-fx{position:absolute;transform-origin:0 0;pointer-events:none}
 .spk-fx *{pointer-events:none}
 .spk-p,.spk-q{position:absolute;left:0;top:0}
@@ -640,9 +640,10 @@ const lookOf = (n: Element): SparkLook => {
   return 'glass';
 };
 /** The shadow root the sparks are drawn in: the card's own, outside its zoomed page, for anything inside a card; else `at`'s own (batch 11) */
+const isCard = (r: Node): boolean => r instanceof ShadowRoot && r.host.localName === 'family-hub-card';
 const stageFor = (target: Element): Node => {
   const own = target.getRootNode();
-  for (let r: Node = own; r instanceof ShadowRoot; r = r.host.getRootNode()) if (r.host.localName === 'family-hub-card') return r;
+  for (let r: Node = own; r instanceof ShadowRoot; r = r.host.getRootNode()) if (isCard(r)) return r;
   return own instanceof ShadowRoot ? own : document.body;
 };
 const layerFor = (root: Node): HTMLElement => {
@@ -664,9 +665,11 @@ export function spark(kind: SparkKind, at: SparkAt, opts: SparkOpts = {}): Anima
     const look = opts.look ?? lookOf(target);
     const calm = opts.calm ?? (parseFloat(v('--m-d', '1')) === 0 || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const layer = layerFor(root), lr = layer.getBoundingClientRect(), r = target.getBoundingClientRect();
-    /* the card is scaled with CSS zoom (--z): draw at the same scale; older engines report zoomed boxes in unzoomed units */
-    const z = parseFloat(v('--z', '1')) || 1, ow = (target as HTMLElement).offsetWidth;
-    const k = z !== 1 && ow > 8 && Math.abs(r.width / ow - 1) < Math.abs(r.width / ow - z) ? z : 1;
+    /* the card is scaled with CSS zoom (--z): draw at the same scale; older engines report zoomed boxes in unzoomed units.
+       Which kind of engine this is, is read from the card's own page where there is one (never pressed or scaled), else from the target */
+    const fh = isCard(root) ? [...(root as ShadowRoot).children].find((n) => n.classList.contains('fh')) as HTMLElement | undefined : undefined, ref = fh ?? (target as HTMLElement);
+    const z = parseFloat(v('--z', '1')) || 1, ow = ref.offsetWidth, rw = (fh ? fh.getBoundingClientRect() : r).width;
+    const k = z !== 1 && ow > 8 && Math.abs(rw / ow - 1) < Math.abs(rw / ow - z) ? z : 1;
     const ink = v('--ink', '#1b2430'), pr = v('--primary', '#0b5fa5'), kid = opts.colour || v('--kid') || v('--c') || pr;
     const w = document.createElement('div'); w.className = `spk-fx spk-${look}`; w.setAttribute('data-kind', kind);
     const X = point ? point.x - lr.left : r.left * k - lr.left, Y = point ? point.y - lr.top : r.top * k - lr.top, W = point ? 0 : (r.width * k) / z, H = point ? 0 : (r.height * k) / z;
@@ -676,7 +679,8 @@ export function spark(kind: SparkKind, at: SparkAt, opts: SparkOpts = {}): Anima
     if (!e.pal.length) e.pal = [pr, kid, GOLD];
     const own = look === 'sports' ? SPORTS[kind] : undefined;
     if (own) own(e); else { if (look === 'sports') e.look = 'glass'; fx(e); }
-    const clean = (): void => { if (!layer.querySelector('.spk-fx')) { layer.remove(); layers.delete(layer); } };
+    // the card's own layer stays once made (empty, it takes no touch): made and removed on every tap it would churn the card's whole tree
+    const clean = (): void => { if (!isCard(root) && !layer.querySelector('.spk-fx')) { layer.remove(); layers.delete(layer); } };
     if (!e.plans.length || sparkCount() + w.querySelectorAll('[data-p]').length > SPARK_CAP) { clean(); return null; }
     layer.appendChild(w);
     const anims: Animation[] = [];
