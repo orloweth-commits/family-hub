@@ -253,6 +253,20 @@ export const FAIL_SAY = {
 /** Speak a failure on a picture-mode child's page (and his Studio); nothing on a reader's. While Home Assistant is away a save or a
  *  send says so; a spend keeps its own line, which says his stars are safe. */
 export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say(kind !== 'spend' && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
+/** (batch 14b, R-053) What a picture-mode child hears when one of his jobs is ticked, on his own page and on the morning board alike.
+ *  The end of his block is joined to the tick's line: two lines handed together cut each other off before a word was heard.
+ *  Wind-down keeps calm: no star there. */
+export const ALL_DONE_SAY: Record<Exclude<Slot, 'any'>, (name: string) => string> = {
+  am: (n) => `You did your whole morning, ${n}!`,
+  after: (n) => `All done, ${n}!`,
+  bed: (n) => `All ready for bed, ${n}. Sleep well!`,
+};
+export const doneSay = (job: string, star: boolean, end?: Exclude<Slot, 'any'> | null, name = ''): string =>
+  [`${job.trim()}. Done!`, star ? 'Here’s a star!' : '', end ? ALL_DONE_SAY[end](name) : ''].filter(Boolean).join(' ');
+/** A job that goes to a parent's phone (his page and the board): what he hears once the ask is sent, or when no phone took it. */
+export const askedSay = (job: string, sent: boolean): string => sent ? `${job.trim()}. I have asked a parent to check.` : 'Find a parent.';
+/** (batch 14b, R-038's default part) His tap on the family jar: no count, and no promise of a marble (question 16a is unanswered). */
+export const JAR_SAY = 'This is the family jar. When it is full, we all get the treat.';
 
 /** Stops whatever `say` is reading out. */
 export const hush = (): void => { if (line && beingSaid(Date.now())) { line.cut = true; line.end = Date.now(); } line = null; saying++; stopSound(); speaker?.removeAttribute('data-speaking'); speaker = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ } };

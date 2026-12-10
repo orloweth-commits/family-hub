@@ -97,7 +97,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const p
 { const page = await open('look=glass&page=kid&kid=2');
   await K(page).locator('[data-act="jar-open"]').click(); await page.waitForTimeout(400);
   const heard = (await said(page)).join(' | ');
-  ok('the youngest hears how the jar fills when he taps it (item 7)', /36 marbles to .+\. 3 added today\. Every family job adds a marble\. Routines and growing add none\./.test(heard), heard);
+  // (batch 14b, R-038's default part) he hears a line of his own, with no count and no promise of a marble; the card still opens how it fills
+  ok('the youngest hears the jar’s own line when he taps it, with no count', heard === 'This is the family jar. When it is full, we all get the treat.' && !/\d/.test(heard), heard);
   await page.context().close(); }
 for (const kid of [0, 1]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`, '16:20', { w: 390, h: 844 });
   const r = await page.evaluate(`(() => { const row = ${kidEl}.shadowRoot.querySelector('.job.big'), t = row.querySelector('.t').getBoundingClientRect(), p = row.querySelector('.play').getBoundingClientRect(), r = row.getBoundingClientRect();

@@ -317,6 +317,61 @@ for (const [when, time, away] of [['by day', '2026-11-10T16:20', false], ['in wi
     const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
   ok('14a standing: his column of the morning board, each tap hands the voice at most one line', bad.length === 0 && tapped === 4, bad.length ? bad : tapped);
   await page.context().close(); }
+// 10. (batch 14b, R-053, R-038) the board says what his page says, the last job of a block is one line, and the jar has his own line
+const BOARD = (page) => page.locator('family-hub-card fh-morning button.jobbtn[aria-label^="Max"]').first();
+const tickNow = async (page) => { await page.evaluate(() => { window.__spoke = []; }); await page.locator(NOW).click(); await page.waitForTimeout(300); await page.clock.runFor(8000); await page.waitForTimeout(200); return spoke(page); };
+// two of his bedtime jobs ticked through Home Assistant, as another screen would, so the third is his last
+const preTick = (page, names) => page.evaluate(async (names) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
+  for (const x of k._chores.filter((x) => names.includes(x.summary))) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: 'todo.max_chores' });
+  await new Promise((r) => setTimeout(r, 300)); window.__spoke = []; }, names);
+{ const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE });
+  await awayHung(page); await BOARD(page).click({ force: true }); await page.waitForTimeout(300); await page.clock.runFor(1500);
+  const s = await spoke(page);
+  ok('14b: with Home Assistant away, a tap in his column of the board hands the voice one line, and it asks for a parent', s.length === 1 && /parent/.test(s[0].text), s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=morning&calm=1&approve=1&jobsfrom=10', { time: '2026-11-10T07:10', before: SPOKE });
+  await BOARD(page).click({ force: true }); await page.waitForTimeout(600); await page.clock.runFor(1500);
+  const s = await spoke(page);
+  ok('14b: a job in his column of the board that goes to a parent’s phone hands one line: “Breakfast. I have asked a parent to check.”', s.length === 1 && s[0].text === 'Breakfast. I have asked a parent to check.', s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE });
+  await BOARD(page).click({ force: true }); await page.waitForTimeout(600); await page.clock.runFor(8000);
+  const s = await spoke(page);
+  ok('14b: his last morning job on the board hands one line, his page’s own, with the morning’s end in it', s.length === 1 && s[0].text === 'Breakfast. Done! Here’s a star! You did your whole morning, Max!', s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T09:30', before: SPOKE });
+  const s = await tickNow(page);
+  ok('14b: on his page the morning’s last job hands exactly one line, and it says “morning”', s.length === 1 && /morning/.test(s[0].text) && /Done!/.test(s[0].text), s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T16:20', before: SPOKE });
+  const s = await tickNow(page);
+  ok('14b: after school the last job hands exactly one line, with both “star” and “All done”', s.length === 1 && /star/.test(s[0].text) && /All done/.test(s[0].text), s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T19:10', before: SPOKE });
+  await preTick(page, ['Bath', 'Teeth']); const s = await tickNow(page);
+  ok('14b: at bedtime, in wind-down, the last job hands exactly one line: “bed” in it, no “star”', s.length === 1 && /bed/.test(s[0].text) && !/star/i.test(s[0].text), s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T16:20', before: SPOKE });
+  await page.locator(NOW).click(); await page.waitForTimeout(200);
+  await page.clock.runFor(1300); await page.locator(NOW).click(); await page.clock.runFor(1000); await page.locator(NOW).click(); await page.waitForTimeout(200); await page.clock.runFor(6000); await page.waitForTimeout(200);
+  const h = await handed(page), done = h.filter((l) => /Done!/.test(l.text));
+  ok('14b: tick the last job and tap the held card at 1.5 and 2.5 s: the joined line is in the log once, not cut short, and nothing follows it', done.length === 1 && /All done/.test(done[0].text) && h.length === 1 && !done[0].cut, h);
+  await page.context().close(); }
+for (const [when, time] of [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10']]) {
+  const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });
+  await page.locator('family-hub-card fh-kid button.jar').click(); await page.waitForTimeout(400);
+  const s = await spoke(page);
+  ok(`14b: ${when}, a tap on the jar says his own line: “This is the family jar. When it is full, we all get the treat.”`, s.length === 1 && s[0].text === 'This is the family jar. When it is full, we all get the treat.', s.map((x) => x.text));
+  await page.context().close(); }
+// the standing test, with what 14b adds: his column of the board with Home Assistant away, and with his jobs going to a parent's phone
+for (const [when, qs, away] of [['with Home Assistant away', '', true], ['with his jobs going to a parent’s phone', '&approve=1&jobsfrom=10', false]]) {
+  const page = await open14('look=glass&page=morning&calm=1' + qs, { time: '2026-11-10T07:10', before: SPOKE }); if (away) await awayHung(page);
+  const bad = []; let tapped = 0;
+  for (const sel of ['.jobbtn', '.jobbtn', '.jobbtn']) { const b = page.locator(`family-hub-card fh-morning button${sel}[aria-label^="Max"]`).first();
+    await page.evaluate(() => { window.__spoke = []; }); if (!(await b.click({ timeout: 1500, force: true }).then(() => true, () => false))) continue; tapped++; await page.waitForTimeout(400); await page.clock.runFor(1500);
+    const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
+  ok(`14b standing: his column of the morning board ${when}, each tap hands the voice at most one line`, bad.length === 0 && tapped === 3, bad.length ? bad : tapped);
+  await page.context().close(); }
 // an untouched page reports that its sounds wait for a first touch (no autoplay flag here: the wall's own browser has none)
 { const b2 = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] }); const ctx = await b2.newContext({ viewport: { width: 1920, height: 1080 } }); const page = await ctx.newPage();
   // headless Chrome lets sound start without a touch whatever its policy: the wall's browser does not, so its audio stays asleep here as it would there

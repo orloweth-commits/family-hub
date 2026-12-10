@@ -9,7 +9,7 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
@@ -421,6 +421,8 @@ export class FhKid extends LitElement {
   private _nextAt = 0;
   /** a picture-mode child's last job: "all done" waits until its hold ends */
   private _doneAfterHold = '';
+  /** (batch 14b) the block whose end was already said with its last tick's line */
+  private _saidAll = '';
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, _notes: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
@@ -591,7 +593,7 @@ export class FhKid extends LitElement {
       const n = await inTime(sendAsk(this.hass, this.asks!, ask));
       this._sound('tap');
       const m = n ? `Asked a parent to check: ${c.summary}.` : 'It is on the list, but no phone took the message. Find a parent.';
-      if (this._picMode) say(n ? `${c.summary}. I have asked a parent to check.` : 'Find a parent.'); this._say(m);
+      if (this._picMode) say(askedSay(c.summary, !!n)); this._say(m);
     } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed('send', err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
     finally { this._asking = false; }
   }
@@ -874,7 +876,8 @@ export class FhKid extends LitElement {
       const id = Date.now();
       const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? '★'.repeat(Math.max(1, Math.round(c.pts / this._star))) : `+${c.pts}`) : '✓';
       if (this._picMode || !c.pts) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
-      if (this._picMode) say(`${c.summary}. Done! ${c.pts && !this._wind ? 'Here’s a star!' : ''}`);
+      // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
+      if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, !!c.pts && !this._wind, end?.slot, this.kid.name)); }
       // a picture-mode child's party waits for his ticked card to go (batch 12)
       if (this._picMode && this._hold?.uid === c.uid) this._doneAfterHold = c.uid; else this._maybeAllDone();
     } catch (err) {
@@ -888,21 +891,28 @@ export class FhKid extends LitElement {
     } finally { this._busy.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
-  private _maybeAllDone(): void {
-    const slot = daySlot(bedtimeFor(this.kid.bedtime, this._now), this._now);
+  /** Is this part of his day finished, and not yet celebrated today? (Asked at the tick, so its spoken line can carry the end too.) */
+  private _endsBlock(): { slot: Exclude<Slot, 'any'>; key: string } | null {
+    const slot = daySlot(bedtimeFor(this.kid.bedtime, this._now), this._now) as Exclude<Slot, 'any'>;
     const now = this._chores.filter((c) => c.lane === 'routine' && (c.slot === slot));
     const jobs = this._chores.filter((c) => c.lane === 'job');
     const set = now.length ? now : jobs;
-    if (!set.length || set.some((c) => c.status !== 'completed')) return;
+    if (!set.length || set.some((c) => c.status !== 'completed')) return null;
     // "that's everything" is only true when nothing on the page is left to do: one part finished with other jobs waiting stays quiet
-    if (this._block().todo.length) return;
+    if (this._block().todo.length) return null;
     const key = `fh-alldone-${this._e.slug}-${new Date().toDateString()}-${slot}`;
-    if (lsGet(key, false)) return;
+    return lsGet(key, false) ? null : { slot, key };
+  }
+  private _maybeAllDone(): void {
+    const end = this._endsBlock(), said = this._saidAll; this._saidAll = '';
+    if (!end) return;
+    const { slot, key } = end;
     lsSet(key, true);
     const n = this.kid.name;
     const card = this.renderRoot.querySelector('.jobs');
     if (!this._wind) { if (card) { spark('done', card); window.setTimeout(() => spark(slot === 'bed' ? 'moon' : 'stomp', card), 700); } else this._confetti++; this._sound(((this.kid.sound as Sfx) ?? 'done')); setTimeout(() => this._sound('done'), 700); }
-    if (this._picMode) say(slot === 'am' ? `You did your whole morning, ${n}!` : slot === 'bed' ? `All ready for bed, ${n}. Sleep well!` : `All done, ${n}!`);
+    // (batch 14b) already said with the last tick's line: said again here it would cut that line off
+    if (this._picMode && said !== key) say(ALL_DONE_SAY[slot](n));
     this._say(slot === 'bed' ? `All set for bed, ${n}. Sleep well.` : [`All done, ${n}. You stuck with it today.`, `That’s everything, ${n}. Nice and steady.`, `Legend effort, ${n}.`][Math.floor(Math.random() * 3)]);
   }
 
@@ -1328,16 +1338,16 @@ export class FhKid extends LitElement {
     const none = `${this.kid.older ? 'Routines and practice' : 'Routines and growing'} add none.`, today = added > 0 && !this._wind ? `${added} added today.` : '';
     const open = this._jarOpen;
     return html`<section class="glass card jarcard" aria-label="Family jar" ?data-open=${open}>
-      <button class="jar tap" data-act="jar-open" aria-expanded=${String(open)} aria-label=${`Family jar: ${line}. ${open ? 'Close' : 'How it fills'}`} @click=${(e: Event) => this._jarTap(e.currentTarget as Element, `${line}. ${today} ${JAR_RULE} ${none}`)}>
+      <button class="jar tap" data-act="jar-open" aria-expanded=${String(open)} aria-label=${`Family jar: ${line}. ${open ? 'Close' : 'How it fills'}`} @click=${(e: Event) => this._jarTap(e.currentTarget as Element)}>
         ${jarPic(n / t)}<span class="jargo">${line}</span><span class="jari" aria-hidden="true">${icon(open ? 'close' : 'info', 20)}</span></button>
       ${open ? html`<p class="jarwhy" data-act="jar-why">${today ? html`<b data-act="jar-today">${today}</b> ` : nothing}${JAR_RULE} ${none}</p>` : nothing}
     </section>`;
   }
-  /** A tap on the jar opens how it fills (and the youngest hears it); a second tap, or 12 seconds, closes it. */
-  private _jarTap(el: Element, words: string): void {
+  /** A tap on the jar opens how it fills (and the youngest hears his own line: no count, no promise of a marble); a second tap, or 12 seconds, closes it. */
+  private _jarTap(el: Element): void {
     this._jarOpen = !this._jarOpen; this._sound('tap');
     clearTimeout(this._jarShut);
-    if (this._jarOpen) { this._jarShut = window.setTimeout(() => { this._jarOpen = false; }, 12_000); if (this._picMode) say(words.replace(/\s+/g, ' '), el); }
+    if (this._jarOpen) { this._jarShut = window.setTimeout(() => { this._jarOpen = false; }, 12_000); if (this._picMode) say(JAR_SAY, el); }
   }
 
   private _feelCard(): TemplateResult {
