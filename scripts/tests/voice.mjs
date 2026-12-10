@@ -16,7 +16,7 @@ const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); 
 const SPY = () => { window.__said = []; try { speechSynthesis.speak = (u) => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {}; } catch { /* no speech */ } };
 const open = async (qs, { time = '2026-11-10T16:20', w = 1920, h = 1080, before = null, keep = false } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404|no-such/.test(m.text())) errs.push(m.text()); });
-  await page.addInitScript(SPY); if (before) await page.addInitScript(before);
+  await page.addInitScript(SPY); if (Array.isArray(before)) await page.addInitScript(before[0], before[1]); else if (before) await page.addInitScript(before);
   await page.clock.install({ time: new Date(`${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
   if (!keep) await page.evaluate(() => { window.__calls = []; window.__said = []; }); return page; };
 const C = (page) => page.locator('family-hub-card'), K = (page) => page.locator('family-hub-card fh-kid'), M = (page) => page.locator('family-hub-card fh-music');
@@ -25,6 +25,8 @@ const said = (page) => page.evaluate(() => window.__said);
 const used = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('fh-voice-day') || '{}').n ?? 0);
 const pin = async (page, root) => { for (const d of '1234') await root.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
 const JOBS = 'family-hub-card fh-kid .readme';
+// (batch 14a) the same line is not said again within 3 s, nor while it is still being said: a line that taps a control twice on purpose runs the page's clock past both first
+const past = (page) => page.clock.runFor(6000);
 
 // 1. read-aloud on a child's page speaks in the house voice
 { const page = await open('look=glass&page=kid&kid=2&voice=1');
@@ -34,7 +36,7 @@ const JOBS = 'family-hub-card fh-kid .readme';
   ok('and the screen’s own voice stays quiet', (await said(page)).length === 0, await said(page));
   const n1 = await used(page);
   ok('the new phrase is counted against today’s allowance, once', n1 > 5, n1);
-  await page.locator(JOBS).click(); await page.waitForTimeout(900);
+  await past(page); await page.locator(JOBS).click(); await page.waitForTimeout(900);
   ok('the same phrase again costs nothing more', await used(page) === n1 && (await calls(page, /tts_get_url/)).length === 2, await used(page));
   ok('the button stops showing that it is speaking when the words end', await page.locator(JOBS + '[data-speaking]').count() === 0);
   await page.context().close(); }
@@ -49,14 +51,14 @@ const JOBS = 'family-hub-card fh-kid .readme';
 { const page = await open('look=glass&page=kid&kid=2&voice=1'); await page.locator(JOBS).click(); await page.waitForTimeout(900); const n = await used(page);
   // the allowance now stands exactly at what was used: nothing new fits, but what has been heard before still plays
   await page.evaluate(async (n) => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, voice: { ...c._config.voice, daily_chars: n } }); await c.updateComplete; window.__calls = []; window.__said = []; }, n);
-  await page.locator(JOBS).click(); await page.waitForTimeout(900);
+  await past(page); await page.locator(JOBS).click(); await page.waitForTimeout(900);
   ok('a phrase heard before still plays in the house voice when the allowance is used up (Home Assistant kept the sound)', (await calls(page, /tts_get_url/)).length === 1 && (await said(page)).length === 0, await said(page));
   await K(page).locator('.avbtn').click(); await page.waitForTimeout(600);
   ok('a new phrase then falls to the screen’s own voice', (await calls(page, /tts_get_url/)).length === 1 && (await said(page)).length === 1, await said(page));
   await page.context().close(); }
 { const page = await open('look=glass&page=kid&kid=2&voice=1'); await page.evaluate(() => { window.__ttsFail = true; }); await page.locator(JOBS).click(); await page.waitForTimeout(1200);
   ok('if the engine’s sound never arrives, the screen’s own voice says it and nothing is counted', (await said(page)).length === 1 && await used(page) === 0, [await said(page), await used(page)]);
-  await page.evaluate(() => { window.__ttsFail = 'throw'; window.__said = []; }); await page.locator(JOBS).click(); await page.waitForTimeout(700);
+  await page.evaluate(() => { window.__ttsFail = 'throw'; window.__said = []; }); await past(page); await page.locator(JOBS).click(); await page.waitForTimeout(700);
   ok('the same when Home Assistant refuses outright', (await said(page)).length === 1, await said(page));
   await page.context().close(); }
 { const page = await open('look=glass&page=kid&kid=2&voice=1&vcount=1'); await page.locator(JOBS).click(); await page.waitForTimeout(900);
@@ -66,7 +68,7 @@ const JOBS = 'family-hub-card fh-kid .readme';
   await K(page).locator('.avbtn').click(); await page.waitForTimeout(600);
   ok('another screen having used the allowance stops this one too', (await calls(page, /tts_get_url/)).length === 0 && (await said(page)).length === 1, await said(page));
   await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), d = new Date(Date.now() - 86400000 * 1.5).toISOString(); c.hass = { ...c.hass, states: { ...c.hass.states, 'input_number.fh_voice_chars': { ...c.hass.states['input_number.fh_voice_chars'], state: '99999', last_changed: d } } }; localStorage.removeItem('fh-voice-day'); await c.updateComplete; window.__calls = []; window.__said = []; });
-  await page.locator('family-hub-card fh-kid .seedone, family-hub-card fh-kid .avbtn').first().click(); await page.waitForTimeout(900);
+  await past(page); await page.locator('family-hub-card fh-kid .seedone, family-hub-card fh-kid .avbtn').first().click(); await page.waitForTimeout(900);
   ok('yesterday’s count is not today’s: the allowance starts again each day', (await calls(page, /tts_get_url/)).length >= 1, await calls(page, /tts_get_url/));
   await page.context().close(); }
 
@@ -211,6 +213,119 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
     return [t({ voices: [] }), t({ voices: [{ name: 'A' }] }), t({ voices: [{ name: 'A', voice: '1' }, { name: 'a', voice: '2' }] }), t({ voices: [{ name: 'A', voice: '1' }], use: 'B' }), t({ sync: { voice: 'sensor.x' } }), t({ voices: [{ name: 'A', voice: '1', files: 'm-{line}.mp3' }, { name: 'B', voice: '2' }], use: 'B', sync: { voice: 'input_text.a', files: 'input_text.b', pipeline: true } })]; });
   ok('a list of voices that cannot work is refused in words; a good one is accepted', bad.slice(0, 5).every((m) => /^Family Hub: /.test(m)) && bad[5] === '', bad);
   await page.context().close(); }
+
+// 9. (batch 14a, R-053) the youngest hears it: one line a tap, and a failure said at once. The tests read what is handed to a voice
+// (the speech stand-in's own record, and the card's kept log, window.__fhSaid) and play nothing.
+const SPOKE = (vs) => { window.__spoke = []; window.__cancels = 0;
+  if (vs) { const list = vs; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => list, addEventListener() {}, cancel() { window.__cancels++; }, speak(u) { window.__lastU = u; window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); } } }); }
+  else try { speechSynthesis.speak = (u) => { window.__lastU = u; window.__spoke.push({ text: u.text, voice: u.voice?.name ?? '', at: Date.now() }); }; speechSynthesis.cancel = () => { window.__cancels++; }; } catch { /* no speech */ } };
+const spoke = (page) => page.evaluate(() => window.__spoke);
+const handed = (page) => page.evaluate(() => (window.__fhSaid ?? []).filter((l) => l.path !== 'repeat' && l.path !== 'muted').map((l) => ({ text: l.text, path: l.path, cut: l.cut, touch: l.touch })));
+// Home Assistant held away, and its sound request never answers
+const awayHung = (page) => page.evaluate(async () => { window.__haDown(true); await new Promise((r) => setTimeout(r, 80)); const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callApi;
+  c.hass = { ...h, callApi: (m, p, b) => p === 'tts_get_url' ? new Promise(() => {}) : real.call(h, m, p, b) }; await c.updateComplete; window.__spoke = []; window.__cancels = 0; });
+const NOW = 'family-hub-card fh-kid .pic.big';
+// timing lines pause the page's clock: a line handed before any page time has passed was handed at once, however busy the machine
+const still = async (page) => { const t = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t + 50); return page.evaluate(() => Date.now()); };
+const open14 = (qs, o = {}) => open(qs, { ...o, before: o.before ?? (() => {}) }).then(async (page) => { await page.evaluate(() => { window.__spoke = []; window.__cancels = 0; }); return page; });
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
+  await awayHung(page); const t0 = await still(page); await page.locator(NOW).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
+  const s = await spoke(page);
+  ok('14a: Home Assistant away (its sound never answering): a tap on his job hands one line within 500 ms, and it asks for a parent', s.length === 1 && /parent/.test(s[0].text) && s[0].at - t0 < 500, s.map((x) => [x.text, x.at - t0]));
+  await page.clock.runFor(Math.max(4000, s[0]?.text.length * 110) + 3300); await page.locator(NOW).click(); await page.waitForTimeout(400);
+  const s3 = await spoke(page);
+  ok('14a: a line with no button of its own counts as said only up to its bound: the same tap after it hands the line again', s3.length === 2 && s3[1].text === s3[0].text, s3.length);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1&voice=1', { before: SPOKE });
+  await awayHung(page); const t0 = await still(page); await page.locator(JOBS).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
+  const s = await spoke(page);
+  ok('14a: …and a spoken button is heard within 500 ms, not after the house voice’s six seconds', s.length === 1 && s[0].at - t0 < 500, s.map((x) => x.at - t0));
+  await page.clock.runFor(2300); await page.locator(JOBS).click(); await page.waitForTimeout(400); await page.clock.runFor(300);
+  const s2 = await spoke(page);
+  ok('14a: a second tap 3 s later does not hold the line back again: one line, handed within 500 ms of the first tap', s2.length === 1 && s2[0].at - t0 < 500, s2.map((x) => x.at - t0));
+  await page.context().close(); }
+{ const vs = [{ name: 'Online (Australia)', lang: 'en-AU', localService: false, voiceURI: 'online', default: true }, { name: 'On the screen (Britain)', lang: 'en-GB', localService: true, voiceURI: 'local', default: false }];
+  const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: [SPOKE, vs] });
+  await awayHung(page); await page.locator(JOBS).click(); await page.waitForTimeout(500);
+  const s = await spoke(page);
+  ok('14a: with Home Assistant away the line goes to a voice that lives on the screen, never one made on the internet', s.length === 1 && s[0].voice === 'On the screen (Britain)', s);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  await awayHung(page); for (let i = 0; i < 5; i++) { await page.locator(NOW).click(); await page.waitForTimeout(400); }
+  const s = await spoke(page);
+  ok('14a: five taps on his job 400 ms apart start the failure line once', s.length === 1 && /parent/.test(s[0].text), s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  for (let i = 0; i < 5; i++) { await page.locator(JOBS).click(); await page.waitForTimeout(350); }
+  const s = await spoke(page);
+  ok('14a: five taps in 2 s on one speaking control hand the voice one line', s.length === 1, s.length);
+  // the voice says it has ended: a tap within 3 s is still refused, and still marks the control
+  await page.evaluate(() => window.__lastU?.onend?.({})); await page.waitForTimeout(100);
+  const was = await page.locator(JOBS + '[data-speaking]').count(); await page.locator(JOBS).click();
+  const busy = await page.locator(JOBS + '[data-speaking]').count(), s2 = await spoke(page);
+  ok('14a: after the line ends, a tap within 3 s hands nothing again but the control shows the press was taken', was === 0 && busy === 1 && s2.length === 1, [was, busy, s2.length]);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  await page.locator(JOBS).click(); await page.waitForTimeout(200); const first = await spoke(page);
+  const bound = Math.max(4000, (first[0]?.text.length ?? 0) * 110) + 300; await page.clock.runFor(bound);
+  await page.locator(JOBS).click(); await page.waitForTimeout(300);
+  const s = await spoke(page);
+  ok('14a (a guard): a voice that never says it has ended: a tap after the bound hands the line again', s.length === 2 && s[1].text === s[0].text, [s.length, bound]);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  const t0 = await page.evaluate(() => Date.now()); await page.locator(NOW).click(); await page.waitForTimeout(200);
+  await page.clock.runFor(1300); await page.locator(NOW).click(); await page.clock.runFor(1000); await page.locator(NOW).click(); await page.waitForTimeout(300);
+  const s = await spoke(page), c = await page.evaluate(() => window.__cancels);
+  const tick = s.filter((x) => /Done!/.test(x.text));
+  ok('14a (a guard): tick his Now job and tap the held card at 1.5 and 2.5 s: the tick’s line once, and nothing after it to cut it short', tick.length === 1 && s.length === 1 && s.indexOf(tick[0]) === 0, [s.map((x) => x.text), c]);
+  const h = await handed(page), tl = h.filter((l) => /Done!/.test(l.text));
+  ok('14a: the kept log holds that line once, asked for by a touch, not cut short', tl.length === 1 && tl[0].touch && h.every((l) => !l.cut), h);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { before: SPOKE });
+  await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService; c.hass = { ...h, callService: (d, sv, data, t) => d === 'todo' && sv === 'update_item' ? Promise.reject(new Error('refused')) : real.call(h, d, sv, data, t) }; await c.updateComplete; window.__spoke = []; });
+  await page.locator(NOW).click(); await page.waitForTimeout(600);
+  const s = await spoke(page);
+  ok('14a: a tick that did not save is said: “That didn’t work. Try again, or ask a parent.”', s.length >= 1 && s[s.length - 1].text === 'That didn’t work. Try again, or ask a parent.', s.map((x) => x.text));
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=kid&kid=0&calm=1', { before: SPOKE });
+  await awayHung(page); await page.locator('family-hub-card fh-kid .job.row .hit').first().click(); await page.waitForTimeout(600);
+  const s = await spoke(page), msg = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._msg);
+  ok('14a (a guard): a reader’s page prints the failure and speaks nothing', s.length === 0 && /isn.t answering/.test(msg), [s.length, msg]);
+  await page.context().close(); }
+// the standing test (kept by every later batch that adds a spoken line: 14b, 15, 33, 40, 41): every control on the youngest's page,
+// by day, in wind-down and with Home Assistant away, hands the voice at most one line a tap
+for (const [when, time, away] of [['by day', '2026-11-10T16:20', false], ['in wind-down', '2026-11-10T19:10', false], ['with Home Assistant away', '2026-11-10T16:20', true]]) {
+  const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE }); if (away) await awayHung(page);
+  const n = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button:not([disabled])').length);
+  const bad = []; let tapped = 0;
+  for (let i = 0; i < Math.min(n, 30); i++) {
+    const btn = await page.evaluateHandle((i) => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button:not([disabled])')][i], i);
+    const el = btn.asElement(); if (!el || !(await el.isVisible().catch(() => false))) continue;
+    const name = await el.evaluate((b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 30));
+    await page.evaluate(() => { window.__spoke = []; }); if (!(await el.click({ timeout: 1500 }).then(() => true, () => false))) { await page.keyboard.press('Escape'); continue; } tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
+    const s = await spoke(page); if (s.length > 1) bad.push(`${name}: ${s.map((x) => x.text).join(' | ')}`);
+    await page.keyboard.press('Escape'); await page.clock.runFor(3200);
+  }
+  ok(`14a standing: ${when}, each tap on his page hands the voice at most one line`, bad.length === 0 && tapped > 4, bad.length ? bad : tapped);
+  await page.context().close(); }
+{ const page = await open14('look=glass&page=morning&calm=1', { time: '2026-11-10T07:10', before: SPOKE });
+  // his column: the youngest is the preview's Max, the board's third column; his job three times (a tick, then the held card), then his name (it opens his page)
+  const bad = []; let tapped = 0;
+  for (const sel of ['.jobbtn', '.jobbtn', '.jobbtn', '.khead']) { const b = page.locator(`family-hub-card fh-morning button${sel}[aria-label^="Max"]`).first();
+    await page.evaluate(() => { window.__spoke = []; }); if (!(await b.click({ timeout: 1500, force: true }).then(() => true, () => false))) continue; tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
+    const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
+  ok('14a standing: his column of the morning board, each tap hands the voice at most one line', bad.length === 0 && tapped === 4, bad.length ? bad : tapped);
+  await page.context().close(); }
+// an untouched page reports that its sounds wait for a first touch (no autoplay flag here: the wall's own browser has none)
+{ const b2 = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] }); const ctx = await b2.newContext({ viewport: { width: 1920, height: 1080 } }); const page = await ctx.newPage();
+  // headless Chrome lets sound start without a touch whatever its policy: the wall's browser does not, so its audio stays asleep here as it would there
+  await page.addInitScript(() => { const AC = window.AudioContext; window.AudioContext = class extends AC { get state() { return 'suspended'; } resume() { return new Promise(() => {}); } }; });
+  await page.goto('http://localhost:' + PORT + '/?look=glass&page=planner&timer=0'); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(400);
+  await page.evaluate(() => window.fhSfx('tap')); await page.waitForTimeout(200);
+  const l = await page.evaluate(() => (window.__fhSounds ?? []).slice(-1)[0]);
+  ok('14a: a sound asked for on a page nobody has touched is logged as waiting for a first touch, not played', !!l && l.played === false && l.why === 'waiting for a first touch', l);
+  await b2.close(); }
 
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 if (errs.length) console.log('page errors:\n - ' + [...new Set(errs)].slice(0, 8).join('\n - '));

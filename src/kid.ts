@@ -9,7 +9,7 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
@@ -577,7 +577,7 @@ export class FhKid extends LitElement {
       this._sound('tap');
       const m = n ? `Asked! A parent will answer on their phone.` : `It is on the list, but no phone took the message. Find a parent.`;
       if (this._picMode) say(n ? `${r.name}. I have asked a parent.` : 'Find a parent.'); this._say(m);
-    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._say(err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
+    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed('send', err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
     finally { this._asking = false; }
   }
   /** A job worth enough points waits for a parent (approve.jobs_from, 15 unless set): ticking it asks; the tick and the points come with the yes. */
@@ -592,7 +592,7 @@ export class FhKid extends LitElement {
       this._sound('tap');
       const m = n ? `Asked a parent to check: ${c.summary}.` : 'It is on the list, but no phone took the message. Find a parent.';
       if (this._picMode) say(n ? `${c.summary}. I have asked a parent to check.` : 'Find a parent.'); this._say(m);
-    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._say(err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
+    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed('send', err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
     finally { this._asking = false; }
   }
   /** A parent standing there ticks a waiting job with the PIN: the ask is taken off the list and the tick goes through as usual. */
@@ -830,7 +830,7 @@ export class FhKid extends LitElement {
     if (!viaPin && this._dropped(c)) return;
     if (this._busy.has(c.uid)) { this._nope(c.uid); return; }
     // Home Assistant is not answering: the tick is not shown as done (it could not be kept), and he is told why
-    if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._say(SLOW_SAY); return; }
+    if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away', SLOW_SAY); return; }
     const done = c.status === 'completed';
     const ticks = lsGet<Record<string, number>>('fh-ticks', {});
     if (done && Date.now() - (ticks[c.uid] ?? 0) < 2000) { this._nope(c.uid); return; } // double-tap guard: a fresh tick can't be undone by the same flurry, but the tap still gets an answer
@@ -880,8 +880,11 @@ export class FhKid extends LitElement {
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       // only this job goes back to how it was: the others ticked meanwhile keep their ticks
-      if (this._pending.delete(c.uid)) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
-      this._say(err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again');
+      const undone = this._pending.delete(c.uid);
+      if (undone) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
+      // (the tick itself saved and only its points failed: he is not told it didn't work)
+      const m = err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again';
+      if (undone) this._failed('save', m); else this._say(m);
     } finally { this._busy.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
@@ -980,7 +983,7 @@ export class FhKid extends LitElement {
     this._redeeming = true; this._saving = r.name;
     try {
       await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }));
-    } catch (err) { this._say(err instanceof SlowError ? SLOW_SAY : 'That did not go through, so no points were spent. Try again in a moment.'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
+    } catch (err) { this._failed('spend', err instanceof SlowError ? SLOW_SAY : 'That did not go through, so no points were spent. Try again in a moment.'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
     if (this.owed && this.hass!.states[this.owed]) {
       this.hass!.callService('todo', 'add_item', { item: `${this.kid.name}: ${r.name}`, description: `${new Date().toLocaleDateString('en-AU')} · ${r.cost} pts${needs && !this.pin ? ' · needs a parent OK' : ''}` }, { entity_id: this.owed }).catch(() => undefined);
     }
@@ -1044,6 +1047,9 @@ export class FhKid extends LitElement {
   }
 
   private _msgTimer?: number;
+  /** Something failed: the printed words as before, and on a picture-mode page one spoken line that ends on what he can do
+   *  (batch 14a; never spoken on a reader's page). While Home Assistant is away a save or a send says so; a spend keeps its own. */
+  private _failed(kind: keyof typeof FAIL_SAY, m: string): void { this._say(m); sayFailed(kind, this._picMode); }
   private _say(m: string): void { this._msg = m; clearTimeout(this._msgTimer); this._msgTimer = window.setTimeout(() => { this._msg = ''; }, 2800); }
 
   /** The little picture of something to unlock: the drawn avatar wearing it, or (a painted character) the thing's own picture. */

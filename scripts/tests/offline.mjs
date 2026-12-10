@@ -100,6 +100,7 @@ const FAKE = () => {
   await page.locator('family-hub-card fh-kid .readme').click(); await page.clock.runFor(300); await page.waitForTimeout(200);
   const said = await page.evaluate(() => window.__said);
   ok('read-aloud tries the Australian voice from the internet, then says it again in the one on the screen', said.length === 2 && /^Online/.test(said[0]) && /^On the screen/.test(said[1]) && said[0].split(': ')[1] === said[1].split(': ')[1], said);
+  await page.clock.runFor(3200); // (batch 14a) the same line is not said again within 3 s of a tap
   await page.locator('family-hub-card fh-kid .readme').click(); await page.clock.runFor(300); await page.waitForTimeout(200);
   ok('and only once each time (no endless retrying)', (await page.evaluate(() => window.__said)).length === 4, await page.evaluate(() => window.__said));
   await page.context().close(); }
@@ -117,7 +118,7 @@ const STAGED = () => {
 { const { page } = await open('look=glass&page=kid&kid=2', { before: STAGED });
   await page.locator('family-hub-card fh-kid .readme').click(); await page.clock.runFor(300); await page.waitForTimeout(200);
   const first = await page.evaluate(() => window.__said.slice());
-  await page.evaluate(() => { window.__said = []; window.__moreVoices(); });
+  await page.evaluate(() => { window.__said = []; window.__moreVoices(); }); await page.clock.runFor(3200); // (batch 14a) past the repeat rule
   await page.locator('family-hub-card fh-kid .readme').click(); await page.clock.runFor(300); await page.waitForTimeout(200);
   const then = await page.evaluate(() => window.__said);
   ok('voices that arrive later are chosen from again: the Australian voice speaks once it is there, not the American one picked first', /^Google US English/.test(first[0] ?? '') && then.length === 1 && /^Microsoft James/.test(then[0]), [first, then]);

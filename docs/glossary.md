@@ -72,6 +72,10 @@ A toast is a sentence and ends with a full stop.
 | One more after this. | | Spoken when he taps the bar under Next on a shared screen: how many jobs come after the one in the Now place, as a word up to ten ("Two more after this."). |
 | That’s the last one! | | Shown on the bar, and spoken from it, when nothing comes after. |
 | Show all | | On his page only for a parent: on a parent's own screen, or inside a parent's unlock. |
+| That didn’t work. Try again soon, or ask a parent. | | Spoken on a picture-mode child's page when Home Assistant is not answering and his tap could not be kept. Failures are spoken in picture mode only, one short line that ends on what he can do; the printed words are batch 31's. |
+| That didn’t work. Try again, or ask a parent. | | Spoken there when a tick or a save failed. |
+| That didn’t work. Your stars are safe. Ask a parent. | | Spoken there when a spend failed. |
+| That didn’t send. Ask a parent. | | Spoken there when an ask to a parent could not be sent. |
 
 ## Music and calls
 
