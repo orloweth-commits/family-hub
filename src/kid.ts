@@ -15,7 +15,7 @@ import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
-import { onUnlock, parentUnlocked, unlockLeft } from './pin';
+import { KID_SAY, kidRest, onUnlock, parentUnlocked, unlockLeft } from './pin';
 import { askParse, askReady, jobsFrom, newAskId, sendAsk, type Ask } from './approve';
 import { notesFor, notesReady, type Note } from './noticed';
 
@@ -50,6 +50,8 @@ const FEELINGS: [string, string][] = [['😄', 'great'], ['🙂', 'good'], ['�
 const FEELINGS_3: [string, string][] = [['😄', 'happy'], ['😐', 'okay'], ['😢', 'sad']];
 const FEEL_KIND = (f: string): 'up' | 'mid' | 'down' => (['great', 'good', 'happy'].includes(f) ? 'up' : f === 'okay' ? 'mid' : 'down');
 const UNDO_MS = 10 * 60_000;
+/** (batch 15) how long a parent holds the Undo arrow, or a done job in a parent's list */
+const UNDO_HOLD_MS = 1500;
 
 const DEFAULT_REWARDS: RewardConfig[] = [{ name: 'Pick the family movie', cost: 100 }, { name: 'Choose Friday dinner', cost: 80 }];
 
@@ -231,6 +233,20 @@ export class FhKid extends LitElement {
     :host([data-pic]) .round[data-act='readq'] { width: 72px; height: 72px; flex-shrink: 0; }
     :host([data-pic]) .notecard [data-act='note-thanks'] { height: 72px; }
     :host([data-pic]) .rw { min-height: 72px; } :host([data-pic]) .rw button { height: 72px; }
+    /* (batch 15, R-050) the Undo arrow: 72 px, at the top of his page (above the reach line on the wall), with Home's hold ring and the
+       words that say a hold is needed. No callout, no selection, no menu under a long press */
+    .undoarr { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    :host([data-pic]) .jobs > div:first-child { min-height: 72px; }
+    .undo { position: relative; width: 72px; height: 72px; border-radius: 50%; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+    .undo .uring { position: absolute; inset: 0; width: 72px; height: 72px; transform: rotate(-90deg); pointer-events: none; }
+    .undo .uring circle { fill: none; stroke-width: 5; }
+    .undo .uring .trk { stroke: var(--track); }
+    .undo .uring .arc { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; }
+    .undo:not([data-holding]) .uring .arc { stroke-dashoffset: 1 !important; }
+    .uwords { margin-top: 2px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+    .pic.done { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .pic[data-holding] { outline: 4px dashed var(--accent); outline-offset: 3px; }
     /* the feelings card keeps its height on the wall (its padding gives the speaker's extra 28 px back), so the two tabs above it stay in the lower half */
     :host([data-pic]:not([data-phone])) .side.low > .feelcard { padding-top: 8px; padding-bottom: 8px; gap: 4px; }
     /* wind-down on a short panel: the column's last step gives back the 72 px chat pill's room from the cards' padding */
@@ -427,7 +443,7 @@ export class FhKid extends LitElement {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, _notes: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
-    _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
+    _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
   };
 
@@ -469,7 +485,25 @@ export class FhKid extends LitElement {
   private _studio = false;
   private _lookSaid = false;
   private _celebrate: Unlock[] | null = null;
-  private _pinAsk: { reason: string; run: () => void } | null = null;
+  /** kid: opened for a picture-mode child (batch 15); quiet: opened by a hold, so it says nothing; strict: its PIN opens no window */
+  private _pinAsk: { reason: string; run: () => void; kid?: boolean; quiet?: boolean; strict?: boolean } | null = null;
+  /** (batch 15, R-050) his Undo arrow: when a hold began on it (0: none), how far its ring has filled, and a click to swallow after a hold */
+  private _uhAt = 0;
+  private _uhFrac = 0;
+  private _uhT = 0;
+  private _uhTick = 0;
+  private _uhSwallow = false;
+  /** (batch 15) a parent typed the PIN from his Undo arrow: his list stays open for this visit, and a hold on a done job takes it back */
+  private _visit = false;
+  /** (batch 15) a hold on a done job in a parent's list: which job, and its timer */
+  private _jh = '';
+  private _jhT = 0;
+  /** (batch 15) the job a hold has just taken back: the click that ends the hold is not a tap on it */
+  private _jhSkip = '';
+  /** (batch 15) the parent's list ends a minute after its last use, so it is not left open for him */
+  private _visitT = 0;
+  /** (batch 15) Enter or Space went down on the Undo arrow: the pad opens when it comes up, so a held key cannot type into the pad */
+  private _uhKey = false;
   private _days = false;
   /** false for the first frame of a visit: the avatar and the other heavy drawings wait, so the page answers a touch at once */
   private _drawn = false;
@@ -632,7 +666,7 @@ export class FhKid extends LitElement {
   private _showAllByParent = false;
   private _nudgeT?: number;
   private _reachRo?: ResizeObserver;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -687,7 +721,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = lsGet(`fh-practice-${e.slug}`, null);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
     { const l = this.notes ? this.hass.states[this.notes] : undefined, key = `${this.kid.name}|${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._notesSeen) { this._notesSeen = key; void this._loadNotes(); } }
@@ -703,7 +737,8 @@ export class FhKid extends LitElement {
     if (this.kid) this.toggleAttribute('data-pic', this._picMode);
     // (batch 13, R-051) his "Show all" is a parent's: it closes when the parent's window ends (a list he cannot leave strands him), and a
     // list opened from "See what I did" closes once there are jobs to do again
-    if (this.kid && this._picMode && this._showAll && this.oneAtATime && !parentUnlocked() && (this._showAllByParent || this._block().todo.length)) { this._showAll = false; this._showAllByParent = false; }
+    if (this.kid && this._picMode && this._showAll && this.oneAtATime && !parentUnlocked() && !this._visit && (this._showAllByParent || this._block().todo.length)) { this._showAll = false; this._showAllByParent = false; }
+    if (this._visit && !this._showAll) this._visit = false;
     if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) this._drawn = false; }
   /** Pointer-down on a job: the tile answers now (data-just), whatever the click does a moment later. */
   private _press(e: Event): void { const el = e.currentTarget as HTMLElement; el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
@@ -799,8 +834,9 @@ export class FhKid extends LitElement {
   isDeaf(uid: string | null | undefined): boolean {
     if (!uid) return false;
     const c = this._chores.find((x) => x.uid === uid), now = Date.now();
-    // a picture-mode child never takes back a tick he made in the last five seconds, whatever the view
-    if (this._picMode && c?.status === 'completed' && now - (lsGet<Record<string, number>>('fh-ticks', {})[uid] ?? 0) < TICK_HOLD_MS) return true;
+    // (batch 15, R-050) a picture-mode child's done job is never taken back by a press, of any length, and never opens a pad: a parent
+    // takes a tick back by holding the Undo arrow (or, in a parent's list, by holding the job). Batch 12's five seconds are inside this
+    if (this._picMode && c?.status === 'completed') return true;
     if (!this._focusOn()) return false;
     if (this._hold?.uid === uid) return true;
     const g = this._gate;
@@ -836,6 +872,7 @@ export class FhKid extends LitElement {
     const done = c.status === 'completed';
     const ticks = lsGet<Record<string, number>>('fh-ticks', {});
     if (done && Date.now() - (ticks[c.uid] ?? 0) < 2000) { this._nope(c.uid); return; } // double-tap guard: a fresh tick can't be undone by the same flurry, but the tap still gets an answer
+    if (done && !viaPin && this._picMode) { this._nope(c.uid); return; }
     if (done && !viaPin && Date.now() - (ticks[c.uid] ?? 0) > UNDO_MS) {
       if (this.pin) this._pinAsk = { reason: `Untick “${c.summary}”?`, run: () => this._toggle(c, true) };
       else this._say('Need to change that? Ask a parent.');
@@ -843,7 +880,7 @@ export class FhKid extends LitElement {
     }
     if (!done && !viaPin && this._jobWaits(c)) {
       // asked already: a second tap is for a parent who is standing there
-      if (this._jobAsked(c)) { if (this.pin) this._pinAsk = { reason: `A parent is here: tick “${c.summary}”?`, run: () => this._tickHere(c) }; else this._say(`Asked. Waiting for a parent: ${c.summary}.`); return; }
+      if (this._jobAsked(c)) { if (this.pin && this._picMode && kidRest()) { say(KID_SAY); return; } if (this.pin) this._pinAsk = { reason: `A parent is here: tick “${c.summary}”?`, run: () => this._tickHere(c), kid: this._picMode }; else this._say(`Asked. Waiting for a parent: ${c.summary}.`); return; }
       void this._askJob(c); return;
     }
     this._doToggle(c, done, ticks);
@@ -976,7 +1013,7 @@ export class FhKid extends LitElement {
       if (this._asked.some((a) => a.k === 'reward' && a.name === r.name)) { const m = `Asked. Waiting for a parent: ${r.name}.`; if (this._picMode) say(m); this._say(m); return; }
       this._spend = r.name; if (this._picMode) say(`${r.name}. Ask a parent? Yes, or not now.`); return;
     }
-    if ((r.approve ?? r.cost >= 60) && this.pin) { if (this._picMode) say(`${r.name}. Ask a parent.`); this._redeem(r); return; }
+    if ((r.approve ?? r.cost >= 60) && this.pin) { if (this._picMode && kidRest()) { say(KID_SAY); return; } if (this._picMode) say(`${r.name}. Ask a parent.`); void this._redeem(r, false, true); return; }
     this._spend = r.name;
     if (this._picMode) say(`${r.name}. Spend ${this._costWords(r)}? Yes, or not now.`);
   }
@@ -985,12 +1022,16 @@ export class FhKid extends LitElement {
   private _redeeming = false;
   /** the reward whose points are on their way to Home Assistant: its row says "Saving…" until the answer comes */
   private _saving = '';
-  private async _redeem(r: RewardConfig, checked = false): Promise<void> {
+  /** `said`: the tap that asked for the PIN has already spoken (the pad opened for a picture-mode child then says nothing more) */
+  private async _redeem(r: RewardConfig, checked = false, said = false): Promise<void> {
     const have = num(this.hass, this._e.points);
     this._spend = '';
     if (have < r.cost || this._redeeming || this._capped(r)) return;
     const needs = r.approve ?? r.cost >= 60;
-    if (needs && this.pin && !checked) { this._pinAsk = { reason: `${this.kid.name}: ${r.name}?`, run: () => { void this._redeem(r, true); } }; return; }
+    if (needs && this.pin && !checked) {
+      if (this._picMode && kidRest()) { say(KID_SAY); return; }
+      this._pinAsk = { reason: `${this.kid.name}: ${r.name}?`, run: () => { void this._redeem(r, true); }, kid: this._picMode, quiet: said }; return;
+    }
     // one spend at a time, and no celebration until Home Assistant has taken the points
     this._redeeming = true; this._saving = r.name;
     try {
@@ -1088,7 +1129,7 @@ export class FhKid extends LitElement {
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
       ${this._celebrate ? this._celebration() : this._notes.length ? this._noticedCard() : nothing}
       ${this._days ? this._daysSheet() : nothing}
-      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
+      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
       <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut}>${msg}</div>` : nothing}</div>
     </div>`;
   }
@@ -1161,6 +1202,7 @@ export class FhKid extends LitElement {
         ${this._wind && toBed > 0 ? html`<span class="bedclock" role="img" aria-label="${toBed} minutes until bed">${lookArt(getLook(), 'timer', { frac: toBed / 60, size: 52 })}<b>${toBed}<span>min</span></b></span>` : nothing}
         ${this._night ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
           <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frac)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${done}/${total}</b></div>`}
+        ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
       ${lookArt(getLook(), 'steps', { done, total })}
       ${one ? this._focusList(todo, done, later.length, held) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
@@ -1223,6 +1265,52 @@ export class FhKid extends LitElement {
       </div>
     </div>`;
   }
+  /** (batch 15, R-050) the Undo arrow: on a locked shared screen, at the top of a picture-mode child's page whenever a job of his is
+   *  ticked. A tap prints "Hold to undo." and sends nothing; a hold of 1.5 s (or Enter or Space) opens a pad for a parent, which says
+   *  nothing as it opens; the right PIN opens his list for this visit. The ring is drawn from the hold's own clock, so reduced motion
+   *  (four steps) never shortens it. */
+  private _undoArrow(): TemplateResult {
+    const f = this._uhFrac;
+    return html`<span class="undoarr">
+      <button class="undo tap" data-act="undo-hold" aria-label="Undo" aria-describedby="undo-words" ?data-holding=${!!this._uhAt}
+        @pointerdown=${(e: PointerEvent) => this._uhStart(e)} @pointerup=${() => this._uhStop()} @pointerleave=${() => this._uhStop()} @pointercancel=${() => this._uhStop()}
+        @contextmenu=${(e: Event) => e.preventDefault()} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) this._uhKey = true; } }}
+        @keyup=${(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && this._uhKey) { e.preventDefault(); this._uhKey = false; this._uhSwallow = true; this._uhFire(); } }}
+        @click=${() => { if (this._uhSwallow) { this._uhSwallow = false; return; } this._say('Hold to undo.'); }}>
+        <svg class="uring" viewBox="0 0 72 72" aria-hidden="true"><circle class="trk" cx="36" cy="36" r="32"></circle><circle class="arc" cx="36" cy="36" r="32" pathLength="1" style="stroke-dashoffset:${1 - f}"></circle></svg>
+        ${icon('undo', 32)}</button>
+      <span class="uwords" id="undo-words">Hold to undo</span></span>`;
+  }
+  private _uhStart(e: PointerEvent): void {
+    if (e.button > 0) return;
+    this._uhSwallow = false; this._uhStop();
+    this._uhAt = Date.now(); this._uhFrac = 0;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._uhTick = window.setInterval(() => { const f = Math.min(1, (Date.now() - this._uhAt) / UNDO_HOLD_MS); this._uhFrac = calm ? Math.floor(f * 4) / 4 : f; }, 50);
+    this._uhT = window.setTimeout(() => this._uhFire(), UNDO_HOLD_MS);
+  }
+  private _uhStop(): void { clearTimeout(this._uhT); clearInterval(this._uhTick); this._uhAt = 0; this._uhFrac = 0; }
+  /** the hold is done (or Enter or Space): the pad for a parent, which says nothing; the click that ends the hold is swallowed */
+  private _uhFire(): void {
+    const held = !!this._uhAt; this._uhStop();
+    if (held) this._uhSwallow = true;
+    const open = (): void => { this._visit = true; this._showAll = true; this._showAllByParent = true; this._visitUse();
+      // focus goes to the first done job in his list (the arrow it came from is gone)
+      void this.updateComplete.then(() => (this.renderRoot.querySelector('.pics .pic.done') as HTMLElement | null)?.focus({ preventScroll: true })); };
+    if (!this.pin) { open(); return; } // no PIN set in this house: the hold alone opens his list, as a tap took a tick back before
+    if (kidRest()) { say(KID_SAY); return; }
+    this._pinAsk = { reason: 'Take a tick back?', run: open, kid: true, quiet: true, strict: true };
+  }
+  /** (batch 15) a hold on a done job in a parent's list: 1.5 s, then it is taken back with no pad. Nowhere else does a hold mean anything */
+  private _jobHold(c: ParsedChore): void {
+    clearTimeout(this._jhT); this._jh = '';
+    if (!(this._visit || parentUnlocked())) return;
+    this._jh = c.uid; this._visitUse();
+    this._jhT = window.setTimeout(() => { this._jh = ''; this._jhSkip = c.uid; this._toggle(c, true); this._visitUse(); }, UNDO_HOLD_MS);
+  }
+  /** the parent's list is in use: it stays open a minute from now */
+  private _visitUse(): void { clearTimeout(this._visitT); if (this._visit) this._visitT = window.setTimeout(() => { if (this._visit) { this._visit = false; this._showAll = false; this._showAllByParent = false; } }, 60_000); }
+  private _jobHoldEnd(): void { clearTimeout(this._jhT); this._jh = ''; }
   /** (batch 13) on a locked shared screen the youngest's bar says how many jobs come after the one in the Now place, and opens nothing */
   private _laterTap(after: number, wasLast: boolean, by: Element): void {
     this._sound('tap');
@@ -1278,7 +1366,11 @@ export class FhKid extends LitElement {
     const d = c.status === 'completed', stars = Math.max(1, Math.round(c.pts / this._star));
     if (reads) return html`<button class="pic tap ${size}" data-uid=${c.uid} data-reads aria-label=${`Next: ${c.summary}`} @pointerdown=${this._press} @click=${(e: Event) => this._nextTap(c, e.currentTarget as Element)}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt" aria-hidden="true">${c.summary}</span></button>`;
-    return html`<button class="pic tap ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${size}" data-uid=${c.uid} aria-pressed=${String(d)} @pointerdown=${this._press} @click=${() => this._toggle(c)}>
+    // (batch 15) in a parent's list (his Undo arrow's PIN, or a parent's window) a hold on a done job takes it back, with no second pad
+    const jh = d && this._picMode ? { down: (e: Event) => { this._jhSkip = ''; this._press(e); this._jobHold(c); }, up: () => this._jobHoldEnd() } : null;
+    return html`<button class="pic tap ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${size}" data-uid=${c.uid} aria-pressed=${String(d)} ?data-holding=${this._jh === c.uid}
+      @pointerdown=${jh ? jh.down : this._press} @pointerup=${jh ? jh.up : nothing} @pointerleave=${jh ? jh.up : nothing} @pointercancel=${jh ? jh.up : nothing} @contextmenu=${jh ? (e: Event) => e.preventDefault() : nothing}
+      @click=${() => { if (this._jhSkip === c.uid) { this._jhSkip = ''; return; } this._toggle(c); }}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>
       ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label="${stars} star${stars === 1 ? '' : 's'}">${Array.from({ length: stars }, () => starSvg(true, size === 'big' ? 26 : 20))}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
         // (the second review's cut, item 8) the large hollow circle his card on the morning board has: what to press to say "done". The whole card is still the button

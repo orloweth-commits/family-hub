@@ -317,6 +317,20 @@ for (const [when, time, away] of [['by day', '2026-11-10T16:20', false], ['in wi
     const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
   ok('14a standing: his column of the morning board, each tap hands the voice at most one line', bad.length === 0 && tapped === 4, bad.length ? bad : tapped);
   await page.context().close(); }
+// (batch 15, R-050) the standing test's controls of the pad: on his page a tap on his cog opens his pad, which hands the voice exactly one line,
+// "This one is for a parent."; a key typed on it and its back arrow hand nothing; a tap on the Undo arrow (once a job is ticked) only prints
+{ const page = await open14('look=glass&page=kid&kid=2&calm=1', { time: '2026-11-10T18:30', before: SPOKE });
+  const bad = []; let tapped = 0;
+  const tap = async (loc, max, what) => { await page.evaluate(() => { window.__spoke = []; }); if (!(await loc.click({ timeout: 1500 }).then(() => true, () => false))) return; tapped++; await page.waitForTimeout(250); await page.clock.runFor(1500);
+    const s = await spoke(page); if (s.length > max.n || (max.text && s.length && s[0].text !== max.text)) bad.push(`${what}: ${s.map((x) => x.text).join(' | ') || 'nothing'}`); };
+  await tap(page.locator('family-hub-card header [data-act="looks"]'), { n: 1, text: 'This one is for a parent.' }, 'his cog');
+  const one = await page.evaluate(() => (window.__fhSaid ?? []).filter((l) => l.text === 'This one is for a parent.' && l.path !== 'repeat').length);
+  await tap(page.locator('family-hub-card fh-pin').getByRole('button', { name: '5', exact: true }), { n: 0 }, 'a key on his pad');
+  await tap(page.locator('family-hub-card fh-pin [data-act="pin-cancel"]'), { n: 0 }, 'the pad’s back arrow');
+  await page.clock.runFor(3200); await page.locator(NOW).click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); await page.clock.runFor(7000);
+  await tap(page.locator('family-hub-card fh-kid [data-act="undo-hold"]'), { n: 0 }, 'the Undo arrow');
+  ok('15 standing: his cog’s pad hands the voice “This one is for a parent.” once; its keys, its back arrow and a tap on the Undo arrow hand nothing', bad.length === 0 && tapped === 4 && one === 1, bad.length ? bad : { tapped, one });
+  await page.context().close(); }
 // 10. (batch 14b, R-053, R-038) the board says what his page says, the last job of a block is one line, and the jar has his own line
 const BOARD = (page) => page.locator('family-hub-card fh-morning button.jobbtn[aria-label^="Max"]').first();
 const tickNow = async (page) => { await page.evaluate(() => { window.__spoke = []; }); await page.locator(NOW).click(); await page.waitForTimeout(300); await page.clock.runFor(8000); await page.waitForTimeout(200); return spoke(page); };

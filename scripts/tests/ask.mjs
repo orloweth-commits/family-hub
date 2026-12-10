@@ -72,6 +72,12 @@ const st = (page) => page.evaluate(() => ({ said: window.__said, played: window.
   ok('when nothing is heard the conversation rests: it does not keep the microphone open', (await calls(page, 'assist_pipeline/run')).length === 1 && (await c.locator('[data-act="convo"]').getAttribute('aria-pressed')) === 'false' && (await c.locator('.talk').getAttribute('aria-pressed')) === 'false', await calls(page, 'assist_pipeline/run'));
   await page.context().close(); }
 // (picture mode has no microphone at all: phase2.mjs holds that, and "Keep talking" lives beside the microphone)
+// (batch 15, R-050) on the youngest's page his Ask's "For parents" pill opens a pad that is his: it carries the property (ten seconds, its
+// own count of wrong PINs), and says "This one is for a parent." once, as the tap that opened it said nothing. On the planner it is an ordinary pad
+{ const pill = async (qs) => { const page = await open(qs, { tts: false }); await CH(page).getByRole('button', { name: 'For parents' }).click(); await page.waitForTimeout(400);
+    const r = await page.locator('family-hub-card fh-pin').evaluate((p) => ({ kid: p.kid === true })).catch(() => null), s = await st(page); await page.context().close(); return { pad: !!r, kid: r?.kid ?? false, said: s.said }; };
+  const his = await pill('look=glass&page=kid&kid=2'), planner = await pill('look=glass&page=planner');
+  ok('batch 15: on the youngest’s page his Ask’s “For parents” pill opens a pad that is his, and it says “This one is for a parent.” once; on the planner the pill’s pad is an ordinary one', his.pad && his.kid && his.said.filter((x) => x === 'This one is for a parent.').length === 1 && planner.pad && !planner.kid && planner.said.length === 0, { his, planner }); }
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

@@ -480,6 +480,98 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     ok('batch 24b: with the script answering ok, the dose is recorded through it once', c.length === 1 && /✓ 8:10\s?am · Alex/.test(t) && h === 'Alex', { calls: c, by: h, card: t.slice(0, 80) });
     await page.context().close(); } }
 
+// (batch 15, R-050) a PIN pad small hands can leave. Every pad has a back arrow at its foot (72 px, below the reach line on the wall), and a
+// press outside cancels it, except in its first 400 ms and once a digit is typed; the press is used up, so what it landed on does not hear
+// it. A pad opened for a picture-mode child (his cog here) closes ten seconds after it opens and at the first wrong PIN, says "This one is
+// for a parent." once when the tap that opened it said nothing, and counts its wrong PINs on their own: after three, his page opens no pad
+// for a minute, and the shared rest (Medicine's strict pad) is untouched. Each line runs on the page's clock.
+{ const KS = 'This one is for a parent.';
+  // a block that stops (an element missing, as on a build without the batch) prints one FAIL line naming it, and the next block carries on
+  const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`batch 15: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const at = async (qs, time = '08:10') => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push('pad15: ' + String(e)));
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
+  const pads = (page) => C(page).locator('fh-pin:not([data-pass])').count();
+  const heardKs = (page) => page.evaluate((ks) => (window.__fhSaid ?? []).filter((l) => l.text === ks && l.path !== 'repeat').length, KS);
+  const cog = (page) => C(page).locator('header [data-act="looks"]');
+  const wrong = async (page) => { for (const d of '9999') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(700); };
+  // his cog opens a pad that is his: it says its line once, and leaves by itself ten seconds after it opens, whatever keys are pressed
+  await step('his cog’s pad', async () => { const page = await at('look=glass&page=kid&kid=2'); await page.clock.pauseAt(new Date('2026-11-10T08:10:05+08:00')); await page.waitForTimeout(200);
+    await cog(page).click(); await page.waitForTimeout(300);
+    const kid = await C(page).locator('fh-pin').evaluate((p) => p.kid === true).catch(() => false), first = await heardKs(page);
+    ok('batch 15: his cog opens a pad that is his (the pad carries the property)', kid, kid);
+    ok('batch 15: the pad opened by a silent tap on his cog hands the voice exactly "This one is for a parent." once', first === 1, first);
+    // keys at 1, 3, 5, 7 and 9 s (none of them a whole PIN); the pad is read at 9.5 s and at 10.4 s
+    let t = 0; for (const [i, k] of ['5', 'Delete', '5', 'Delete', '5'].entries()) { const at = 1000 + i * 2000; await page.clock.runFor(at - t); t = at; await C(page).locator('fh-pin').getByRole('button', { name: k, exact: true }).click().catch(() => {}); await page.waitForTimeout(60); }
+    await page.clock.runFor(500); await page.waitForTimeout(100); const at9 = await pads(page);
+    await page.clock.runFor(900); await page.waitForTimeout(300); const at10 = await pads(page);
+    await page.clock.runFor(600); await page.waitForTimeout(200); const at11 = await pads(page);
+    ok('batch 15: with a key pressed every two seconds the pad opened from his page is there at 9.5 s and gone at 10.4 s (and at 11 s)', at9 === 1 && at10 === 0 && at11 === 0, { at9, at10, at11 });
+    await page.context().close(); });
+  // three wrong PINs on pads opened from his cog: each closes the pad at once; the fourth tap opens none and says the line; Medicine's strict pad takes the right PIN at once
+  await step('three wrong PINs on his pads', async () => { const page = await at('look=glass&page=kid&kid=2'); const closes = [];
+    for (let i = 0; i < 3; i++) { await page.clock.runFor(4000); await cog(page).click(); await page.waitForTimeout(300); await wrong(page); closes.push(await pads(page)); }
+    ok('batch 15: a wrong PIN closes the pad opened from his page at once (three times)', closes.every((n) => n === 0), closes);
+    await page.clock.runFor(4000); const before = await heardKs(page); await cog(page).click(); await page.waitForTimeout(400);
+    const n4 = await pads(page), said4 = (await heardKs(page)) - before;
+    ok('batch 15: after three wrong PINs on his pads, a fourth tap on his cog shows no pad and hands the voice "This one is for a parent."', n4 === 0 && said4 === 1, { pads: n4, said: said4 });
+    await page.evaluate(async () => { window.__calls = []; const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400);
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300);
+    const strict = await C(page).locator('fh-pin').evaluate((p) => p.strict && !p.kid).catch(() => false), rest = await C(page).locator('fh-pin .note').innerText().catch(() => '');
+    await pin(page); const c = await calls(page, 'set_value|set_datetime|fh_med_record');
+    ok('batch 15: …and Medicine’s strict pad then takes the right PIN at once (his wrong PINs are not in the shared rest)', strict && !/Too many/.test(rest) && c.length >= 1, { strict, rest, calls: c.length });
+    await page.context().close(); });
+  // a right PIN on any other pad clears his count: two wrong on his pads, the right PIN for Medicine, two more wrong, and his cog still opens a pad
+  await step('a right PIN clears his count', async () => { const page = await at('look=glass&page=kid&kid=2');
+    for (let i = 0; i < 2; i++) { await page.clock.runFor(4000); await cog(page).click(); await page.waitForTimeout(300); await wrong(page); }
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400);
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300); await pin(page);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = ''; await c.updateComplete; }); await page.waitForTimeout(300);
+    for (let i = 0; i < 2; i++) { await page.clock.runFor(4000); await cog(page).click(); await page.waitForTimeout(300); await wrong(page); }
+    await page.clock.runFor(4000); await cog(page).click(); await page.waitForTimeout(300); const n = await pads(page);
+    ok('batch 15: a right PIN on another pad clears his count (two wrong, the right PIN for Medicine, two wrong: his cog still opens a pad) (guard)', n === 1, n);
+    await page.context().close(); });
+  // two taps 220 ms apart on a control that asks for the PIN leave the pad open: the second lands outside the pad, inside its first 400 ms
+  for (const [what, qs, open] of [['an ordinary pad (Looks)', 'look=glass&page=planner', async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); return C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); }],
+    ['the strict pad (Medicine)', 'look=glass&page=planner', async (page) => { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); return C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first(); }]]) await step(`two taps on ${what}`, async () => {
+    const page = await at(qs); const b = await open(page); await b.waitFor(); await page.waitForTimeout(300); const r = await b.boundingBox();
+    await page.clock.pauseAt(new Date('2026-11-10T08:10:05+08:00')); await page.waitForTimeout(100);
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(80); await page.clock.runFor(220);
+    const pad = await C(page).locator('fh-pin .pad').boundingBox(), p = { x: r.x + r.width / 2, y: r.y + r.height / 2 }, inPad = pad && p.x > pad.x && p.x < pad.x + pad.width && p.y > pad.y && p.y < pad.y + pad.height;
+    // the second tap must land outside the pad's own box for this line to prove anything: if the control sits under the pad, tap beside it
+    const q = inPad ? { x: pad.x - 40, y: p.y } : p;
+    await page.mouse.click(q.x, q.y); await page.waitForTimeout(80); await page.clock.runFor(600); await page.waitForTimeout(100);
+    ok(`batch 15: two taps 220 ms apart on a control that asks for the PIN leave ${what} open (guard: on main no press outside closes a pad)`, (await pads(page)) === 1, { pads: await pads(page), second: q });
+    // after the first 400 ms a press outside cancels it, unless a digit has been typed
+    await C(page).locator('fh-pin').getByRole('button', { name: '1', exact: true }).click(); await page.waitForTimeout(80);
+    await page.mouse.click(q.x, q.y); await page.waitForTimeout(80); await page.clock.runFor(600); await page.waitForTimeout(100); const typed = await pads(page);
+    await C(page).locator('fh-pin').getByRole('button', { name: 'Delete', exact: true }).click(); await page.waitForTimeout(80);
+    await page.mouse.click(q.x, q.y); await page.waitForTimeout(80); await page.clock.runFor(600); await page.waitForTimeout(100); const gone = await pads(page);
+    ok(`batch 15: ${what}: with a digit typed a press outside leaves it open; with none, a press outside after 400 ms cancels it`, typed === 1 && gone === 0, { typed, gone });
+    await page.context().close(); });
+  // the kitchen timer's alarm sits above every pad: with a pad open and a digit typed, "Tap to stop" still stops it (the press is not taken as outside)
+  await step('the alarm over a pad', async () => { const page = await at('look=glass&page=kid&kid=2'); await cog(page).click(); await page.waitForTimeout(300);
+    await C(page).locator('fh-pin').getByRole('button', { name: '1', exact: true }).click(); await page.waitForTimeout(100);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._alarm = Date.now(); await c.updateComplete; }); await page.waitForTimeout(300);
+    await C(page).locator('.alarm').click(); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ alarm: document.querySelector('family-hub-card')._alarm })), n = await pads(page);
+    ok('batch 15: with a pad open and a digit typed, a tap on the timer’s alarm still stops it, and the pad stays (guard)', r.alarm === 0 && n === 1, { ...r, pads: n });
+    await page.context().close(); });
+  // the cancel control: a back arrow at the pad's foot, at least 72 by 72, starting below the reach line (the wall: y 540)
+  await step('the cancel control', async () => { const page = await at('look=glass&page=kid&kid=2'); await cog(page).click(); await page.waitForTimeout(400);
+    const r = await C(page).locator('fh-pin [data-act="pin-cancel"]').boundingBox().catch(() => null), g = await C(page).locator('fh-pin .grid').boundingBox().catch(() => null), name = await C(page).locator('fh-pin [data-act="pin-cancel"]').getAttribute('aria-label').catch(() => '');
+    ok('batch 15: every pad has a cancel control at its foot (under the keys), named "Cancel", at least 72 by 72, starting below the reach line', !!r && !!g && r.y >= g.y + g.height - 1 && r.width >= 72 && r.height >= 72 && r.y >= 540 && name === 'Cancel', { r, keysEnd: g && g.y + g.height, name });
+    await page.context().close(); });
+  // with a pad open over a child's page (a big reward on the eldest's), a press on a dock button after 400 ms removes it, sends no call and leaves the page as it was
+  await step('a dock press with the pad open', async () => { const page = await at('look=glass&page=kid&kid=0', '16:20'); await page.evaluate(() => { window.__calls = []; });
+    await C(page).locator('fh-kid .tab[data-tab="rewards"]').click().catch(() => {}); await page.waitForTimeout(250);
+    await C(page).getByRole('button', { name: /Pick the family movie/ }).click(); await page.waitForTimeout(300);
+    const up = await pads(page); await page.clock.runFor(600);
+    const dock = C(page).locator('nav.dock button', { hasText: 'Everyone' }); await dock.click({ force: true }); await page.waitForTimeout(500);
+    const after = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { page: c._page, kid: !!c.shadowRoot.querySelector('fh-kid') }; }), cl = await calls(page, '.');
+    ok('batch 15: with the pad open over a child’s page, a press on a dock button after 400 ms removes the pad, sends no call and leaves the page unchanged', up === 1 && (await pads(page)) === 0 && after.page === 'kid' && after.kid && cl.length === 0, { up, after, calls: cl });
+    await page.context().close(); }); }
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

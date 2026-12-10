@@ -16,7 +16,7 @@ import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft }
 import { nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
-import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice } from './pin';
+import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY } from './pin';
 import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
 import { AI_NOTE } from './chat';
@@ -27,7 +27,7 @@ import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
 import { pinFresh, resumeNow } from './settings-store';
-import { setWeekendExtra } from './util';
+import { say, setWeekendExtra } from './util';
 import { forgetLines, houseVoice, lineReady, setVoice, voiceSync } from './voice';
 import { loadFonts } from './fonts';
 import { Watchdog, watchdog, QUIET_MS, type WatchHost } from './watchdog';
@@ -85,7 +85,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.72';
+const VERSION = '0.38.73';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -158,7 +158,10 @@ export class FamilyHubCard extends LitElement {
   /** Looks and settings are for parents when a PIN is set. */
   private _openLooks(): void {
     const k = this._kidOn, open = (): void => { this._sheet = k ? 'kidprefs' : 'themes'; };
-    if (this._config.parent_pin) this._pinAsk = { reason: k ? `Change ${k.name}’s settings?` : 'Change the look?', run: open }; else open();
+    if (!this._config.parent_pin) { open(); return; }
+    // (batch 15, R-050) from a picture-mode child's page: his pad (ten seconds, its own count); resting after three wrong PINs there
+    if (k && this._picKid && kidRest()) { say(KID_SAY); return; }
+    this._pinAsk = { reason: k ? `Change ${k.name}’s settings?` : 'Change the look?', run: open, kid: !!k && this._picKid };
   }
   protected willUpdate(ch: PropertyValues): void {
     // (0.38.56) the family holidays: read the notes list again when it changes, and when the day does
@@ -405,7 +408,10 @@ export class FamilyHubCard extends LitElement {
   private _alarm = 0;
   private _alarmSeen = 0;
   /** What the PIN pad is asked for. `strict` pads always show and open no unlock window (pin.ts); `cancel` hears a pad that was dismissed. */
-  private _pinAsk: { reason: string; run: () => void; sheet?: string; strict?: boolean; cancel?: () => void } | null = null;
+  /** kid: (batch 15) opened for a picture-mode child, from his cog or his Ask's "For parents" pill */
+  private _pinAsk: { reason: string; run: () => void; sheet?: string; strict?: boolean; cancel?: () => void; kid?: boolean } | null = null;
+  /** (batch 15) a picture-mode child's page is on screen: a pad opened from it is his */
+  private get _picKid(): boolean { return this._page === 'kid' && this._kidOn?.mode === 'picture'; }
   /** who the open Ask sheet is for: a child's name; '' for a parent (or anyone, when Ask is not set by child); null while it is still asking who */
   private _asker: string | null = '';
   private _tick?: number;
@@ -1781,7 +1787,7 @@ export class FamilyHubCard extends LitElement {
         <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" ?data-closing=${toastOut}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${() => { const a = this._toastAct; this._toast = ''; this._toastAct = null; clearTimeout(this._toastTimer); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
-        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
+        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
       </div>`;
   }
 
@@ -2316,7 +2322,7 @@ export class FamilyHubCard extends LitElement {
         <section class="glass sheet chatsheet" tabindex="-1" role="dialog" aria-modal="true" aria-label=${name} ?data-who=${who === null}>${this._sheetHead(name, who === null ? 'Who is asking?' : pics ? 'Tap a picture.' : 'Ask a question, or tap a picture.')}
           <p class="ainote">${AI_NOTE}</p>
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
-            .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { this._pinAsk = { ...e.detail, sheet: 'chat' }; }}></fh-chat>`)}</section></div>`; }
+            .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { const kp = pics || this._picKid; if (kp && kidRest()) { say(KID_SAY); return; } this._pinAsk = { ...e.detail, sheet: 'chat', kid: kp }; }}></fh-chat>`)}</section></div>`; }
     if (s === 'holiday') return this._holSheet(out, close);
     const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
     return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>

@@ -80,6 +80,9 @@ A toast is a sentence and ends with a full stop.
 | You did your whole morning, (name)! · All done, (name)! · All ready for bed, (name). Sleep well! | | Joined to the last job's line of the morning, after school or at bedtime, as one line ("Teeth. Done! All ready for bed, Max. Sleep well!"), so neither cuts the other off. On the board his last morning job says the morning's. |
 | (The job). I have asked a parent to check. | | Spoken when a job goes to a parent's phone, on his page and on the board; "Find a parent." when no phone took it. |
 | This is the family jar. When it is full, we all get the treat. | | Spoken when he taps the jar: no count, and no promise of a marble while nothing on his page adds one. The card still opens how it fills. |
+| Hold to undo | | The words under the Undo arrow at the top of his page (shown on a locked shared screen once a job of his is ticked). A tap on the arrow prints "Hold to undo." and sends nothing; a parent holds it for 1.5 seconds to open the PIN pad. A press on a done job, of any length, does nothing. |
+| Take a tick back? | | The heading of the pad the Undo arrow opens. The right PIN opens his list for that visit, where a hold on a done job takes it back. |
+| This one is for a parent. | | Spoken once by a PIN pad opened from his page by a tap that said nothing (his cog, his Ask's "For parents"), and by his page's PIN openers while they rest for a minute after three wrong PINs there. Never after a hold. |
 
 ## Music and calls
 
