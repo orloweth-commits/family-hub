@@ -399,7 +399,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
   const paused = async (qs, time, o = {}) => { const page = await open(qs, time, o); await page.clock.pauseAt(new Date(`2026-11-10T${time}:20+08:00`)); await page.waitForTimeout(300); return page; };
   const hold = async (page, sel, ms) => { const b = await C(page).locator(sel).first().boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.clock.runFor(ms); await page.waitForTimeout(120); await page.mouse.up(); await page.waitForTimeout(200); };
   const tickOne = async (page) => { await K(page).locator('.focus .pic.big').click(); await page.waitForTimeout(150); await page.clock.runFor(6000); await page.waitForTimeout(300); };
-  const ticks = (page) => page.evaluate(() => { const c = window.__calls ?? []; return { untick: c.filter((x) => /^todo\.update_item todo\.max_chores .*"status":"needs_action"/.test(x)).length, any: c.length }; });
+  const ticks = (page) => page.evaluate(() => { const c = window.__calls ?? []; return { untick: c.filter((x) => /^todo\.update_item todo\.max_chores .*"status":"needs_action"/.test(x)).length, tick: c.filter((x) => /^todo\.update_item todo\.max_chores .*"status":"completed"/.test(x)).length, any: c.length }; });
   // every morning job ticked through Home Assistant (as another screen would, so no tick of his is fresh), then "See what I did": his done jobs in a list
   await step('a press on a done job', async () => { const page = await paused('look=glass&page=kid&kid=2', '09:30');
     await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
@@ -418,17 +418,27 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
     ok('batch 15: a 1,200 ms press on the Undo arrow shows no pad', (await pads(page)) === 0, await pads(page));
     await page.clock.runFor(3500); await page.evaluate(() => { window.__said = []; }); await hold(page, ARROW, 1600); const p1 = await pads(page), s1 = await said(page);
     const cancelPic = await C(page).locator('fh-pin [data-act="pin-cancel"] svg path').first().getAttribute('d').catch(() => '');
+    const prop = await C(page).locator('fh-pin').evaluate((p) => ({ kid: p.kid, quiet: p.quiet, strict: p.strict })).catch(() => null);
+    ok('batch 15: the arrow’s pad is his (the property), says nothing (opened by a hold), and is strict (it opens no window)', !!prop && prop.kid && prop.quiet && prop.strict, prop);
     ok('batch 15: a 1,600 ms hold on the Undo arrow shows one pad and hands no line to the voice', p1 === 1 && s1.length === 0, { pads: p1, said: s1 });
     ok('batch 15: the arrow’s name holds “Undo” (its words: “Hold to undo”), and its picture differs from the pad’s cancel', /Undo/.test(a?.name ?? '') && a?.words === 'Hold to undo' && !!a?.pic && !!cancelPic && a.pic !== cancelPic, { ...a, cancelPic });
     await pin(page); await page.clock.runFor(400); await page.waitForTimeout(300);
     const list = await K(page).locator('.pics .pic').count(), arrowGone = (await C(page).locator(ARROW).count()) === 0;
-    await page.evaluate(() => { window.__calls = []; }); await hold(page, 'fh-kid .pics .pic.done', 1600); const t2 = await ticks(page);
-    ok('batch 15: after the PIN his list is open, and a hold on a done job takes it back with no second pad', list >= 3 && arrowGone && t2.untick === 1 && (await pads(page)) === 0, { list, arrowGone, untick: t2.untick, pads: await pads(page) });
+    await page.evaluate(() => { window.__calls = []; }); await hold(page, 'fh-kid .pics .pic.done', 1600); await page.clock.runFor(2000); await page.waitForTimeout(300); const t2 = await ticks(page);
+    ok('batch 15: after the PIN his list is open, and a hold on a done job takes it back with no second pad (and the hold’s own click does not tick it again)', list >= 3 && arrowGone && t2.untick === 1 && t2.tick === 0 && (await pads(page)) === 0, { list, arrowGone, untick: t2.untick, tick: t2.tick, pads: await pads(page) });
     await page.context().close(); });
   // Enter on the focused arrow does what the hold does
   await step('Enter on the arrow', async () => { const page = await paused('look=glass&page=kid&kid=2', '18:30'); await tickOne(page);
     await C(page).locator(ARROW).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
     ok('batch 15: Enter on the focused Undo arrow shows the pad', (await pads(page)) === 1, await pads(page));
+    await page.context().close(); });
+  // a big reward on his page: the tap says its own line, so the pad it opens is his and says nothing more
+  await step('a big reward', async () => { const page = await paused('look=glass&page=kid&kid=2', '16:20');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), cfg = structuredClone(c._config); cfg.kids[2].rewards = [{ name: 'Big treat', cost: 60 }]; c.setConfig(cfg); await c.updateComplete; window.__said = []; }); await page.waitForTimeout(400);
+    await K(page).locator('.tab[data-tab="rewards"]').click(); await page.waitForTimeout(300); await page.evaluate(() => { window.__said = []; });
+    await C(page).getByRole('button', { name: /Big treat/ }).first().click(); await page.waitForTimeout(300);
+    const prop = await C(page).locator('fh-pin').evaluate((p) => ({ kid: p.kid, quiet: p.quiet })).catch(() => null), s = await said(page);
+    ok('batch 15: a big reward on his page opens a pad that is his and says nothing more (the tap said “Big treat. Ask a parent.”)', !!prop && prop.kid && prop.quiet && s.length === 1 && s[0] === 'Big treat. Ask a parent.', { prop, said: s });
     await page.context().close(); });
   // under reduced motion the ring is drawn in four steps, and the hold still ends at 1.5 s
   await step('the ring under reduced motion', async () => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true, reducedMotion: 'reduce' });
@@ -438,7 +448,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
     const ring = await C(page).locator(`${ARROW} .uring .arc`).evaluate((c) => parseFloat(getComputedStyle(c).strokeDashoffset)).catch(() => NaN);
     await page.clock.runFor(750); await page.waitForTimeout(150); const at1450 = await pads(page);
     await page.clock.runFor(100); await page.waitForTimeout(250); const at1550 = await pads(page); await page.mouse.up();
-    ok('batch 15: under reduced motion the ring at 700 ms is neither empty nor full, and the hold ends at 1.5 s (no pad at 1,450 ms, one at 1,550)', ring > 0.01 && ring < 0.99 && at1450 === 0 && at1550 === 1, { ring, at1450, at1550 });
+    ok('batch 15: under reduced motion the ring at 700 ms is one of its four steps (a quarter filled), and the hold ends at 1.5 s (no pad at 1,450 ms, one at 1,550)', Math.abs(ring - 0.75) < 0.01 && at1450 === 0 && at1550 === 1, { ring, at1450, at1550 });
     await ctx.close(); });
   // a phone in WebKit: a long press on the arrow selects nothing and opens no menu (headless WebKit has no press-and-hold menu, so the
   // line reads what stops them: the callout and the selection set to none, and a contextmenu event prevented)

@@ -339,9 +339,9 @@ await section('batch 15 (R-050): a tick the youngest made is taken back after si
   await p.evaluate(() => { window.__calls = []; });
   await hold('fh-kid [data-act="undo-hold"]', 1600); const pads1 = await p.locator('fh-pin').count();
   for (const d of '1234') await p.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.clock.runFor(400); await p.waitForTimeout(300);
-  await hold('fh-kid .pics .pic.done', 1600);
-  const c = await calls(p), untick = (c.match(/todo\.update_item todo\.max_chores [^\n]*"status":"needs_action"/g) ?? []).length, pads = await p.locator('fh-pin').count();
-  console.log('batch 15 (R-050): six seconds after his tick, one hold on the Undo arrow, one PIN and one hold on the job take it back:', ok(pads1 === 1 && untick === 1 && pads === 0), JSON.stringify({ pads1, untick, padsAfter: pads }));
+  await hold('fh-kid .pics .pic.done', 1600); await p.clock.runFor(2000); await p.waitForTimeout(300);
+  const c = await calls(p), untick = (c.match(/todo\.update_item todo\.max_chores [^\n]*"status":"needs_action"/g) ?? []).length, retick = (c.match(/todo\.update_item todo\.max_chores [^\n]*"status":"completed"/g) ?? []).length, pads = await p.locator('fh-pin').count();
+  console.log('batch 15 (R-050): six seconds after his tick, one hold on the Undo arrow, one PIN and one hold on the job take it back (and nothing ticks it again):', ok(pads1 === 1 && untick === 1 && retick === 0 && pads === 0), JSON.stringify({ pads1, untick, retick, padsAfter: pads }));
   await p.close();
 });
 

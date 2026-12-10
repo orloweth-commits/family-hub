@@ -501,9 +501,12 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     const kid = await C(page).locator('fh-pin').evaluate((p) => p.kid === true).catch(() => false), first = await heardKs(page);
     ok('batch 15: his cog opens a pad that is his (the pad carries the property)', kid, kid);
     ok('batch 15: the pad opened by a silent tap on his cog hands the voice exactly "This one is for a parent." once', first === 1, first);
-    let t = 0; for (const k of ['5', 'Delete', '5', 'Delete', '5']) { await page.clock.runFor(2000 - (t ? 0 : 0)); t += 2000; await C(page).locator('fh-pin').getByRole('button', { name: k, exact: true }).click().catch(() => {}); await page.waitForTimeout(60); }
-    const at9 = await pads(page); await page.clock.runFor(1000); await page.waitForTimeout(100); const at11 = await page.clock.runFor(1000).then(() => page.waitForTimeout(300)).then(() => pads(page));
-    ok('batch 15: with a key pressed every two seconds the pad opened from his page is there at 9 s and gone at 11 s', at9 === 1 && at11 === 0, { at9, at11 });
+    // keys at 1, 3, 5, 7 and 9 s (none of them a whole PIN); the pad is read at 9.5 s and at 10.4 s
+    let t = 0; for (const [i, k] of ['5', 'Delete', '5', 'Delete', '5'].entries()) { const at = 1000 + i * 2000; await page.clock.runFor(at - t); t = at; await C(page).locator('fh-pin').getByRole('button', { name: k, exact: true }).click().catch(() => {}); await page.waitForTimeout(60); }
+    await page.clock.runFor(500); await page.waitForTimeout(100); const at9 = await pads(page);
+    await page.clock.runFor(900); await page.waitForTimeout(300); const at10 = await pads(page);
+    await page.clock.runFor(600); await page.waitForTimeout(200); const at11 = await pads(page);
+    ok('batch 15: with a key pressed every two seconds the pad opened from his page is there at 9.5 s and gone at 10.4 s (and at 11 s)', at9 === 1 && at10 === 0 && at11 === 0, { at9, at10, at11 });
     await page.context().close(); });
   // three wrong PINs on pads opened from his cog: each closes the pad at once; the fourth tap opens none and says the line; Medicine's strict pad takes the right PIN at once
   await step('three wrong PINs on his pads', async () => { const page = await at('look=glass&page=kid&kid=2'); const closes = [];
@@ -545,6 +548,14 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await C(page).locator('fh-pin').getByRole('button', { name: 'Delete', exact: true }).click(); await page.waitForTimeout(80);
     await page.mouse.click(q.x, q.y); await page.waitForTimeout(80); await page.clock.runFor(600); await page.waitForTimeout(100); const gone = await pads(page);
     ok(`batch 15: ${what}: with a digit typed a press outside leaves it open; with none, a press outside after 400 ms cancels it`, typed === 1 && gone === 0, { typed, gone });
+    await page.context().close(); });
+  // the kitchen timer's alarm sits above every pad: with a pad open and a digit typed, "Tap to stop" still stops it (the press is not taken as outside)
+  await step('the alarm over a pad', async () => { const page = await at('look=glass&page=kid&kid=2'); await cog(page).click(); await page.waitForTimeout(300);
+    await C(page).locator('fh-pin').getByRole('button', { name: '1', exact: true }).click(); await page.waitForTimeout(100);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._alarm = Date.now(); await c.updateComplete; }); await page.waitForTimeout(300);
+    await C(page).locator('.alarm').click(); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ alarm: document.querySelector('family-hub-card')._alarm })), n = await pads(page);
+    ok('batch 15: with a pad open and a digit typed, a tap on the timer’s alarm still stops it, and the pad stays (guard)', r.alarm === 0 && n === 1, { ...r, pads: n });
     await page.context().close(); });
   // the cancel control: a back arrow at the pad's foot, at least 72 by 72, starting below the reach line (the wall: y 540)
   await step('the cancel control', async () => { const page = await at('look=glass&page=kid&kid=2'); await cog(page).click(); await page.waitForTimeout(400);

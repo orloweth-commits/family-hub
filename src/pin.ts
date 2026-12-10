@@ -23,6 +23,7 @@ let SWALLOW = false;
 if (typeof window !== 'undefined' && !(window as unknown as { __fhPadSwallow?: boolean }).__fhPadSwallow) {
   (window as unknown as { __fhPadSwallow?: boolean }).__fhPadSwallow = true;
   window.addEventListener('pointerdown', () => { SWALLOW = false; }, true);
+  window.addEventListener('pointercancel', () => { SWALLOW = false; }, true); // a press that became a scroll has no click to swallow
   window.addEventListener('click', (e) => { if (SWALLOW) { SWALLOW = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 /** A press outside the pad in its first moments (the second tap of a double tap) is swallowed, not taken as a cancel. */
@@ -89,7 +90,7 @@ export class FhPin extends LitElement {
     @container (max-height: 400px) { .grid { grid-template-columns: repeat(3, 56px); gap: 6px; } .grid button { height: 56px; font-size: var(--fs-5); } }
     /* (batch 15) every pad leaves by a back arrow at its foot, 72 px: below the reach line on the wall, and within a small child's reach */
     .back { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; background: var(--chip-strong); color: var(--ink); display: flex; align-items: center; justify-content: center; }
-    @container (max-height: 540px) and (min-width: 700px) { .back { grid-column: 1; grid-row: 4; align-self: end; } }
+    @container (max-height: 540px) and (min-width: 700px) { .pad { grid-template-rows: auto auto auto 1fr auto; } .grid { grid-row: 1 / 6; } .note { grid-row: 4; } .back { grid-column: 1; grid-row: 5; align-self: end; } }
     .bad { animation: shake var(--m-4, 400ms); }
     .note { min-height: 20px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--danger, #c62a22); text-align: center; }
     .grid button[disabled] { opacity: .4; }
@@ -107,6 +108,8 @@ export class FhPin extends LitElement {
   /** (batch 15) opened by a hold (his Undo arrow): the pad says nothing as it opens */
   quiet = false;
   private _opened = 0;
+  /** the card this pad belongs to: presses elsewhere on the page (Home Assistant's own sidebar, another card) are none of its business */
+  private _card: Element | null = null;
   private _kidT = 0;
   private _typed = '';
   private _bad = false;
@@ -126,6 +129,7 @@ export class FhPin extends LitElement {
     this._digits = deal();
     this._wait = Math.max(0, Math.ceil((LOCK.until - Date.now()) / 1000));
     this._opened = Date.now();
+    { let n: Node | null = this; while (n && (n as Element).localName !== 'family-hub-card') n = (n.getRootNode() as ShadowRoot).host ?? null; this._card = (n as Element | null) ?? null; }
     window.addEventListener('pointerdown', this._outside, true);
     if (this.kid) {
       this._kidT = window.setTimeout(() => this._leave('cancel'), KID_PAD_MS);
@@ -169,9 +173,13 @@ export class FhPin extends LitElement {
   /** (batch 15) a press outside the pad cancels it, except in its first moments and once a digit is typed; either way the press is
    *  used up here, so what it landed on (a dock button, a job) does not hear it */
   private _outside = (e: PointerEvent): void => {
-    const pad = this.renderRoot.querySelector('.pad');
-    if (!pad || e.composedPath().includes(pad)) return;
-    e.preventDefault(); e.stopPropagation(); SWALLOW = true;
+    const pad = this.renderRoot.querySelector('.pad'), path = e.composedPath();
+    if (!pad || path.includes(pad)) return;
+    // only presses on this card count; and never a press on any pad's own box, the timer's alarm (it sits above every pad) or a toast's button
+    if (this._card && !path.includes(this._card)) return;
+    if (path.some((n) => n instanceof Element && (n.classList.contains('alarm') || n.classList.contains('toasts') || (n.classList.contains('pad') && (n.getRootNode() as ShadowRoot).host?.localName === 'fh-pin')))) return;
+    // the press still reaches the card (it counts as a touch for going home and the screensaver); only its click is swallowed
+    e.preventDefault(); SWALLOW = true;
     if (Date.now() - this._opened < OUTSIDE_QUIET_MS || this._typed) return;
     this._leave('cancel');
   };

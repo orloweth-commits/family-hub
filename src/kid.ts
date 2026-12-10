@@ -235,7 +235,8 @@ export class FhKid extends LitElement {
     :host([data-pic]) .rw { min-height: 72px; } :host([data-pic]) .rw button { height: 72px; }
     /* (batch 15, R-050) the Undo arrow: 72 px, at the top of his page (above the reach line on the wall), with Home's hold ring and the
        words that say a hold is needed. No callout, no selection, no menu under a long press */
-    .undoarr { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+    .undoarr { position: relative; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    :host([data-pic]) .jobs > div:first-child { min-height: 72px; }
     .undo { position: relative; width: 72px; height: 72px; border-radius: 50%; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
     .undo .uring { position: absolute; inset: 0; width: 72px; height: 72px; transform: rotate(-90deg); pointer-events: none; }
@@ -243,7 +244,7 @@ export class FhKid extends LitElement {
     .undo .uring .trk { stroke: var(--track); }
     .undo .uring .arc { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; }
     .undo:not([data-holding]) .uring .arc { stroke-dashoffset: 1 !important; }
-    .uwords { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+    .uwords { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
     .pic.done { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .pic[data-holding] { outline: 4px dashed var(--accent); outline-offset: 3px; }
     /* the feelings card keeps its height on the wall (its padding gives the speaker's extra 28 px back), so the two tabs above it stay in the lower half */
@@ -497,6 +498,12 @@ export class FhKid extends LitElement {
   /** (batch 15) a hold on a done job in a parent's list: which job, and its timer */
   private _jh = '';
   private _jhT = 0;
+  /** (batch 15) the job a hold has just taken back: the click that ends the hold is not a tap on it */
+  private _jhSkip = '';
+  /** (batch 15) the parent's list ends a minute after its last use, so it is not left open for him */
+  private _visitT = 0;
+  /** (batch 15) Enter or Space went down on the Undo arrow: the pad opens when it comes up, so a held key cannot type into the pad */
+  private _uhKey = false;
   private _days = false;
   /** false for the first frame of a visit: the avatar and the other heavy drawings wait, so the page answers a touch at once */
   private _drawn = false;
@@ -659,7 +666,7 @@ export class FhKid extends LitElement {
   private _showAllByParent = false;
   private _nudgeT?: number;
   private _reachRo?: ResizeObserver;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); this._jh = ''; }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -1195,7 +1202,7 @@ export class FhKid extends LitElement {
         ${this._wind && toBed > 0 ? html`<span class="bedclock" role="img" aria-label="${toBed} minutes until bed">${lookArt(getLook(), 'timer', { frac: toBed / 60, size: 52 })}<b>${toBed}<span>min</span></b></span>` : nothing}
         ${this._night ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
           <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frac)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${done}/${total}</b></div>`}
-        ${this._picMode && done && !parentUnlocked() && !this._visit && this.pin ? this._undoArrow() : nothing}
+        ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
       ${lookArt(getLook(), 'steps', { done, total })}
       ${one ? this._focusList(todo, done, later.length, held) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
@@ -1267,7 +1274,8 @@ export class FhKid extends LitElement {
     return html`<span class="undoarr">
       <button class="undo tap" data-act="undo-hold" aria-label="Undo" aria-describedby="undo-words" ?data-holding=${!!this._uhAt}
         @pointerdown=${(e: PointerEvent) => this._uhStart(e)} @pointerup=${() => this._uhStop()} @pointerleave=${() => this._uhStop()} @pointercancel=${() => this._uhStop()}
-        @contextmenu=${(e: Event) => e.preventDefault()} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { this._uhFire(); this._uhSwallow = true; } } }}
+        @contextmenu=${(e: Event) => e.preventDefault()} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) this._uhKey = true; } }}
+        @keyup=${(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && this._uhKey) { e.preventDefault(); this._uhKey = false; this._uhSwallow = true; this._uhFire(); } }}
         @click=${() => { if (this._uhSwallow) { this._uhSwallow = false; return; } this._say('Hold to undo.'); }}>
         <svg class="uring" viewBox="0 0 72 72" aria-hidden="true"><circle class="trk" cx="36" cy="36" r="32"></circle><circle class="arc" cx="36" cy="36" r="32" pathLength="1" style="stroke-dashoffset:${1 - f}"></circle></svg>
         ${icon('undo', 32)}</button>
@@ -1286,16 +1294,22 @@ export class FhKid extends LitElement {
   private _uhFire(): void {
     const held = !!this._uhAt; this._uhStop();
     if (held) this._uhSwallow = true;
+    const open = (): void => { this._visit = true; this._showAll = true; this._showAllByParent = true; this._visitUse();
+      // focus goes to the first done job in his list (the arrow it came from is gone)
+      void this.updateComplete.then(() => (this.renderRoot.querySelector('.pics .pic.done') as HTMLElement | null)?.focus({ preventScroll: true })); };
+    if (!this.pin) { open(); return; } // no PIN set in this house: the hold alone opens his list, as a tap took a tick back before
     if (kidRest()) { say(KID_SAY); return; }
-    this._pinAsk = { reason: 'Take a tick back?', run: () => { this._visit = true; this._showAll = true; this._showAllByParent = true; }, kid: true, quiet: true, strict: true };
+    this._pinAsk = { reason: 'Take a tick back?', run: open, kid: true, quiet: true, strict: true };
   }
   /** (batch 15) a hold on a done job in a parent's list: 1.5 s, then it is taken back with no pad. Nowhere else does a hold mean anything */
   private _jobHold(c: ParsedChore): void {
     clearTimeout(this._jhT); this._jh = '';
     if (!(this._visit || parentUnlocked())) return;
-    this._jh = c.uid;
-    this._jhT = window.setTimeout(() => { this._jh = ''; this._toggle(c, true); }, UNDO_HOLD_MS);
+    this._jh = c.uid; this._visitUse();
+    this._jhT = window.setTimeout(() => { this._jh = ''; this._jhSkip = c.uid; this._toggle(c, true); this._visitUse(); }, UNDO_HOLD_MS);
   }
+  /** the parent's list is in use: it stays open a minute from now */
+  private _visitUse(): void { clearTimeout(this._visitT); if (this._visit) this._visitT = window.setTimeout(() => { if (this._visit) { this._visit = false; this._showAll = false; this._showAllByParent = false; } }, 60_000); }
   private _jobHoldEnd(): void { clearTimeout(this._jhT); this._jh = ''; }
   /** (batch 13) on a locked shared screen the youngest's bar says how many jobs come after the one in the Now place, and opens nothing */
   private _laterTap(after: number, wasLast: boolean, by: Element): void {
@@ -1353,9 +1367,10 @@ export class FhKid extends LitElement {
     if (reads) return html`<button class="pic tap ${size}" data-uid=${c.uid} data-reads aria-label=${`Next: ${c.summary}`} @pointerdown=${this._press} @click=${(e: Event) => this._nextTap(c, e.currentTarget as Element)}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt" aria-hidden="true">${c.summary}</span></button>`;
     // (batch 15) in a parent's list (his Undo arrow's PIN, or a parent's window) a hold on a done job takes it back, with no second pad
-    const jh = d && this._picMode ? { down: (e: Event) => { this._press(e); this._jobHold(c); }, up: () => this._jobHoldEnd() } : null;
+    const jh = d && this._picMode ? { down: (e: Event) => { this._jhSkip = ''; this._press(e); this._jobHold(c); }, up: () => this._jobHoldEnd() } : null;
     return html`<button class="pic tap ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${size}" data-uid=${c.uid} aria-pressed=${String(d)} ?data-holding=${this._jh === c.uid}
-      @pointerdown=${jh ? jh.down : this._press} @pointerup=${jh ? jh.up : nothing} @pointerleave=${jh ? jh.up : nothing} @pointercancel=${jh ? jh.up : nothing} @contextmenu=${jh ? (e: Event) => e.preventDefault() : nothing} @click=${() => this._toggle(c)}>
+      @pointerdown=${jh ? jh.down : this._press} @pointerup=${jh ? jh.up : nothing} @pointerleave=${jh ? jh.up : nothing} @pointercancel=${jh ? jh.up : nothing} @contextmenu=${jh ? (e: Event) => e.preventDefault() : nothing}
+      @click=${() => { if (this._jhSkip === c.uid) { this._jhSkip = ''; return; } this._toggle(c); }}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>
       ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label="${stars} star${stars === 1 ? '' : 's'}">${Array.from({ length: stars }, () => starSvg(true, size === 'big' ? 26 : 20))}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
         // (the second review's cut, item 8) the large hollow circle his card on the morning board has: what to press to say "done". The whole card is still the button
