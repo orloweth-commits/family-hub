@@ -165,7 +165,7 @@ export class FhKid extends LitElement {
     .job[data-just], .pic[data-just] { background: var(--chip-strong); }
     .pic[data-just] .e { transform: scale(.94); }
     /* a tap the double-tap guard swallowed still gets an answer: the check shakes its head */
-    [data-nope] .check, [data-nope] .tick { animation: nope var(--m-4, 400ms) ease; }
+    [data-nope] .check, [data-nope] .tick, [data-nope] .fbox { animation: nope var(--m-4, 400ms) ease; }
     @keyframes nope { 20%, 60% { transform: translateX(calc(-5px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(5px * var(--m-d, 1))); } }
     .job .box { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--ink2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--on-ok, #fff); font-weight: var(--w-heavy, 800); transition: background-color var(--m-2, 160ms) ease, border-color var(--m-2, 160ms) ease, transform var(--mt-3, 240ms) var(--e-spring, ease); }
     /* a tap anywhere on the row ticks the job (the row listens; the button inside keeps it reachable by keyboard and screen reader) */
@@ -189,9 +189,9 @@ export class FhKid extends LitElement {
     .label { font-size: var(--fs-2); }
     .pill { font-size: var(--fs-2); }
     /* (batch 37, R-032) wind-down: the day's family jobs in one quiet line under the bedtime routine, a list of its own */
-    .famline { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+    .famline { flex: none; max-height: 40%; overflow: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
     .famline .fl { flex-basis: 100%; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); }
-    .famline .fjob { gap: 8px; } .famline .fjob[aria-pressed='true'] { color: var(--ink2); } .famline .fjob .fbox { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+    .famline .fjob { gap: 8px; max-width: 100%; min-width: 0; } .famline .fjob > span:not(.fbox) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .famline .fjob[aria-pressed='true'] { color: var(--ink2); } .famline .fjob .fbox { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
     .job.big { min-height: 96px; padding: 16px 18px; }
     .job.big .box { width: 52px; height: 52px; font-size: var(--fs-5); }
     .job.big .t { font-size: var(--fs-5); font-weight: var(--w-bold, 700); }
@@ -638,7 +638,7 @@ export class FhKid extends LitElement {
     if (a.k === 'chat') { this._sound('tap'); const m = 'A parent has seen your note.'; if (this._picMode) say(m); this._say(m); return; }
     if (a.k === 'job') {
       // (Home Assistant has ticked the job and given the points: the list and the numbers arrive by themselves)
-      if (v === 'ok') { this._jump++; this._sound('coin'); if (a.uid) { const t = lsGet<Record<string, number>>('fh-ticks', {}); t[a.uid] = Date.now(); lsSet('fh-ticks', t); } }
+      if (v === 'ok') { if (!this._wind) this._jump++; this._sound(this._wind ? 'tick' : 'coin'); if (a.uid) { const t = lsGet<Record<string, number>>('fh-ticks', {}); t[a.uid] = Date.now(); lsSet('fh-ticks', t); } }
       else this._sound('tap');
       const m = v === 'ok' ? `A parent said yes: ${a.name}.` : v === 'no' ? `Not yet for ${a.name}. Have another go, then tick it again.` : `${a.name} could not be ticked. Ask a parent.`;
       if (this._picMode) say(m); this._say(m); return;
@@ -1003,7 +1003,7 @@ export class FhKid extends LitElement {
       // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
       if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, adds, end?.slot, this.kid.name)); }
       // a picture-mode child's party waits for his ticked card to go (batch 12)
-      if (this._picMode && this._hold?.uid === c.uid) this._doneAfterHold = c.uid; else this._maybeAllDone();
+      if (this._picMode && this._hold?.uid === c.uid) this._doneAfterHold = c.uid; else if (!hush) this._maybeAllDone();
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       // only this job goes back to how it was: the others ticked meanwhile keep their ticks
@@ -1321,10 +1321,10 @@ export class FhKid extends LitElement {
     const ticks = lsGet<Record<string, number>>('fh-ticks', {}), now = Date.now();
     const fam = this._chores.filter((c) => c.lane === 'job' && (c.status !== 'completed' || now - (ticks[c.uid] ?? 0) < UNDO_MS));
     if (!fam.length) return nothing;
-    return html`<div class="famline" data-act="famline" role="group" aria-label="Family jobs today"><span class="fl">Did one of these today? Tap it.</span>
+    return html`<div class="famline" data-act="famline" role="group" aria-labelledby="famline-h"><span class="fl" id="famline-h">Did one of these today? Tap it.</span>
       ${fam.map((c) => { const d = c.status === 'completed';
         return html`<button class="pill tap fjob" data-uid=${c.uid} data-fam aria-pressed=${String(d)} @pointerdown=${this._press} @click=${() => this._toggle(c)}>
-          <span class="fbox" aria-hidden="true">${d ? tickSvg(14) : nothing}</span><span>${c.summary}</span>${!d && this._jobAsked(c) ? html`<span class="ask" data-asked aria-label="Asked a parent">⏳</span>` : nothing}</button>`; })}</div>`;
+          <span class="fbox" aria-hidden="true">${d ? tickSvg(14) : nothing}</span><span>${c.summary}</span>${!d && this._jobAsked(c) ? html`<span class="ask" data-asked role="status">⏳ Asked</span>` : nothing}</button>`; })}</div>`;
   }
 
   /** One job at a time: Now, Next, and the rest tucked away. */

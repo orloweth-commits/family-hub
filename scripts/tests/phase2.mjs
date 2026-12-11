@@ -612,7 +612,7 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     for (const x of k._chores.filter((x) => names.includes(x.summary))) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: list }); }, [list, names]);
   const status = (page, name) => page.evaluate((name) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((x) => x.summary === name)?.status, name);
   // sparks and bursts are counted as they are drawn (a spark lasts about half a second), never read afterwards
-  const watchFx = (page) => page.evaluate(() => { window.__fx37 = []; const add = (n) => { if (n.nodeType !== 1) return; for (const e of [n, ...n.querySelectorAll('.spk-fx, .burst')]) if (e.matches('.spk-fx, .burst')) window.__fx37.push(e.classList.contains('burst') ? 'burst' : e.dataset.kind ?? 'spark'); };
+  const watchFx = (page) => page.evaluate(() => { window.__fx37 = []; const add = (n) => { if (n.nodeType !== 1) return; for (const e of [n, ...n.querySelectorAll('.spk-fx, .burst, .marble')]) if (e.matches('.spk-fx, .burst, .marble')) window.__fx37.push(e.classList.contains('burst') ? 'burst' : e.classList.contains('marble') ? 'marble' : e.dataset.kind ?? 'spark'); };
     const c = document.querySelector('family-hub-card').shadowRoot, k = c.querySelector('fh-kid').shadowRoot;
     for (const r of [c, k]) new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(add); }).observe(r, { childList: true, subtree: true }); });
   // the sample's bedtime is 8:00 pm for both boys: wind-down from 7:00, half an hour before bed at 7:30
@@ -620,10 +620,12 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('37 (R-032): 7:30 pm, the eldest, two family jobs unticked: one quiet line lists each (“Unpack the dishwasher”, “Set the table”), no points shown (wind-down keeps no score)', /Did one of these today\? Tap it\./.test(t) && /Unpack the dishwasher/.test(t) && /Set the table/.test(t) && !/Tidy room/.test(t) && !/\+\d/.test(t), t);
     await page.context().close(); });
   await step('a tick in the line', async () => { const page = await open('look=glass&page=kid&kid=0', '19:30'); await watchFx(page);
-    const n0 = await page.evaluate(() => (window.__fhSounds ?? []).length); await page.evaluate(() => { window.__calls = []; });
+    const n0 = await page.evaluate(() => (window.__fhSounds ?? []).length), j0 = await page.evaluate(`${kidEl}._jump`); await page.evaluate(() => { window.__calls = []; });
     await chip(page, 'Set the table').click(); await page.waitForTimeout(900);
-    const pts = await calls(page, 'fh_add_points'), snd = await page.evaluate((n) => (window.__fhSounds ?? []).slice(n).map((l) => l.s), n0), fx = await page.evaluate(() => window.__fx37);
-    ok('37 (R-032): a tick in the line sends one points call that adds a marble (+10, jar 1), asks for no sound but the plain tap, and draws no spark or burst', pts.length === 1 && /"points":10/.test(pts[0]) && /"jar":1/.test(pts[0]) && snd.length >= 1 && snd.every((x) => x === 'tap') && !fx.length, { pts, snd, fx });
+    const pts = await calls(page, 'fh_add_points'), snd = await page.evaluate((n) => (window.__fhSounds ?? []).slice(n).map((l) => l.s), n0), fx = await page.evaluate(() => window.__fx37.splice(0)), j1 = await page.evaluate(`${kidEl}._jump`);
+    // the control: a bedtime routine job ticked on the same page still draws its tick's spark, so the watcher sees sparks here
+    await K(page).locator('.jobs .row', { hasText: 'Shower' }).click(); await page.waitForTimeout(600); const fx2 = await page.evaluate(() => window.__fx37);
+    ok('37 (R-032): a tick in the line sends one points call that adds a marble (+10, jar 1), asks for no sound but the plain tap, and draws no spark, burst, flying marble or jump (a routine tick beside it draws its spark)', pts.length === 1 && /"points":10[,}]/.test(pts[0]) && /"jar":1/.test(pts[0]) && snd.length >= 1 && snd.every((x) => x === 'tap') && !fx.length && j1 === j0 && fx2.includes('tick'), { pts, snd, fx, jump: [j0, j1], control: fx2 });
     await page.context().close(); });
   await step('the count and the ring', async () => { const page = await open('look=glass&page=kid&kid=0', '19:30'); const h = await words(page, '.jobs'), ring = await K(page).locator('.jobs .ring').getAttribute('aria-label').catch(() => '');
     ok('37 (R-032, a guard): 7:30 pm, the count and the ring are the bedtime routine’s alone (“2 left”, “0 of 2 done”)', /Bedtime jobs: 2 left · bed at 8:00 pm/.test(h) && ring === '0 of 2 done', `${h.slice(0, 60)} | ${ring}`);
@@ -638,10 +640,10 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   await step('taken back', async () => { const page = await open('look=glass&page=kid&kid=0', '19:30'); await chip(page, 'Unpack the dishwasher').click(); await page.waitForTimeout(600);
     const ticked = await status(page, 'Unpack the dishwasher'); await page.clock.runFor(2500); await page.evaluate(() => { window.__calls = []; });
     await chip(page, 'Unpack the dishwasher').click(); await page.waitForTimeout(800); const pts = await calls(page, 'fh_add_points');
-    ok('37 (R-032): a tick made in the line is taken back with one tap inside ten minutes (one call, −10, a marble out)', ticked === 'completed' && await status(page, 'Unpack the dishwasher') === 'needs_action' && pts.length === 1 && /"points":-10/.test(pts[0]) && /"jar":-1/.test(pts[0]) && !(await K(page).locator('fh-pin').count()), { ticked, pts });
+    ok('37 (R-032): a tick made in the line is taken back with one tap inside ten minutes (one call, −10, a marble out)', ticked === 'completed' && await status(page, 'Unpack the dishwasher') === 'needs_action' && pts.length === 1 && /"points":-10[,}]/.test(pts[0]) && /"jar":-1/.test(pts[0]) && !(await K(page).locator('fh-pin').count()), { ticked, pts });
     await page.context().close(); });
   await step('night', async () => { const page = await open('look=glass&page=kid&kid=0', '21:05');
-    ok('37 (R-032, a guard: no line shows on main at any hour): 9:05 pm (the night words): the family jobs’ line is not on the page', await line(page).count() === 0 && /Night time\./.test(await words(page)));
+    ok('37 (R-032, a guard on main, which has no line): 9:05 pm (the night words): the family jobs’ line is not on the page', await line(page).count() === 0 && /Night time\./.test(await words(page)));
     await page.context().close(); }); }
 // ---- end batch 37 ----
 

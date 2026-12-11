@@ -10579,7 +10579,7 @@ const Lp = 15, sg = (a) => {
     }
     if (t.k === "job") {
       if (e === "ok") {
-        if (this._jump++, this._sound("coin"), t.uid) {
+        if (this._wind || this._jump++, this._sound(this._wind ? "tick" : "coin"), t.uid) {
           const s = Fe("fh-ticks", {});
           s[t.uid] = Date.now(), be("fh-ticks", s);
         }
@@ -10955,7 +10955,7 @@ const Lp = 15, sg = (a) => {
         const w = this._endsBlock();
         this._saidAll = w?.key ?? "", Q(nu(t.summary, p, w?.slot, this.kid.name));
       }
-      this._picMode && this._hold?.uid === t.uid ? this._doneAfterHold = t.uid : this._maybeAllDone();
+      this._picMode && this._hold?.uid === t.uid ? this._doneAfterHold = t.uid : h || this._maybeAllDone();
     } catch (c) {
       console.warn("Family Hub: chore update failed", c);
       const f = this._pending.delete(t.uid);
@@ -11264,11 +11264,11 @@ const Lp = 15, sg = (a) => {
   _famLine(t) {
     if (!this._wind || this._night || this._picMode || this._nightWords(t)) return g;
     const e = Fe("fh-ticks", {}), i = Date.now(), s = this._chores.filter((o) => o.lane === "job" && (o.status !== "completed" || i - (e[o.uid] ?? 0) < Df));
-    return s.length ? d`<div class="famline" data-act="famline" role="group" aria-label="Family jobs today"><span class="fl">Did one of these today? Tap it.</span>
+    return s.length ? d`<div class="famline" data-act="famline" role="group" aria-labelledby="famline-h"><span class="fl" id="famline-h">Did one of these today? Tap it.</span>
       ${s.map((o) => {
       const r = o.status === "completed";
       return d`<button class="pill tap fjob" data-uid=${o.uid} data-fam aria-pressed=${String(r)} @pointerdown=${this._press} @click=${() => this._toggle(o)}>
-          <span class="fbox" aria-hidden="true">${r ? ei(14) : g}</span><span>${o.summary}</span>${!r && this._jobAsked(o) ? d`<span class="ask" data-asked aria-label="Asked a parent">⏳</span>` : g}</button>`;
+          <span class="fbox" aria-hidden="true">${r ? ei(14) : g}</span><span>${o.summary}</span>${!r && this._jobAsked(o) ? d`<span class="ask" data-asked role="status">⏳ Asked</span>` : g}</button>`;
     })}</div>` : g;
   }
   /** One job at a time: Now, Next, and the rest tucked away. */
@@ -11656,7 +11656,7 @@ Qn.styles = [te, pt`
     .job[data-just], .pic[data-just] { background: var(--chip-strong); }
     .pic[data-just] .e { transform: scale(.94); }
     /* a tap the double-tap guard swallowed still gets an answer: the check shakes its head */
-    [data-nope] .check, [data-nope] .tick { animation: nope var(--m-4, 400ms) ease; }
+    [data-nope] .check, [data-nope] .tick, [data-nope] .fbox { animation: nope var(--m-4, 400ms) ease; }
     @keyframes nope { 20%, 60% { transform: translateX(calc(-5px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(5px * var(--m-d, 1))); } }
     .job .box { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--ink2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--on-ok, #fff); font-weight: var(--w-heavy, 800); transition: background-color var(--m-2, 160ms) ease, border-color var(--m-2, 160ms) ease, transform var(--mt-3, 240ms) var(--e-spring, ease); }
     /* a tap anywhere on the row ticks the job (the row listens; the button inside keeps it reachable by keyboard and screen reader) */
@@ -11680,9 +11680,9 @@ Qn.styles = [te, pt`
     .label { font-size: var(--fs-2); }
     .pill { font-size: var(--fs-2); }
     /* (batch 37, R-032) wind-down: the day's family jobs in one quiet line under the bedtime routine, a list of its own */
-    .famline { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+    .famline { flex: none; max-height: 40%; overflow: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
     .famline .fl { flex-basis: 100%; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); }
-    .famline .fjob { gap: 8px; } .famline .fjob[aria-pressed='true'] { color: var(--ink2); } .famline .fjob .fbox { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+    .famline .fjob { gap: 8px; max-width: 100%; min-width: 0; } .famline .fjob > span:not(.fbox) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .famline .fjob[aria-pressed='true'] { color: var(--ink2); } .famline .fjob .fbox { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
     .job.big { min-height: 96px; padding: 16px 18px; }
     .job.big .box { width: 52px; height: 52px; font-size: var(--fs-5); }
     .job.big .t { font-size: var(--fs-5); font-weight: var(--w-bold, 700); }
