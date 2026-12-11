@@ -53,6 +53,12 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Practice and reading | Growing | The heading of practice jobs. |
 | Those points are spent. Ask a parent. | | (Batch 16) Shown when a child takes back a tick whose points he has already spent; a parent's PIN still takes it back. On a picture-mode page "Those stars are spent. Ask a parent.", shown and spoken. A balance under zero is shown as none. |
 | A parent noticed: (the note) | | (Batch 16) The quiet line an "I noticed" note folds to once he has tapped Thanks, on his page to the end of the next day. "Later" puts the card by until his next visit. |
+| 0 points · saving again; 0 stars · saving again | Ready to start (for a child who has earned before) | (Batch 17) The Rewards card when a child who has earned before has nothing to spend; "Ready to start" stays for a child who never has. |
+| (N) points. Rewards open again in the morning. | The shop opens again in the morning; wind-down (on the card) | (Batch 17) The shut Rewards card in a child's last hour, with his total in his page's own unit ("8 stars." on a picture-mode page). |
+| Studio opens after tomorrow’s jobs | Studio opens in the morning | (Batch 17) In the evening, while the studio waits for the day's jobs; "My look" on a picture-mode page. With the studio open any time, "opens in the morning" is true and stays. |
+| Bedtime jobs · Night time. | (N) left · bed at (time), after bedtime | (Batch 17) From half an hour after a child's bedtime his page counts nothing and names no bedtime: "Bedtime jobs" while one is unticked, and "Night time." from the night screen's own start (`night.start`, 9 pm when none is set) or once they are all ticked. "See you in the morning" is never shown in older mode. |
+| (N) left today | (N) left this afternoon, in the evening | (Batch 17) The count once the greeting says evening (from 5 pm). |
+| One more after this | That’s the last one! (with a job still to come) | (Batch 17) The Now bar on a reading child's page when one job comes after Now. |
 
 ## Doing and undoing
 

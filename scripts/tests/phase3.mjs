@@ -134,7 +134,8 @@ for (const kid of [0, 1, 2]) for (const nn of ['', '&nownext=1']) { const page =
 { let page = await open('look=glass&page=kid&kid=0', '19:20'); let t = await tx(page.locator('fh-kid .jobs'));
   ok('in the evening wind-down is as it was: its name, the time of bed and the clock', /^Wind down/.test(t) && /bed at 8:00 pm/.test(t) && await page.locator('fh-kid .bedclock').count() === 1, t); await page.context().close();
   page = await open('look=glass&page=kid&kid=0', '23:30'); t = await tx(page.locator('fh-kid .jobs'));
-  ok('before midnight it is still wind-down (no clock once bedtime has passed)', /^Wind down/.test(t) && await page.locator('fh-kid .bedclock').count() === 0, t); await page.context().close();
+  // (batch 17, R-059) late in the evening his bedtime jobs stay to tick, with the night words and no count, no "bed at" and no clock
+  ok('before midnight his bedtime jobs stay, with the night words (no clock, no count, no "bed at" once bedtime has passed)', /^Bedtime jobs/.test(t) && /Night time\./.test(t) && !/left|bed at/.test(t) && await page.locator('fh-kid .bedclock').count() === 0 && await page.locator('fh-kid .jobs [data-uid]').count() > 0, t); await page.context().close();
   page = await open('look=glass&page=kid&kid=0', '05:10'); t = await tx(page.locator('fh-kid .jobs'));
   ok('from 5 am it is the morning: his jobs are back', /^Today/.test(t) && /this morning/.test(t) && await page.locator('fh-kid .jobs [data-uid]').count() > 0, t); await page.context().close(); }
 

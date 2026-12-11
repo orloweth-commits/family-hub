@@ -554,6 +554,53 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('16 (R-027): on the youngest’s page (a parent’s list in the window) nothing is taken back, and what is shown and spoken says “star”, never “point”', opened && t.untick === 0 && t.minus === 0 && /stars are spent/.test(words) && s.includes('Those stars are spent. Ask a parent.') && !/point/i.test(words), { opened, ...t, words });
     await page.context().close(); }); }
 // ---- end batch 16 ----
+// ---- batch 17 (R-059, R-060, R-062 and a line of R-036): evening words that are true ----
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`17: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  // his page's words as shown (the host's own innerText does not reach into its shadow root)
+  const words = async (page, sel) => (sel ? (await K(page).locator(sel).count() ? await K(page).locator(sel).first().innerText() : '') : await K(page).evaluate((k) => [...k.shadowRoot.children].filter((e) => e.localName === 'div').flatMap((d) => [...d.children]).map((e) => e.innerText ?? '').join(' ')))
+    .replace(/\s+/g, ' ').replace(/[‘’]/g, "'").trim();
+  const setNum = (page, id, v) => page.evaluate(([id, v]) => document.querySelector('family-hub-card').hass.callService('input_number', 'set_value', { entity_id: id, value: v }), [id, v]);
+  const tickNames = (page, list, names) => page.evaluate(async ([list, names]) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
+    for (const x of k._chores.filter((x) => names.includes(x.summary))) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: list }); }, [list, names]);
+  // R-059: half an hour after bedtime (the sample's 8:00 pm for both boys), with the two bedtime jobs unticked; each hour in its own browser context
+  for (const [kid, qs, who] of [[0, '&older=1', 'the eldest (older mode)'], [1, '', 'the middle child']]) {
+    await step(`R-059 8:35 pm, ${who}`, async () => { const page = await open(`look=glass&page=kid&kid=${kid}${qs}`, '20:35'); const t = await words(page);
+      ok(`17 (R-059): 8:35 pm, ${who}, two bedtime jobs unticked: “Bedtime jobs” and “Start with me”, and no count, no “bed at”, no “Night time”`, /Bedtime jobs/.test(t) && /Start with me/.test(t) && !/left/.test(t) && !/bed at/.test(t) && !/Night time/.test(t), t.slice(0, 160));
+      if (qs) ok('17 (R-059): 8:35 pm, older mode: no “See you in the morning”', !/See you in the morning/.test(t));
+      await page.context().close(); });
+    await step(`R-059 9:05 pm, ${who}`, async () => { const page = await open(`look=glass&page=kid&kid=${kid}${qs}`, '21:05'); const t = await words(page);
+      ok(`17 (R-059): 9:05 pm (the night screen's start), ${who}: “Night time.”, the bedtime jobs still there to tick`, /Night time\./.test(t) && /Shower/.test(t) && !/left/.test(t), t.slice(0, 160));
+      if (qs) ok('17 (R-059): 9:05 pm, older mode: no “See you in the morning”', !/See you in the morning/.test(t), t.slice(0, 160));
+      await page.context().close(); }); }
+  await step('R-059 after midnight, older mode', async () => { const page = await open('look=glass&page=kid&kid=0&older=1', '00:30'); const t = await words(page);
+    ok('17 (R-059): 12:30 am, older mode: no “See you in the morning”', !/See you in the morning/.test(t), t.slice(0, 160)); await page.context().close(); });
+  // R-060: at bedtime minus 30 minutes the shut Rewards card keeps his total, in his page's own unit, and the Studio says when it really opens
+  await step('R-060 the eldest', async () => { const page = await open('look=glass&page=kid&kid=0', '19:30'); const t = await words(page), card = await words(page, '[data-act="rewards-shut"]');
+    ok('17 (R-060): 7:30 pm, the eldest: “120 points. Rewards open again in the morning.” and “Studio opens after tomorrow’s jobs”, not “Studio opens in the morning”', t.includes('120 points. Rewards open again in the morning.') && t.includes("Studio opens after tomorrow's jobs") && !/Studio opens in the morning/.test(t) && !/wind-down/i.test(card), card);
+    await page.context().close(); });
+  await step('R-060 the youngest', async () => { const page = await open('look=glass&page=kid&kid=2', '19:00'); const t = await words(page), card = await words(page, '[data-act="rewards-shut"]');
+    ok('17 (R-060): 7:00 pm, the youngest (picture mode): “8 stars. Rewards open again in the morning.”, no “points”, and “My look opens after tomorrow’s jobs”', t.includes('8 stars. Rewards open again in the morning.') && !/\bpoints?\b/.test(card) && t.includes("My look opens after tomorrow's jobs") && !/opens in the morning/.test(t), card);
+    await page.context().close(); });
+  // R-062: with exactly two jobs left (three ticked) the bar does not say "the last one"; at 6:25 pm the count says "left today"
+  await step('R-062 the bar', async () => { const page = await open('look=glass&page=kid&kid=1', '16:20'); await tickNames(page, 'todo.charlie_chores', ['Unpack school bag', 'Homework', 'Feed the fish']); await page.waitForTimeout(600);
+    const bar = await words(page, '.focus .later');
+    ok('17 (R-062): two jobs left on the middle child’s Now / Next: the bar says “One more after this”, not “the last one”', /One more after this/.test(bar) && !/last one/.test(bar), bar);
+    await page.context().close(); });
+  await step('R-062 the evening count', async () => { const page = await open('look=glass&page=kid&kid=1', '18:25'); const h = await words(page, '.jobs');
+    const head = h.split(/ Now /)[0];
+    ok('17 (R-062): 6:25 pm, the middle child: the count says “left today”, not “afternoon”', /\d+ left today/.test(head) && !/afternoon/i.test(head), head.slice(0, 80));
+    await page.context().close(); });
+  // a line of R-036: a child who has earned before and has nothing now is saving again; one who never earned is ready to start (a guard)
+  await step('R-036 the middle child', async () => { const page = await open('look=glass&page=kid&kid=1'); await setNum(page, 'input_number.charlie_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
+    const t = await words(page, '.tabbody .ptsline');
+    ok('17 (R-036): the middle child at 0 points, having earned before: “0 points · saving again”, not “Ready to start”', t === '0 points · saving again', t); await page.context().close(); });
+  await step('R-036 the youngest', async () => { const page = await open('look=glass&page=kid&kid=2'); await setNum(page, 'input_number.max_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
+    const t = await words(page, '.tabbody [data-act="purse"]');
+    ok('17 (R-036): the youngest at 0 stars, having earned before: “0 stars · saving again”, and no “points”', /0 stars · saving again/.test(t) && !/\bpoints?\b/.test(t), t); await page.context().close(); });
+  await step('R-036 the guard', async () => { const page = await open('look=glass&page=kid&kid=1'); await setNum(page, 'input_number.charlie_points', 0); await setNum(page, 'input_number.charlie_lifetime_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
+    const t = await words(page, '.tabbody .ptsline');
+    ok('17 (R-036, a guard): a child who has never earned still reads “Ready to start”', /Ready to start/.test(t) && !/saving again/.test(t), t); await page.context().close(); }); }
+// ---- end batch 17 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
