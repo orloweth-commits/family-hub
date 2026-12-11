@@ -85,7 +85,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.74';
+const VERSION = '0.38.75';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -1772,7 +1772,8 @@ export class FamilyHubCard extends LitElement {
     const open = (): void => { this._asker = !rules ? '' : kid && askFor(kid).mode !== 'off' ? kid.name : null; this._sheet = 'chat'; };
     if (!c.chat?.agent) return;
     if (c.chat.pin_after_bedtime === false || !this._chatLate()) open();
-    else if (c.parent_pin) this._pinAsk = { reason: 'Chat after bedtime?', run: open };
+    // (batch 41) from a picture-mode child's page the pad is his, as every pad opened there is (batch 15): it says so, once
+    else if (c.parent_pin) { if (kid && this._picKid && kidRest()) { say(KID_SAY); return; } this._pinAsk = { reason: 'Chat after bedtime?', run: open, kid: !!kid && this._picKid }; }
     else this._say('The helper is asleep now. Come back in the morning.');
   }
   private _openKid(name: string): void {

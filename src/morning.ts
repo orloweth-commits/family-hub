@@ -6,6 +6,7 @@ import { LookController, getLook, lookArt } from './looks';
 import { confetti, fxCss } from './fx';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
+import { pointsAdded, pointsNow, starsAdded } from './rewards';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
@@ -279,6 +280,8 @@ export class FhMorning extends LitElement {
     }
     this._busy.add(c.uid);
     const to: Chore['status'] = done ? 'needs_action' : 'completed', e = kidEntities(k);
+    // (batch 41, R-058) the stars a tick adds are worked out from his points before it
+    const ha0 = Number(this.hass.states[e.points]?.state) || 0, before = pointsNow(e.points, ha0);
     this._pending.set(c.uid, to); this._setStatus(k, c.uid, to);
     if (this._msg[k.name]) this._msg = { ...this._msg, [k.name]: '' };
     if (done) this._unhold(k.name);
@@ -289,6 +292,7 @@ export class FhMorning extends LitElement {
       await inTime(this.hass.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: e.chores }));
       this._pending.delete(c.uid);
       if (c.pts) await inTime(this.hass.callService('script', 'fh_add_points', { kid: e.slug, points: (done ? -1 : 1) * c.pts, lifetime: true, jar: 0, grow: 0, reason: `${done ? 'un-ticked ' : ''}${c.summary}` }));
+      if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
       try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
       // his last morning job says the morning's end with it, as one line
@@ -296,7 +300,7 @@ export class FhMorning extends LitElement {
       if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
         let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
         try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
-        say(doneSay(c.summary, !!c.pts, end ? 'am' : null, k.name)); }
+        say(doneSay(c.summary, starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }

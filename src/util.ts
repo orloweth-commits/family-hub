@@ -206,7 +206,9 @@ const beingSaid = (now: number): boolean => !!line && line.end === undefined && 
  * A line that is being said is not started again by another tap, and the same line is not said twice within 3 seconds; a line
  * counts as being said for at most `saidFor()` from when it was handed over, whatever the voice reports.
  */
-export const say = (text: string, by?: Element | null): void => {
+export const say = (said: string, by?: Element | null): void => {
+  // (batch 41, R-057) a voice is never handed a picture: emoji are taken out here, whoever calls, and the spaces they leave closed up
+  const text = noEmoji(said); if (!text) return;
   const now = Date.now(), touch = now - touchedAt < 1000;
   // (a line nobody tapped for, such as a second child's tick on the board, is held back only while it is still being said)
   if (line && line.text === text && (beingSaid(now) || (touch && now - line.at < 3000))) {
@@ -242,6 +244,8 @@ export const say = (text: string, by?: Element | null): void => {
   });
 };
 
+/** (batch 41, R-057) the words of a line without its pictures: emoji (with their joiners and variation marks) out, spaces closed up */
+export const noEmoji = (t: string): string => t.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F\u20E3]/gu, '').replace(/\s+([.,!?…:;])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 /** What a picture-mode child hears when something fails: one short line that ends on what he can do (batch 14a). Spoken only on
  *  his page; the printed words are batch 31's. */
 export const FAIL_SAY = {
@@ -261,8 +265,10 @@ export const ALL_DONE_SAY: Record<Exclude<Slot, 'any'>, (name: string) => string
   after: (n) => `All done, ${n}!`,
   bed: (n) => `All ready for bed, ${n}. Sleep well!`,
 };
-export const doneSay = (job: string, star: boolean, end?: Exclude<Slot, 'any'> | null, name = ''): string =>
-  [`${job.trim()}. Done!`, star ? 'Here’s a star!' : '', end ? ALL_DONE_SAY[end](name) : ''].filter(Boolean).join(' ');
+/** (batch 41, R-058) `star` is what the tick really added (`starsAdded()` in rewards.ts): a whole star more, exactly half a star that
+ *  completes none, or nothing to say (a part of a star, no points, or wind-down) */
+export const doneSay = (job: string, star: 'whole' | 'half' | '', end?: Exclude<Slot, 'any'> | null, name = ''): string =>
+  [`${job.trim()}. Done!`, star === 'whole' ? 'Here’s a star!' : star === 'half' ? 'Half a star!' : '', end ? ALL_DONE_SAY[end](name) : ''].filter(Boolean).join(' ');
 /** A job that goes to a parent's phone (his page and the board): what he hears once the ask is sent, or when no phone took it. */
 export const askedSay = (job: string, sent: boolean): string => sent ? `${job.trim()}. I have asked a parent to check.` : 'Find a parent.';
 /** (batch 14b, R-038's default part) His tap on the family jar: no count, and no promise of a marble (question 16a is unanswered). */

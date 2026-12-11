@@ -76,13 +76,16 @@ A toast is a sentence and ends with a full stop.
 | That didn’t work. Try again, or ask a parent. | | Spoken there when a tick or a save failed. |
 | That didn’t work. Your stars are safe. Ask a parent. | | Spoken there when a spend failed. |
 | That didn’t send. Ask a parent. | | Spoken there when an ask to a parent could not be sent. |
-| (The job). Done! Here’s a star! | | Spoken when he ticks a job worth a star, on his page and on the morning board alike. No star in wind-down. The failure lines above are spoken on the board too. |
+| (The job). Done! Here’s a star! | Nearly a star! | Spoken when a tick makes his count of whole stars go up, on his page and on the morning board alike, worked out from his points before the tick and the job's own points. No star in wind-down, or for a job worth no points. The failure lines above are spoken on the board too. |
+| (The job). Done! Half a star! | | Spoken when the job is worth exactly half a star and his count does not go up; half a star is drawn. Any other part of a star: "(The job). Done!" alone, with the part drawn. |
+| (N) stars saved | stars in my jar | His stars in My stars, beside a purse. The page's one jar is the family's. |
+| Hug · Chat later · I’m OK | | The three answers after a sad or so-so face; after a happy one, Leave a note · All good. On his page each is a picture with its word under it, and a tap says its name first ("Hug. Go find a parent for a big hug"). |
 | You did your whole morning, (name)! · All done, (name)! · All ready for bed, (name). Sleep well! | | Joined to the last job's line of the morning, after school or at bedtime, as one line ("Teeth. Done! All ready for bed, Max. Sleep well!"), so neither cuts the other off. On the board his last morning job says the morning's. |
 | (The job). I have asked a parent to check. | | Spoken when a job goes to a parent's phone, on his page and on the board; "Find a parent." when no phone took it. |
 | This is the family jar. When it is full, we all get the treat. | | Spoken when he taps the jar: no count, and no promise of a marble while nothing on his page adds one. The card still opens how it fills. |
 | Hold to undo | | The words under the Undo arrow at the top of his page (shown on a locked shared screen once a job of his is ticked). A tap on the arrow prints "Hold to undo." and sends nothing; a parent holds it for 1.5 seconds to open the PIN pad. A press on a done job, of any length, does nothing. |
 | Take a tick back? | | The heading of the pad the Undo arrow opens. The right PIN opens his list for that visit, where a hold on a done job takes it back. |
-| This one is for a parent. | | Spoken once by a PIN pad opened from his page by a tap that said nothing (his cog, his Ask's "For parents"), and by his page's PIN openers while they rest for a minute after three wrong PINs there. Never after a hold. |
+| This one is for a parent. | | Spoken once by a PIN pad opened from his page by a tap that said nothing (his cog, his Ask's "For parents", his Ask after bedtime), and by his page's PIN openers while they rest for a minute after three wrong PINs there. Never after a hold. |
 
 ## Music and calls
 
