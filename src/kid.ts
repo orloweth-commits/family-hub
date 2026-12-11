@@ -6,7 +6,7 @@ import { icon } from './icons';
 import { avatarCss, decodeLook, renderAvatar, unlocksBetween, growBetween, applyItem, type Look, type Unlock } from './avatar';
 import { confetti, fxCss } from './fx';
 import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
-import { spentThisWeek, noteSpend, backDay } from './rewards';
+import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
 import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
@@ -58,7 +58,23 @@ const DEFAULT_REWARDS: RewardConfig[] = [{ name: 'Pick the family movie', cost: 
 /** Pictures for rewards that have none of their own: each row gets a different one, so a non-reader can tell them apart. */
 const REWARD_PICS = ['🎬', '🍕', '🎈', '🍦', '🧩', '🚲', '🎨', '⚽'];
 /* drawn, so they keep their shape and contrast in every look: a star (filled or empty), a tick, a cross, a speaker and a ticked list */
-const starSvg = (on: boolean, s = 20): TemplateResult => html`<svg class="sstar ${on ? 'lit' : ''}" viewBox="0 0 24 24" width=${s} height=${s} aria-hidden="true"><path d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z"></path></svg>`;
+const STAR_D = 'M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z';
+const starSvg = (on: boolean, s = 20): TemplateResult => html`<svg class="sstar ${on ? 'lit' : ''}" viewBox="0 0 24 24" width=${s} height=${s} aria-hidden="true"><path d=${STAR_D}></path></svg>`;
+/** (batch 41, R-057) a word-only control on a picture-mode child's page: a picture as large as his faces (it takes the faces' own size),
+ *  with its word under it. The button carries the class `pwb`. */
+const pw = (pic: string | TemplateResult, word: string | TemplateResult): TemplateResult => html`<span class="pw"><span class="pwi" aria-hidden="true">${pic}</span><span class="pww">${word}</span></span>`;
+/** (batch 41, R-058) the product's own calendar page, with today's number on it */
+const calSvg = (d: Date): TemplateResult => html`<svg class="calpic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3" fill="#fff" stroke="#46505c" stroke-width="1.6"></rect><path d="M3 9.5V7.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2z" fill="#e5484d" stroke="#46505c" stroke-width="1.6" stroke-linejoin="round"></path><path d="M8 3v3M16 3v3" stroke="#46505c" stroke-width="1.8" stroke-linecap="round"></path><text x="12" y="18.6" text-anchor="middle" font-size="9" font-weight="800" fill="#1f2933" font-family="system-ui, sans-serif">${d.getDate()}</text></svg>`;
+/** (batch 41, R-057) more cards to come: the picture on his bar */
+const moreSvg = html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round"><rect x="7.5" y="3" width="13" height="13" rx="2.5" fill="#dfe7f0" stroke="#46505c" stroke-width="1.5"></rect><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="#eef3f8" stroke="#46505c" stroke-width="1.5"></rect><rect x="3.5" y="8" width="13" height="13" rx="2.5" fill="#fff" stroke="#46505c" stroke-width="1.5"></rect></svg>`;
+const heartSvg = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="#ef476f" stroke="#8a1c3a" stroke-width="1.2"></path></svg>`;
+/** (batch 41, R-058) part of a star: the empty star with its left `f` (0 to 1) filled, as half a star is drawn */
+const partStar = (f: number, s = 20): TemplateResult => html`<svg class="sstar part" data-part=${String(Math.round(f * 100) / 100)} viewBox="0 0 24 24" width=${s} height=${s} aria-hidden="true"><path d=${STAR_D}></path><svg class="sstar lit" x="0" y="0" width=${24 * f} height="24" viewBox="0 0 ${24 * f} 24"><path d=${STAR_D}></path></svg></svg>`;
+/** (batch 41, R-058) what a job is worth, drawn: its whole stars, then the part of one that is left */
+const worthStars = (pts: number, st: number, s: number): TemplateResult[] => { const w = Math.floor(pts / st), f = (pts - w * st) / st;
+  return [...Array.from({ length: w }, () => starSvg(true, s)), ...(f > 0 ? [partStar(f, s)] : [])]; };
+const worthWords = (pts: number, st: number): string => { const w = Math.floor(pts / st), f = (pts - w * st) / st;
+  return [w ? `${w} star${w === 1 ? '' : 's'}` : '', f ? (f === 0.5 ? (w ? 'and a half' : 'Half a star') : (w ? 'and part of one' : 'Part of a star')) : ''].filter(Boolean).join(' '); };
 const tickSvg = (s = 16): TemplateResult => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`;
 const crossSvg = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
 const speakerSvg = (s = 26): TemplateResult => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`;
@@ -231,6 +247,17 @@ export class FhKid extends LitElement {
     :host([data-pic]) .jar { min-height: 72px; }
     :host([data-pic]) .feelcard .pill, :host([data-pic]) .wchat .pill { height: 72px !important; }
     :host([data-pic]) .round[data-act='readq'] { width: 72px; height: 72px; flex-shrink: 0; }
+    /* (batch 41, R-057) on the youngest's page a word-only control has a picture as large as his faces (their own size token), its word under it */
+    .pw { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; line-height: 1.1; text-align: center; }
+    .pwi { font-size: var(--fs-d1); line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pwi svg { width: 1em; height: 1em; }
+    .pww { font-size: var(--fs-2); font-weight: var(--w-bold, 700); }
+    :host([data-pic]) button.pwb { height: auto !important; min-height: 72px; padding-top: 6px; padding-bottom: 6px; justify-content: center; }
+    :host([data-pic]) .tab.pwb { flex-direction: column; }
+    :host([data-pic]) .rw.ask button.pwb { padding-left: 10px; padding-right: 10px; }
+    :host([data-pic]) .feelcard button.pwb { flex: 1 1 0; min-width: 72px; padding-left: 2px; padding-right: 2px; border-radius: 22px !important; }
+    :host([data-pic]) .feelcard .pww { white-space: nowrap; font-size: var(--fs-1); letter-spacing: -.01em; }
+    .bstars { display: inline-flex; gap: 2px; }
     :host([data-pic]) .notecard [data-act='note-thanks'] { height: 72px; }
     :host([data-pic]) .rw { min-height: 72px; } :host([data-pic]) .rw button { height: 72px; }
     /* (batch 15, R-050) the Undo arrow: 72 px, at the top of his page (above the reach line on the wall), with Home's hold ring and the
@@ -475,7 +502,7 @@ export class FhKid extends LitElement {
   private _chores: ParsedChore[] = [];
   private _events: KEvent[] = [];
   private _jump = 0;
-  private _bursts: { id: number; text: string }[] = [];
+  private _bursts: { id: number; text: string | TemplateResult }[] = [];
   /** bumped when the jar's midnight reading comes in (jar.ts), so the card can say how many marbles the family has added today: one family total, never whose */
   private _jarBase = 0;
   /** the jar card's explanation is open (the second review's cut, item 7: one line, the rest behind a tap); it closes by itself */
@@ -543,6 +570,7 @@ export class FhKid extends LitElement {
     this._notes = this._notes.filter((x) => x.id !== n.id); this._sound('coin'); this._jump++;
     if (n.uid) this.hass?.callService('todo', 'remove_item', { item: n.uid }, { entity_id: this.notes }).catch(() => undefined);
     const next = this._notes[0]; if (next && this._picMode && this._noteSaid !== next.id) { this._noteSaid = next.id; say(next.text); }
+    else if (this._picMode) say('Thanks!'); // (batch 41, R-057) his tap is heard
   }
   /** One note at a time, over his page, in a parent's words. It gives no points and counts nothing. */
   private _noticedCard(): TemplateResult {
@@ -553,8 +581,8 @@ export class FhKid extends LitElement {
         <p class="t-title nwords" data-note=${n.id}>${n.text}</p>
         <div class="nfoot">
           ${more > 0 ? html`<span class="muted nmore">${more === 1 ? 'One more note after this' : `${more} more notes after this`}</span>` : nothing}
-          ${this._picMode ? html`<button class="round tap" data-act="readq" style="font-size:var(--fs-4)" aria-label="Read the note" @click=${(e: Event) => say(n.text, e.currentTarget as Element)}>🔊</button>` : nothing}
-          <button class="pill tap primary" data-act="note-thanks" @click=${() => this._noteThanks(n)}>Thanks!</button></div>
+          ${this._picMode ? html`<button class="round tap" data-act="readq" style="font-size:var(--fs-4)" aria-label="Read the note" @click=${(e: Event) => say(n.text, e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}
+          <button class="pill tap primary ${this._picMode ? 'pwb' : ''}" data-act="note-thanks" @click=${() => this._noteThanks(n)}>${this._picMode ? pw(heartSvg, 'Thanks!') : 'Thanks!'}</button></div>
       </div></div>`;
   }
   /** what he has asked a parent's phone for and not yet heard about */
@@ -892,6 +920,8 @@ export class FhKid extends LitElement {
     const slow = window.setTimeout(() => { const r = rowOf(); r?.setAttribute('data-busy', ''); r?.setAttribute('aria-busy', 'true'); }, 250);
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
     this._pending.set(c.uid, to);
+    // (batch 41, R-058) the stars a tick adds are worked out from his points before it and the job's own points, never read back afterwards
+    const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0), adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
     if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
     else if (!done && this._focusOn() && c.uid === this._nextUid) this._nextAt = Date.now();
     this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: to } : x);
@@ -907,14 +937,17 @@ export class FhKid extends LitElement {
       await inTime(this.hass!.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: this._e.chores }));
       this._pending.delete(c.uid); // saved: from here the list from Home Assistant is the truth for this job
       await inTime(this._award(c, done ? -1 : 1));
+      if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
       this._jump++;
       const id = Date.now();
-      const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? '★'.repeat(Math.max(1, Math.round(c.pts / this._star))) : `+${c.pts}`) : '✓';
+      // (batch 41, R-058) a picture-mode child sees the stars this tick really added: each whole star more, or the part of one
+      const st = this._star, more = Math.floor((before + c.pts) / st) - Math.floor(before / st);
+      const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
       if (this._picMode || !c.pts) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
       // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
-      if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, !!c.pts && !this._wind, end?.slot, this.kid.name)); }
+      if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, adds, end?.slot, this.kid.name)); }
       // a picture-mode child's party waits for his ticked card to go (batch 12)
       if (this._picMode && this._hold?.uid === c.uid) this._doneAfterHold = c.uid; else this._maybeAllDone();
     } catch (err) {
@@ -1054,14 +1087,14 @@ export class FhKid extends LitElement {
     // a child who cannot read hears the follow-up question that the card now shows
     if (this._picMode) say(FEEL_ASK[FEEL_KIND(f)]);
   }
-  private _feelReply(kind: 'hug' | 'chat' | 'ok' | 'share'): void {
+  private _feelReply(kind: 'hug' | 'chat' | 'ok' | 'share', name = ''): void {
     const n = this.kid.name;
     if (kind === 'chat' || kind === 'share') {
       const words = this._feel ? `${n} is feeling ${this._feel} and would like ${kind === 'share' ? 'to tell a parent about it' : 'a chat later'}.` : `${n} would like a chat with a parent${this._wind ? ' before bed' : ''}.`;
       void this._chatNote(kind, words, this._feel);
     }
     const msg = kind === 'hug' ? 'Go find a parent for a big hug 🤗' : kind === 'ok' ? 'Good to know. Thanks for sharing.' : this.kid.older ? 'Sent. Nothing shows on the wall.' : 'I’ve left a note for a parent.';
-    this._say(msg); if (this._picMode) say(msg.replace(' 🤗', ''));
+    this._say(msg); if (this._picMode) say(name ? `${name}. ${msg}` : msg); // (batch 41) his line starts with the name of what he pressed
     this._feel = '';
   }
 
@@ -1144,18 +1177,18 @@ export class FhKid extends LitElement {
       <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;max-width:100%;z-index:1"><h1 class="name" style="--nl:${Math.max(1, this.kid.name.length)}">${this.kid.name}</h1></div>
       ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 Studio opens in the morning</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
-      ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}>${icon('ask', 40)}<span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
+      ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
       ${this._wind ? nothing : (() => {
         const left = this._block().todo.length, wait = this.studioWait && left > 0; // one rule for every child, not his "one job at a time" (0.38.31)
         // a child who cannot read reaches the helper from his own page: one big picture button, low enough for a four-year-old at the wall
         const askOn = this._picMode && this.ask;
         return html`${wait ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then ${this._picMode ? 'my look' : 'studio'}</span>` : nothing}
-          <div class="lowrow" style=${wait ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}>${icon('ask', 40)}<span>Ask</span></button>` : nothing}
-          <button class="pill tap studio" ?data-locked=${wait} aria-label=${wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
+          <div class="lowrow" style=${wait ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
+          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
             if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
-            this._studio = true; this._sound('tap'); }}>${wait ? html`${icon('lock', 20)}${left} job${left === 1 ? '' : 's'} to go` : html`${icon('palette', 20)}${this._picMode ? 'My look' : 'Style studio'}`}</button></div>`;
+            this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : wait ? html`${icon('lock', 20)}${left} job${left === 1 ? '' : 's'} to go` : html`${icon('palette', 20)}Style studio`}</button></div>`;
       })()}
     </section>`;
   }
@@ -1197,7 +1230,7 @@ export class FhKid extends LitElement {
       <div style="display:flex;align-items:center;gap:14px">
         <div style="flex:1"><h1 class="t-title">${this._night ? 'Night time' : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
           <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${sub}</span></div>
-        ${this.oneAtATime && this._showAll ? html`<button class="pill tap" @click=${() => { this._showAll = false; }}>One at a time</button>` : nothing}
+        ${this.oneAtATime && this._showAll ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="one-at-a-time" @click=${() => { this._showAll = false; if (this._picMode) say('One at a time.'); }}>${this._picMode ? pw('☝️', 'One at a time') : 'One at a time'}</button>` : nothing}
 
         ${this._wind && toBed > 0 ? html`<span class="bedclock" role="img" aria-label="${toBed} minutes until bed">${lookArt(getLook(), 'timer', { frac: toBed / 60, size: 52 })}<b>${toBed}<span>min</span></b></span>` : nothing}
         ${this._night ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
@@ -1231,7 +1264,7 @@ export class FhKid extends LitElement {
     if (!now) return html`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? '🌙' : '🎉'}</span>
       <h2 class="t-head">${this._night ? 'Sleep time' : this._wind ? 'All set for bed' : done ? 'All done!' : 'Nothing right now'}</h2>
       <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? 'See you in the morning.' : this._wind ? 'Sleep well.' : done ? (laterToday ? 'More later. Enjoy your free time!' : 'Great work today.') : 'Enjoy!'}</span>
-      ${done ? html`<button class="pill tap" @click=${() => { this._showAll = true; }}>See what I did</button>` : nothing}</div></div>`;
+      ${done ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" @click=${() => { this._showAll = true; if (this._picMode) say('Here is everything you did.'); }}>${this._picMode ? pw(listSvg, 'See what I did') : 'See what I did'}</button>` : nothing}</div></div>`;
     const more = rest.length;
     if (this._picMode) return this._reachFocus(now, next, more, done, held);
     return html`<div class="focus" data-fits>
@@ -1259,8 +1292,8 @@ export class FhKid extends LitElement {
         <div class="nowcol"><span class="label">Now</span><div class="picwrap">${this._pic(now, 'big')}${this._reader()}</div></div>
         <div class="nextcol">
           ${next ? html`<span class="label">Next</span>${this._pic(next, 'small', true)}` : html`<span class="label" aria-hidden="true">&nbsp;</span><span class="nonext"></span>`}
-          ${more || done ? (open ? html`<button class="later tap" @click=${() => { this._showAll = true; this._showAllByParent = true; this._sound('tap'); }}><span>${words}</span><span>Show all</span></button>`
-            : html`<button class="later tap" data-act="later-count" @pointerdown=${this._press} @click=${(e: Event) => this._laterTap(after, !!held && !next, e.currentTarget as Element)}><span>${words}</span></button>`) : nothing}
+          ${more || done ? (open ? html`<button class="later tap pwb" @click=${() => { this._showAll = true; this._showAllByParent = true; this._sound('tap'); say('Here are all your jobs.'); }}>${pw(moreSvg, html`${words} · Show all`)}</button>`
+            : html`<button class="later tap pwb" data-act="later-count" @pointerdown=${this._press} @click=${(e: Event) => this._laterTap(after, !!held && !next, e.currentTarget as Element)}>${pw(moreSvg, words)}</button>`) : nothing}
         </div>
       </div>
     </div>`;
@@ -1363,7 +1396,7 @@ export class FhKid extends LitElement {
 
   /** `reads`: (batch 13) the youngest's Next card, which ticks nothing: a picture with no circle to press, and a tap says what comes after */
   private _pic(c: ParsedChore, size: '' | 'big' | 'small' = '', reads = false): TemplateResult {
-    const d = c.status === 'completed', stars = Math.max(1, Math.round(c.pts / this._star));
+    const d = c.status === 'completed';
     if (reads) return html`<button class="pic tap ${size}" data-uid=${c.uid} data-reads aria-label=${`Next: ${c.summary}`} @pointerdown=${this._press} @click=${(e: Event) => this._nextTap(c, e.currentTarget as Element)}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt" aria-hidden="true">${c.summary}</span></button>`;
     // (batch 15) in a parent's list (his Undo arrow's PIN, or a parent's window) a hold on a done job takes it back, with no second pad
@@ -1372,33 +1405,36 @@ export class FhKid extends LitElement {
       @pointerdown=${jh ? jh.down : this._press} @pointerup=${jh ? jh.up : nothing} @pointerleave=${jh ? jh.up : nothing} @pointercancel=${jh ? jh.up : nothing} @contextmenu=${jh ? (e: Event) => e.preventDefault() : nothing}
       @click=${() => { if (this._jhSkip === c.uid) { this._jhSkip = ''; return; } this._toggle(c); }}>
       <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>
-      ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label="${stars} star${stars === 1 ? '' : 's'}">${Array.from({ length: stars }, () => starSvg(true, size === 'big' ? 26 : 20))}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
+      ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label=${worthWords(c.pts, this._star)}>${worthStars(c.pts, this._star, size === 'big' ? 26 : 20)}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
         // (the second review's cut, item 8) the large hollow circle his card on the morning board has: what to press to say "done". The whole card is still the button
         : html`<span class="tick" ?data-off=${!d} aria-hidden="true">${d ? tickSvg(size === 'small' ? 22 : 28) : nothing}</span>`}</button>`;
   }
   /** "Read my jobs", for a child who cannot: 72 px, in the lower corner of the job he is looking at. */
   private _reader(): TemplateResult {
-    return html`<button class="readme tap" aria-label="Read my jobs" @click=${(e: Event) => { const by = e.currentTarget as Element, left = this._block().routineNow.filter((c) => c.status !== 'completed').map((c) => c.summary); this._sound('tap'); say(left.length ? left.join('. Then, ') + '.' : 'All done! Great job!', by); }}>${speakerSvg(36)}</button>`;
+    return html`<button class="readme tap" aria-label="Read my jobs" @click=${(e: Event) => { const by = e.currentTarget as Element, left = this._block().routineNow.filter((c) => c.status !== 'completed').map((c) => c.summary); this._sound('tap'); say(left.length ? left.join('. Then, ') + '.' : 'All done! Great job!', by); }}>${this._picMode ? html`<span class="pwi">${speakerSvg(36)}</span>` : speakerSvg(36)}</button>`;
   }
 
   private _rewards(): TemplateResult {
     const have = num(this.hass, this._e.points), list = this.kid.rewards ?? DEFAULT_REWARDS, st = this._star;
     // what he has to spend is said here, where it is spent (and nowhere else on the page)
-    const purse = this._picMode ? html`<div class="stat" style="width:100%;align-items:center;flex-direction:row;gap:12px"><span style="font-size:var(--fs-d1)">🫙</span>
+    // (batch 41, R-058) his own stars are a purse of stars saved: the page's one jar is the family's
+    const purse = this._picMode ? html`<div class="stat" data-act="purse" style="width:100%;align-items:center;flex-direction:row;gap:12px"><span style="font-size:var(--fs-d1)" aria-hidden="true">👛</span>
         <span style="display:flex;flex-direction:column;gap:2px">${(() => { const n = Math.floor(have / st); return n > 10 ? html`<b style="display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-6)">${starSvg(true, 30)} ${n}</b>` : n ? html`<span class="starjar">${Array.from({ length: n }, () => starSvg(true, 24))}</span>` : starSvg(false, 28); })()}
-        <span>${Math.floor(have / st)} stars in my jar</span></span></div>`
+        <span>${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved</span></span></div>`
       : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
     return html`${purse}${this._owed.length ? html`<div class="owedline" role="status"><span aria-hidden="true">⏳</span><span>Waiting for a parent: ${this._owed.join(', ')}</span></div>` : nothing}${this._asked.some((a) => a.k === 'reward') ? html`<div class="owedline" data-asks role="status"><span aria-hidden="true">📱</span><span>Asked a parent: ${this._asked.filter((a) => a.k === 'reward').map((a) => a.name).join(', ')}</span></div>` : nothing}${list.map((r, i) => {
         const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
         const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
         const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);
         const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name);
+        // (batch 41, R-057) on his page Yes and Not now are pictures with their words, and Not now is heard
+        const pb = this._picMode ? 'pwb' : '', notNow = (): void => { this._spend = ''; this._sound('tap'); if (this._picMode) say('Not now.'); };
         if (this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) return html`<div class="rw ask ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Ask a parent?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name} · ${words}</span></span>
-          <button class="tap" data-act="ask-send" @click=${() => { this._heldAt = Date.now(); void this._askFor(r); }}>${tickSvg(18)}Ask</button>${this.pin ? html`<button class="tap save" data-act="ask-here" aria-label="A parent is here: use the PIN" @click=${() => { this._spend = ''; void this._redeem(r); }}>PIN</button>` : nothing}<button class="tap save" data-act="ask-no" @click=${() => { this._spend = ''; this._sound('tap'); }}>${crossSvg}Not now</button></div>`;
+          <button class="tap ${pb}" data-act="ask-send" @click=${() => { this._heldAt = Date.now(); void this._askFor(r); }}>${this._picMode ? pw(tickSvg(18), 'Ask') : html`${tickSvg(18)}Ask`}</button>${this.pin ? html`<button class="tap save ${pb}" data-act="ask-here" aria-label="A parent is here: use the PIN" @click=${() => { this._spend = ''; void this._redeem(r); }}>${this._picMode ? pw(icon('lock', 20), 'PIN') : 'PIN'}</button>` : nothing}<button class="tap save ${pb}" data-act="ask-no" @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`;
         if ((this._spend === r.name && ok) || held) return html`<div class="rw ask ${this._picMode ? 'picrow' : ''}" role="group" aria-label="Spend ${words} on ${r.name}?" ?data-held=${held} aria-busy=${saving ? 'true' : nothing}>
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Spend ${words}?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name}</span></span>
-          <button class="tap" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : html`${tickSvg(18)}Yes`}</button><button class="tap save" ?disabled=${held} @click=${() => { this._spend = ''; this._sound('tap'); }}>${crossSvg}Not now</button></div>`;
+          <button class="tap ${pb}" data-act="spend-yes" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : this._picMode ? pw(tickSvg(18), 'Yes') : html`${tickSvg(18)}Yes`}</button><button class="tap save ${pb}" data-act="spend-no" ?disabled=${held} @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`;
         // for a child who cannot read: a different picture on every row, and the cost as stars: filled for the ones already saved, empty for the ones still to earn
         return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
           <span class="rpic" aria-hidden="true">${pic}</span>
@@ -1410,8 +1446,9 @@ export class FhKid extends LitElement {
   private _tabs(): TemplateResult {
     const older = !!this.kid.older, wait = this.oneAtATime && !this._tabPicked && this._block().todo.length > 0;
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
-    const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string) => html`<button class="tab tap" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(label); }}>${label}</button>`;
-    const rw = tab('rewards', this._picMode ? '⭐ My stars' : older ? 'Rewards' : '🎁 Rewards'), wk = tab('week', this._picMode ? '📅 Coming up' : older ? 'My week' : '📅 My week');
+    // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
+    const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(label); }}>${pic ? pw(pic, label) : label}</button>`;
+    const rw = this._picMode ? tab('rewards', 'My stars', starSvg(true, 24)) : tab('rewards', older ? 'Rewards' : '🎁 Rewards'), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
     return html`<section class="glass card tabcard" aria-label=${t === 'rewards' ? 'Rewards' : 'Week'}>
       <div class="tabs">${wk}${rw}</div>
       <div class="tabbody scrolly" @scroll=${scrollCue}>${t === 'rewards' ? this._rewards() : this._weekBody()}</div></section>`;
@@ -1433,7 +1470,7 @@ export class FhKid extends LitElement {
     const open = this._jarOpen;
     return html`<section class="glass card jarcard" aria-label="Family jar" ?data-open=${open}>
       <button class="jar tap" data-act="jar-open" aria-expanded=${String(open)} aria-label=${`Family jar: ${line}. ${open ? 'Close' : 'How it fills'}`} @click=${(e: Event) => this._jarTap(e.currentTarget as Element)}>
-        ${jarPic(n / t)}<span class="jargo">${line}</span><span class="jari" aria-hidden="true">${icon(open ? 'close' : 'info', 20)}</span></button>
+        ${this._picMode ? html`<span class="pwi jarpic">${jarPic(n / t)}</span>` : jarPic(n / t)}<span class="jargo">${line}</span><span class="jari" aria-hidden="true">${icon(open ? 'close' : 'info', 20)}</span></button>
       ${open ? html`<p class="jarwhy" data-act="jar-why">${today ? html`<b data-act="jar-today">${today}</b> ` : nothing}${JAR_RULE} ${none}</p>` : nothing}
     </section>`;
   }
@@ -1441,21 +1478,25 @@ export class FhKid extends LitElement {
   private _jarTap(el: Element): void {
     this._jarOpen = !this._jarOpen; this._sound('tap');
     clearTimeout(this._jarShut);
-    if (this._jarOpen) { this._jarShut = window.setTimeout(() => { this._jarOpen = false; }, 12_000); if (this._picMode) say(JAR_SAY, el); }
+    if (this._jarOpen) this._jarShut = window.setTimeout(() => { this._jarOpen = false; }, 12_000);
+    // (batch 41, R-057) his tap is heard whether it opens or closes the jar
+    if (this._picMode) say(JAR_SAY, el);
   }
 
   private _feelCard(): TemplateResult {
     const faces = this._picMode ? FEELINGS_3 : FEELINGS, kind = this._feel ? FEEL_KIND(this._feel) : 'mid';
     const big = this._picMode ? 'height:56px;font-size:var(--fs-3)' : '';
     const ask = FEEL_ASK[kind];
+    // (batch 41, R-057) on his page each answer is a picture as large as the faces, with its word under it, and says its name
+    const reply = (k: 'hug' | 'chat' | 'ok' | 'share', e: string, w: string, reads: string): TemplateResult => html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" data-reply=${k} style=${big} @click=${() => this._feelReply(k, w)}>${this._picMode ? pw(e, w) : reads}</button>`;
     return html`<section class="glass card feelcard" aria-label="How are you feeling">
       ${this._feel ? html`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${ask}</span>
-            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say(ask, e.currentTarget as Element)}>🔊</button>` : nothing}</div>
+            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say(ask, e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${kind === 'up'
-          ? html`<button class="pill tap" style=${big} @click=${() => this._feelReply('share')}>💬 Leave a note</button><button class="pill tap" style=${big} @click=${() => this._feelReply('ok')}>👍 All good</button>`
-          : html`<button class="pill tap" style=${big} @click=${() => this._feelReply('hug')}>🤗 Hug</button><button class="pill tap" style=${big} @click=${() => this._feelReply('chat')}>💬 Chat later</button><button class="pill tap" style=${big} @click=${() => this._feelReply('ok')}>I’m OK</button>`}</div>`
+          ? html`${reply('share', '📝', 'Leave a note', '💬 Leave a note')}${reply('ok', '👍', 'All good', '👍 All good')}`
+          : html`${reply('hug', '🤗', 'Hug', '🤗 Hug')}${reply('chat', '💬', 'Chat later', '💬 Chat later')}${reply('ok', '🙂', 'I’m OK', 'I’m OK')}`}</div>`
         : html`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="label">How are you feeling?</span>
-            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say('How are you feeling?', e.currentTarget as Element)}>🔊</button>` : nothing}</div>
+            ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say('How are you feeling?', e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}</div>
           <div class="feel ${this._picMode ? 'three' : ''}">${faces.map(([e, w]) => html`<button class="tap" aria-label=${w} @click=${() => this._feelPick(w)}>${e}</button>`)}</div>`}
     </section>`;
   }
@@ -1470,7 +1511,7 @@ export class FhKid extends LitElement {
   /** Worries often come up at bedtime: a quiet way to ask for a parent during wind-down. */
   private _windChat(): TemplateResult {
     return html`<section class="glass card wchat" aria-label="Ask for a parent"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
-      <button class="pill tap" style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat'); }}>💬 Ask for a chat</button></section>`;
+      <button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="wind-chat" style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat', 'Ask for a chat'); }}>${this._picMode ? pw('💬', 'Ask for a chat') : '💬 Ask for a chat'}</button></section>`;
   }
 
   private _weekBody(): TemplateResult {

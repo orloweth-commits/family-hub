@@ -31,3 +31,17 @@ export const spentThisWeek = (slug: string, lines: { name: string; description: 
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = Math.max(a[k] ?? 0, b[k] ?? 0);
   return out;
 };
+
+/** (batch 41, R-058) What a tick really adds to a picture-mode child's stars, worked out from his points before the tick and the job's own
+ *  points, never read back afterwards: 'whole' when his count of whole stars goes up; 'half' when the job is worth exactly half a star and
+ *  the count does not go up; '' for anything else (a part of a star, or a job worth no points). */
+export const starsAdded = (before: number, pts: number, star: number): 'whole' | 'half' | '' => {
+  if (!(pts > 0) || !(star > 0)) return '';
+  if (Math.floor((before + pts) / star) > Math.floor(before / star)) return 'whole';
+  return pts * 2 === star ? 'half' : '';
+};
+/** His points as this screen knows them, for `starsAdded()`: Home Assistant's, or, while Home Assistant still shows the value a tick here
+ *  started from (its own update not yet arrived), that value plus what this screen has added since. Shared by his page and the board. */
+const ahead: Record<string, { from: number; to: number }> = {};
+export const pointsNow = (id: string, ha: number): number => { const a = ahead[id]; return a && a.from === ha ? a.to : ha; };
+export const pointsAdded = (id: string, ha: number, to: number): void => { ahead[id] = { from: ha, to }; };

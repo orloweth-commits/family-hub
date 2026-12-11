@@ -416,6 +416,69 @@ for (const [when, qs, away] of [['with Home Assistant away', '', true], ['with h
     const s = await spoke(page); if (s.length > 1) bad.push(s.map((x) => x.text).join(' | ')); await page.clock.runFor(3200); }
   ok(`14b standing: his column of the morning board ${when}, each tap hands the voice at most one line`, bad.length === 0 && tapped === 3, bad.length ? bad : tapped);
   await page.context().close(); }
+// 11. (batch 41, R-057) the walk of the youngest's page: in each of its states every button has a picture at least as large as the faces
+// (measured; an emoji inside a line of words does not count) and a tap hands the voice one line, and the voice never receives an emoji.
+// Two controls are a parent's and stay silent by batch 15's rule: the Undo arrow (a tap only prints) and a done job in a parent's list
+// (deaf to a tap). Every later batch that adds words or a control to his page adds its state here.
+const WALK = (k, [st, base]) => { const c = document.querySelector('family-hub-card');
+  if (c._sheet) c._sheet = ''; k._feel = ''; k._jarOpen = false; k._spend = ''; k._studio = false; k._pinAsk = null; k._tab = 'week'; k._tabPicked = false;
+  k._showAll = false; k._showAllByParent = false; k._visit = false; k._held = ''; if (k._notes.length && st !== 'note') k._notes = [];
+  if (st === 'my stars' || st === 'spend') { k._tab = 'rewards'; k._tabPicked = true; }
+  if (st === 'spend') k._spend = 'Choose Friday dinner';
+  if (st === 'coming up') { k._tab = 'week'; k._tabPicked = true; }
+  if (st === 'open jar') k._jarOpen = true;
+  if (st.startsWith('face ')) k._feel = st.slice(5);
+  if (st === 'note') k._notes = [{ id: 'n41', text: 'A note from a parent, well done.' }];
+  if (st === 'parent’s list') { k._visit = true; k._showAll = true; k._showAllByParent = true; }
+  if (base !== undefined) { const id = k._e.points; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...c.hass.states[id], state: String(base) } } }; }
+  k.requestUpdate(); return k.updateComplete; };
+const KIDQ = (page, fn, arg) => page.evaluate(([src, arg]) => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); return (0, eval)(`(${src})`)(k, arg); }, [fn.toString(), arg]);
+const PICS = (k) => { const EMO = /^[\p{Extended_Pictographic}\p{Emoji_Component}️‍\s]+$/u;
+  const vis = (b) => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !b.disabled; };
+  // a picture: a drawing, or an element holding nothing but emoji (and no letters or numbers anywhere in it); measured in the page's own pixels
+  const pic = (b) => { const sc = b.getBoundingClientRect().width / (b.offsetWidth || 1) || 1; let best = 0;
+    for (const el of [b, ...b.querySelectorAll('*')]) { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (el.matches('svg,img,canvas') && !el.parentElement?.closest('svg')) { const r = el.getBoundingClientRect(); best = Math.max(best, Math.min(r.width, r.height) / sc); continue; }
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+      if (own && EMO.test(own) && !/[\p{L}\p{N}]/u.test(el.textContent)) best = Math.max(best, parseFloat(cs.fontSize)); }
+    return Math.round(best * 10) / 10; };
+  return [...k.shadowRoot.querySelectorAll('button')].filter(vis).map((b, i) => ({ i, name: (b.getAttribute('aria-label') || b.textContent.trim()).replace(/\s+/g, ' ').slice(0, 36), pic: pic(b),
+    parent: b.matches('[data-act="undo-hold"]') || (b.matches('.pic.done') && k._visit), now: b.matches('.pic.now') })); };
+const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button'); return f ? parseFloat(getComputedStyle(f).fontSize) : 0; };
+const EMOJI = /[\p{Extended_Pictographic}️]/u;
+const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']],
+  ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
+  ['note', '2026-11-10T16:20'], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20']];
+{ let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
+  for (const [st, time, pre, base] of STATES41) {
+    const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });
+    if (pre) await preTick(page, pre);
+    if (!face) { face = await KIDQ(page, FACE); }
+    await KIDQ(page, WALK, [st, base]); await page.waitForTimeout(300);
+    const list = await KIDQ(page, PICS);
+    for (const b of list) if (!b.parent && b.pic + 0.5 < face) small.push(`${st}: ${b.name} (${b.pic} < ${face})`);
+    // the locked bar holds no "Show all" and says how many are left (batch 13's rule)
+    const lb = page.locator('family-hub-card fh-kid [data-act="later-count"]');
+    if (await lb.count()) { const t = (await lb.textContent()).replace(/\s+/g, ' '); if (/Show all/.test(t) || !/more after this|last one/.test(t)) bar.push(`${st}: ${t}`); }
+    // each button, tapped in turn on a fresh state (the job in the Now place last: its tick changes the page)
+    const order = [...list.filter((b) => !b.now), ...list.filter((b) => b.now)];
+    for (const b of order) {
+      await KIDQ(page, WALK, [st, base]); await page.waitForTimeout(150);
+      const now = await KIDQ(page, PICS), same = now.find((x) => x.name === b.name); if (!same) continue;
+      await page.evaluate(() => { window.__spoke = []; window.__calls = []; });
+      const el = (await page.evaluateHandle((i) => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('button')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden' && !x.disabled; })[i], same.i)).asElement();
+      if (!el) continue; await el.evaluate((x) => x.click()); walked++; await page.waitForTimeout(300); await page.clock.runFor(1500); await page.waitForTimeout(150);
+      const s = await spoke(page), tts = (await calls(page, /tts_get_url/)).join(' ');
+      if (s.some((x) => EMOJI.test(x.text)) || EMOJI.test(tts)) emoji.push(`${st}: ${b.name}: ${s.map((x) => x.text).join(' | ')}`);
+      if (b.parent) { if (s.length) quiet.push(`${st}: ${b.name} (a parent’s) said: ${s.map((x) => x.text).join(' | ')}`); }
+      else if (s.length === 0) quiet.push(`${st}: ${b.name}`); else if (s.length > 1) many.push(`${st}: ${b.name}: ${s.map((x) => x.text).join(' | ')}`);
+      await page.clock.runFor(4000);
+    }
+    await page.context().close(); }
+  ok('41 (R-057): in every state of his page each button has a picture at least as large as the faces', face > 0 && small.length === 0, small.length ? small : face);
+  ok('41 (R-057): in every state of his page a tap on each button hands the voice one line (a parent’s Undo arrow and a done job in a parent’s list none), never an emoji, and the locked bar holds no “Show all” and says how many are left',
+    walked > 60 && quiet.length === 0 && many.length === 0 && emoji.length === 0 && bar.length === 0, (quiet.length || many.length || emoji.length || bar.length) ? { quiet, many, emoji, bar } : walked);
+}
 // an untouched page reports that its sounds wait for a first touch (no autoplay flag here: the wall's own browser has none)
 { const b2 = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] }); const ctx = await b2.newContext({ viewport: { width: 1920, height: 1080 } }); const page = await ctx.newPage();
   // headless Chrome lets sound start without a touch whatever its policy: the wall's browser does not, so its audio stays asleep here as it would there

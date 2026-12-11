@@ -52,7 +52,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const kid of [0,
   await page.context().close();
   page = await open('look=glass&page=kid&kid=2'); await tab(page, 'rewards');
   t = (await K(page).locator('.tabbody .stat').innerText()).replace(/\s+/g, ' ').trim();
-  ok('youngest: his stars are in My stars, in his jar', /stars in my jar/.test(t) && (await K(page).locator('.hero .stat').count()) === 0, t);
+  // (batch 41, R-058) his own stars are a purse of stars saved: the page's one jar is the family's
+  ok('youngest: his stars are in My stars, saved in his purse', /stars? saved/.test(t) && !/jar/i.test(t) && (await K(page).locator('.hero .stat').count()) === 0, t);
   await page.context().close();
   // rank and the next unlock are in the studio (for a child who reads, and is not in older mode)
   for (const [kid, qs, want] of [[1, '', true], [0, '', true], [0, '&older=1', false], [2, '', false]]) { page = await open(`look=glass&page=kid&kid=${kid}&studio=1${qs}`);
@@ -78,8 +79,9 @@ for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=
 // 2b. the second review's cut, items 8 and 9: every child's two buttons in one order (his week, then rewards); the youngest's job card
 // has the morning board's large hollow circle, filled with a tick once done (Home Ground's Now card keeps its own "I did it!" alone);
 // on a phone "Start with me" sits under the job's words, not over them
-for (const [kid, want] of [[0, ['📅 My week', '🎁 Rewards']], [1, ['📅 My week', '🎁 Rewards']], [2, ['📅 Coming up', '⭐ My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
-  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => b.textContent.trim()));
+for (const [kid, want] of [[0, ['📅 My week', '🎁 Rewards']], [1, ['📅 My week', '🎁 Rewards']], [2, ['Coming up', 'My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
+  // (batch 41) the youngest's two are pictures with their words under them: the words are read
+  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim()));
   ok(`child ${kid}: the two buttons read his week, then rewards`, JSON.stringify(tabs) === JSON.stringify(want), tabs);
   await page.context().close(); }
 for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const page = await open(`look=${look}&page=kid&kid=2&unlock=5`);
@@ -465,6 +467,43 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const [w, h] of 
   {
     // WebKit reports a ResizeObserver loop as a console error on this page; it is the browser's notice, not the card's fault
     for (let i = errs.length - 1; i >= 0; i--) if (/^ResizeObserver loop completed/.test(errs[i])) errs.splice(i, 1); } }
+
+// (batch 41, R-058) the stars a tick really adds, worked out from his points before it: the youngest's star is set to 20 points here, so
+// each of his 10-point jobs is worth exactly half a star; he starts on 40 points (two whole stars)
+const half = async (page, { pts = 40, jobs = { 'Wash hands': 'needs_action' }, desc = {} } = {}) => page.evaluate(async ([pts, jobs, desc]) => {
+  const c = document.querySelector('family-hub-card'), cfg = JSON.parse(JSON.stringify(c._config)); cfg.kids[2].star = 20; c.setConfig(cfg); await c.updateComplete;
+  await new Promise((r) => setTimeout(r, 200)); const k = c.shadowRoot.querySelector('fh-kid');
+  for (const x of k._chores) { if (jobs[x.summary]) await c.hass.callService('todo', 'update_item', { item: x.uid, status: jobs[x.summary] }, { entity_id: 'todo.max_chores' });
+    if (desc[x.summary] !== undefined) await c.hass.callService('todo', 'update_item', { item: x.uid, description: desc[x.summary] }, { entity_id: 'todo.max_chores' }); }
+  await c.hass.callService('input_number', 'set_value', { value: pts }, { entity_id: 'input_number.max_points' });
+  await new Promise((r) => setTimeout(r, 400)); window.__said = []; }, [pts, jobs, desc]);
+const nowName = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.pic.now .pt')?.textContent.trim() ?? '');
+const tickNow = async (page) => { await page.evaluate(() => { window.__said = []; }); await K(page).locator('.pic.now').click(); await page.waitForTimeout(400); await page.clock.runFor(8000); await page.waitForTimeout(200); return said(page); };
+const purse = (page) => page.evaluate(async () => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._tab = 'rewards'; k._tabPicked = true; await k.updateComplete;
+  const t = k.shadowRoot.querySelector('.tabbody .stat')?.textContent.replace(/\s+/g, ' ').trim() ?? ''; k._tab = 'week'; await k.updateComplete; return t; });
+{ const page = await open('look=glass&page=kid&kid=2&calm=1'); await half(page);
+  const tile = await page.evaluate(() => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.pic.now .stars');
+    return s ? { whole: s.querySelectorAll(':scope > svg.sstar.lit').length, part: s.querySelectorAll(':scope > svg.part').length, label: s.getAttribute('aria-label') } : null; });
+  ok('41 (R-058): a job worth half a star draws no whole star on his card, and half of one', !!tile && tile.whole === 0 && tile.part === 1 && tile.label === 'Half a star', tile);
+  const p0 = await purse(page), j1 = await nowName(page), s1 = await tickNow(page), j2 = await nowName(page), s2 = await tickNow(page), p1 = await purse(page);
+  const n = (t) => Number((/(\d+) stars? (saved|in my jar)/.exec(t) ?? [])[1]);
+  ok('41 (R-058): two half-star jobs ticked in a row: the first says “<job>. Done! Half a star!”, the second “<job>. Done! Here’s a star!”, and his purse shows one more star',
+    s1.length === 1 && s1[0] === `${j1}. Done! Half a star!` && s2.length === 1 && s2[0].startsWith(`${j2}. Done! Here’s a star!`) && !/Half/.test(s2[0]) && n(p1) === n(p0) + 1, { j1, s1, j2, s2, p0, p1 });
+  await page.context().close(); }
+{ const page = await open('look=glass&page=kid&kid=2&calm=1'); await half(page, { desc: { 'Toys away': '@routine @after' } });
+  const j = await nowName(page), s = await tickNow(page);
+  ok('41 (R-058, a guard since batch 14b): a job worth no points hands the voice a line with no star in it', j === 'Toys away' && s.length === 1 && s[0].startsWith('Toys away. Done!') && !/star/i.test(s[0]), { j, s });
+  await page.context().close(); }
+{ const page = await open('look=glass&page=kid&kid=2&calm=1', '19:10'); await half(page, { jobs: {} });
+  const j = await nowName(page), s = await tickNow(page);
+  ok('41 (R-058, a guard): in wind-down a job that is not the last hands the voice a line with no star in it', !!j && s.length === 1 && s[0] === `${j}. Done!`, { j, s });
+  await page.context().close(); }
+{ const page = await open('look=glass&page=kid&kid=2&calm=1');
+  const t = await purse(page), tabs = await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('.tab')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
+  const cal = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.tab[data-tab="week"] .calpic text')?.textContent ?? '');
+  ok('41 (R-058): My stars says “stars saved” and no jar; the Coming up tab holds no calendar emoji but the product’s calendar with today’s number',
+    /\d+ stars? saved/.test(t) && !/jar/i.test(t) && tabs.every((x) => !/[📅🗓]/u.test(x)) && cal === '10', { t, tabs, cal });
+  await page.context().close(); }
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
