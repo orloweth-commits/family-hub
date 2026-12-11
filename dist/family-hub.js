@@ -22473,7 +22473,7 @@ fh:`, C6 = (a) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], n3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, l3 = 5e3, qh = "0.38.73", d3 = 4e3, Rd = "fh-settings-after", p3 = 3e4, H1 = "family-hub-theme", E1 = "family-hub-sounds", Td = {
+], n3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, l3 = 5e3, qh = "0.38.74", d3 = 4e3, Rd = "fh-settings-after", p3 = 3e4, h3 = 350, c3 = 700, f3 = 1e3, H1 = "family-hub-theme", E1 = "family-hub-sounds", Td = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22489,7 +22489,7 @@ fh:`, C6 = (a) => {
   sunny: "Sunny",
   windy: "Windy",
   "windy-variant": "Windy"
-}, h3 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Vt = class Vt extends St {
+}, m3 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Vt = class Vt extends St {
   constructor() {
     super(...arguments), this.fitCtl = new Ze(this), this.lookCtl = new he(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new L5(), this._useAt = Date.now() - _1 + 6e4, this._wifiUntil = 0, this._vis = () => {
       document.visibilityState === "hidden" && this._use.flush(this.hass, this._config?.health?.use_log);
@@ -22515,13 +22515,15 @@ fh:`, C6 = (a) => {
         this._wakeDown = !0, this._art.wake();
         return;
       }
-      this._touchFx(t);
-    }, this._art = new z6(this, () => this._config, () => {
+      const e = t, i = !!e && this._settling(e);
+      (!e || e.isPrimary) && (this._dropped = i, this._byFinger = e?.pointerType === "touch" || e?.pointerType === "pen"), this._handAt = Date.now(), i && e.stopPropagation(), this._touchFx(t);
+    }, this._handAt = 0, this._byFinger = !1, this._settleUntil = 0, this._dropped = !1, this._art = new z6(this, () => this._config, () => {
       this._lastTouch = Date.now(), this._idle && (this._idle = !1);
     }), this._nightKey = "", this._musicAt = 0, this._wakeDown = !1, this._swallowUntil = 0, this._wakeUp = () => {
-      this._fingerDown = !1, this._wakeDown && (this._wakeDown = !1, this._swallowUntil = Date.now() + 120);
+      this._fingerDown = !1, this._handAt = Date.now(), this._wakeDown && (this._wakeDown = !1, this._swallowUntil = Date.now() + 120);
     }, this._swallow = (t) => {
-      (this._wakeDown || Date.now() < this._swallowUntil) && (t.stopImmediatePropagation(), t.preventDefault());
+      const e = this._dropped && t.detail > 0;
+      e && (this._dropped = !1), (e || this._wakeDown || Date.now() < this._swallowUntil) && (t.stopImmediatePropagation(), t.preventDefault());
     }, this._lockMins = 0, this._wiggleAt = 0, this._musicHeld = 0, this._moveT = 0, this._btnJust = (t) => {
       const e = t.target?.closest?.(".dock .item, .right > .hb");
       !e || e.matches(".kidbtn") || e.hasAttribute("data-arrive") || e.matches(".dock .item[aria-current]") && e.getAttribute("aria-current") !== "page" || this._move(e, "data-just", 700);
@@ -22625,7 +22627,11 @@ fh:`, C6 = (a) => {
       const e = Ht(this._config), i = this.hass.states[e], s = `${!!i}|${i?.state ?? ""}|${i?.last_updated ?? ""}|${as(this._now)}`;
       s !== this._dnSeen && (this._dnSeen = s, this._loadDinners());
     }
-    if (t.has("_page") && (t.get("_page") === "kid" && (this._leftKid = this._config?.kids?.[this._kid]?.name ?? "", this._leftKidAt = Date.now()), this._page !== "home" ? this._homeKid = "" : this._homeKid = Date.now() - this._leftKidAt < 12e4 ? this._leftKid : ""), t.has("_page") && (this._page !== "music" ? this._musicKid = "" : t.get("_page") === "kid" && (this._musicKid = this._config?.kids?.[this._kid]?.name ?? "")), t.has("_page") && (t.get("_page") === "kid" && this._config?.kids?.[this._kid]?.mode === "picture" ? (this._leftPicKid = Date.now(), this._picHops = 0) : this._picHops++), t.has("_page") && this._page === "doodle" && (this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 12e4), t.has("_pinAsk")) {
+    if (t.has("_page") && (t.get("_page") === "kid" && (this._leftKid = this._config?.kids?.[this._kid]?.name ?? "", this._leftKidAt = Date.now()), this._page !== "home" ? this._homeKid = "" : this._homeKid = Date.now() - this._leftKidAt < 12e4 ? this._leftKid : ""), t.has("_page") && (this._page !== "music" ? this._musicKid = "" : t.get("_page") === "kid" && (this._musicKid = this._config?.kids?.[this._kid]?.name ?? "")), t.has("_page") && (t.get("_page") === "kid" && this._config?.kids?.[this._kid]?.mode === "picture" ? (this._leftPicKid = Date.now(), this._picHops = 0) : this._picHops++), t.has("_page") && this._page === "doodle" && (this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 12e4), this.hasUpdated && (t.has("_sheet") || t.has("_page"))) {
+      const e = Date.now(), i = t.has("_page") && e - this._handAt > f3;
+      this._settleUntil = Math.max(this._settleUntil, e + (i ? c3 : t.has("_sheet") ? h3 : 0)), i && this._fingerDown && this._byFinger && (this._dropped = !0);
+    }
+    if (t.has("_pinAsk")) {
       const e = t.get("_pinAsk");
       e && e !== this._pinAsk && e.cancel?.();
     }
@@ -22941,6 +22947,12 @@ fh:`, C6 = (a) => {
     const t = new Date(L2()), e = nt(t, /* @__PURE__ */ new Date()) ? st(t) : `${Fa(t)} ${st(t)}`;
     return d`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(Y2, 9e3)}>${K("alert", 20)}<span>${G2(e)}</span></button></div>`;
   }
+  /** Only a finger or a pen is held back (a double tap is a child's; a mouse's double click is a deliberate adult's). Never the timer's
+   *  alarm or House info's alert hold, which must always be heard, nor where a finger draws, types or turns a drum (a gesture, not a tap).
+   *  A PIN pad keeps its own guard (its first 400 ms) and is not a sheet. */
+  _settling(t) {
+    return t.pointerType !== "touch" && t.pointerType !== "pen" || Date.now() >= this._settleUntil ? !1 : !t.composedPath().some((e) => e instanceof Element && e.matches(".alarm, .alarm *, .sosbtn, canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum"));
+  }
   /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
    *  softer where it lands on nothing, so the touch still shows it was felt. Not where a finger draws or types, nor with a mouse. A dock place hops. */
   _touchFx(t) {
@@ -22949,8 +22961,8 @@ fh:`, C6 = (a) => {
     const i = e.composedPath(), s = (m) => i.find((u) => u instanceof Element && u.matches(m));
     if (s("canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum, .artm, [data-nofx]")) return;
     const o = s('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a, .tap'), r = this._lk, n = this._kidOn, l = r === "obsidian" ? "obsidian" : r === "fridge" || r === "orbit" || r === "sports" ? r : `glass:${ha(n?.theme ?? this._theme).id}`, p = s("fh-kid"), h = !!p?.isDeaf?.(s("[data-uid]")?.getAttribute("data-uid") ?? null);
-    Lt("touch", { x: e.clientX, y: e.clientY }, { variant: l, soft: !o || h });
-    const c = s("nav.dock .item"), f = c?.querySelector("svg");
+    Lt("touch", { x: e.clientX, y: e.clientY }, { variant: l, soft: !o || h || this._dropped });
+    const c = s("nav.dock .item"), f = this._dropped ? null : c?.querySelector("svg");
     if (f && parseFloat(getComputedStyle(c).getPropertyValue("--m-d") || "1") !== 0 && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
       try {
         f.animate([{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-7px) scale(1.12)", offset: 0.35 }, { transform: "translateY(1px) scale(.97)", offset: 0.7 }, { transform: "translateY(0) scale(1)" }], { duration: 420, easing: "ease-out", composite: "add" });
@@ -23112,7 +23124,7 @@ fh:`, C6 = (a) => {
     }
     if (t.size === 1 && t.has("hass") && this._config) {
       const e = t.get("hass");
-      return this.renderRoot?.querySelectorAll(h3).forEach((i) => {
+      return this.renderRoot?.querySelectorAll(m3).forEach((i) => {
         i.hass = this.hass;
       }), On(e, this.hass, this._watch());
     }

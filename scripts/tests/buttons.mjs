@@ -127,5 +127,57 @@ console.log('errors:', errs.length ? errs.join('\n') : 'none');
     ok(`0.38.54 ${look}: Notes has its own tint and its pin and tick move when it opens`, tint === '#fff1b8' && moving === 'p-pin,p-tick', [tint, moving]);
     await page.context().close(); } }
 
+// (batch 61, R-098) a double tap does one thing: for about 350 ms after a sheet opens or closes, and 700 ms after a page change the panel
+// made itself, a touch that goes down there is taken and dropped (judged by its touch-down), with the soft bloom and no sound. Touches
+// are sent through the browser's own touch input, on the page's own clock, paused.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(name, false, String(e).slice(0, 160)); } };
+  const S = (page) => page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+  const box = (page, fn) => page.evaluate(`(() => { const r = document.querySelector('family-hub-card').shadowRoot, n = (${fn})(r); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+  // the touch blooms drawn since the last look, each as its number of pieces as it was drawn (a soft bloom has fewer): written down by an
+  // observer on the card's shadow root, so a bloom already over (about half a second, on the real clock) is still counted
+  const watchFx = (page) => page.evaluate(() => { const w = window, seen = new WeakSet(); w.__fx = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { const all = n instanceof Element ? [n, ...n.querySelectorAll('.spk-fx')] : []; for (const e of all) if (!seen.has(e) && e.matches?.('.spk-fx[data-kind="touch"]')) { seen.add(e); w.__fx.push(e.children.length); } } }).observe(document.querySelector('family-hub-card').shadowRoot, { childList: true, subtree: true }); });
+  const blooms = (page) => page.evaluate(() => window.__fx.splice(0));
+  const heard = (page) => page.evaluate(() => (window.__fhSounds ?? []).length);
+  // as lib/click.mjs's settle (not imported: that file starts its own browser and server): finite animations finished, at most 2 s
+  const settle = (p) => p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]));
+  // each page settles (its entrances finished, the press's scale off) before the clock is paused and anything is measured; `ready` waits for a part
+  const rig = async (qs, ready) => { const page = await open(qs); if (ready) await page.waitForFunction(ready, null, { timeout: 15000 }); await settle(page);
+    await page.evaluate(() => document.querySelector('family-hub-card').style.setProperty('--press', '0')); await watchFx(page); const cdp = await page.context().newCDPSession(page); /* far enough ahead that a slow round trip never lands past it */ await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));
+    const down = (p) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
+    const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const tap = async (p) => { await down(p); await up(); await page.evaluate(() => document.querySelector('family-hub-card').updateComplete); };
+    return { page, down, up, tap, run: (ms) => page.clock.runFor(ms) }; };
+  const MORE = (r) => r.querySelector('.right [data-act="more"]');
+  await step('61: two taps 220 ms apart on More leave the More sheet open', async () => { const { page, tap, run } = await rig('look=glass&page=planner'); const p = await box(page, MORE);
+    await tap(p); const one = await S(page); const b0 = await blooms(page), s0 = await heard(page); await run(220); await tap(p); await run(50); const b1 = await blooms(page), s1 = await heard(page);
+    ok('61: two taps 220 ms apart on More leave the More sheet open', one === 'more' && (await S(page)) === 'more', [one, await S(page)]);
+    ok('61: the dropped tap draws one soft bloom (fewer pieces than the first tap\'s) and asks for no sound', b0.length === 1 && b1.length === 1 && b1[0] < b0[0] && s1 === s0, { blooms: [b0, b1], sounds: [s0, s1] });
+    await run(400); await tap({ x: 30, y: 540 });
+    ok('61 (a guard): once the sheet has settled, a tap beside it is heard again and closes it', (await S(page)) === '', await S(page)); await page.context().close(); });
+  await step('61: two taps on Settings\' X leave no sheet open, not Ask', async () => { const { page, tap, run } = await rig('look=glass&page=planner&sheet=settings', () => { /* the X has come to rest: the same box on two looks 200 ms apart */ const x = document.querySelector('family-hub-card')?.shadowRoot.querySelector('fh-settings')?.shadowRoot?.querySelector('.xbtn'); if (!x) return false; const r = JSON.stringify(x.getBoundingClientRect()), t = performance.now(), w = window; if (r !== w.__xr) { w.__xr = r; w.__xt = t; return false; } return t - w.__xt > 200; }); await run(500);
+    const xb = await page.locator('family-hub-card fh-settings .xbtn').boundingBox(), p = { x: xb.x + xb.width / 2, y: xb.y + xb.height / 2 }; /* (the browser's own box: Settings is zoomed on its own) */ await tap(p); await run(220); await tap(p); await run(50);
+    ok('61: two taps 220 ms apart on Settings\' X leave no sheet open, not Ask', (await S(page)) === '', await S(page)); await page.context().close(); });
+  await step('61: two taps on an event leave its sheet open', async () => { const { page, tap, run } = await rig('look=glass&page=planner');
+    const p = await box(page, (r) => [...r.querySelectorAll('.week .ev.tap:not(.priv)')].find((e) => { const b = e.getBoundingClientRect(); return b.width > 40 && b.height > 20 && b.top > 150 && b.bottom < 900; }));
+    await tap(p); await run(220); await tap(p); await run(50);
+    ok('61: two taps 220 ms apart on an event leave its sheet open', (await S(page)) === 'event', await S(page)); await page.context().close(); });
+  await step('61: a slow hand', async () => { const { page, down, up, run } = await rig('look=glass&page=planner'); const p = await box(page, MORE);
+    await down(p); const b0 = await blooms(page); await run(300); await up(); await page.evaluate(() => document.querySelector('family-hub-card').updateComplete); await run(250); await down(p); await run(300); await up(); await run(50);
+    const b1 = await blooms(page);
+    ok('61: a slow hand (two presses of 300 ms, the second down 250 ms after the first lifts) leaves More open and draws one soft bloom', (await S(page)) === 'more' && b0.length === 1 && b1.length === 1 && b1[0] < b0[0], { sheet: await S(page), blooms: [b0, b1] }); await page.context().close(); });
+  await step('61: a page the panel changed by itself', async () => { for (const [wait, want] of [[300, 'home'], [800, 'groceries']]) { const { page, tap, run } = await rig('look=glass&page=groceries&home=30');
+      /* the preview's music is paused first, so home is the planner after 30 s */ await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') c.hass.states[id] = { ...x, state: 'paused' }; c.hass = { ...c.hass }; await c.updateComplete; });
+      await run(27_000); for (let i = 0; i < 250 && (await page.evaluate(() => document.querySelector('family-hub-card')._page)) === 'groceries'; i++) await run(100);
+      const went = await page.evaluate(() => document.querySelector('family-hub-card')._page); await run(wait); await blooms(page); await tap(await box(page, (r) => r.querySelector('nav.dock [data-nav="cart"]'))); const fx = await blooms(page); await run(50);
+      const now = await page.evaluate(() => document.querySelector('family-hub-card')._page);
+      ok(`61${wait > 700 ? ' (a guard)' : ''}: after the panel goes home by itself, a tap on Groceries ${wait} ms later ${wait > 700 ? 'is heard' : 'is dropped'}`, went !== 'groceries' && now === (want === 'home' ? went : want) && fx.length === 1 && (want !== 'home' || fx[0] < 3), [went, now, fx]); await page.context().close(); } });
+  await step('61: the pad keeps its own guard', async () => { const { page, tap, run } = await rig('look=glass&page=planner'); await tap(await box(page, MORE)); await run(500);
+    const p = await box(page, (r) => r.querySelector('.sheet[data-sheet="more"] [data-act="looks"], .sheet[data-sheet="more"] .morebtn')); await tap(p); await run(220); await tap(p); await run(50);
+    const r = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), pad = c.shadowRoot.querySelector('fh-pin'); return { sheet: c._sheet, pad: !!c._pinAsk && !!pad, typed: pad?._typed ?? null }; });
+    ok('61 (a guard): two taps 220 ms apart on More\'s Looks (it closes More and asks for the PIN) leave the pad open with nothing typed', r.sheet === '' && r.pad && r.typed === '', r); await page.context().close(); });
+  await step('61: a mouse', async () => { const { page, run } = await rig('look=glass&page=planner'); const p = await box(page, MORE); await page.mouse.click(p.x, p.y); await page.evaluate(() => document.querySelector('family-hub-card').updateComplete); const one = await S(page); await run(220); await page.mouse.click(p.x, p.y); await run(50);
+    ok('61 (a guard): a mouse is never held back: a second click 220 ms later is heard (More opens, then closes)', one === 'more' && (await S(page)) === '', [one, await S(page)]); await page.context().close(); });
+}
+
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
