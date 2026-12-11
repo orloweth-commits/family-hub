@@ -160,6 +160,17 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
   const leak = /orthodontist|smile studio|sample street/i;
   ok('batch 10: at 7:10 am the board holds neither its title nor its place, in its words or its names, and his card says "Private"', !leak.test(priv.all) && /Private/.test(priv.card), { leak: priv.all.match(leak)?.[0] ?? 'clean', card: priv.card.slice(0, 160) }); }
 
+// ---- batch 16 (R-027): the board's take-back looks at the balance too ----
+{ try { const page = await open('look=glass&page=morning'); await page.clock.pauseAt(new Date('2026-11-10T07:10:20+08:00')); await page.waitForTimeout(300);
+    const j = job(page, 'Max'); await j.click(); await page.waitForTimeout(300); await page.clock.runFor(2000); await page.waitForTimeout(300);
+    // what he had is spent on his page meanwhile
+    await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('input_number', 'set_value', { entity_id: 'input_number.max_points', value: 0 })); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__calls = []; window.__said = []; }); await j.click(); await page.waitForTimeout(500);
+    const minus = (await calls(page, /^script\.fh_add_points .*"points":-\d/)).length, untick = (await calls(page, /^todo\.update_item todo\.max_chores .*"status":"needs_action"/)).length, s = await said(page);
+    ok('16 (R-027): tick on the board, spend on his page, take it back on the board: no points call and no un-tick, and he hears that his stars are spent', minus === 0 && untick === 0 && s.includes('Those stars are spent. Ask a parent.'), { minus, untick, s });
+    await page.context().close(); } catch (e) { ok(`16 (R-027): the board's take-back (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+// ---- end batch 16 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

@@ -6,7 +6,7 @@ import { LookController, getLook, lookArt } from './looks';
 import { confetti, fxCss } from './fx';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
-import { pointsAdded, pointsNow, starsAdded } from './rewards';
+import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
@@ -278,6 +278,10 @@ export class FhMorning extends LitElement {
       finally { this._busy.delete(c.uid); }
       return;
     }
+    // (batch 16, R-027) a take-back that would take his balance below zero is not done: the points have been spent. The board has no pad of its
+    // own: a parent takes it back from his page, where the same rule offers the PIN
+    if (done && untickSpent(pointsNow(kidEntities(k).points, Number(this.hass.states[kidEntities(k).points]?.state) || 0), c.pts)) {
+      const m = pic ? SPENT_SAY_PIC : SPENT_SAY; sfx('error'); this._msg = { ...this._msg, [k.name]: m }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); if (pic) say(m); return; }
     this._busy.add(c.uid);
     const to: Chore['status'] = done ? 'needs_action' : 'completed', e = kidEntities(k);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it

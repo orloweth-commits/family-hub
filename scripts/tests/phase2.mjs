@@ -505,6 +505,52 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     /\d+ stars? saved/.test(t) && !/jar/i.test(t) && tabs.every((x) => !/[📅🗓]/u.test(x)) && cal === '10', { t, tabs, cal });
   await page.context().close(); }
 
+// ---- batch 16 (R-027): a take-back that would go below zero is not done ----
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`16 (R-027): ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const PTS = 'input_number.charlie_points';
+  const setPts = (page, v, id = PTS) => page.evaluate(([id, v]) => document.querySelector('family-hub-card').hass.callService('input_number', 'set_value', { entity_id: id, value: v }), [id, v]);
+  const pads = (page) => C(page).locator('fh-pin:not([data-pass])').count();
+  const took = (page, re = /todo\.charlie_chores/) => page.evaluate((src) => { const c = window.__calls ?? [], r = new RegExp(src); return { untick: c.filter((x) => /^todo\.update_item /.test(x) && r.test(x) && /"status":"needs_action"/.test(x)).length, minus: c.filter((x) => /^script\.fh_add_points /.test(x) && /"points":-\d/.test(x)).length }; }, re.source);
+  const row = (page) => K(page).locator('[data-uid]').filter({ hasText: 'Set the table' }).first();
+  const msg = async (page) => (await K(page).locator('.says .toast').innerText().catch(() => '')).trim();
+  const reason = (page) => C(page).locator('fh-pin:not([data-pass])').first().getAttribute('reason').catch(() => '');
+  // his "Set the table" (10 points) ticked from Show all, then everything spent
+  const ready = async (page) => { const all = K(page).locator('button').filter({ hasText: /Show all/ }).first(); if (await all.count()) { await all.click(); await page.waitForTimeout(300); }
+    await row(page).click(); await page.waitForTimeout(600); await page.clock.runFor(2500); await setPts(page, 0); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; window.__said = []; }); };
+  await step('no window', async () => { const page = await open('look=glass&page=kid&kid=1'); await ready(page);
+    await row(page).click(); await page.waitForTimeout(500); const t = await took(page), done = /\bdone\b/.test(await row(page).getAttribute('class').catch(() => '') ?? ''), m = await msg(page), r = await reason(page);
+    ok('16 (R-027): tick a 10-point job, spend everything, take it back inside ten minutes: no points call, no un-tick, the job stays ticked and “Those points are spent. Ask a parent.” shows', t.minus === 0 && t.untick === 0 && done && (m === 'Those points are spent. Ask a parent.' || r === 'Those points are spent. Ask a parent.'), { ...t, done, m, r });
+    ok('16 (R-027): the PIN it offers is a strict pad (it opens no window and does not pass inside one)', (await pads(page)) === 1 && await C(page).locator('fh-pin:not([data-pass])').evaluate((p) => !!p.strict).catch(() => false), await pads(page));
+    await page.context().close(); });
+  await step('window open', async () => { const page = await open('look=glass&page=kid&kid=1&unlock=5'); const opened = await parentOpen(page); await ready(page);
+    await row(page).click(); await page.waitForTimeout(500); const p1 = await pads(page), t1 = await took(page);
+    ok('16 (R-027): with a parent window open, the take-back shows a pad and sends nothing until the PIN', opened && p1 === 1 && t1.minus === 0 && t1.untick === 0, { opened, pads: p1, ...t1 });
+    await pin(page); await page.waitForTimeout(600); const t2 = await took(page);
+    ok('16 (R-027): with the PIN it goes through (one un-tick, one take-back of the points)', t2.untick === 1 && t2.minus === 1 && (await pads(page)) === 0, t2);
+    await page.context().close(); });
+  await step('after ten minutes', async () => { const page = await open('look=glass&page=kid&kid=1&unlock=5'); await ready(page); await page.clock.runFor(11 * 60_000); await page.waitForTimeout(300);
+    const opened = await parentOpen(page); await page.evaluate(() => { window.__calls = []; });
+    let seen = 0; await row(page).click(); await page.waitForTimeout(400); seen += await pads(page);
+    await pin(page); await page.waitForTimeout(600); const t = await took(page), after = await pads(page);
+    ok('16 (R-027): after eleven minutes with the window open, exactly one pad between the tap and the un-tick', opened && seen === 1 && after === 0 && t.untick === 1, { opened, seen, after, ...t });
+    await page.context().close(); });
+  await step('under zero', async () => { const page = await open('look=glass&page=kid&kid=1'); await setPts(page, -10); await page.waitForTimeout(400); await tab(page, 'rewards').catch(() => {});
+    const t = (await K(page).locator('.ptsline').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    ok('16 (R-027): a balance under zero shows as none, never a minus', !!t && !/-\s?\d|−/.test(t) && !/\b-?10 points/.test(t), t);
+    await page.context().close(); });
+  await step('the youngest', async () => { const page = await open('look=glass&page=kid&kid=2&unlock=5', '18:30');
+    // the window is opened before the clock is paused (a sheet's move never ends on a paused clock); in it his list is open
+    const opened = await parentOpen(page); await page.clock.pauseAt(new Date('2026-11-10T18:31:20+08:00')); await page.waitForTimeout(300);
+    if (!(await K(page).locator('.pics .pic').count())) { const all = K(page).locator('button').filter({ hasText: /Show all/ }).first(); await all.click(); await page.waitForTimeout(300); }
+    const first = K(page).locator('.pics .pic:not(.done)').first(), uid = await first.getAttribute('data-uid');
+    await first.click(); await page.waitForTimeout(300); await page.clock.runFor(6000); await page.waitForTimeout(300);
+    await setPts(page, 0, 'input_number.max_points'); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; window.__said = []; });
+    const b = await K(page).locator(`.pics .pic[data-uid="${uid}"]`).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.clock.runFor(1600); await page.waitForTimeout(120); await page.mouse.up(); await page.waitForTimeout(300);
+    const t = await took(page, /todo\.max_chores/), r = await reason(page), s = await said(page), m = await msg(page), words = [r, m, ...s].join(' | ');
+    ok('16 (R-027): on the youngest’s page (a parent’s list in the window) nothing is taken back, and what is shown and spoken says “star”, never “point”', opened && t.untick === 0 && t.minus === 0 && /stars are spent/.test(words) && s.includes('Those stars are spent. Ask a parent.') && !/point/i.test(words), { opened, ...t, words });
+    await page.context().close(); }); }
+// ---- end batch 16 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
