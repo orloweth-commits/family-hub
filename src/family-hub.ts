@@ -85,11 +85,15 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.73';
+const VERSION = '0.38.74';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
 const MEDS_CLOSE_MS = 30_000;
+/** (batch 61, R-098) after a sheet opens or closes, and after a page change the panel made itself, a touch that goes down this soon is taken
+ *  and dropped: the second tap of a double tap, or a press already on its way, lands on what arrived. A page change counts as the panel's own
+ *  when no press went down for SELF_MOVE_MS before it. */
+const SHEET_SETTLE_MS = 350, PAGE_SETTLE_MS = 700, SELF_MOVE_MS = 1000;
 const THEME_KEY = 'family-hub-theme';
 const SOUNDS_KEY = 'family-hub-sounds';
 const COND: Record<string, string> = {
@@ -183,6 +187,10 @@ export class FamilyHubCard extends LitElement {
     // (a sheet that opens after the PIN pad goes back to whatever opened the pad)
     // the PIN pad never opens over a sheet that did not ask for it
     // a request that is replaced before it was answered hears a cancel, so whatever waits on it (Settings) is never left waiting
+    // (batch 61, R-098) a sheet that opened or closed, or a page the panel changed by itself, settles before a touch is heard there again;
+    // a finger already down when the panel changed the page by itself loses its click too
+    if (this.hasUpdated && (ch.has('_sheet') || ch.has('_page'))) { const t = Date.now(), self = ch.has('_page') && t - this._handAt > SELF_MOVE_MS;
+      this._settleUntil = Math.max(this._settleUntil, t + (self ? PAGE_SETTLE_MS : ch.has('_sheet') ? SHEET_SETTLE_MS : 0)); if (self && this._fingerDown && this._byFinger) this._dropped = true; }
     if (ch.has('_pinAsk')) { const was = ch.get('_pinAsk') as typeof this._pinAsk; if (was && was !== this._pinAsk) was.cancel?.(); }
     if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
     if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
@@ -594,8 +602,23 @@ export class FamilyHubCard extends LitElement {
     if (this._page === 'music') this._musicAt = Date.now();
     // the touch that wakes the panel from its artwork does only that: whatever lies under the finger is not pressed
     if (this._art.on) { this._wakeDown = true; this._art.wake(); return; }
+    // (batch 61, R-098) a touch that goes down while what is under it has only just arrived is dropped whole, however late it lifts:
+    // nothing under it hears it go down, its click is swallowed (`_swallow`), it draws the soft bloom and asks for no sound
+    const pe = ev as PointerEvent | undefined;
+    // (a second finger never changes what the first finger's press is)
+    const drop = !!pe && this._settling(pe); if (!pe || pe.isPrimary) { this._dropped = drop; this._byFinger = pe?.pointerType === 'touch' || pe?.pointerType === 'pen'; } this._handAt = Date.now();
+    if (drop) pe!.stopPropagation();
     this._touchFx(ev);
   };
+  /** when a press last went down or came up (a long press on the dock is still a person's move), whether it is a finger's, and the window */
+  private _handAt = 0; private _byFinger = false; private _settleUntil = 0; private _dropped = false;
+  /** Only a finger or a pen is held back (a double tap is a child's; a mouse's double click is a deliberate adult's). Never the timer's
+   *  alarm or House info's alert hold, which must always be heard, nor where a finger draws, types or turns a drum (a gesture, not a tap).
+   *  A PIN pad keeps its own guard (its first 400 ms) and is not a sheet. */
+  private _settling(pe: PointerEvent): boolean {
+    if ((pe.pointerType !== 'touch' && pe.pointerType !== 'pen') || Date.now() >= this._settleUntil) return false;
+    return !pe.composedPath().some((n) => n instanceof Element && n.matches('.alarm, .alarm *, .sosbtn, canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum'));
+  }
   /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
    *  softer where it lands on nothing, so the touch still shows it was felt. Not where a finger draws or types, nor with a mouse. A dock place hops. */
   private _touchFx(ev?: Event): void {
@@ -608,10 +631,10 @@ export class FamilyHubCard extends LitElement {
     const lk = this._lk, kid = this._kidOn, variant = lk === 'obsidian' ? 'obsidian' : lk === 'fridge' || lk === 'orbit' || lk === 'sports' ? lk : `glass:${themeById(kid?.theme ?? this._theme).id}`;
     // (batch 12) a press a child's page will drop draws the soft bloom: asked at the moment of the touch
     const kidPage = hit('fh-kid') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
-    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf });
+    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped });
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
-    const pic = dock?.querySelector('svg');
+    const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
     if (pic && parseFloat(getComputedStyle(dock as Element).getPropertyValue('--m-d') || '1') !== 0 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
       try { pic.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-7px) scale(1.12)', offset: 0.35 }, { transform: 'translateY(1px) scale(.97)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }], { duration: 420, easing: 'ease-out', composite: 'add' }); } catch { /* an engine without additive animations: it stays still */ }
   }
@@ -619,8 +642,12 @@ export class FamilyHubCard extends LitElement {
   private _art = new ArtMode(this, () => this._config, () => { this._lastTouch = Date.now(); if (this._idle) this._idle = false; });
   private _nightKey = '';
   private _musicAt = 0; private _wakeDown = false; private _swallowUntil = 0;
-  private _wakeUp = (): void => { this._fingerDown = false; if (this._wakeDown) { this._wakeDown = false; this._swallowUntil = Date.now() + 120; } };
-  private _swallow = (e: Event): void => { if (this._wakeDown || Date.now() < this._swallowUntil) { e.stopImmediatePropagation(); e.preventDefault(); } };
+  private _wakeUp = (): void => { this._fingerDown = false; this._handAt = Date.now(); if (this._wakeDown) { this._wakeDown = false; this._swallowUntil = Date.now() + 120; } };
+  private _swallow = (e: Event): void => {
+    // (batch 61) a dropped touch's own click (a key's click, detail 0, is never one)
+    const drop = this._dropped && (e as MouseEvent).detail > 0; if (drop) this._dropped = false;
+    if (drop || this._wakeDown || Date.now() < this._swallowUntil) { e.stopImmediatePropagation(); e.preventDefault(); }
+  };
   /** True while the artwork must not come up (or must give way): something is counting, sounding, being asked or being typed. */
   private _artBlocked(): boolean {
     // a school morning, from the board's start to the window's end: the morning board stays in sight (the second review's cut, item 4; to the window's end since 0.38.30)
