@@ -188,6 +188,10 @@ export class FhKid extends LitElement {
     .focus[data-fit='2'] .job.big, .focus[data-fit='3'] .job.big { min-height: 72px; padding-top: 10px; padding-bottom: 10px; }
     .label { font-size: var(--fs-2); }
     .pill { font-size: var(--fs-2); }
+    /* (batch 37, R-032) wind-down: the day's family jobs in one quiet line under the bedtime routine, a list of its own */
+    .famline { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+    .famline .fl { flex-basis: 100%; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); }
+    .famline .fjob { gap: 8px; } .famline .fjob[aria-pressed='true'] { color: var(--ink2); } .famline .fjob .fbox { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
     .job.big { min-height: 96px; padding: 16px 18px; }
     .job.big .box { width: 52px; height: 52px; font-size: var(--fs-5); }
     .job.big .t { font-size: var(--fs-5); font-weight: var(--w-bold, 700); }
@@ -970,17 +974,19 @@ export class FhKid extends LitElement {
     this._pending.set(c.uid, to);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it and the job's own points, never read back afterwards
     const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0), adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
+    // (batch 37, R-032) a family job ticked in wind-down's quiet line: the plain tap only, no spark, burst or flying marble
+    const hush = this._wind && c.lane === 'job';
     if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
     else if (!done && this._focusOn() && c.uid === this._nextUid) this._nextAt = Date.now();
     this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: to } : x);
     // the sound and the spark answer the touch, not Home Assistant
-    if (!done) { const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`), at = row?.querySelector('.check') ?? row;
+    if (!done && !hush) { const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`), at = row?.querySelector('.check') ?? row;
       if (at) { spark('tick', at); const words = c.summary.toLowerCase();
         if (c.pts && !this._picMode && !this._wind) spark('points', at, { text: `+${c.pts}` });
         if (row && /trumpet|clarinet|piano|practice|music/.test(words)) spark('tada', row, { variant: /clarinet/.test(words) ? 'clarinet' : undefined });
         else if (row && /read|book|library/.test(words)) spark('book', row); }
       if (c.lane === 'job') this._flyMarble(row); }
-    this._sound(done ? 'untick' : c.lane === 'job' ? 'coin' : 'tick');
+    this._sound(done ? 'untick' : hush ? 'tick' : c.lane === 'job' ? 'coin' : 'tick');
     try {
       await inTime(this.hass!.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: this._e.chores }));
       this._pending.delete(c.uid); // saved: from here the list from Home Assistant is the truth for this job
@@ -988,12 +994,12 @@ export class FhKid extends LitElement {
       if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
-      this._jump++;
+      if (!hush) this._jump++;
       const id = Date.now();
       // (batch 41, R-058) a picture-mode child sees the stars this tick really added: each whole star more, or the part of one
       const st = this._star, more = Math.floor((before + c.pts) / st) - Math.floor(before / st);
       const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
-      if (this._picMode || !c.pts) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
+      if ((this._picMode || !c.pts) && !hush) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
       // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
       if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, adds, end?.slot, this.kid.name)); }
       // a picture-mode child's party waits for his ticked card to go (batch 12)
@@ -1302,7 +1308,23 @@ export class FhKid extends LitElement {
         ${later.length && !this._wind ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
         ${!visible.length ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}
+      ${this._famLine(left)}
     </section>`;
+  }
+
+  /** (batch 37, R-032) wind-down: the day's family jobs, still to tick, in one quiet line of their own under the bedtime routine. They never join the
+   *  routine's list, so the bedtime count, the ring, Now and "All set for bed" stay the routine's alone. A tick made here stays shown, and can be
+   *  taken back with one tap, for the same ten minutes as any other. Wind-down keeps no score, so it shows no points. Not on a picture-mode page (his page shows his routine only), after midnight,
+   *  or once the night words start. */
+  private _famLine(left: number): TemplateResult | typeof nothing {
+    if (!this._wind || this._night || this._picMode || this._nightWords(left)) return nothing;
+    const ticks = lsGet<Record<string, number>>('fh-ticks', {}), now = Date.now();
+    const fam = this._chores.filter((c) => c.lane === 'job' && (c.status !== 'completed' || now - (ticks[c.uid] ?? 0) < UNDO_MS));
+    if (!fam.length) return nothing;
+    return html`<div class="famline" data-act="famline" role="group" aria-label="Family jobs today"><span class="fl">Did one of these today? Tap it.</span>
+      ${fam.map((c) => { const d = c.status === 'completed';
+        return html`<button class="pill tap fjob" data-uid=${c.uid} data-fam aria-pressed=${String(d)} @pointerdown=${this._press} @click=${() => this._toggle(c)}>
+          <span class="fbox" aria-hidden="true">${d ? tickSvg(14) : nothing}</span><span>${c.summary}</span>${!d && this._jobAsked(c) ? html`<span class="ask" data-asked aria-label="Asked a parent">⏳</span>` : nothing}</button>`; })}</div>`;
   }
 
   /** One job at a time: Now, Next, and the rest tucked away. */
