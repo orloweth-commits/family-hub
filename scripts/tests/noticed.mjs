@@ -12,9 +12,10 @@ const srv = http.createServer((req, res) => { const u = new URL(req.url, 'http:/
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 const errs = []; let pass = 0; const fails = [];
 const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
-const open = async (qs) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+const open = async (qs, { own = false, time = '2026-11-10T16:20:00+08:00' } = {}) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
-  await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
+  if (own) await page.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+  await page.clock.install({ time: new Date(time) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
 const C = (page) => page.locator('family-hub-card');
 const K = (page) => page.locator('family-hub-card fh-kid');
 const calls = (page, re) => page.evaluate((src) => (window.__calls ?? []).filter((c) => new RegExp(src).test(c)), re.source);
@@ -28,6 +29,8 @@ const gone = (page) => card(page).waitFor({ state: 'detached', timeout: 6000 }).
 const settings = async (page) => { await C(page).locator('header [data-act="looks"]').click(); await page.waitForTimeout(300); await pin(page); };
 const add = (page, kid, who, text, id, t = 1) => page.evaluate(async ([kid, who, text, id, t]) => { const h = document.querySelector('family-hub-card').hass; await h.callService('todo', 'add_item', { item: who + ': a note from a parent', description: 'note ' + JSON.stringify({ v: 1, id, kid, who, text, t }) }, { entity_id: 'todo.family_hub_asks' }); }, [kid, who, text, id, t]);
 const PTS = 'input_number.charlie_points';
+const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`16 (R-033): ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+const dock = async (page, re) => { await page.locator('family-hub-card nav.dock .item').filter({ hasText: re }).first().click(); await page.waitForTimeout(600); };
 
 // 1. a parent leaves a note; the child sees it and says thanks
 { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0'); const before = await state(page, PTS);
@@ -45,24 +48,72 @@ const PTS = 'input_number.charlie_points';
   ok('one tap on a ready line writes one line to the list', items.length === 1 && /^note \{/.test(items[0].description) && rec.v === 1 && rec.kid === 'charlie' && rec.text === 'I noticed how hard you tried today.' && /^n[a-z0-9]{6}$/.test(rec.id) && items[0].summary === 'Charlie: a note from a parent', items);
   ok('the sheet closes and the parent is told where it went', await sheet.count() === 0 && /^Left on Charlie’s page\./.test(await toast(page)), await toast(page));
   ok('no phone is told, no points move, no automation is written', (await calls(page, /^notify\.|fh_add_points|api\.POST|api\.event/)).length === 0 && await state(page, PTS) === before);
-  ok('the note is over his page, in the parent’s words, with Thanks', await card(page).count() === 1 && /I noticed how hard you tried today\./.test(await card(page).innerText()) && /A NOTE FROM A PARENT/i.test(await card(page).innerText()) && await card(page).locator('[data-act="note-thanks"]').count() === 1, await card(page).innerText().catch(() => ''));
-  const box = await card(page).locator('.cbox').boundingBox();
-  ok('it fits inside 1920 x 1080', !!box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1920 && box.y + box.height <= 1080, box);
-  await card(page).locator('[data-act="note-thanks"]').click(); await gone(page); await page.waitForTimeout(300);
-  ok('Thanks puts it away and takes the line off the list', await card(page).count() === 0 && (await list(page)).length === 0 && await state(page, PTS) === before, await list(page));
-  // a parent's own words, typed on the panel's keys
+  // ---- batch 16 (R-033): a note waits for its reader ----
+  await page.clock.runFor(5000); await page.waitForTimeout(300);
+  ok('16 (R-033): left from his settings, the note does not open on the visit that wrote it: five seconds on, no card, and the list holds the line', await card(page).count() === 0 && (await list(page)).length === 1, { cards: await card(page).count(), lines: (await list(page)).length });
+  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/);
+  ok('16 (R-033): to the planner and straight back on the writing screen: still no card', await card(page).count() === 0);
+  await page.context().close(); }
+await step('a parent’s own words', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0');
+  const sheet = C(page).locator('.sheet[data-sheet="noticed"]');
   await settings(page); await C(page).locator('[data-act="note-open"]').click(); await page.waitForTimeout(300);
   for (const k of ['g', 'r', 'e', 'a', 't', ' ', 'c', 'a', 't', 'c', 'h']) await sheet.locator('.keys .key').filter({ hasText: new RegExp(`^${k === ' ' ? '(space|\\s*)' : k}$`, 'i') }).first().click();
   const typed = await sheet.locator('[data-act="note-text"]').inputValue();
   ok('the keys type into the field, the first letter a capital', /^Great ?catch$/.test(typed), typed);
-  await sheet.locator('[data-act="note-send"]').click(); await shown(page);
-  ok('a parent’s own words arrive as written', new RegExp(typed).test(await card(page).innerText()), await card(page).innerText().catch(() => ''));
-  // two waiting: one at a time, oldest first
-  await add(page, 'charlie', 'Charlie', 'Second note.', 'nsecond', 9e12); await page.waitForFunction(() => /more note/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('[data-noticed]')?.textContent ?? ''), null, { timeout: 6000 }).catch(() => {});
-  ok('a second note waits its turn, and the card says so', new RegExp(typed).test(await card(page).innerText()) && /One more note after this/.test(await card(page).innerText()), await card(page).innerText());
-  await card(page).locator('[data-act="note-thanks"]').click(); await page.waitForTimeout(600);
-  ok('after Thanks the next one comes up', /Second note\./.test(await card(page).innerText().catch(() => '')) && (await list(page)).length === 1, await card(page).innerText().catch(() => ''));
-  await page.context().close(); }
+  await sheet.locator('[data-act="note-send"]').click(); await page.waitForTimeout(600);
+  ok('a parent’s own words are kept as written', JSON.parse(((await list(page))[0]?.description ?? 'note {}').slice(5)).text === typed, await list(page));
+  await page.context().close(); });
+await step('gone home', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0&home=30');
+  await settings(page); await C(page).locator('[data-act="note-open"]').click(); await page.waitForTimeout(300); await C(page).locator('[data-act="note-say"]').nth(1).click(); await page.waitForTimeout(500);
+  await page.clock.runFor(31_000); await page.waitForTimeout(500); const home = await page.evaluate(() => document.querySelector('family-hub-card')._page);
+  await dock(page, /Charlie$/); await shown(page);
+  ok('16 (R-033): once the writing screen has gone home (31 s untouched), his page opens with one card, in the parent’s words', home !== 'kid' && await card(page).count() === 1 && /I noticed how hard you tried today\./.test(await card(page).innerText().catch(() => '')), { home, cards: await card(page).count() });
+  const box = await card(page).locator('.cbox').boundingBox();
+  ok('it fits inside 1920 x 1080', !!box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1920 && box.y + box.height <= 1080, box);
+  const th = await card(page).locator('[data-act="note-thanks"]').boundingBox(), reach = await page.evaluate(() => innerHeight * 540 / 1080);
+  ok('16 (R-033): on a reading boy’s page the card’s Thanks sits above the youngest’s reach line, and a tap on the card’s words does nothing', !!th && th.y + th.height / 2 < reach && await (async () => { await card(page).locator('[data-note]').click(); await page.waitForTimeout(300); return await card(page).count() === 1; })(), { thanksMid: th && th.y + th.height / 2, reach });
+  // passed by: a tap beside it, then Later; neither writes anything, and it is back on the next visit
+  const before = JSON.stringify(await list(page)); const sb = await card(page).boundingBox();
+  await page.mouse.click(sb.x + 30, sb.y + sb.height - 30); await page.waitForTimeout(400); const outside = await card(page).count();
+  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page); const back = await card(page).count();
+  await card(page).locator('[data-act="note-later"]').click(); await page.waitForTimeout(400); const later = await card(page).count();
+  ok('16 (R-033): a tap beside the card, or Later, closes it for this visit and changes nothing on the list; it is back on the next visit', outside === 0 && back === 1 && later === 0 && JSON.stringify(await list(page)) === before, { outside, back, later });
+  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page);
+  await card(page).locator('[data-act="note-thanks"]').click(); await gone(page); await page.waitForTimeout(400);
+  const items = await list(page), rec = JSON.parse((items[0]?.description ?? 'note {}').slice(5)), fold = async () => (await K(page).locator('[data-noteline]').innerText().catch(() => '')).trim();
+  ok('16 (R-033): Thanks marks the list’s line seen in its own text (the line stays), and the card folds to the quiet line', items.length === 1 && rec.v === 1 && typeof rec.seen === 'number' && await card(page).count() === 0 && await fold() === 'A parent noticed: I noticed how hard you tried today.', { items, fold: await fold() });
+  await page.evaluate(() => window.__remake()); await page.waitForTimeout(900); await dock(page, /Charlie$/); await page.waitForTimeout(400);
+  ok('16 (R-033): the card made afresh: still the quiet line and no card', await card(page).count() === 0 && await fold() === 'A parent noticed: I noticed how hard you tried today.', await fold());
+  await page.context().close(); });
+await step('one a visit', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0');
+  await add(page, 'charlie', 'Charlie', 'First note.', 'nfirst1', 1); await add(page, 'charlie', 'Charlie', 'Second note.', 'nsecnd1', 2); await shown(page);
+  const first = /First note\./.test(await card(page).innerText().catch(() => ''));
+  await card(page).locator('[data-act="note-thanks"]').click(); await gone(page); await page.waitForTimeout(400); const after = await card(page).count();
+  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page);
+  ok('16 (R-033): one card a visit: the oldest first, none after Thanks on that visit, the next one on the next visit', first && after === 0 && /Second note\./.test(await card(page).innerText().catch(() => '')), { first, after });
+  await page.context().close(); });
+await step('a parent’s own', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0', { own: true }); await add(page, 'charlie', 'Charlie', 'For later.', 'nown001'); await page.waitForTimeout(800);
+  ok('16 (R-033): on a screen marked a parent’s own the card never opens', await card(page).count() === 0 && (await list(page)).length === 1);
+  await page.context().close(); });
+for (const [days, name] of [['0', 'a second screen, or a reload'], ['1', 'the next afternoon']]) await step(name, async () => { const page = await open(`look=glass&page=kid&kid=1&noteseen=${days}&shuffle=0`); await page.waitForTimeout(400);
+  ok(`16 (R-033): ${name}, with the seen line on the list: the quiet line and no card`, await card(page).count() === 0 && (await K(page).locator('[data-noteline]').innerText().catch(() => '')).trim() === 'A parent noticed: I noticed you set the table.', await K(page).locator('[data-noteline]').innerText().catch(() => ''));
+  await page.context().close(); });
+await step('the day after', async () => { const page = await open('look=glass&page=kid&kid=1&noteseen=2&shuffle=0'); await page.waitForTimeout(600);
+  ok('16 (R-033): the day after the next, neither the card nor the quiet line, and the line is gone from the list', await card(page).count() === 0 && await K(page).locator('[data-noteline]').count() === 0 && (await list(page)).length === 0, (await list(page)).length);
+  await page.context().close(); });
+await step('the school morning', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0', { time: '2026-11-10T07:10:00+08:00' }); await add(page, 'charlie', 'Charlie', 'Morning note.', 'nmorn01'); await page.waitForTimeout(800);
+  ok('16 (R-033): at 7:10 am on a school day no card covers his Now job: the note waits as the quiet line', await card(page).count() === 0 && /A parent noticed: Morning note\./.test(await K(page).locator('[data-noteline]').innerText().catch(() => '')), await K(page).locator('[data-noteline]').innerText().catch(() => ''));
+  await page.context().close(); });
+await step('the youngest', async () => { const page = await open('look=glass&page=kid&kid=2&notes=1&shuffle=0'); await page.evaluate(() => { window.__said = []; try { speechSynthesis.speak = (u) => { window.__said.push(u.text); }; } catch { /* none */ } });
+  await add(page, 'max', 'Max', 'I noticed you packed your bag.', 'nmax002'); await shown(page);
+  const reach = await page.evaluate(() => innerHeight * 540 / 1080), m = async (sel) => card(page).locator(sel).boundingBox();
+  const t = await m('[data-act="note-thanks"]'), r = await m('[aria-label="Read the note"]'), low = (b) => !!b && b.width >= 72 && b.height >= 72 && b.y + b.height / 2 > reach;
+  ok('16 (R-033): on the youngest’s page at 1920 x 1080 his card’s Thanks and read-again are at least 72 px, centres below the reach line', low(t) && low(r), { t, r, reach });
+  await page.clock.runFor(8000); await card(page).locator('[data-note]').click(); await page.waitForTimeout(300);
+  await dock(page, /(Everyone|Home)$/); await dock(page, /Max$/); await shown(page); const s = await page.evaluate(() => window.__said ?? []);
+  ok('16 (R-033): his note is spoken once on this screen when it comes up, and a tap on its words reads it again', s.filter((x) => x === 'I noticed you packed your bag.').length === 2, s);
+  await page.context().close(); });
+// ---- end batch 16 ----
 
 // 2. whose it is, and what passes it by
 { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0');

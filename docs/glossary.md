@@ -51,6 +51,8 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | the family jar | our jar | "marbles" for what goes in it. |
 | Morning jobs done | Morning done | For a finished morning, on the board and on a child's page alike. |
 | Practice and reading | Growing | The heading of practice jobs. |
+| Those points are spent. Ask a parent. | | (Batch 16) Shown when a child takes back a tick whose points he has already spent; a parent's PIN still takes it back. On a picture-mode page "Those stars are spent. Ask a parent.", shown and spoken. A balance under zero is shown as none. |
+| A parent noticed: (the note) | | (Batch 16) The quiet line an "I noticed" note folds to once he has tapped Thanks, on his page to the end of the next day. "Later" puts the card by until his next visit. |
 
 ## Doing and undoing
 

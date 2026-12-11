@@ -42,6 +42,14 @@ export const starsAdded = (before: number, pts: number, star: number): 'whole' |
 };
 /** His points as this screen knows them, for `starsAdded()`: Home Assistant's, or, while Home Assistant still shows the value a tick here
  *  started from (its own update not yet arrived), that value plus what this screen has added since. Shared by his page and the board. */
-const ahead: Record<string, { from: number; to: number }> = {};
-export const pointsNow = (id: string, ha: number): number => { const a = ahead[id]; return a && a.from === ha ? a.to : ha; };
-export const pointsAdded = (id: string, ha: number, to: number): void => { ahead[id] = { from: ha, to }; };
+const ahead: Record<string, { from: number; to: number; at: number }> = {};
+/** (batch 16) a record stands only for the few seconds Home Assistant takes to answer: later, a balance that has come back to the same
+ *  value (a spend, then the job's points) is Home Assistant's own, not an update still on its way */
+const AHEAD_MS = 8000;
+export const pointsNow = (id: string, ha: number): number => { const a = ahead[id]; return a && a.from === ha && Date.now() - a.at < AHEAD_MS ? a.to : ha; };
+export const pointsAdded = (id: string, ha: number, to: number): void => { ahead[id] = { from: ha, to, at: Date.now() }; };
+/** (batch 16, R-027) Would taking this tick back take his balance below zero? Then the points it paid have been spent, and an un-tick
+ *  would mint them: the next tick pays again (the live points script floors at zero). One rule for his page and the morning board. */
+export const untickSpent = (before: number, pts: number): boolean => pts > 0 && before - pts < 0;
+/** What he is told when it is; spoken on a picture-mode page. */
+export const SPENT_SAY = 'Those points are spent. Ask a parent.', SPENT_SAY_PIC = 'Those stars are spent. Ask a parent.';

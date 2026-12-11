@@ -359,16 +359,20 @@ if (q.get('slow') || q.get('fail')) for (const fn of ['callService', 'callWS']) 
 // (&cues=twin, or &twin=1: Home Assistant has Riley's speaker under a second name too, as one speaker often is: its own integration's and Music Assistant's)
 if (q.get('cues') === 'twin' || q.get('twin')) hass.states['media_player.rileys_rileys_homepod'] = { entity_id: 'media_player.rileys_rileys_homepod', state: 'idle', attributes: { friendly_name: 'Riley’s HomePod', volume_level: 0.3 } };
 // (&notes=1 gives the mock the asks list with no phone named: "I noticed" notes need the list, not a phone)
-if ((q.get('approve') && q.get('approve') !== 'nolist') || q.get('notes') || q.get('asks') || q.get('note')) { store['todo.family_hub_asks'] = []; hass.states['todo.family_hub_asks'] = { entity_id: 'todo.family_hub_asks', state: '0', attributes: { friendly_name: 'Family Hub asks', supported_features: 15 } }; }
+if ((q.get('approve') && q.get('approve') !== 'nolist') || q.get('notes') || q.get('asks') || q.get('note') || q.get('noteseen')) { store['todo.family_hub_asks'] = []; hass.states['todo.family_hub_asks'] = { entity_id: 'todo.family_hub_asks', state: '0', attributes: { friendly_name: 'Family Hub asks', supported_features: 15 } }; }
 // &asks=reward,job,chat: something already waiting on the asks list, so a page opens with the bell and its sheet can be walked (backlog 71);
 // &note=<words>: a parent's note waiting over Riley's page (79). Lines as approve.ts and noticed.ts write them
-if (q.get('asks') || q.get('note')) { const t0 = Date.now() - 600000, L = store['todo.family_hub_asks'];
+// &noteseen=<days>: (batch 16) a note to Charlie he said thanks for that many days ago: its line is still on the list, marked seen. Every context
+// and every reload starts the preview's own fresh list, so a line pressed in one context is never found in another: this seeds it
+if (q.get('asks') || q.get('note') || q.get('noteseen')) { const t0 = Date.now() - 600000, L = store['todo.family_hub_asks'];
   const ask = (id, k, extra) => L.push({ uid: 'u-' + id, summary: `${extra.who}: ${extra.name}`, status: 'needs_action', description: 'ask ' + JSON.stringify({ v: 1, id, k, t: t0, ...extra }) });
   for (const k of (q.get('asks') || '').split(/[,-]/).filter(Boolean)) { // (reward-job-chat as well as reward,job,chat: the fit check's page lists are split on commas)
     if (k === 'reward') ask('apre01', 'reward', { kid: 'riley', who: 'Riley', name: 'Pick the family movie', cost: 100 });
     if (k === 'job') ask('apjb01', 'job', { kid: 'charlie', who: 'Charlie', name: 'Mow the lawn', cost: 20, list: 'todo.charlie_chores', uid: 'c-9' });
     if (k === 'chat') ask('apch01', 'chat', { kid: 'max', who: 'Max', name: 'would like a chat', cost: 0 }); }
   if (q.get('note')) L.push({ uid: 'u-npre01', summary: 'Riley: a note from a parent', status: 'needs_action', description: 'note ' + JSON.stringify({ v: 1, id: 'npre01', kid: 'riley', who: 'Riley', text: q.get('note'), t: t0 }) });
+  if (q.get('noteseen')) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - Number(q.get('noteseen')));
+    L.push({ uid: 'u-nseen1', summary: 'Charlie: a note from a parent', status: 'needs_action', description: 'note ' + JSON.stringify({ v: 1, id: 'nseen01', kid: 'charlie', who: 'Charlie', text: 'I noticed you set the table.', t: d.getTime() - 3600000, seen: d.getTime() }) }); }
   hass.states['todo.family_hub_asks'] = { ...hass.states['todo.family_hub_asks'], state: String(L.length), last_updated: new Date().toISOString() }; }
 // &house=1: the preview shaped as the house is (plan section 3, item 6): a private lock on every day, a full week, the house's eight short
 // usuals, a named treat in the jar, and the voices only as a list (the house has no voice.voice: 0.38.28)

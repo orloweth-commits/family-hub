@@ -42,7 +42,7 @@ import { cueBlock, cueLines, haCues, ownRoom, warmCuesOnce } from './cues';
 import { haTerm } from './term';
 import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
-import { NOTE_MAX, NOTICED, leaveNote, noteClean, notesReady } from './noticed';
+import { NOTE_MAX, NOTICED, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
 import { answerAsk, approveOn, askList, askPhones, askParse, askReady, haApprove, openAsks, type Ask } from './approve';
 import { BEAT_MS, USE_FLUSH_MS, UseLog, agoWords, calHealth, calWarning, haTrust, isWall, restoreCalls, snapParse, snapText, snapshotOf, useTotals, type HaTrust } from './trust';
 import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num, slotVar, type CalEvent, type CalendarConfig, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type PersonConfig } from './types';
@@ -85,7 +85,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.75';
+const VERSION = '0.38.76';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -395,14 +395,14 @@ export class FamilyHubCard extends LitElement {
     const k = this._kidOn, list = askList(this._config);
     if (!k || !this.hass || this._nt.busy || !noteClean(text)) return;
     this._nt = { ...this._nt, busy: true }; this.requestUpdate();
-    try { await inTime(leaveNote(this.hass, list, { slug: kidEntities(k).slug, name: k.name }, text)); this._nt = { text: '', caps: true, busy: false }; this._sheet = ''; this._say(`Left on ${k.name}’s page. It stays until ${k.name} taps Thanks.`); }
+    try { await inTime(leaveNote(this.hass, list, { slug: kidEntities(k).slug, name: k.name }, text)); this._nt = { text: '', caps: true, busy: false }; this._sheet = ''; this._say(`Left on ${k.name}’s page. It opens on his next visit, once this screen has been left.`); }
     catch (err) { this._nt = { ...this._nt, busy: false }; this._say(err instanceof SlowError ? SLOW_SAY : 'That note was not kept. Try again.'); }
     this.requestUpdate();
   }
   private _noticedBody(): TemplateResult {
     const k = this._kidOn, n = this._nt, set = (p: Partial<typeof n>): void => { this._nt = { ...this._nt, ...p }; this.requestUpdate(); };
     if (!k) return html``;
-    return html`${this._sheetHead(`A note for ${k.name}`, `It shows on ${k.name}’s page until ${k.name} taps Thanks. It gives no points.`, 'note')}
+    return html`${this._sheetHead(`A note for ${k.name}`, `It opens on ${k.name}’s page once this screen has been left, and folds to one line when he taps Thanks. It gives no points.`, 'note')}
       <div class="noticed">
         <div class="nsays" role="group" aria-label="Ready notes: tap one to leave it">${NOTICED.map((t) => html`<button class="nsay tap" data-act="note-say" ?disabled=${n.busy} @click=${() => void this._leaveNote(t)}><span class="nq" aria-hidden="true"></span><span>${t}</span></button>`)}</div>
         <span class="label">Or in your own words</span>
@@ -472,7 +472,7 @@ export class FamilyHubCard extends LitElement {
     // (0.38.52) a note's reminder on a phone opens the Notes page (?fhpage=notes)
     try { if (new URLSearchParams(location.search).get('fhpage') === 'notes') this._page = 'notes'; } catch { /* no location */ }
     this._tick = window.setInterval(() => this._onTick(), 1000);
-    this._unlockOff = onUnlock(() => { this._lockMins = Math.ceil(unlockLeft() / 60_000); this.requestUpdate(); });
+    this._unlockOff = onUnlock(() => { this._lockMins = Math.ceil(unlockLeft() / 60_000); if (!unlockLeft()) releaseNotes(); this.requestUpdate(); });
     // Settings was open when the dashboard drew the card again (it does after a save): it comes back open, on the same pane
     if (resumeNow()) this._sheet = 'settings';
     this._poll = window.setInterval(() => { this._fetchedKey = ''; this._refresh(); this._loadSoon(); }, 5 * 60_000);
@@ -718,12 +718,16 @@ export class FamilyHubCard extends LitElement {
    *  board on a school morning, as Planner's place in the dock is then), closing any sheet; not while the screensaver is up. Something a person
    *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
   private _goHome(idleFor: number, idle: number): void {
+    // (batch 16, R-033) a note written on this screen opens once the screen has gone home or the screensaver has come up: the parent has walked away
+    if (this._art.on) releaseNotes();
     if (this._art.on || this._fingerDown) return;
     // (batch 18 of the December review's plan, R-105) the owner's asks of 2 to 4 Dec were for the wall: a phone-sized screen, and a screen marked
     // a parent's own, never go home by themselves. One thing still closes there: an open Medicine sheet, whose record was read when it opened,
     // so a sheet left for hours would show an old record that looks live
     if (getShape() === 'phone' || ownDevice()) { if (this._sheet === 'meds' && idleFor > MEDS_CLOSE_MS) this._sheet = ''; return; }
     if (idle <= 0) return;
+    // (batch 16) left untouched the plain wait, the screen counts as gone home even when it is already on its home page
+    if (idleFor > idle) releaseNotes();
     // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
     // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
     const music = this._musicPlaying();
@@ -735,6 +739,7 @@ export class FamilyHubCard extends LitElement {
     // (R-006) the page is never changed under an open sheet before the plain wait: More keeps its 30 s even while music plays; House info keeps three minutes
     const wait = music && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : music ? Math.max(idle, (this._config?.music_home_seconds ?? 15) * 1000) : idle;
     if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
+    releaseNotes();
     if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
@@ -769,7 +774,7 @@ export class FamilyHubCard extends LitElement {
     this._wiggle(now.getTime());
     // Kiosk Mode (or anything else) can take Home Assistant's header away after the card has sized itself: look again every few seconds
     if (now.getSeconds() % 5 === 0) { const hd = this._headNow(); if (hd !== this._headWas) { this._headWas = hd; this._onResize(); } }
-    { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { this._lockMins = m; this.requestUpdate(); } }
+    { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { if (!m) releaseNotes(); /* (batch 16) a parent's window that ends by itself */ this._lockMins = m; this.requestUpdate(); } }
     if (this._config) this._dkEval();
     if (this._config) {
       const was = this._art.on;
@@ -1829,7 +1834,7 @@ export class FamilyHubCard extends LitElement {
         const k = c.kids?.[this._kid];
         if (!k) break;
         const quiet = isQuiet(this._now, c.quiet?.start ?? '20:00', c.quiet?.end ?? '06:30');
-        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)}
+        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()}
           .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .ask=${!!c.chat?.agent && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
       }
       case 'home': return html`<fh-home .hass=${this.hass} .pin=${String(c.parent_pin ?? '')} .kids=${c.kids ?? []} .me=${this._homeKid} .bedrooms=${c.home_bedrooms ?? {}} .sharers=${this._sharers()} .hide=${c.home_hide ?? []} .hideScripts=${c.announce_script ? [c.announce_script] : []} .panelLight=${this._panelLight() ?? ''}
