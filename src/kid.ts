@@ -472,7 +472,7 @@ export class FhKid extends LitElement {
   private _saidAll = '';
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
-    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
+    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, nightStart: {}, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
     _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
@@ -503,6 +503,8 @@ export class FhKid extends LitElement {
   oneAtATime = false;
   /** the style studio waits for the day's jobs (the card's `studio_after_jobs`, one rule for every child: 0.38.31) */
   studioWait = true;
+  /** (batch 17, R-059) when the night screen starts (the card's `night.start`, "21:00" when none is set): a child's page says "Night time." from then, not from his bedtime */
+  nightStart = '21:00';
   private _showAll = false;
   private _tabPicked = false;
   private _chores: ParsedChore[] = [];
@@ -733,6 +735,10 @@ export class FhKid extends LitElement {
   private get _wind(): boolean { return windDown(this.kid.bedtime, this._now); }
   /** After midnight and before 5 am: the page is still quiet, but last night's bedtime (its clock, its jobs) is over and the morning's jobs have not begun. */
   private get _night(): boolean { return minsNow(this._now) < 5 * 60; }
+  /** (batch 17, R-059) half an hour after his bedtime, before midnight: no count and no "bed at", the bedtime jobs still tickable */
+  private get _late(): boolean { const n = minsNow(this._now); return n >= 5 * 60 && n >= hm(bedtimeFor(this.kid.bedtime, this._now)) + 30; }
+  /** the night words, late in the evening: from the night screen's own start, or once his bedtime jobs are all ticked */
+  private _nightWords(left: number): boolean { const ns = hm(this.nightStart || '21:00'); return this._late && (!left || (ns >= 12 * 60 && minsNow(this._now) >= ns)); }
 
   protected shouldUpdate(ch: PropertyValues): boolean {
     if (ch.size === 1 && ch.has('hass') && this.kid) {
@@ -1220,7 +1226,7 @@ export class FhKid extends LitElement {
         ${this._drawn ? renderAvatar(look, { size: 186, jump: this._jump, label: `${this.kid.name}’s avatar`, age: this.kid.age, ring: slotVar(this.kid.colour) }) : html`<span class="avph"></span>`}</button>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;max-width:100%;z-index:1"><h1 class="name" style="--nl:${Math.max(1, this.kid.name.length)}">${this.kid.name}</h1></div>
       ${fold && !(this._picMode && this._cardNote()) ? html`<p class="noteline muted" data-noteline=${fold.id}>${NOTE_FOLD} ${fold.text}</p>` : nothing}
-      ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 Studio opens in the morning</span></div>` : nothing}
+      ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 ${this._picMode ? 'My look' : 'Studio'} opens ${this.studioWait ? 'after tomorrow’s jobs' : 'in the morning'}</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
       ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
       ${this._wind ? nothing : (() => {
@@ -1267,18 +1273,22 @@ export class FhKid extends LitElement {
     this._nowUid = held?.uid ?? todo[0]?.uid ?? '';
     const left = total - done;
     const C = 2 * Math.PI * 22, frac = total ? done / total : 0;
-    const sub = this._night ? 'Morning jobs start when you get up 🌙' : this._wind ? (left ? `Bedtime jobs: ${left} left · bed at ${t12(bt)}` : 'All set for bed. Sleep well 🌙')
-      : left ? `${left} left ${slot === 'am' ? 'this morning' : slot === 'after' ? 'this afternoon' : 'tonight'}` : later.length ? 'All done for now 🎉' : 'All done – fresh start tomorrow';
+    // (batch 17, R-059) late in the evening the page counts nothing and names no bedtime: the jobs stay, and the night words wait for the night screen's start or his last tick
+    const late = this._late, nightWords = this._nightWords(left), sleepWell = this.kid.older ? 'Sleep well 🌙' : 'See you in the morning 🌙';
+    const sub = this._night ? 'Morning jobs start when you get up 🌙' : late ? (left ? (nightWords ? `Night time. ${sleepWell}` : 'Finish these, then sleep well 🌙') : `Night time. ${sleepWell}`)
+      : this._wind ? (left ? `Bedtime jobs: ${left} left · bed at ${t12(bt)}` : 'All set for bed. Sleep well 🌙')
+      // (batch 17, R-062) once the greeting says evening, the count does not say afternoon
+      : left ? `${left} left ${slot === 'am' ? 'this morning' : slot === 'after' ? (this._now.getHours() >= 17 ? 'today' : 'this afternoon') : 'tonight'}` : later.length ? 'All done for now 🎉' : 'All done – fresh start tomorrow';
     const one = this.oneAtATime && !this._showAll, plain = !!this.kid.older;
     const toBed = this._night ? 0 : Math.min(60, hm(bt) - minsNow(this._now));
     return html`<section class="glass jobs" aria-label="Jobs">
       <div style="display:flex;align-items:center;gap:14px">
-        <div style="flex:1"><h1 class="t-title">${this._night ? 'Night time' : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
+        <div style="flex:1"><h1 class="t-title">${this._night ? 'Night time' : late ? (left ? 'Bedtime jobs' : 'Night time') : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
           <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${sub}</span></div>
         ${this.oneAtATime && this._showAll ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="one-at-a-time" @click=${() => { this._showAll = false; if (this._picMode) say('One at a time.'); }}>${this._picMode ? pw('☝️', 'One at a time') : 'One at a time'}</button>` : nothing}
 
         ${this._wind && toBed > 0 ? html`<span class="bedclock" role="img" aria-label="${toBed} minutes until bed">${lookArt(getLook(), 'timer', { frac: toBed / 60, size: 52 })}<b>${toBed}<span>min</span></b></span>` : nothing}
-        ${this._night ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
+        ${this._night || late ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
           <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frac)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${done}/${total}</b></div>`}
         ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
@@ -1290,7 +1300,7 @@ export class FhKid extends LitElement {
             ${jobs.length ? html`<div class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></div>${jobs.map((c) => this._row(c))}` : nothing}
             ${grow.length ? html`<div class="sec"><h2>${plain ? 'Practice and reading' : 'Growing'}</h2>${plain ? nothing : html`<span>for you – surprises along the way</span>`}</div>${grow.map((c) => this._row(c))}` : nothing}`}
         ${later.length && !this._wind ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
-        ${!visible.length ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? 'Sleep time. See you in the morning.' : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
+        ${!visible.length ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}
     </section>`;
   }
@@ -1308,7 +1318,7 @@ export class FhKid extends LitElement {
       <button class="seedone tap" @click=${() => { this._showAll = true; this._sound('tap'); say('Here is everything you did.'); }}>${listSvg}<span>See what I did</span></button></div></div>`;
     if (!now) return html`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? '🌙' : '🎉'}</span>
       <h2 class="t-head">${this._night ? 'Sleep time' : this._wind ? 'All set for bed' : done ? 'All done!' : 'Nothing right now'}</h2>
-      <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? 'See you in the morning.' : this._wind ? 'Sleep well.' : done ? (laterToday ? 'More later. Enjoy your free time!' : 'Great work today.') : 'Enjoy!'}</span>
+      <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? (this.kid.older ? 'Sleep well.' : 'See you in the morning.') : this._wind ? 'Sleep well.' : done ? (laterToday ? 'More later. Enjoy your free time!' : 'Great work today.') : 'Enjoy!'}</span>
       ${done ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" @click=${() => { this._showAll = true; if (this._picMode) say('Here is everything you did.'); }}>${this._picMode ? pw(listSvg, 'See what I did') : 'See what I did'}</button>` : nothing}</div></div>`;
     const more = rest.length;
     if (this._picMode) return this._reachFocus(now, next, more, done, held);
@@ -1318,7 +1328,7 @@ export class FhKid extends LitElement {
       ${next ? html`<span class="label">Next</span>${this._picMode ? this._pic(next, 'small') : this._row(next, false, true)}` : nothing}
       <span style="flex:1"></span>
       ${more || done ? html`<button class="later tap" @click=${() => { this._showAll = true; this._sound('tap'); }}>
-        <span>${more ? `Later: ${more} more` : held && !next ? '' : 'That’s the last one!'}${done ? `${more || !held || next ? ' · ' : ''}${done} done ✓` : ''}</span><span>Show all</span></button>` : nothing}
+        <span>${more ? `Later: ${more} more` : next ? 'One more after this' : held ? '' : 'That’s the last one!'}${done ? `${more || !held || next ? ' · ' : ''}${done} done ✓` : ''}</span><span>Show all</span></button>` : nothing}
     </div>`;
   }
 
@@ -1460,13 +1470,14 @@ export class FhKid extends LitElement {
   }
 
   private _rewards(): TemplateResult {
-    const have = this._have(), list = this.kid.rewards ?? DEFAULT_REWARDS, st = this._star;
+    const have = this._have(), list = this.kid.rewards ?? DEFAULT_REWARDS, st = this._star, again = this._life > 0;
     // what he has to spend is said here, where it is spent (and nowhere else on the page)
     // (batch 41, R-058) his own stars are a purse of stars saved: the page's one jar is the family's
     const purse = this._picMode ? html`<div class="stat" data-act="purse" style="width:100%;align-items:center;flex-direction:row;gap:12px"><span style="font-size:var(--fs-d1)" aria-hidden="true">👛</span>
         <span style="display:flex;flex-direction:column;gap:2px">${(() => { const n = Math.floor(have / st); return n > 10 ? html`<b style="display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-6)">${starSvg(true, 30)} ${n}</b>` : n ? html`<span class="starjar">${Array.from({ length: n }, () => starSvg(true, 24))}</span>` : starSvg(false, 28); })()}
-        <span>${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved</span></span></div>`
-      : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
+        <span>${Math.floor(have / st) || !again ? `${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved` : '0 stars · saving again'}</span></span></div>`
+      // (batch 17, R-036) a child who has earned before and has nothing now is saving again, not starting
+      : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
     return html`${purse}${this._owed.length ? html`<div class="owedline" role="status"><span aria-hidden="true">⏳</span><span>Waiting for a parent: ${this._owed.join(', ')}</span></div>` : nothing}${this._asked.some((a) => a.k === 'reward') ? html`<div class="owedline" data-asks role="status"><span aria-hidden="true">📱</span><span>Asked a parent: ${this._asked.filter((a) => a.k === 'reward').map((a) => a.name).join(', ')}</span></div>` : nothing}${list.map((r, i) => {
         const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
         const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
@@ -1500,8 +1511,10 @@ export class FhKid extends LitElement {
   }
 
   private _windCard(): TemplateResult {
-    return html`<section class="glass card"><span class="label">Rewards</span><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">The shop opens again in the morning 🌙</span>
-      ${this._night ? nothing : html`<span class="muted wbed" style="font-size:var(--fs-2)">Bedtime ${t12(bedtimeFor(this.kid.bedtime, this._now))}</span>`}</section>`;
+    // (batch 17, R-060) the shut card keeps his total, in his page's own unit, with the reason
+    const have = this._have(), n = this._picMode ? Math.floor(have / this._star) : have, unit = this._picMode ? (n === 1 ? 'star' : 'stars') : (n === 1 ? 'point' : 'points');
+    return html`<section class="glass card" data-act="rewards-shut"><span class="label">Rewards</span><span style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${n} ${unit}. Rewards open again in the morning. 🌙</span>
+      ${this._night || this._late ? nothing : html`<span class="muted wbed" style="font-size:var(--fs-2)">Bedtime ${t12(bedtimeFor(this.kid.bedtime, this._now))}</span>`}</section>`;
   }
 
   private _jar(): TemplateResult {
