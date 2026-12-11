@@ -534,6 +534,10 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     await pin(page); await page.waitForTimeout(600); const t = await took(page), after = await pads(page);
     ok('16 (R-027): after eleven minutes with the window open, exactly one pad between the tap and the un-tick', opened && seen === 1 && after === 0 && t.untick === 1, { opened, seen, after, ...t });
     await page.context().close(); });
+  await step('a parent’s own screen', async () => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); await ctx.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+    const page = await open('look=glass&page=kid&kid=1', '16:20', { ctx }); await ready(page); await row(page).click(); await page.waitForTimeout(500); const t = await took(page), m = await msg(page);
+    ok('16 (R-027, the break-it review): on a parent’s own screen the take-back goes through, and the parent is not told to ask a parent', t.untick === 1 && t.minus === 1 && !/spent/.test(m) && (await pads(page)) === 0, { ...t, m });
+    await ctx.close(); });
   await step('under zero', async () => { const page = await open('look=glass&page=kid&kid=1'); await setPts(page, -10); await page.waitForTimeout(400); await tab(page, 'rewards').catch(() => {});
     const t = (await K(page).locator('.ptsline').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
     ok('16 (R-027): a balance under zero shows as none, never a minus', !!t && !/-\s?\d|−/.test(t) && !/\b-?10 points/.test(t), t);

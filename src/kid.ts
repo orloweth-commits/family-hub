@@ -17,7 +17,7 @@ import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
 import { askParse, askReady, jobsFrom, newAskId, sendAsk, type Ask } from './approve';
-import { NOTE_FOLD, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
+import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
 interface KEvent { title: string; start: Date; end?: Date; allDay: boolean; family: boolean; priv?: boolean }
@@ -572,15 +572,18 @@ export class FhKid extends LitElement {
   }
   /** (batch 16, R-033) a card has been used or passed on this visit: one card a visit, and none again until he comes back */
   private _noteDone = false;
+  private _heldVisit = new Set<string>();
   /** The note that opens as a card now, if any: not one this screen wrote (until it has gone home or locked), never on a parent's own
    *  screen, none in the school morning's window, and one a visit. */
   private _cardNote(): Note | undefined {
     if (this._noteDone || this.morning || ownDevice()) return undefined;
-    return this._notes.find((n) => !n.seen && !noteHeld(n.id));
+    // a note held at any point of this visit stays held to its end, even if the screen locks meanwhile
+    for (const n of this._notes) if (noteHeld(n.id)) this._heldVisit.add(n.id);
+    return this._notes.find((n) => !n.seen && !this._heldVisit.has(n.id));
   }
   /** The quiet line: the newest note he has thanked (to the end of the next day), or, in the morning window, the one that waits */
   private _foldNote(): Note | undefined {
-    const seen = this._notes.filter((n) => n.seen).sort((a, b) => (b.seen ?? 0) - (a.seen ?? 0))[0];
+    const seen = this._notes.filter((n) => n.seen && n.seen >= foldUntil()).sort((a, b) => (b.seen ?? 0) - (a.seen ?? 0))[0];
     return this.morning ? this._notes.find((n) => !n.seen && !noteHeld(n.id)) ?? seen : seen;
   }
   private _noteThanks(n: Note): void {
@@ -712,7 +715,7 @@ export class FhKid extends LitElement {
   private _showAllByParent = false;
   private _nudgeT?: number;
   private _reachRo?: ResizeObserver;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -751,7 +754,7 @@ export class FhKid extends LitElement {
   protected updated(ch: PropertyValues): void {
     if (!this.hass || !this.kid) return;
     // (batch 16, R-033) a child who cannot read hears his note once on this screen, when its card comes up
-    { const n = this._picMode && !this._celebrate ? this._cardNote() : undefined; if (n && !noteSaidHere(n.id)) say(n.text); }
+    { const n = this._picMode && !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-noticed]') ? this._cardNote() : undefined; if (n && !noteSaidHere(n.id)) say(n.text); }
     // a question that opens in a row ("Ask a parent?", "Spend 50 points?") is brought wholly into view: at the wall's size its last button was under the card's bottom edge
     if (ch.has('_spend') && this._spend) this.renderRoot.querySelector<HTMLElement>('.rw.ask')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this._fitSoon();
@@ -769,7 +772,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = lsGet(`fh-practice-${e.slug}`, null);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
     { const l = this.notes ? this.hass.states[this.notes] : undefined, key = `${this.kid.name}|${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._notesSeen) { this._notesSeen = key; void this._loadNotes(); } }
@@ -865,11 +868,15 @@ export class FhKid extends LitElement {
   /** (batch 16, R-027) a take-back that would go below zero is not done: he is told, and a parent may still do it through a strict pad
    *  (it opens no window and does not pass inside one), shown at once in place of any other pad. Its PIN is the parent's way through. */
   private _spent(c: ParsedChore): void {
+    // the job as it is when the PIN is typed: taken back on another screen meanwhile, it is not taken back twice
+    const again = (): void => { const now = this._chores.find((x) => x.uid === c.uid); if (now?.status === 'completed') this._toggle(now, true, true); };
+    // a parent's own screen: the strict pad would pass unseen, so the parent is not told to ask a parent first
+    if (ownDevice()) { again(); return; }
     const m = this._picMode ? SPENT_SAY_PIC : SPENT_SAY;
     this._nope(c.uid); this._say(m); if (this._picMode) say(m);
     if (!this.pin) return;
     if (this._picMode && kidRest()) return;
-    this._pinAsk = { reason: m, run: () => this._toggle(c, true, true), strict: true, kid: this._picMode, quiet: true };
+    this._pinAsk = { reason: m, run: again, strict: true, kid: this._picMode, quiet: true };
   }
   private _award(c: ParsedChore, sign: 1 | -1): Promise<unknown> {
     const data: Record<string, unknown> = { kid: this._e.slug, points: sign * c.pts, lifetime: true, jar: c.lane === 'job' ? sign : 0, grow: c.lane === 'grow' ? sign : 0, reason: `${sign > 0 ? '' : 'un-ticked '}${c.summary}` };
@@ -935,7 +942,7 @@ export class FhKid extends LitElement {
     if (done && !viaPin && this._picMode) { this._nope(c.uid); return; }
     // (batch 16, R-027) looked at before any pad opens. A parent who has just typed a strict PIN (this take-back's own pad, or the Undo
     // arrow's pad that opened his list) is not told to ask a parent and asked again
-    if (done && !spentOk && !(this._picMode && this._visit) && untickSpent(pointsNow(this._e.points, num(this.hass, this._e.points)), c.pts)) { this._spent(c); return; }
+    if (done && !spentOk && !(this._picMode && this._visit && !!this.pin) && untickSpent(pointsNow(this._e.points, num(this.hass, this._e.points)), c.pts)) { this._spent(c); return; }
     if (done && !viaPin && Date.now() - (ticks[c.uid] ?? 0) > UNDO_MS) {
       if (this.pin) this._pinAsk = { reason: `Untick “${c.summary}”?`, run: () => this._toggle(c, true) };
       else this._say('Need to change that? Ask a parent.');
@@ -1103,7 +1110,9 @@ export class FhKid extends LitElement {
     // one spend at a time, and no celebration until Home Assistant has taken the points
     this._redeeming = true; this._saving = r.name;
     try {
-      await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }));
+      { const ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0);
+        await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }));
+        pointsAdded(this._e.points, ha0, was - r.cost); } // (batch 16) a take-back straight after a spend reads the spent balance
     } catch (err) { this._failed('spend', err instanceof SlowError ? SLOW_SAY : 'That did not go through, so no points were spent. Try again in a moment.'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
     if (this.owed && this.hass!.states[this.owed]) {
       this.hass!.callService('todo', 'add_item', { item: `${this.kid.name}: ${r.name}`, description: `${new Date().toLocaleDateString('en-AU')} · ${r.cost} pts${needs && !this.pin ? ' · needs a parent OK' : ''}` }, { entity_id: this.owed }).catch(() => undefined);

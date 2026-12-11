@@ -726,6 +726,8 @@ export class FamilyHubCard extends LitElement {
     // so a sheet left for hours would show an old record that looks live
     if (getShape() === 'phone' || ownDevice()) { if (this._sheet === 'meds' && idleFor > MEDS_CLOSE_MS) this._sheet = ''; return; }
     if (idle <= 0) return;
+    // (batch 16) left untouched the plain wait, the screen counts as gone home even when it is already on its home page
+    if (idleFor > idle) releaseNotes();
     // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
     // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
     const music = this._musicPlaying();
@@ -772,7 +774,7 @@ export class FamilyHubCard extends LitElement {
     this._wiggle(now.getTime());
     // Kiosk Mode (or anything else) can take Home Assistant's header away after the card has sized itself: look again every few seconds
     if (now.getSeconds() % 5 === 0) { const hd = this._headNow(); if (hd !== this._headWas) { this._headWas = hd; this._onResize(); } }
-    { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { this._lockMins = m; this.requestUpdate(); } }
+    { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { if (!m) releaseNotes(); /* (batch 16) a parent's window that ends by itself */ this._lockMins = m; this.requestUpdate(); } }
     if (this._config) this._dkEval();
     if (this._config) {
       const was = this._art.on;
