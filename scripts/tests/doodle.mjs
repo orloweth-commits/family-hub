@@ -166,7 +166,7 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
 { const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
   const alpha = async (page, x, y) => (await px(page, x, y))[3];
   // a drawing of n marks: the first a bar across the top left, then small dabs in rows below it
-  const dabAt = (b, i) => { const j = i - 2, col = j % 22, row = Math.floor(j / 22); return [b.x + b.w * (0.04 + col * 0.042), b.y + b.h * (0.2 + row * 0.042)]; };
+  const dabAt = (b, i) => { const j = i - 2, col = j % 24, row = Math.floor(j / 24); return [b.x + b.w * (0.04 + col * 0.038), b.y + b.h * (0.2 + row * 0.036)]; }; // rows end by 0.78 of the paper: the easel's foot covers its lowest strip
   const barMid = (b) => [b.x + b.w * 0.17, b.y + b.h * 0.07];
   const drawMany = async (page, b, n, { bar = true, at = [] } = {}) => {
     const shots = {}, kept = []; let again = 0;
@@ -174,11 +174,12 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     for (let i = 1; i <= n; i++) {
       if (i === 1 && bar) { await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.04, b.y + b.h * 0.07, b.x + b.w * 0.30, b.y + b.h * 0.07); await D(page, (d) => { d._size = 6; }); }
       else { const [x, y] = dabAt(b, bar ? i : i + 1);
-        // the drawing is the setting, not what is tested: a click the browser loses under load (seen 3 runs in 5) is made again once, and counted
-        for (let t = 0; t < 2; t++) { const n0 = await D(page, (d) => d._gone + d._strokes.length); await page.mouse.click(x, y); if (await D(page, (d) => d._gone + d._strokes.length) > n0) break; again++; } }
+        // the drawing is the setting, not what is tested: a click that makes no mark is made again once, and counted (none expected)
+        for (let t = 0; t < 2; t++) { const n0 = await D(page, (d) => (d._gone ?? 0) + d._strokes.length); await page.mouse.click(x, y); if (await D(page, (d) => (d._gone ?? 0) + d._strokes.length) > n0) break; again++; } }
       if (at.includes(i)) shots[i] = await D(page, (d) => d._canvas.toDataURL());
-      if (i % 25 === 0 || i === n) kept.push(await D(page, (d) => d._kept));
+      if (i % 25 === 0 || i >= 395) kept.push(await D(page, (d) => d._kept));
     }
+    await page.waitForTimeout(400); kept.push(await D(page, (d) => d._kept)); // the marks over 400 are baked when the panel is idle
     if (again) console.log(`  (the drawing: ${again} click${again === 1 ? '' : 's'} made again)`);
     return { shots, kept };
   };
@@ -186,7 +187,8 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
   const clearLine = 'batch 20: after 405 marks, Clear then Undo brings the whole picture back, the first mark included';
   const thirty = 'batch 20: after 405 marks, Undo 30 times gives exactly the picture of the first 375';
   const watchLine = 'batch 20: after 405 marks, Watch it ends on exactly the picture that was there';
-  const keptLine = 'batch 20: a 405-mark drawing keeps between 2 and 16 pictures at every moment; leaving Doodle keeps two (the base and the newest)';
+  const keptLine = 'batch 20: a 405-mark drawing never keeps more than 16 pictures (read at every mark past 395), the base among them; leaving Doodle keeps two (the base and the newest)';
+  const baseLine = 'batch 20: with every cached picture let go (the cache may go at any time), Undo after 405 marks draws from the base: the picture of 404, then 29 more give the first 375';
   const workLine = 'batch 20: one Undo on a 300-mark drawing replays 25 marks at most and paints one kept picture (under 1.5 s only as a backstop)';
   await step(pixLine, async () => {
     const page = await open('look=glass&page=doodle'); const b = await pad(page);
@@ -206,8 +208,16 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     await step(keptLine, async () => { await page.evaluate(() => { window.__dd = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); });
       await page.evaluate(() => { document.querySelector('family-hub-card')._page = 'planner'; }); await page.waitForTimeout(400);
       const left = await page.evaluate(() => ({ kept: window.__dd._kept, on: window.__dd.isConnected }));
-      ok(keptLine, kept.every((k) => k >= 1 && k <= 16) && kept[kept.length - 1] >= 2 && !left.on && left.kept === 2, { kept, left }); });
+      ok(keptLine, kept.every((k) => k >= 1 && k <= 16) && kept[kept.length - 1] >= 2 && !left.on && left.kept === 2, { kept: kept.slice(-12), left }); });
     await shut(page); });
+  await step(baseLine, async () => {
+    const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    const { shots } = await drawMany(page, b, 405, { at: [375, 404] });
+    const r = await D(page, (d) => { const base = !!d._base; for (const k of [...d._snaps.keys()]) d._drop(k); d._undoOne(); return { base, url: d._canvas.toDataURL() }; });
+    const one = r.url === shots[404];
+    for (let i = 0; i < 29; i++) await D(page, (d) => d._undoOne());
+    const thirty = await D(page, (d) => d._canvas.toDataURL()) === shots[375];
+    ok(baseLine, r.base && one && thirty, { base: r.base, one, thirty }); await shut(page); });
   await step(workLine, async () => {
     const page = await open('look=glass&page=doodle'); const b = await pad(page);
     await drawMany(page, b, 300, { bar: false });
@@ -218,6 +228,26 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     const ms = Date.now() - t0;
     ok(workLine, w.replayed <= 25 && w.painted === 1 && ms < 1500, { ...w, ms });
     await shut(page); });
+
+  const ghost = 'batch 20: Undo pressed while a mark is still under a finger ends that mark: nothing more is drawn, and the kept picture is the drawing';
+  await step(ghost, async () => {
+    const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await drawMany(page, b, 49, { bar: false });
+    const x0 = b.x + b.w * 0.5, y0 = b.y + b.h * 0.1, x1 = b.x + b.w * 0.9;
+    await page.mouse.move(x0, y0); await page.mouse.down(); await D(page, (d) => d._undoOne()); // a second hand presses Undo
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + (x1 - x0) * i / 8, y0); await page.mouse.up();
+    const r = { tail: await alpha(page, x1 - 10, y0), n: await D(page, (d) => (d._gone ?? 0) + d._strokes.length) };
+    await page.mouse.click(...dabAt(b, 60)); await D(page, (d) => d._undoOne()); const again = await alpha(page, x1 - 10, y0);
+    ok(ghost, r.tail === 0 && r.n === 49 && again === 0, { ...r, afterUndo: again }); await shut(page); });
+  const turn = 'batch 20: after the paper shrinks and grows back (an iPad turned and turned back), Undo brings back the whole of the drawing (kept pictures grow with the paper and never crop)';
+  await step(turn, async () => {
+    const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await drawMany(page, b, 60, { bar: false });
+    const far = dabAt(b, 25); // the right-hand end of the first row
+    await page.setViewportSize({ width: 1024, height: 1366 }); await page.waitForTimeout(500);
+    await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(500);
+    const cut = await alpha(page, ...far); await D(page, (d) => d._undoOne());
+    ok(turn, (await alpha(page, ...far)) > 200, { beforeUndo: cut }); await shut(page); });
 
   // the paint pot at the wall's size: the picture is centred on a much wider paper, so a ground line must reach the paper's edges
   const pic = async (page, id) => {
