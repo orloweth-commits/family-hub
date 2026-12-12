@@ -422,6 +422,72 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
   await set(false); await page.waitForTimeout(300); const m = await rail(), mc = await chip();
   ok('batch 9: and no header has a music chip for the TV, where a song has one and the rail its buttons as before (guard)', tc === 0 && mc === 1 && !!m && /ABC Jazz/.test(m.text) && m.prev === 1 && m.next === 1, { tv: tc, song: mc, rail: m });
   await shut(page); }
+// ---- batch 19 (R-079, part of R-114): a tap anywhere on a room's tile chooses it; only the knob slides the volume; a record that
+// replaces what a room played can be put back for 8 seconds; the side shelf names the room it plays in; the player's close keeps 44 px
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).split('\n')[0].slice(0, 160)); } };
+  const Z = (page, id) => M(page).locator(`.mzone[data-zone="media_player.${id}"]`);
+  // a point on the tile's own body: left of its knob and step buttons, between its name strip and its record
+  const body = async (page, id) => { const b = await Z(page, id).boundingBox(); return [b.x + b.width * .3, b.y + b.height * .42]; };
+  const under = (page, [x, y]) => page.evaluate(([x, y]) => { const e = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music').shadowRoot.elementFromPoint(x, y); return e?.closest('.zname, .join, .puck, .vstep, .grab') ? 'a control' : e?.closest('.mzone')?.dataset.zone; }, [x, y]);
+  const level = (page, id) => Z(page, id).locator('.grab').getAttribute('aria-valuenow');
+  const chosen = (page, id) => mus(page, `(m) => m._cur?.entity_id === 'media_player.${id}' && m.shadowRoot.querySelector('.mzone[data-zone="media_player.${id}"] .zname')?.getAttribute('aria-pressed') === 'true'`);
+  await step('batch 19: a tap on the middle of an idle room\'s tile chooses it, and its name reads pressed', async () => {
+    const page = await open('page=music'); const [x, y] = await body(page, 'office'), on = await page.evaluate(([x, y]) => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music').shadowRoot; return c.elementFromPoint(x, y)?.closest('.mzone')?.dataset.zone; }, [x, y]);
+    const before = await chosen(page, 'office'); await page.mouse.click(x, y); await page.waitForTimeout(300);
+    ok('batch 19: a tap on the middle of an idle room\'s tile chooses it, and its name reads pressed', on === 'media_player.office' && !before && await chosen(page, 'office'), { under: on, before, after: await chosen(page, 'office') });
+    await shut(page); });
+  await step('batch 19: a press on the kitchen\'s tile that travels 40 px up chooses it, sends no volume and leaves the level', async () => {
+    const page = await open('page=music'); await M(page).locator('.mzone[data-zone="media_player.office"] .zname').click(); await page.waitForTimeout(300); await clear(page);
+    const lv = await level(page, 'kitchen'), [x, y] = await body(page, 'kitchen'), on = await under(page, [x, y]);
+    await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(80); const held = await Z(page, 'kitchen').getAttribute('data-press');
+    await page.mouse.move(x, y - 40, { steps: 8 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(400);
+    const vs = await calls(page, /volume_set/), after = await level(page, 'kitchen'), pick = await chosen(page, 'kitchen');
+    ok('batch 19: a press on the kitchen\'s tile that travels 40 px up chooses it, sends no volume and leaves the level', on === 'media_player.kitchen' && pick && vs.length === 0 && after === lv, { under: on, chosen: pick, volume: vs.map((c) => c.slice(0, 80)), level: [lv, after] });
+    ok('batch 19: while it is held the tile looks pressed, and not once it is let go', held !== null && await Z(page, 'kitchen').getAttribute('data-press') === null, { held });
+    await shut(page); });
+  await step('batch 19: a drag that starts on the knob still sets the volume (guard)', async () => {
+    const page = await open('page=music'); await clear(page); const [x, y] = await mid(Z(page, 'kitchen').locator('.grab'));
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 60, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(400);
+    const vs = await calls(page, /volume_set media_player\.kitchen/);
+    ok('batch 19: a drag that starts on the knob still sets the volume (guard)', vs.length > 0 && Number(/"volume_level":([\d.]+)/.exec(vs.at(-1))?.[1]) > 0.35, vs.map((c) => c.slice(-30)));
+    await shut(page); });
+  await step('batch 19: a record tapped while the kitchen plays keeps "Put back" for 8 seconds, and it plays the kitchen\'s music again', async () => {
+    const page = await open('page=music'); const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 3000); await clear(page);
+    const rec = M(page).locator('.mshelf .srec:not(.more)').first(), name = (await rec.locator('span').innerText()).trim();
+    await rec.click(); await page.clock.runFor(300);
+    const back = () => M(page).locator('.toast').getByRole('button', { name: 'Put back', exact: true });
+    const first = await toast(page), at = [await back().count()]; await page.clock.runFor(7600); at.push(await back().count()); await page.clock.runFor(700); at.push(await back().count());
+    // a second record, then its Put back: the kitchen plays again what it played before that tap (the first record)
+    const playing = await mus(page, `(m) => String(m.hass.states['media_player.kitchen'].attributes.media_content_id)`);
+    await M(page).locator('.mshelf .srec:not(.more)').nth(1).click(); await page.clock.runFor(300);
+    await clear(page); await back().click().catch(() => {}); await page.clock.runFor(300); const put = await calls(page, /play_media media_player\.kitchen/), said = await toast(page);
+    ok('batch 19: a record tapped while the kitchen plays keeps "Put back" for 8 seconds, and it plays the kitchen\'s music again', first.includes(name) && at[0] === 1 && at[1] === 1 && at[2] === 0 && playing !== 'x://1' && put.length === 1 && put[0].includes(`"${playing}"`) && /Put back as it was/.test(said),
+      { toast: first.slice(0, 60), present: at, was: playing, put: put.map((c) => c.slice(0, 120)), said });
+    await shut(page); });
+  await step('batch 19: at wind-down a child\'s record keeps "Put back" past the fade\'s note, and Put back calls the fade off', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }), page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T19:30:00+08:00') }); await page.goto('http://localhost:' + PORT + '/?look=glass&calm=1&page=music'); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 3000);
+    await M(page).locator('.mshelf .swho').nth(1).click(); await page.clock.runFor(300); await clear(page);
+    await M(page).locator('.mshelf .srec:not(.more)').first().click(); await page.clock.runFor(300);
+    const back = M(page).locator('.toast').getByRole('button', { name: 'Put back', exact: true }), fade = await calls(page, /fh_music_sleep/);
+    await page.clock.runFor(4000); const at4 = [await back.count(), await toast(page)]; await page.clock.runFor(3400); const at7 = await back.count();
+    await clear(page); await back.click().catch(() => {}); await page.clock.runFor(300); const after = await calls(page, /fh_music_sleep|play_media media_player\.kitchen/);
+    ok('batch 19: at wind-down a child\'s record keeps "Put back" past the fade\'s note, and Put back calls the fade off', fade.length === 1 && at4[0] === 1 && at7 === 1 && after.some((c) => /turn_off/.test(c)) && after.some((c) => /play_media .*x:\/\/1/.test(c)),
+      { fade: fade.map((c) => c.slice(0, 60)), at4, at7, after: after.map((c) => c.slice(0, 90)) });
+    await ctx.close(); });
+  await step('batch 19: the side shelf\'s heading names the room a tapped record plays in, and follows the room chosen', async () => {
+    const page = await open('page=music'); const h = () => M(page).locator('.mshelf .shead b').innerText();
+    const cut = await mus(page, (m) => [...m.shadowRoot.querySelectorAll('.mshelf .shead b > span')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    const a = await h(); const [x, y] = await body(page, 'office'); await page.mouse.click(x, y); await page.waitForTimeout(300); const b = await h();
+    ok('batch 19: the side shelf\'s heading names the room a tapped record plays in, and follows the room chosen', /Family shelf/i.test(a) && /Kitchen/i.test(a) && /Office/i.test(b) && !/Kitchen/i.test(b) && cut.length === 0, { before: a, after: b, cut });
+    await shut(page); });
+  await step('batch 19 (R-114): "Hide the player" is at least 44 card px both ways', async () => {
+    const page = await open('page=music&mviews=all&mview=scene'); await mus(page, (m) => [...m.shadowRoot.querySelectorAll('[aria-label="Show the full player"]')].find((e) => e.getClientRects().length)?.click()); await page.waitForTimeout(500);
+    const b = await M(page).getByRole('button', { name: 'Hide the player' }).evaluateAll((n) => n.filter((e) => e.getClientRects().length).map((e) => { const c = getComputedStyle(e); return [parseFloat(c.width), parseFloat(c.height), c.position]; }));
+    ok('batch 19 (R-114): "Hide the player" is at least 44 card px both ways', b.length > 0 && b.every(([w, h]) => w >= 43.5 && h >= 43.5), b);
+    await shut(page); }); }
+// ---- end batch 19 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 

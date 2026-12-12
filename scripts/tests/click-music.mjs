@@ -26,7 +26,8 @@ if (process.env.ONLY === 'polish') { await polish(); console.log('errors:', errs
   const drag = async (x0, y0, x1, y1) => { await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 4 }); await p.mouse.move(x1, y1, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(350); };
   console.log('house rooms:', await M(p).locator('.mzone').count(), '| floors:', await M(p).locator('.floor').count(), '| pucks:', await M(p).locator('.puck').count());
   let k = await box('media_player.kitchen');
-  await drag(k.x + 30, k.y + k.height * .6, k.x + 30, k.y + k.height * .6 - k.height * .8 * .2);
+  // (batch 19) the volume slides on the knob only: a press on the tile's body chooses the room
+  { const g = await M(p).locator('.mzone[data-zone="media_player.kitchen"] .grab').boundingBox(); await drag(g.x + g.width / 2, g.y + g.height / 2, g.x + g.width / 2, g.y + g.height / 2 - k.height * .8 * .2); }
   console.log('house volume:', await calls(p, /volume_set/));
   await M(p).getByRole('button', { name: /Add Office to the music/ }).click(); await p.waitForTimeout(300); console.log('house join:', await calls(p, /media_player\.join/));
   const puck = await M(p).locator('.mzone[data-zone="media_player.kitchen"] .puck').boundingBox(), lounge = await box('media_player.lounge_room_sonos');
@@ -322,7 +323,7 @@ await polish();
 // against main's build, read line by line; a line that is not printed at all (its section stopped) is a FAIL too.
 const EXPECT = [
   ['the house: rooms, floors and pucks', 'house rooms:', /rooms: 6 \| floors: 2 \| pucks: 5$/],
-  ['the house: a drag sets the volume', 'house volume:', /volume_set media_player\.kitchen .*"volume_level":0\.\d+/],
+  ['the house: a drag on the knob sets the volume', 'house volume:', /volume_set media_player\.kitchen .*"volume_level":0\.\d+/],
   ['the house: add a room joins it', 'house join:', /media_player\.join media_player\.kitchen \{"group_members":\["media_player\.office"\]\}/],
   ['the house: carry the music to another room', 'house move:', /transfer_queue media_player\.lounge_room_sonos .*"source_player":"media_player\.kitchen".* puck now in: media_player\.lounge_room_sonos$/],
   ['the house: everywhere joins every room', 'house everywhere:', /media_player\.join media_player\.lounge_room_sonos \{"group_members":\["media_player\.alexs_homepod"/],
