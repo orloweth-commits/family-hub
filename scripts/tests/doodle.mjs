@@ -162,6 +162,92 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
   ok('0.38.53: Notes at 1920 x 1080: the board does not scroll and each note has its own column', r.over <= 2 && r.cols === r.cells, r);
   await shut(page); }
 
+// ---- batch 20 (0.38.81): Undo keeps the picture; the paint pot stays inside the lines ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const alpha = async (page, x, y) => (await px(page, x, y))[3];
+  // a drawing of n marks: the first a bar across the top left, then small dabs in rows below it
+  const dabAt = (b, i) => { const j = i - 2, col = j % 22, row = Math.floor(j / 22); return [b.x + b.w * (0.04 + col * 0.042), b.y + b.h * (0.2 + row * 0.042)]; };
+  const barMid = (b) => [b.x + b.w * 0.17, b.y + b.h * 0.07];
+  const drawMany = async (page, b, n, { bar = true, at = [] } = {}) => {
+    const shots = {}, kept = []; let again = 0;
+    await D(page, (d) => { d._pen = 'marker'; d._ink = '#1d1d1f'; d._size = 6; });
+    for (let i = 1; i <= n; i++) {
+      if (i === 1 && bar) { await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.04, b.y + b.h * 0.07, b.x + b.w * 0.30, b.y + b.h * 0.07); await D(page, (d) => { d._size = 6; }); }
+      else { const [x, y] = dabAt(b, bar ? i : i + 1);
+        // the drawing is the setting, not what is tested: a click the browser loses under load (seen 3 runs in 5) is made again once, and counted
+        for (let t = 0; t < 2; t++) { const n0 = await D(page, (d) => d._gone + d._strokes.length); await page.mouse.click(x, y); if (await D(page, (d) => d._gone + d._strokes.length) > n0) break; again++; } }
+      if (at.includes(i)) shots[i] = await D(page, (d) => d._canvas.toDataURL());
+      if (i % 25 === 0 || i === n) kept.push(await D(page, (d) => d._kept));
+    }
+    if (again) console.log(`  (the drawing: ${again} click${again === 1 ? '' : 's'} made again)`);
+    return { shots, kept };
+  };
+  const pixLine = 'batch 20: after 405 marks, one Undo leaves the first mark (a bar at the top left) as it was and takes away only the 405th';
+  const clearLine = 'batch 20: after 405 marks, Clear then Undo brings the whole picture back, the first mark included';
+  const thirty = 'batch 20: after 405 marks, Undo 30 times gives exactly the picture of the first 375';
+  const watchLine = 'batch 20: after 405 marks, Watch it ends on exactly the picture that was there';
+  const keptLine = 'batch 20: a 405-mark drawing keeps between 2 and 16 pictures at every moment; leaving Doodle keeps two (the base and the newest)';
+  const workLine = 'batch 20: one Undo on a 300-mark drawing replays 25 marks at most and paints one kept picture (under 1.5 s only as a backstop)';
+  await step(pixLine, async () => {
+    const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    const { shots, kept } = await drawMany(page, b, 405, { at: [375, 405] });
+    const [mx, my] = barMid(b), [lx, ly] = dabAt(b, 405), [px4, py4] = dabAt(b, 404);
+    // Watch it, from the 405-mark drawing
+    await step(watchLine, async () => { await D(page, (d) => d._watch()); await page.clock.runFor(12000); await page.waitForTimeout(300);
+      const r = await D(page, (d) => ({ replay: d._replay, url: d._canvas.toDataURL() })); ok(watchLine, !r.replay && r.url === shots[405], { replay: r.replay, same: r.url === shots[405] }); });
+    await step(clearLine, async () => { await D(page, (d) => d._clear()); const gone = await alpha(page, mx, my); await D(page, (d) => d._undoOne());
+      const back = await alpha(page, mx, my), same = await D(page, (d) => d._canvas.toDataURL()) === shots[405];
+      ok(clearLine, gone === 0 && back > 200 && same, { cleared: gone, bar: back, same }); });
+    await D(page, (d) => d._undoOne());
+    const r = { bar: await alpha(page, mx, my), last: await alpha(page, lx, ly), before: await alpha(page, px4, py4) };
+    ok(pixLine, r.bar > 200 && r.last === 0 && r.before > 200, r);
+    await step(thirty, async () => { for (let i = 0; i < 29; i++) await D(page, (d) => d._undoOne());
+      ok(thirty, await D(page, (d) => d._canvas.toDataURL()) === shots[375], await D(page, (d) => d._strokes.length)); });
+    await step(keptLine, async () => { await page.evaluate(() => { window.__dd = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); });
+      await page.evaluate(() => { document.querySelector('family-hub-card')._page = 'planner'; }); await page.waitForTimeout(400);
+      const left = await page.evaluate(() => ({ kept: window.__dd._kept, on: window.__dd.isConnected }));
+      ok(keptLine, kept.every((k) => k >= 1 && k <= 16) && kept[kept.length - 1] >= 2 && !left.on && left.kept === 2, { kept, left }); });
+    await shut(page); });
+  await step(workLine, async () => {
+    const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await drawMany(page, b, 300, { bar: false });
+    const t0 = Date.now();
+    const w = await D(page, (d) => { let n = 0, p = 0; const o = d._replayOne.bind(d); d._replayOne = (st) => { n++; o(st); };
+      const x = d._canvas.getContext('2d'), di = x.drawImage; x.drawImage = function (...a) { p++; return di.apply(this, a); };
+      try { d._undoOne(); } finally { delete d._replayOne; delete x.drawImage; } return { replayed: n, painted: p }; });
+    const ms = Date.now() - t0;
+    ok(workLine, w.replayed <= 25 && w.painted === 1 && ms < 1500, { ...w, ms });
+    await shut(page); });
+
+  // the paint pot at the wall's size: the picture is centred on a much wider paper, so a ground line must reach the paper's edges
+  const pic = async (page, id) => {
+    await page.evaluate((id) => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); d._choosePage(id); d._fill = true; d._ink = '#e63946'; }, id); await page.waitForTimeout(200);
+    const b = await pad(page), k = Math.min(b.w / 400, b.h / 300) * 0.92, ox = b.x + (b.w - 400 * k) / 2, oy = b.y + (b.h - 300 * k) / 2;
+    return { at: (x, y) => [ox + x * k, oy + y * k] }; };
+  // painted pixels in the rows of the paper below screen y (under the ground line, across the whole paper)
+  const below = (page, y) => page.evaluate((y) => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle').shadowRoot.querySelector('canvas.paint'), r = c.getBoundingClientRect(), row = Math.ceil((y - r.y) * c.height / r.height), v = c.getContext('2d').getImageData(0, row, c.width, c.height - row).data; let n = 0; for (let i = 3; i < v.length; i += 4) if (v[i] > 0) n++; return n; }, y);
+  const painted = (page) => D(page, (d) => { const c = d._canvas, v = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < v.length; i += 4) if (v[i] > 0) n++; return Math.round(1000 * n / (v.length / 4)) / 10; });
+  // (the plan said under 60 %; with the ground running edge to edge the sky itself is 60 to 71 % of the paper: nothing below the line is the test, 75 % a backstop)
+  for (const [id, name, ground] of [['house', 'House', 260], ['dino', 'Dinosaur', 262], ['truck', 'Truck', 246]]) {
+    const L = `batch 20: ${name} at 1920 x 1080: the pot in the sky at (30, 30) paints nothing below the ground line across the whole paper (under 75 %), and not (30, 290)`;
+    await step(L, async () => { const page = await open('look=glass&page=doodle'); const p = await pic(page, id);
+      await page.mouse.click(...p.at(30, 30)); await page.waitForTimeout(150);
+      const r = { pct: await painted(page), under: await below(page, p.at(0, ground + 6)[1]), sky: await alpha(page, ...p.at(30, 30)), ground: await alpha(page, ...p.at(30, 290)) };
+      ok(L, r.sky === 255 && r.under === 0 && r.pct < 75 && r.ground === 0, r); await shut(page); }); }
+  const chim = 'batch 20: House: the pot inside the chimney at (267, 80) changes under 1 % of the paper, and a tap in the sky leaves the chimney unpainted';
+  await step(chim, async () => { const page = await open('look=glass&page=doodle'); const p = await pic(page, 'house');
+    await page.mouse.click(...p.at(267, 80)); await page.waitForTimeout(150); const inside = { pct: await painted(page), px: await alpha(page, ...p.at(267, 80)) };
+    await D(page, (d) => d._undoOne()); await page.mouse.click(...p.at(30, 30)); await page.waitForTimeout(150);
+    const after = { sky: await alpha(page, ...p.at(30, 30)), chimney: await alpha(page, ...p.at(267, 80)) };
+    ok(chim, inside.px === 255 && inside.pct < 1 && after.sky === 255 && after.chimney === 0, { inside, after }); await shut(page); });
+  // (the plan's tap went in the gap under a foot; once he stands on the line there is none, so the tap goes between two feet, just above it)
+  const foot = 'batch 20: Dinosaur: the pot between two feet, just above the line at (160, 257), fills under 1 % of the paper';
+  await step(foot, async () => { const page = await open('look=glass&page=doodle'); const p = await pic(page, 'dino');
+    await page.mouse.click(...p.at(160, 257)); await page.waitForTimeout(150);
+    const r = { pct: await painted(page), px: await alpha(page, ...p.at(160, 257)) }; ok(foot, r.px === 255 && r.pct < 1, r); await shut(page); });
+}
+// ---- end batch 20 ----
+
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

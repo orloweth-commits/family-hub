@@ -16,6 +16,10 @@ const LOCAL_KEY = 'family-hub-fridge';
 const RECENT_KEY = 'fh-doodle-stamps';
 const ROOT = 'media-source://media_source/local/.';
 const BLACK = COLOURS[0][0], WHITE = '#ffffff';
+/** (0.38.81) Undo reaches back over the last 400 marks; what leaves that list is baked into the drawing's base picture */
+const KEEP = 400;
+/** a kept picture every 25 marks, so one Undo replays 25 at most; never more than 16 kept pictures, the base included */
+const SNAP_EVERY = 25, KEPT_MAX = 16;
 
 interface Pic { title: string; url: string; id?: string }
 /** mirror: 1 (or true, as strokes from 0.38.50 say) mirrors left to right; 2 is the kaleidoscope, six turns and their mirrors */
@@ -255,7 +259,55 @@ export class FhDoodle extends LitElement {
     if (ch.has('_pickPaper') && this._pickPaper) this.renderRoot.querySelectorAll<HTMLCanvasElement>('.paperpick canvas').forEach((c) => { const d = window.devicePixelRatio || 1; c.width = Math.round(c.clientWidth * d) || 240; c.height = Math.round(c.clientHeight * d) || 180; drawPaper(c.getContext('2d')!, c.width, c.height, c.dataset.paper!); });
   }
   private _previewed = false;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true); }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true);
+    // leaving Doodle: the base (part of the drawing) and the newest kept picture stay; the rest of the cache goes
+    const newest = Math.max(-1, ...this._snaps.keys()); for (const k of [...this._snaps.keys()]) if (k !== newest) this._snaps.delete(k); }
+
+  /**
+   * (0.38.81) Undo keeps the picture. Marks that leave the list of the last 400 are baked into the base, the paint layer alone
+   * with its see-through (never the paper), which the redraw paints first. The base is part of the drawing: it goes only when the
+   * drawing ends (Stick it up, or a reload), never on Clear (an undoable mark) and never on leaving Doodle. The pictures kept every
+   * 25 marks are a cache, so an Undo replays 25 marks at most; they may go at any time. 16 kept pictures at most, both kinds together.
+   */
+  private _gone = 0;
+  private _base: HTMLCanvasElement | null = null;
+  /** the paint layer as it stood after that many marks (counted from the drawing's start) */
+  private _snaps = new Map<number, HTMLCanvasElement>();
+  /** how many pictures are kept (the base and the cache) */
+  get _kept(): number { return (this._base ? 1 : 0) + this._snaps.size; }
+  private _copy(src: HTMLCanvasElement, w = src.width, h = src.height): HTMLCanvasElement {
+    const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d')!.drawImage(src, 0, 0); return k;
+  }
+  /** Replay marks onto another canvas of the same size (the base), as if it were the paper's paint layer. */
+  private _onto(target: HTMLCanvasElement, f: () => void): void {
+    const keep = [this._canvas, this._ctx, this._hue] as const;
+    this._canvas = target; this._ctx = target.getContext('2d')!;
+    try { f(); } finally { [this._canvas, this._ctx, this._hue] = keep; }
+  }
+  /** After a mark is finished: bake what has left the list of 400 into the base, and keep a picture every 25 marks. */
+  private _settle(): void {
+    const over = this._strokes.length - KEEP;
+    if (over > 0) {
+      const out = this._strokes.splice(0, over), to = this._gone + over, snap = this._snaps.get(to);
+      if (snap) { this._snaps.delete(to); this._base = snap; }
+      else {
+        let b = this._base;
+        for (const st of out) {
+          if (!st) { b = null; continue; } // a Clear that can no longer be undone
+          b ??= Object.assign(document.createElement('canvas'), { width: this._canvas!.width, height: this._canvas!.height });
+          const t = b; this._onto(t, () => this._replayOne(st));
+        }
+        this._base = b;
+      }
+      this._gone = to;
+      for (const k of [...this._snaps.keys()]) if (k < to) this._snaps.delete(k);
+    }
+    const n = this._gone + this._strokes.length, last = Math.max(this._gone, ...this._snaps.keys());
+    if (n - last >= SNAP_EVERY) this._snaps.set(n, this._copy(this._canvas!));
+    while (this._kept > KEPT_MAX && this._snaps.size) this._snaps.delete(Math.min(...this._snaps.keys()));
+  }
+  /** The drawing ends (Stick it up): its base and kept pictures go with it. */
+  private _end(): void { this._strokes = []; this._gone = 0; this._base = null; this._snaps.clear(); }
 
   private _fit(wrap: HTMLElement): void {
     const c = this._canvas!, dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
@@ -263,6 +315,9 @@ export class FhDoodle extends LitElement {
     const old = c.width ? this._ctx!.getImageData(0, 0, c.width, c.height) : null;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
     if (old) this._ctx!.putImageData(old, 0, 0);
+    // the kept pictures follow the paper's new size, as the paint layer itself does (from the top left)
+    if (this._base) this._base = this._copy(this._base, c.width, c.height);
+    for (const [k, s] of this._snaps) this._snaps.set(k, this._copy(s, c.width, c.height));
     for (const l of [this._lines, this._bg]) if (l) { l.width = c.width; l.height = c.height; l.style.width = `${w}px`; l.style.height = `${h}px`; }
     this._drawBg(); this._drawLines();
   }
@@ -316,16 +371,15 @@ export class FhDoodle extends LitElement {
     this._last = this._pt(e);
     if (this._fill) {
       const st: Stroke = { ink: potInk(this._pen, this._ink, this._glowN++), size: 0, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: true, mirror: modeOf(this._mirror) };
-      if (this._drawFill(st)) { this._strokes.push(st); this._blank = false; sfx('stamp'); }
+      if (this._drawFill(st)) { this._strokes.push(st); this._blank = false; sfx('stamp'); this._settle(); }
       this._last = null; return;
     }
     if (this._stamp) {
       const st: Stroke = { ink: '', size: this._size, erase: false, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: modeOf(this._mirror) };
-      this._strokes.push(st); this._drawStamp(st); this._blank = false; this._last = null; sfx('stamp'); return;
+      this._strokes.push(st); this._drawStamp(st); this._blank = false; this._last = null; sfx('stamp'); this._settle(); return;
     }
     this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === 'glow' ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: modeOf(this._mirror) };
     this._strokes.push(this._cur);
-    if (this._strokes.length > 400) this._strokes.splice(0, this._strokes.length - 400);
     this._seg(this._cur, this._last, this._last, e.pressure);
     this._blank = false;
     if (this._erase) { sfx('rub'); this._rubAt = Date.now(); }
@@ -337,7 +391,7 @@ export class FhDoodle extends LitElement {
     const evs = (e as any).getCoalescedEvents?.() as PointerEvent[] | undefined;
     for (const ev of evs?.length ? evs : [e]) { const p = this._pt(ev); this._seg(this._cur, this._last!, p, ev.pressure); this._last = p; }
   }
-  private _up(): void { this._last = null; this._cur = null; }
+  private _up(): void { const done = !!this._cur; this._last = null; this._cur = null; if (done) this._settle(); }
 
   /** Draw one segment and record it, so undo can replay strokes instead of keeping bitmaps. */
   private _seg(st: Stroke, a: { x: number; y: number }, b: { x: number; y: number }, pressure: number): void {
@@ -406,24 +460,32 @@ export class FhDoodle extends LitElement {
     for (const f of this._maps(st)) { const [x, y] = f(st.pts[0][0], st.pts[0][1]); if (st.stamp === 'clarinet') drawClarinet(ctx, x, y, (38 + st.size * 3.6) * dpr); else ctx.fillText(st.stamp!, x, y); }
     ctx.restore();
   }
+  /** The paint layer again from the newest kept picture (or the base, or blank after a Clear), then the marks since. */
   private _redraw(): void {
-    const c = this._canvas!, ctx = this._ctx!;
+    const c = this._canvas!, ctx = this._ctx!, n = this._gone + this._strokes.length;
     ctx.clearRect(0, 0, c.width, c.height);
-    const from = this._strokes.lastIndexOf(null) + 1;
-    for (const st of this._strokes.slice(from)) if (st) this._replayOne(st);
-    this._blank = !this._strokes.slice(from).length;
+    const cut = this._strokes.lastIndexOf(null);
+    let from = cut >= 0 ? this._gone + cut + 1 : this._gone, pic = cut >= 0 ? null : this._base;
+    const best = Math.max(-1, ...[...this._snaps.keys()].filter((k) => k >= from && k <= n));
+    if (best >= 0) { from = best; pic = this._snaps.get(best)!; }
+    if (pic) ctx.drawImage(pic, 0, 0);
+    for (let i = from - this._gone; i < this._strokes.length; i++) { const st = this._strokes[i]; if (st) this._replayOne(st); }
+    this._blank = cut >= 0 ? cut === this._strokes.length - 1 : !this._base && !this._strokes.length;
   }
 
   private _replayOne(st: Stroke): void { if (st.fill) this._drawFill(st); else if (st.stamp) this._drawStamp(st); else st.pts.forEach((q, i) => this._draw(st, q[0], q[1], q[2], q[3], q[4], i + 1)); }
   /** Watch it: the drawing again from a blank page, stroke by stroke, in about four seconds (a long drawing a little faster). */
   private _watch(): void {
     if (this._replay) { this._stopWatch(); return; }
-    const from = this._strokes.lastIndexOf(null) + 1, list = this._strokes.slice(from).filter((x): x is Stroke => !!x);
-    if (!list.length) { this._say('Draw something first!'); return; }
+    const cut = this._strokes.lastIndexOf(null), list = this._strokes.slice(cut + 1).filter((x): x is Stroke => !!x);
+    // what has left Undo's list is shown at once, then the marks since are drawn again
+    const base = cut >= 0 ? null : this._base;
+    if (!list.length && !base) { this._say('Draw something first!'); return; }
     const steps: (() => void)[] = [];
     for (const st of list) { if (st.fill || st.stamp) steps.push(() => this._replayOne(st)); else st.pts.forEach((q, i) => steps.push(() => this._draw(st, q[0], q[1], q[2], q[3], q[4], i + 1))); }
     const per = Math.max(1, Math.ceil(steps.length / 240)); let i = 0;
     this._replay = true; this._ctx!.clearRect(0, 0, this._canvas!.width, this._canvas!.height);
+    if (base) this._ctx!.drawImage(base, 0, 0);
     const tick = (): void => {
       for (let k = 0; k < per && i < steps.length; k++) steps[i++]();
       if (i < steps.length) this._replayRaf = requestAnimationFrame(tick); else { this._replay = false; sfx('done'); }
@@ -458,6 +520,7 @@ export class FhDoodle extends LitElement {
     if (this._replay) this._stopWatch();
     if (this._strokes.length) sfx('undo');
     this._strokes.pop();
+    const n = this._gone + this._strokes.length; for (const k of [...this._snaps.keys()]) if (k > n) this._snaps.delete(k);
     this._redraw();
   }
   private _clear(): void {
@@ -506,7 +569,7 @@ export class FhDoodle extends LitElement {
       } catch { sfx('error'); this._say('The fridge is full – clear a few doodles'); return; }
     }
     sfx('stick'); this._say(shared ? 'Stuck on the fridge!' : 'Stuck on this panel’s fridge');
-    this._clear(); this._strokes = []; this._picture = ''; this._drawLines();
+    this._clear(); this._end(); this._picture = ''; this._drawLines();
     this._loadFridge();
   }
 

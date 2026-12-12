@@ -16171,14 +16171,14 @@ let nh = Dn;
 customElements.define("fh-weather", nh);
 const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1 0 ${-e * 2} 0Z`, x1 = [
   { id: "dino", name: "Dinosaur", paths: [
-    "M30 205C62 198 92 186 112 165C134 141 176 131 214 140C244 147 262 131 270 102C277 76 284 56 302 50C322 44 340 55 337 69C334 81 319 83 305 81C298 97 297 121 293 151C301 171 300 190 291 205L291 252L270 252L268 216C250 221 222 223 202 221L202 252L181 252L179 219C162 215 152 213 141 211L141 252L120 252L118 206C94 212 62 214 30 205Z",
+    "M30 205C62 198 92 186 112 165C134 141 176 131 214 140C244 147 262 131 270 102C277 76 284 56 302 50C322 44 340 55 337 69C334 81 319 83 305 81C298 97 297 121 293 151C301 171 300 190 291 205L291 262L270 262L268 216C250 221 222 223 202 221L202 262L181 262L179 219C162 215 152 213 141 211L141 262L120 262L118 206C94 212 62 214 30 205Z",
     wt(316, 63, 4),
     "M326 75Q331 77 336 73",
     wt(170, 165, 13),
     wt(215, 168, 10),
     wt(250, 175, 8),
     wt(140, 180, 8),
-    "M20 262H380"
+    "M-4000 262H4400"
   ] },
   { id: "truck", name: "Truck", paths: [
     "M40 88H232V212H40Z",
@@ -16190,7 +16190,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     wt(96, 216, 10),
     wt(290, 216, 28),
     wt(290, 216, 10),
-    "M20 246H380"
+    "M-4000 246H4400"
   ] },
   { id: "rocket", name: "Rocket", paths: [
     "M200 28C242 68 252 132 246 212H154C148 132 158 68 200 28Z",
@@ -16221,14 +16221,14 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   { id: "house", name: "House", paths: [
     "M100 140H300V260H100Z",
     "M78 146L200 50L322 146Z",
-    "M254 86V58H280V106",
+    "M254 96V58H280V116",
     "M180 260V196H220V260",
     "M120 164H162V200H120Z",
     "M238 164H280V200H238Z",
     "M141 164V200M120 182H162M259 164V200M238 182H280",
     wt(58, 58, 24),
     "M58 20V10M58 106V96M20 58H10M106 58H96",
-    "M20 260H380"
+    "M-4000 260H4400"
   ] },
   { id: "butterfly", name: "Butterfly", paths: [
     "M194 128C160 48 66 46 76 126C82 158 142 162 194 142Z",
@@ -16579,20 +16579,20 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   ["🍕", "Pizza"],
   ["🍦", "Ice cream"],
   ["🍉", "Watermelon"]
-], _5 = [4, 10, 22, 40], K5 = ["small", "medium", "big", "huge"], Ys = "family-hub-fridge", A1 = "fh-doodle-stamps", U1 = "media-source://media_source/local/.", Os = lh[0][0], Kr = "#ffffff", A5 = (a) => {
+], _5 = [4, 10, 22, 40], K5 = ["small", "medium", "big", "huge"], Ys = "family-hub-fridge", A1 = "fh-doodle-stamps", U1 = "media-source://media_source/local/.", Os = lh[0][0], Kr = "#ffffff", A5 = 400, U5 = 25, q5 = 16, S5 = (a) => {
   const t = parseInt(a.replace("#", "").padEnd(6, "0"), 16);
   return [t >> 16 & 255, t >> 8 & 255, t & 255];
-}, Di = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, q1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, U5 = (a, t, e, i) => {
+}, Di = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, q1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, M5 = (a, t, e, i) => {
   const s = i / 48;
   a.save(), a.translate(t, e), a.rotate(40 * Math.PI / 180), a.scale(s, s), a.translate(-24, -24), a.fillStyle = "#8d5a3b", a.fillRect(21, 3, 6, 7), a.fillStyle = "#1d1d1f", a.fillRect(20, 9, 8, 27), a.beginPath(), a.moveTo(20, 35), a.lineTo(28, 35), a.lineTo(32, 44), a.lineTo(16, 44), a.closePath(), a.fill(), a.fillStyle = "#d4d4d8", a.fillRect(19.5, 15, 9, 2), a.fillRect(19.5, 29, 9, 2);
   for (const o of [20, 24.5])
     a.beginPath(), a.arc(24, o, 1.6, 0, Math.PI * 2), a.fill();
   a.restore();
-}, q5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4.500 15.500 13 7l5.500 5.500L11 20H7.500z"></path><path d="M9.500 10.500 15 16"></path><path d="M11 20h9"></path></svg>`, S5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 12h6M9 16h6"></path></svg>`, M5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4 11 11 4l8 8-7 7z"></path><path d="M8 7.500 4.500 4"></path><path d="M4 11h15"></path><path d="M20 15c1 1.600 1.500 2.600 1.500 3.400a1.500 1.500 0 0 1-3 0c0-.8.500-1.800 1.500-3.400z" fill="currentColor"></path></svg>`, $5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.500"></path><path d="M9 7C5 7 3 10 3 12s2 5 6 5z"></path><path d="M15 7c4 0 6 3 6 5s-2 5-6 5z"></path></svg>`, F5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 16c1-4 3-6 5-6s3 3 5 2"></path><circle cx="9" cy="8.500" r="1.300"></circle></svg>`, R5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.500v7l6-3.500z" fill="currentColor"></path></svg>`, T5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9" stroke-dasharray="2 2.200"></path><circle cx="12" cy="7" r="2"></circle><circle cx="12" cy="17" r="2"></circle><circle cx="7.700" cy="9.500" r="2"></circle><circle cx="16.300" cy="14.500" r="2"></circle><circle cx="16.300" cy="9.500" r="2"></circle><circle cx="7.700" cy="14.500" r="2"></circle></svg>`, N5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:22px" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="13.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="3.500" y="13.500" width="7" height="7" rx="2"></rect><path d="M17 14v6M14 17h6"></path></svg>`, V5 = x`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z" fill="currentColor"></path><path d="M4 3h5v4H4zM15 3h5v4h-5z" fill="#fff" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"></path></svg>`, Yn = class Yn extends St {
+}, $5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4.500 15.500 13 7l5.500 5.500L11 20H7.500z"></path><path d="M9.500 10.500 15 16"></path><path d="M11 20h9"></path></svg>`, F5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 12h6M9 16h6"></path></svg>`, R5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:24px" aria-hidden="true"><path d="M4 11 11 4l8 8-7 7z"></path><path d="M8 7.500 4.500 4"></path><path d="M4 11h15"></path><path d="M20 15c1 1.600 1.500 2.600 1.500 3.400a1.500 1.500 0 0 1-3 0c0-.8.500-1.800 1.500-3.400z" fill="currentColor"></path></svg>`, T5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.500"></path><path d="M9 7C5 7 3 10 3 12s2 5 6 5z"></path><path d="M15 7c4 0 6 3 6 5s-2 5-6 5z"></path></svg>`, N5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 16c1-4 3-6 5-6s3 3 5 2"></path><circle cx="9" cy="8.500" r="1.300"></circle></svg>`, V5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.500v7l6-3.500z" fill="currentColor"></path></svg>`, z5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:20px" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9" stroke-dasharray="2 2.200"></path><circle cx="12" cy="7" r="2"></circle><circle cx="12" cy="17" r="2"></circle><circle cx="7.700" cy="9.500" r="2"></circle><circle cx="16.300" cy="14.500" r="2"></circle><circle cx="16.300" cy="9.500" r="2"></circle><circle cx="7.700" cy="14.500" r="2"></circle></svg>`, j5 = x`<svg class="i" viewBox="0 0 24 24" style="--s:22px" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="13.500" y="3.500" width="7" height="7" rx="2"></rect><rect x="3.500" y="13.500" width="7" height="7" rx="2"></rect><path d="M17 14v6M14 17h6"></path></svg>`, W5 = x`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z" fill="currentColor"></path><path d="M4 3h5v4H4zM15 3h5v4h-5z" fill="#fff" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"></path></svg>`, Yn = class Yn extends St {
   constructor() {
     super(...arguments), this.lookCtl = new ce(this), this.fitCtl = new Ie(this), this._ink = Os, this._pen = "marker", this._size = 10, this.artists = [], this.kids = [], this.pin = "", this._tidy = !1, this._askPin = !1, this._stamp = "", this._artist = "", this._erase = !1, this._paper = "paper", this._fill = !1, this._mirror = 0, this._picture = "", this._pickPage = !1, this._pickPaper = !1, this._stampTray = !1, this._recent = _r.slice(0, 7).map((t) => t[0]), this._replay = !1, this._replayRaf = 0, this._glowN = 0, this._blank = !0, this._pics = [], this._view = "", this._msg = "", this._stick = !1, this._askWho = !1, this._esc = (t) => {
       t.key !== "Escape" || !this._view && !this._askWho && !this._pickPage && !this._pickPaper && !this._stampTray || (t.stopPropagation(), this._view = "", this._askWho = !1, this._pickPage = !1, this._pickPaper = !1, this._stampTray = !1);
-    }, this._strokes = [], this._cur = null, this._last = null, this._hue = 0, this._previewed = !1, this._rubAt = 0;
+    }, this._strokes = [], this._cur = null, this._last = null, this._hue = 0, this._previewed = !1, this._gone = 0, this._base = null, this._snaps = /* @__PURE__ */ new Map(), this._rubAt = 0;
   }
   get _dark() {
     return ss(this._paper)[2];
@@ -16625,12 +16625,63 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   }
   disconnectedCallback() {
     super.disconnectedCallback(), this._ro?.disconnect(), cancelAnimationFrame(this._replayRaf), window.removeEventListener("keydown", this._esc, !0);
+    const t = Math.max(-1, ...this._snaps.keys());
+    for (const e of [...this._snaps.keys()]) e !== t && this._snaps.delete(e);
+  }
+  /** how many pictures are kept (the base and the cache) */
+  get _kept() {
+    return (this._base ? 1 : 0) + this._snaps.size;
+  }
+  _copy(t, e = t.width, i = t.height) {
+    const s = document.createElement("canvas");
+    return s.width = e, s.height = i, s.getContext("2d").drawImage(t, 0, 0), s;
+  }
+  /** Replay marks onto another canvas of the same size (the base), as if it were the paper's paint layer. */
+  _onto(t, e) {
+    const i = [this._canvas, this._ctx, this._hue];
+    this._canvas = t, this._ctx = t.getContext("2d");
+    try {
+      e();
+    } finally {
+      [this._canvas, this._ctx, this._hue] = i;
+    }
+  }
+  /** After a mark is finished: bake what has left the list of 400 into the base, and keep a picture every 25 marks. */
+  _settle() {
+    const t = this._strokes.length - A5;
+    if (t > 0) {
+      const s = this._strokes.splice(0, t), o = this._gone + t, r = this._snaps.get(o);
+      if (r)
+        this._snaps.delete(o), this._base = r;
+      else {
+        let n = this._base;
+        for (const l of s) {
+          if (!l) {
+            n = null;
+            continue;
+          }
+          n ??= Object.assign(document.createElement("canvas"), { width: this._canvas.width, height: this._canvas.height });
+          const p = n;
+          this._onto(p, () => this._replayOne(l));
+        }
+        this._base = n;
+      }
+      this._gone = o;
+      for (const n of [...this._snaps.keys()]) n < o && this._snaps.delete(n);
+    }
+    const e = this._gone + this._strokes.length, i = Math.max(this._gone, ...this._snaps.keys());
+    for (e - i >= U5 && this._snaps.set(e, this._copy(this._canvas)); this._kept > q5 && this._snaps.size; ) this._snaps.delete(Math.min(...this._snaps.keys()));
+  }
+  /** The drawing ends (Stick it up): its base and kept pictures go with it. */
+  _end() {
+    this._strokes = [], this._gone = 0, this._base = null, this._snaps.clear();
   }
   _fit(t) {
     const e = this._canvas, i = window.devicePixelRatio || 1, s = t.clientWidth, o = t.clientHeight;
     if (!s || !o || e.width === Math.round(s * i) && e.height === Math.round(o * i)) return;
     const r = e.width ? this._ctx.getImageData(0, 0, e.width, e.height) : null;
-    e.width = Math.round(s * i), e.height = Math.round(o * i), e.style.width = `${s}px`, e.style.height = `${o}px`, r && this._ctx.putImageData(r, 0, 0);
+    e.width = Math.round(s * i), e.height = Math.round(o * i), e.style.width = `${s}px`, e.style.height = `${o}px`, r && this._ctx.putImageData(r, 0, 0), this._base && (this._base = this._copy(this._base, e.width, e.height));
+    for (const [n, l] of this._snaps) this._snaps.set(n, this._copy(l, e.width, e.height));
     for (const n of [this._lines, this._bg]) n && (n.width = e.width, n.height = e.height, n.style.width = `${s}px`, n.style.height = `${o}px`);
     this._drawBg(), this._drawLines();
   }
@@ -16692,15 +16743,15 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     if (!this._replay) {
       if (this._canvas.setPointerCapture(t.pointerId), this._last = this._pt(t), this._fill) {
         const e = { ink: y5(this._pen, this._ink, this._glowN++), size: 0, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: !0, mirror: Di(this._mirror) };
-        this._drawFill(e) && (this._strokes.push(e), this._blank = !1, q("stamp")), this._last = null;
+        this._drawFill(e) && (this._strokes.push(e), this._blank = !1, q("stamp"), this._settle()), this._last = null;
         return;
       }
       if (this._stamp) {
         const e = { ink: "", size: this._size, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: Di(this._mirror) };
-        this._strokes.push(e), this._drawStamp(e), this._blank = !1, this._last = null, q("stamp");
+        this._strokes.push(e), this._drawStamp(e), this._blank = !1, this._last = null, q("stamp"), this._settle();
         return;
       }
-      this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === "glow" ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: Di(this._mirror) }, this._strokes.push(this._cur), this._strokes.length > 400 && this._strokes.splice(0, this._strokes.length - 400), this._seg(this._cur, this._last, this._last, t.pressure), this._blank = !1, this._erase && (q("rub"), this._rubAt = Date.now());
+      this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === "glow" ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: Di(this._mirror) }, this._strokes.push(this._cur), this._seg(this._cur, this._last, this._last, t.pressure), this._blank = !1, this._erase && (q("rub"), this._rubAt = Date.now());
     }
   }
   _move(t) {
@@ -16713,7 +16764,8 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     }
   }
   _up() {
-    this._last = null, this._cur = null;
+    const t = !!this._cur;
+    this._last = null, this._cur = null, t && this._settle();
   }
   /** Draw one segment and record it, so undo can replay strokes instead of keeping bitmaps. */
   _seg(t, e, i, s) {
@@ -16746,7 +16798,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     if (l < 0 || p < 0 || l >= r || p >= n) return !1;
     const h = o.getImageData(0, 0, r, n), c = h.data, f = this._lines && this._picture ? this._lines.getContext("2d").getImageData(0, 0, r, n).data : null, m = (l + p * r) * 4;
     if (f && f[m + 3] > 90) return !1;
-    const [u, w, v, b] = [c[m], c[m + 1], c[m + 2], c[m + 3]], [k, _, A] = A5(t);
+    const [u, w, v, b] = [c[m], c[m + 1], c[m + 2], c[m + 3]], [k, _, A] = S5(t);
     if (b > 200 && Math.abs(u - k) + Math.abs(w - _) + Math.abs(v - A) < 12) return !1;
     const y = (R) => {
       if (f && f[R + 3] > 90) return !1;
@@ -16788,16 +16840,23 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     e.save(), e.globalCompositeOperation = "source-over", e.font = `${(30 + t.size * 3) * i}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`, e.textAlign = "center", e.textBaseline = "middle";
     for (const s of this._maps(t)) {
       const [o, r] = s(t.pts[0][0], t.pts[0][1]);
-      t.stamp === "clarinet" ? U5(e, o, r, (38 + t.size * 3.6) * i) : e.fillText(t.stamp, o, r);
+      t.stamp === "clarinet" ? M5(e, o, r, (38 + t.size * 3.6) * i) : e.fillText(t.stamp, o, r);
     }
     e.restore();
   }
+  /** The paint layer again from the newest kept picture (or the base, or blank after a Clear), then the marks since. */
   _redraw() {
-    const t = this._canvas;
-    this._ctx.clearRect(0, 0, t.width, t.height);
-    const i = this._strokes.lastIndexOf(null) + 1;
-    for (const s of this._strokes.slice(i)) s && this._replayOne(s);
-    this._blank = !this._strokes.slice(i).length;
+    const t = this._canvas, e = this._ctx, i = this._gone + this._strokes.length;
+    e.clearRect(0, 0, t.width, t.height);
+    const s = this._strokes.lastIndexOf(null);
+    let o = s >= 0 ? this._gone + s + 1 : this._gone, r = s >= 0 ? null : this._base;
+    const n = Math.max(-1, ...[...this._snaps.keys()].filter((l) => l >= o && l <= i));
+    n >= 0 && (o = n, r = this._snaps.get(n)), r && e.drawImage(r, 0, 0);
+    for (let l = o - this._gone; l < this._strokes.length; l++) {
+      const p = this._strokes[l];
+      p && this._replayOne(p);
+    }
+    this._blank = s >= 0 ? s === this._strokes.length - 1 : !this._base && !this._strokes.length;
   }
   _replayOne(t) {
     t.fill ? this._drawFill(t) : t.stamp ? this._drawStamp(t) : t.pts.forEach((e, i) => this._draw(t, e[0], e[1], e[2], e[3], e[4], i + 1));
@@ -16808,22 +16867,22 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
       this._stopWatch();
       return;
     }
-    const t = this._strokes.lastIndexOf(null) + 1, e = this._strokes.slice(t).filter((n) => !!n);
-    if (!e.length) {
+    const t = this._strokes.lastIndexOf(null), e = this._strokes.slice(t + 1).filter((l) => !!l), i = t >= 0 ? null : this._base;
+    if (!e.length && !i) {
       this._say("Draw something first!");
       return;
     }
-    const i = [];
-    for (const n of e)
-      n.fill || n.stamp ? i.push(() => this._replayOne(n)) : n.pts.forEach((l, p) => i.push(() => this._draw(n, l[0], l[1], l[2], l[3], l[4], p + 1)));
-    const s = Math.max(1, Math.ceil(i.length / 240));
-    let o = 0;
-    this._replay = !0, this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
-    const r = () => {
-      for (let n = 0; n < s && o < i.length; n++) i[o++]();
-      o < i.length ? this._replayRaf = requestAnimationFrame(r) : (this._replay = !1, q("done"));
+    const s = [];
+    for (const l of e)
+      l.fill || l.stamp ? s.push(() => this._replayOne(l)) : l.pts.forEach((p, h) => s.push(() => this._draw(l, p[0], p[1], p[2], p[3], p[4], h + 1)));
+    const o = Math.max(1, Math.ceil(s.length / 240));
+    let r = 0;
+    this._replay = !0, this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height), i && this._ctx.drawImage(i, 0, 0);
+    const n = () => {
+      for (let l = 0; l < o && r < s.length; l++) s[r++]();
+      r < s.length ? this._replayRaf = requestAnimationFrame(n) : (this._replay = !1, q("done"));
     };
-    this._replayRaf = requestAnimationFrame(r);
+    this._replayRaf = requestAnimationFrame(n);
   }
   _stopWatch() {
     cancelAnimationFrame(this._replayRaf), this._replay = !1, this._redraw();
@@ -16852,7 +16911,10 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     this._mirror = t, q(t ? "on" : "off"), this._say(t === 1 ? "Mirror: draw on one side" : t === 2 ? "Kaleidoscope! Draw anywhere" : "Mirror off");
   }
   _undoOne() {
-    this._replay && this._stopWatch(), this._strokes.length && q("undo"), this._strokes.pop(), this._redraw();
+    this._replay && this._stopWatch(), this._strokes.length && q("undo"), this._strokes.pop();
+    const t = this._gone + this._strokes.length;
+    for (const e of [...this._snaps.keys()]) e > t && this._snaps.delete(e);
+    this._redraw();
   }
   _clear() {
     this._replay && (cancelAnimationFrame(this._replayRaf), this._replay = !1), this._blank || this._strokes.push(null), this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height), this._blank = !0;
@@ -16901,7 +16963,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
         return;
       }
     }
-    q("stick"), this._say(o ? "Stuck on the fridge!" : "Stuck on this panel’s fridge"), this._clear(), this._strokes = [], this._picture = "", this._drawLines(), this._loadFridge();
+    q("stick"), this._say(o ? "Stuck on the fridge!" : "Stuck on this panel’s fridge"), this._clear(), this._end(), this._picture = "", this._drawLines(), this._loadFridge();
   }
   /** Taking drawings down is a parent's job: the PIN first, then each drawing shows a cross, and there is one button for the lot. */
   _tidyStart() {
@@ -16969,7 +17031,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
         <div class="grp" role="group" aria-label="Stamps">${this._recent.map((h) => d`<button class="size stampbtn tap" aria-label="${p(h)} stamp" aria-pressed=${String(this._stamp === h)} @click=${() => this._pickStamp(h)}>${l(h)}</button>`)}
           <button class="size tap more" aria-label="All the stamps" @click=${() => {
       this._stampTray = !0;
-    }}>${N5}</button></div>
+    }}>${j5}</button></div>
         <span class="lab">${this._stamp ? "Stamp size" : this._erase ? "Eraser size" : "Size"}</span>
         <div class="grp" role="group" aria-label="Sizes">${_5.map((h, c) => {
       const f = this._stamp, m = [4, 10, 18, 28][c], u = K5[c] ?? String(h);
@@ -16979,10 +17041,10 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     })}
           <button class="size tap" aria-label="Eraser" aria-pressed=${String(this._erase)} @click=${() => {
       this._erase = !this._erase, this._erase && (this._stamp = "", this._fill = !1);
-    }}>${q5}</button>
+    }}>${$5}</button>
           <button class="size tap" aria-label="Paint pot: tap a shape to fill it" aria-pressed=${String(this._fill)} @click=${() => {
       this._fill = !this._fill, this._fill && (this._stamp = "", this._erase = !1);
-    }}>${M5}</button></div>
+    }}>${R5}</button></div>
       </section>
       <section class="glass easel ${this._stick ? "stick" : ""}">
         <div class="colours" role="group" aria-label="Colours">${lh.map(([h, c]) => d`<button class="ink tap" style="background:${h}" aria-label=${c} aria-pressed=${String(!this._erase && !this._stamp && this._ink === h)} @click=${() => {
@@ -17001,17 +17063,17 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
           <button class="pill tap tool" @click=${() => this._clear()}>${K("close", 20)}Clear</button>
           <button class="pill tap tool" aria-label="Choose the paper" @click=${() => {
       this._pickPaper = !0;
-    }}>${S5}Paper</button>
-          <button class="pill tap tool" aria-pressed=${String(i > 0)} aria-label=${i === 2 ? "Kaleidoscope: draw once, it spins round six times" : "Mirror: draw on one side, it appears on both"} @click=${() => this._cycleMirror()}>${i === 2 ? T5 : $5}${i === 2 ? "Kaleido" : "Mirror"}</button>
+    }}>${F5}Paper</button>
+          <button class="pill tap tool" aria-pressed=${String(i > 0)} aria-label=${i === 2 ? "Kaleidoscope: draw once, it spins round six times" : "Mirror: draw on one side, it appears on both"} @click=${() => this._cycleMirror()}>${i === 2 ? z5 : T5}${i === 2 ? "Kaleido" : "Mirror"}</button>
           <button class="pill tap tool" aria-label="Colour in a picture" @click=${() => {
       this._pickPage = !0;
-    }}>${F5}Colour in</button>
-          <button class="pill tap tool" aria-pressed=${String(this._replay)} aria-label=${this._replay ? "Stop watching" : "Watch it draw again"} @click=${() => this._watch()}>${R5}${this._replay ? "Stop" : "Watch it"}</button>
+    }}>${N5}Colour in</button>
+          <button class="pill tap tool" aria-pressed=${String(this._replay)} aria-label=${this._replay ? "Stop watching" : "Watch it draw again"} @click=${() => this._watch()}>${V5}${this._replay ? "Stop" : "Watch it"}</button>
           <div class="sign">
           ${this.artists.length ? d`<div class="artists" role="group" aria-label="Who drew it">${this.artists.map((h) => d`<button class="artist tap" aria-pressed=${String(this._artist === h)} @click=${() => {
       this._artist = this._artist === h ? "" : h;
     }}>${this._face(h)}<span>${h}</span></button>`)}</div>` : ""}
-          <button class="lead stickup tap" aria-label="Stick it up on the fridge" @click=${() => this._toFridge()}>${V5}Stick it up</button>
+          <button class="lead stickup tap" aria-label="Stick it up on the fridge" @click=${() => this._toFridge()}>${W5}Stick it up</button>
           </div>
         </div>
       </section>
@@ -17239,7 +17301,7 @@ Yn.styles = [te, pt`
 let hh = Yn;
 customElements.get("fh-doodle") || customElements.define("fh-doodle", hh);
 const Ng = "todo.family_notes", cd = "family_hub_notes", ch = `
-fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue", "#a9d8ff", "Blue"], ["green", "#b9efa5", "Green"], ["orange", "#ffc98a", "Orange"], ["purple", "#d8c2ff", "Purple"]], S1 = (a) => Ac.find((t) => t[0] === a)?.[1] ?? "#ffe680", z5 = [
+fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue", "#a9d8ff", "Blue"], ["green", "#b9efa5", "Green"], ["orange", "#ffc98a", "Orange"], ["purple", "#d8c2ff", "Purple"]], S1 = (a) => Ac.find((t) => t[0] === a)?.[1] ?? "#ffe680", C5 = [
   ["Beach day", ["Swimmers", "Towels", "Sunscreen", "Hats", "Rash vests", "Water bottles", "Snacks", "Beach umbrella", "Spare clothes", "Bucket and spade"]],
   ["Weekend away", ["Clothes for each day", "Pyjamas", "Toothbrushes", "Toothpaste", "Medicines", "Chargers", "Jumpers", "Shoes", "Books and games", "Snacks for the car"]],
   ["Camping", ["Tent", "Sleeping bags", "Pillows", "Torches", "Esky", "Camp chairs", "Cooker and gas", "Plates and cutlery", "First aid kit", "Insect repellent", "Warm clothes", "Water"]],
@@ -17248,7 +17310,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
 ], M1 = 60, sa = (a) => String(a).padStart(2, "0"), fd = (a) => {
   const t = -a.getTimezoneOffset(), e = t >= 0 ? "+" : "-", i = Math.abs(t);
   return `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}T${sa(a.getHours())}:${sa(a.getMinutes())}:00${e}${sa(Math.floor(i / 60))}:${sa(i % 60)}`;
-}, Sa = (a) => `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}`, j5 = (a) => {
+}, Sa = (a) => `${a.getFullYear()}-${sa(a.getMonth() + 1)}-${sa(a.getDate())}`, L5 = (a) => {
   const t = [a.text.trim(), ...a.items.map((i) => `${i.d ? "☑" : "☐"} ${i.t}`)].filter(Boolean).join(`
 `), e = { v: 1, kind: a.kind, title: a.title, text: a.text, items: a.items, colour: a.colour, from: a.from, to: a.to, pin: a.pin, remind: a.remind ?? "", sent: !!a.sent, event: a.event ?? null, at: a.at };
   return `${t}${ch}${JSON.stringify(e)}`;
@@ -17256,7 +17318,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   const t = a.title.trim() || a.text.trim().split(`
 `)[0] || (a.kind === "list" ? "List" : "Note");
   return t.length > 80 ? `${t.slice(0, 79)}…` : t;
-}, W5 = (a) => {
+}, Q5 = (a) => {
   const t = a.description ?? "", e = t.lastIndexOf(ch);
   let i = {};
   if (e >= 0)
@@ -17285,14 +17347,14 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
   };
 }, Vg = async (a, t) => {
   try {
-    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(W5).filter((i) => !!i);
+    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(Q5).filter((i) => !!i);
   } catch {
     return null;
   }
-}, C5 = (a) => a.remind ? { due_datetime: a.remind.slice(0, 19).replace("T", " ") } : a.event ? { due_date: a.event.day } : {}, md = async (a, t, e) => {
-  const i = { description: j5(e), ...C5(e) };
+}, B5 = (a) => a.remind ? { due_datetime: a.remind.slice(0, 19).replace("T", " ") } : a.event ? { due_date: a.event.day } : {}, md = async (a, t, e) => {
+  const i = { description: L5(e), ...B5(e) };
   e.uid ? await a.callService("todo", "update_item", { item: e.uid, rename: ja(e), status: e.done ? "completed" : "needs_action", ...i }, { entity_id: t }) : await a.callService("todo", "add_item", { item: ja(e), ...i }, { entity_id: t });
-}, L5 = (a, t) => a.filter((e) => !e.done && e.event && e.event.title === t.title && e.event.day === Sa(t.start)), Q5 = (a, t) => ({
+}, G5 = (a, t) => a.filter((e) => !e.done && e.event && e.event.title === t.title && e.event.day === Sa(t.start)), D5 = (a, t) => ({
   alias: "Family Hub: note reminders",
   description: "Sends a Family Hub note to the parents' phones when its reminder time comes, once. Written by the card (Notes); the phones are the approval phones unless notes.notify names others.",
   mode: "single",
@@ -17312,33 +17374,33 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       { action: "todo.update_item", target: { entity_id: a }, data: { item: "{{ repeat.item.uid }}", description: `{{ repeat.item.d | replace('"sent":false', '"sent":true') }}` }, continue_on_error: !0 }
     ] } }
   ]
-}), B5 = async (a, t, e) => {
+}), Y5 = async (a, t, e) => {
   if (!e.length) return !1;
-  const i = Q5(t, e);
+  const i = D5(t, e);
   try {
     const s = await a.callApi("GET", `config/automation/config/${cd}`).catch(() => null), o = (r) => JSON.stringify(r ? { ...r, id: void 0 } : null);
     return o(s) === o(i) || await a.callApi("POST", `config/automation/config/${cd}`, { id: cd, ...i }), !0;
   } catch {
     return !1;
   }
-}, fh = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], zg = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], G5 = (a) => {
+}, fh = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], zg = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], O5 = (a) => {
   const t = a.getHours() % 12 || 12, e = a.getMinutes();
   return `${t}${e ? `:${sa(e)}` : ""} ${a.getHours() < 12 ? "am" : "pm"}`;
 }, ud = (a, t = /* @__PURE__ */ new Date()) => {
   const e = new Date(a);
   if (Number.isNaN(e.getTime())) return "";
   const i = Math.round((new Date(e).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
-  return `${i === 0 ? "Today" : i === 1 ? "Tomorrow" : i === -1 ? "Yesterday" : i > 1 && i < 7 ? fh[e.getDay()] : `${fh[e.getDay()]} ${e.getDate()} ${zg[e.getMonth()]}`} ${G5(e)}`;
+  return `${i === 0 ? "Today" : i === 1 ? "Tomorrow" : i === -1 ? "Yesterday" : i > 1 && i < 7 ? fh[e.getDay()] : `${fh[e.getDay()]} ${e.getDate()} ${zg[e.getMonth()]}`} ${O5(e)}`;
 }, gd = (a, t = /* @__PURE__ */ new Date()) => {
   const e = /* @__PURE__ */ new Date(`${a}T12:00:00`), i = Math.round((new Date(e).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   return i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${fh[e.getDay()]} ${e.getDate()} ${zg[e.getMonth()]}`;
-}, D5 = (a) => {
+}, Z5 = (a) => {
   const t = (i, s) => {
     const o = new Date(a);
     return o.setDate(o.getDate() + i), o.setHours(s, 0, 0, 0), o;
   }, e = [["In an hour", new Date(Math.ceil((a.getTime() + 36e5) / 3e5) * 3e5)]];
   return a.getHours() < 17 && e.push(["Tonight 6 pm", t(0, 18)]), e.push(["Tomorrow 7 am", t(1, 7)], ["Tomorrow 6 pm", t(1, 18)]), e;
-}, Y5 = [7, 8, 9, 12, 15, 17, 18, 19, 20], On = class On extends St {
+}, I5 = [7, 8, 9, 12, 15, 17, 18, 19, 20], On = class On extends St {
   constructor() {
     super(...arguments), this.lookCtl = new ce(this), this.fitCtl = new Ie(this), this.entity = Ng, this.people = [], this.pin = "", this.events = [], this.notify = [], this.draft = null, this._notes = null, this._edit = null, this._field = "", this._caps = !0, this._item = "", this._when = !1, this._showDone = !1, this._askPin = null, this._msg = "", this._busy = !1, this._missing = !1, this._stateWas = "", this._autoDone = !1, this._draftSeen = null;
   }
@@ -17399,7 +17461,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       q("error"), this._say(hn() ? dt : "That didn’t save. Try again");
       return;
     }
-    q("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${ud(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", t.remind && !this._autoDone && (this._autoDone = !0, B5(this.hass, this.entity, this.notify)), this._load();
+    q("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${ud(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", t.remind && !this._autoDone && (this._autoDone = !0, Y5(this.hass, this.entity, this.notify)), this._load();
   }
   /** a tick on a list, straight from the board: saved at once, the board shows it before the list answers */
   async _tick(t, e) {
@@ -17558,7 +17620,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       t.items = t.items.filter((p, h) => h !== l);
     })}>${K("close", 16)}</button></li>`)}</ul>
               <div class="eadd">${this._field$("item", t.items.length ? "Add another thing" : "Add the first thing", this._item)}<button class="pill tap" ?disabled=${!this._item.trim()} @click=${() => this._addItem()}>${K("plus", 18)}Add</button></div>
-              ${t.items.length ? g : d`<div class="etpl"><span class="label">Or start from</span>${z5.map(([n, l]) => d`<button class="pill tap" @click=${() => r(() => {
+              ${t.items.length ? g : d`<div class="etpl"><span class="label">Or start from</span>${C5.map(([n, l]) => d`<button class="pill tap" @click=${() => r(() => {
       t.items = l.map((p) => ({ t: p, d: !1 })), t.title || (t.title = n === "Swimming" ? "Swimming bag" : `Packing: ${n.toLowerCase()}`);
     })}>${n}</button>`)}</div>`}`}
           </div>
@@ -17573,7 +17635,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
               <button class="echip tap" aria-pressed=${String(!t.remind)} @click=${() => r(() => {
       t.remind = void 0, this._when = !1;
     })}>None</button>
-              ${D5(e).map(([n, l]) => d`<button class="echip tap" aria-pressed=${String(t.remind === fd(l))} @click=${() => r(() => {
+              ${Z5(e).map(([n, l]) => d`<button class="echip tap" aria-pressed=${String(t.remind === fd(l))} @click=${() => r(() => {
       t.remind = fd(l), this._when = !1;
     })}>${K("timer", 16)}${n}</button>`)}
               <button class="echip tap" aria-pressed=${String(this._when)} @click=${() => {
@@ -17624,7 +17686,7 @@ fh:`, Ac = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       t.remind = fd(l), this.requestUpdate();
     };
     return d`<div class="ewhen"><div class="ewho">${s.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && Sa(i) === Sa(r))} @click=${() => o(r, null)}>${gd(Sa(r))}</button>`)}</div>
-      <div class="ewho">${Y5.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && i.getHours() === r && i.getMinutes() === 0)} @click=${() => o(null, r)}>${r % 12 || 12} ${r < 12 ? "am" : "pm"}</button>`)}</div></div>`;
+      <div class="ewho">${I5.map((r) => d`<button class="echip tap sm" aria-pressed=${String(!!i && i.getHours() === r && i.getMinutes() === 0)} @click=${() => o(null, r)}>${r % 12 || 12} ${r < 12 ? "am" : "pm"}</button>`)}</div></div>`;
   }
 };
 On.properties = {
@@ -17770,10 +17832,10 @@ On.properties = {
   `];
 let mh = On;
 customElements.get("fh-notes") || customElements.define("fh-notes", mh);
-const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
+const P5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
   const e = lt(t), i = ft(e, 1);
   return a.start < i && a.end > e && !(a.allDay && a.end.getTime() === e.getTime());
-}, $1 = d`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, Z5 = hu, I5 = Dr, P5 = (a) => a >= 60 && a % 60 === 0 ? `${a / 60} hour${a === 60 ? "" : "s"} later` : `${a} minute${a === 1 ? "" : "s"} later`, Ar = (a) => a.lane === "routine" && a.slot === "am", H5 = [
+}, $1 = d`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`, H5 = hu, E5 = Dr, J5 = (a) => a >= 60 && a % 60 === 0 ? `${a / 60} hour${a === 60 ? "" : "s"} later` : `${a} minute${a === 1 ? "" : "s"} later`, Ar = (a) => a.lane === "routine" && a.slot === "am", X5 = [
   [/hat|cap/i, "🧢"],
   [/sunscreen|sun cream/i, "🧴"],
   [/library|book|reader/i, "📚"],
@@ -17794,7 +17856,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
   [/scooter|bike|helmet/i, "🛴"],
   [/toy|teddy|show/i, "🧸"],
   [/art|paint|smock/i, "🎨"]
-], E5 = (a) => `${a} minute${a === 1 ? "" : "s"}`, F1 = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"], J5 = (a) => {
+], t4 = (a) => `${a} minute${a === 1 ? "" : "s"}`, F1 = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"], e4 = (a) => {
   const t = Math.floor(a / 60) % 24, e = (a % 60 + 60) % 60, i = F1[t % 12], s = F1[(t + 1) % 12];
   if (e === 0) return `${i} o’clock`;
   if (e === 15) return `quarter past ${i}`;
@@ -17813,7 +17875,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
   return { legs: n, next: l, left: l ? l.at - r : -99, who: h };
 }, R1 = (a) => {
   const t = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u.exec(a), e = a.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").trim() || a;
-  return [t ? t[0] : H5.find(([i]) => i.test(a))?.[1] ?? "🎒", e];
+  return [t ? t[0] : X5.find(([i]) => i.test(a))?.[1] ?? "🎒", e];
 }, Zn = class Zn extends St {
   constructor() {
     super(...arguments), this.lookCtl = new ce(this), this.fit = new Ie(this), this.kids = [], this.events = [], this.leaveBy = "08:15", this.dinner = "", this.rules = [], this.privateWords = [], this.uv = 0, this.warning = "", this.termLabel = "", this.travel = 15, this._items = {}, this._now = /* @__PURE__ */ new Date(), this._cheer = 0, this._wasReady = !0, this._just = {}, this._justT = {}, this._msg = {}, this._busy = /* @__PURE__ */ new Set(), this._pending = /* @__PURE__ */ new Map(), this._unsubs = [], this._refit = () => {
@@ -17863,7 +17925,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
     t.has("kids") && this._subKey && this._sub();
   }
   _bring(t, e) {
-    const i = new Set(t.bring?.[O5[this._now.getDay()]] ?? []), s = e.filter((o) => !o.priv && (o.who === t.name || o.title.toLowerCase().includes(t.name.toLowerCase()))).map((o) => o.title.toLowerCase()).join(" | ");
+    const i = new Set(t.bring?.[P5[this._now.getDay()]] ?? []), s = e.filter((o) => !o.priv && (o.who === t.name || o.title.toLowerCase().includes(t.name.toLowerCase()))).map((o) => o.title.toLowerCase()).join(" | ");
     for (const o of this.rules)
       o.kid && o.kid !== t.name || new RegExp(o.match, "i").test(s) && i.add(o.item);
     return this.uv >= 3 && i.add("Hat 🧢"), [...i];
@@ -17901,7 +17963,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
   async _tick(t, e, i) {
     if (!this.hass || this._busy.has(e.uid)) return;
     const s = i.currentTarget, o = e.status === "completed", r = this._just[t.name], n = t.mode === "picture";
-    if (o && (!r || r.uid !== e.uid || Date.now() - r.at < I5)) return;
+    if (o && (!r || r.uid !== e.uid || Date.now() - r.at < E5)) return;
     if (!bt()) {
       q("error"), this._msg = { ...this._msg, [t.name]: dt }, window.setTimeout(() => {
         this._msg = { ...this._msg, [t.name]: "" };
@@ -17938,7 +18000,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
     }
     this._busy.add(e.uid);
     const l = o ? "needs_action" : "completed", p = J(t), h = Number(this.hass.states[p.points]?.state) || 0, c = Ko(p.points, h);
-    this._pending.set(e.uid, l), this._setStatus(t, e.uid, l), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), Z5), Lt("tick", s.querySelector(".check") ?? s)), q(o ? "untick" : "tick");
+    this._pending.set(e.uid, l), this._setStatus(t, e.uid, l), this._msg[t.name] && (this._msg = { ...this._msg, [t.name]: "" }), o ? this._unhold(t.name) : (clearTimeout(this._justT[t.name]), this._just = { ...this._just, [t.name]: { uid: e.uid, at: Date.now() } }, this._justT[t.name] = window.setTimeout(() => this._unhold(t.name, e.uid), H5), Lt("tick", s.querySelector(".check") ?? s)), q(o ? "untick" : "tick");
     const f = window.setTimeout(() => {
       s.setAttribute("aria-busy", "true");
     }, 250);
@@ -17980,10 +18042,10 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
         ${l.total ? d`<div class="team" data-part="team" role="img" aria-label=${p ? "Morning jobs: all done" : `Morning jobs to go: ${f.map((u) => `${u.k.name} ${u.n}`).join(", ")}`}>
           ${p ? g : d`<div class="faces" aria-hidden="true">${f.map((u) => u.n > 1 ? d`<span class="fc" data-who=${u.k.name} data-n=${u.n}>${c(u.k)}<b>${u.n}</b></span>` : d`<span class="fc" data-who=${u.k.name}>${c(u.k)}</span>`)}</div>`}
           <span class="nextstep ${p ? "set" : ""}">${p ? "Morning jobs: all done. Go team! 🎉" : `Morning jobs: ${l.total - l.done} to go between us`}</span></div>` : g}
-        <div class="goclock ${s > 0 && s <= 10 ? "soon" : ""}" data-part="goclock" role="timer" aria-label=${s > 0 ? `Time to leave: ${E5(s)} until ${o} at ${r(i.at)}` : s > -5 ? "Time to go" : "Everyone has left"}>
+        <div class="goclock ${s > 0 && s <= 10 ? "soon" : ""}" data-part="goclock" role="timer" aria-label=${s > 0 ? `Time to leave: ${t4(s)} until ${o} at ${r(i.at)}` : s > -5 ? "Time to go" : "Everyone has left"}>
           <span class="face" aria-hidden="true">${ke(re(), "timer", { frac: s > 0 ? Math.min(1, s / 60) : 0, size: 96 })}<b>${s > -5 ? "🚪" : "👋"}</b></span>
           <div class="words"><div class="leave ${s <= 0 && s > -5 ? "go" : ""} ${s > 0 ? "" : "say"}">${s > 0 ? `${s} min` : s > -5 ? "Time to go!" : "Have a great day"}</div>
-            ${i && s > 0 ? d`<span class="at">Leave at <b>${r(i.at)}</b></span><span class="who">${J5(i.at)} · ${o}</span>` : g}</div></div>
+            ${i && s > 0 ? d`<span class="at">Leave at <b>${r(i.at)}</b></span><span class="who">${e4(i.at)} · ${o}</span>` : g}</div></div>
       </section>
       ${m.length ? d`<section class="glass fam" aria-label="Everyone today"><span class="label">Everyone today</span>${m.slice(0, 4).map((u) => d`<span class="fev"><span class="mt">${Ue(u, n).label}</span><span>${u.title}</span></span>`)}</section>` : g}
       <div class="kcols" style="--n:${this.kids.length}">
@@ -18002,7 +18064,7 @@ const O5 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], jg = (a, t) => {
             <span class="label">Today</span>
             ${v.length ? v.slice(0, 3).map((F) => d`<div class="mev2"><span class="mt">${Ue(F, n).label}</span><span>${F.title}</span></div>`) : d`<span class="muted" style="font-size:var(--fs-2)">Just school today</span>`}
             <div class="klow">
-              ${A ? d`<div class="lchip" data-part="leaves"><span>Left</span></div>` : y ? d`<div class="lchip" data-part="leaves"><span>You leave ${P5(k.at - i.at)}</span><span class="lt">${r(k.at)}${k.why !== "school" ? ` · ${k.why}` : ""}</span></div>` : g}
+              ${A ? d`<div class="lchip" data-part="leaves"><span>Left</span></div>` : y ? d`<div class="lchip" data-part="leaves"><span>You leave ${J5(k.at - i.at)}</span><span class="lt">${r(k.at)}${k.why !== "school" ? ` · ${k.why}` : ""}</span></div>` : g}
               ${b.length ? d`<div class="tiles" data-part="bring">${b.map((F) => {
         const [T, W] = R1(F);
         return d`<span class="tile"><span class="te" aria-hidden="true">${T}</span><span class="tl">${W}</span></span>`;
@@ -18128,10 +18190,10 @@ Zn.styles = [te, pt`
 };
 let uh = Zn;
 customElements.get("fh-morning") || customElements.define("fh-morning", uh);
-const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], Qg = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], T1 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], t4 = ["first", "second", "third", "fourth", "last"], N1 = { DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" }, Vo = (a) => (a.getDay() + 6) % 7, bh = (a) => {
+const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], a4 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], Qg = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], T1 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], i4 = ["first", "second", "third", "fourth", "last"], N1 = { DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" }, Vo = (a) => (a.getDay() + 6) % 7, bh = (a) => {
   const t = Math.ceil(a.getDate() / 7);
   return t >= 5 ? -1 : t;
-}, e4 = (a) => `${a}${a % 100 >= 11 && a % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][a % 10] ?? "th"}`, Ma = (a, t, e = {}) => ({ freq: a, every: 1, days: [Vo(t)], monthBy: "date", end: "never", ...e }), V1 = (a) => [
+}, s4 = (a) => `${a}${a % 100 >= 11 && a % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][a % 10] ?? "th"}`, Ma = (a, t, e = {}) => ({ freq: a, every: 1, days: [Vo(t)], monthBy: "date", end: "never", ...e }), V1 = (a) => [
   Ma("DAILY", a),
   Ma("WEEKLY", a),
   Ma("WEEKLY", a, { every: 2 }),
@@ -18143,7 +18205,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
   if (!a) return "Does not repeat";
   const e = Math.max(1, a.every), i = [...new Set(a.days)].sort((o, r) => o - r);
   let s = e === 1 ? `Every ${N1[a.freq]}` : e === 2 && a.freq === "WEEKLY" ? "Every fortnight" : `Every ${e} ${N1[a.freq]}s`;
-  if (a.freq === "WEEKLY" ? s = i.join() === "0,1,2,3,4" && e === 1 ? "Every weekday (Mon to Fri)" : i.length === 7 && e === 1 ? "Every day" : `${s} on ${i.map((o) => X5[o]).join(", ").replace(/, ([^,]*)$/, " and $1")}` : a.freq === "MONTHLY" ? s += a.monthBy === "weekday" ? ` on the ${t4[bh(t) === -1 ? 4 : bh(t) - 1]} ${Qg[Vo(t)]}` : ` on the ${e4(t.getDate())}` : a.freq === "YEARLY" && (s += ` on ${t.getDate()} ${T1[t.getMonth()]}`), a.end === "after" && a.count && (s += `, ${a.count} times`), a.end === "on" && a.until) {
+  if (a.freq === "WEEKLY" ? s = i.join() === "0,1,2,3,4" && e === 1 ? "Every weekday (Mon to Fri)" : i.length === 7 && e === 1 ? "Every day" : `${s} on ${i.map((o) => a4[o]).join(", ").replace(/, ([^,]*)$/, " and $1")}` : a.freq === "MONTHLY" ? s += a.monthBy === "weekday" ? ` on the ${i4[bh(t) === -1 ? 4 : bh(t) - 1]} ${Qg[Vo(t)]}` : ` on the ${s4(t.getDate())}` : a.freq === "YEARLY" && (s += ` on ${t.getDate()} ${T1[t.getMonth()]}`), a.end === "after" && a.count && (s += `, ${a.count} times`), a.end === "on" && a.until) {
     const o = /* @__PURE__ */ new Date(`${a.until}T00:00:00`);
     s += `, until ${o.getDate()} ${T1[o.getMonth()].slice(0, 3)}${o.getFullYear() === t.getFullYear() ? "" : ` ${o.getFullYear()}`}`;
   }
@@ -18163,7 +18225,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
     }
   }
   return i.join(";");
-}, a4 = (a, t) => {
+}, o4 = (a, t) => {
   if (!a) return null;
   const e = {};
   for (const o of a.replace(/^RRULE:/i, "").split(";")) {
@@ -18193,7 +18255,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
     s.end = "on", s.until = `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, "0")}-${String(r.getDate()).padStart(2, "0")}`;
   }
   return s;
-}, i4 = ["M", "T", "W", "T", "F", "S", "S"], s4 = Qg, Yi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Oi = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, o4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], r4 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), z1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, qr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, Sr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), ds = class ds extends St {
+}, r4 = ["M", "T", "W", "T", "F", "S", "S"], n4 = Qg, Yi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Oi = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, l4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], d4 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), z1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, qr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, Sr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), ds = class ds extends St {
   constructor() {
     super(...arguments), this.lookCtl = new ce(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = lt(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._listShut = !1, this._drawnDay = lt(/* @__PURE__ */ new Date()).getTime(), this._hardKeys = !1, this._onKey = (t) => {
       if (t.key === "Escape" && this._pick)
@@ -18217,7 +18279,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
     const t = /* @__PURE__ */ new Date(), e = (t.getHours() + 1) % 24;
     this._pm = e >= 12, this._h = e % 12 || 12, this._m = 0, e === 0 && (this._date = ft(lt(t), 1));
     const i = this.edit;
-    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = lt(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = a4(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
+    if (i && (this._t = i.title, this._loc = i.location ?? "", this._date = lt(i.start), this._all = i.allDay, this._cal = i.entity ?? "", this._notes = this._notes0 = (i.description ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(), this.scope === "future" && (this._rep = o4(i.rrule, this._date), this._rep ? this._custom = !this._presetOf(this._rep) : this._rawRule = i.rrule ?? ""), this._span = Math.max(1, Math.round((i.end.getTime() - i.start.getTime()) / 864e5)), !i.allDay)) {
       const s = i.start.getHours();
       this._pm = s >= 12, this._h = s % 12 || 12, this._m = i.start.getMinutes() - i.start.getMinutes() % 5, this._dur = Math.max(5, Math.round((i.end.getTime() - i.start.getTime()) / 6e4));
     }
@@ -18275,7 +18337,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
         if (e !== this._seekGen) return;
         const n = /* @__PURE__ */ new Set();
         this._found = (r?.features ?? []).map(({ properties: l }) => {
-          const p = [l.housenumber, l.street].filter(Boolean).join(" "), h = l.name || p || l.city || "", c = [l.name && p ? p : "", l.district || l.locality || l.city, [r4[l.state] ?? l.state, l.postcode].filter(Boolean).join(" ")].filter((f) => f && f !== h);
+          const p = [l.housenumber, l.street].filter(Boolean).join(" "), h = l.name || p || l.city || "", c = [l.name && p ? p : "", l.district || l.locality || l.city, [d4[l.state] ?? l.state, l.postcode].filter(Boolean).join(" ")].filter((f) => f && f !== h);
           return { name: h, detail: [...new Set(c)].join(", ") };
         }).filter((l) => l.name && !n.has(`${l.name}|${l.detail}`) && n.add(`${l.name}|${l.detail}`));
       } catch {
@@ -18353,7 +18415,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
       <div class="month top" role="dialog" aria-label=${l ? "Pick the last day" : "Pick a date"}>
         <div class="mnav">
           <button class="tap" aria-label="Year before" @click=${() => n(-1, 0)}>«</button><button class="tap" aria-label="Month before" @click=${() => n(0, -1)}>${K("left", 18)}</button>
-          <b aria-live="polite">${o4[i]} ${e}</b>
+          <b aria-live="polite">${l4[i]} ${e}</b>
           <button class="tap" aria-label="Month after" @click=${() => n(0, 1)}>${K("right", 18)}</button><button class="tap" aria-label="Year after" @click=${() => n(1, 0)}>»</button>
         </div>
         <div class="mgrid">
@@ -18392,7 +18454,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], X5 = ["Mon", "Tue", "Wed"
         </div>
         ${this._custom && e ? d`<div class="rrow"><span class="sub">Every</span>${r("How many", e.every, 1, 99, (h) => o({ every: h }))}
             <div class="rseg" role="radiogroup" aria-label="Days, weeks, months or years">${l.map(([h, c]) => n(e.every > 1 ? `${c}s` : c, e.freq === h, () => o({ freq: h })))}</div></div>
-          ${e.freq === "WEEKLY" ? d`<div class="rrow"><span class="sub">On</span><div class="rdays" role="group" aria-label="Which days">${i4.map((h, c) => d`<button class="tap" aria-label=${s4[c]} aria-pressed=${String(e.days.includes(c))} @click=${() => {
+          ${e.freq === "WEEKLY" ? d`<div class="rrow"><span class="sub">On</span><div class="rdays" role="group" aria-label="Which days">${r4.map((h, c) => d`<button class="tap" aria-label=${n4[c]} aria-pressed=${String(e.days.includes(c))} @click=${() => {
       const f = e.days.includes(c), m = f ? e.days.filter((u) => u !== c) : [...e.days, c];
       o({ days: m.length ? m : [Vo(t)] });
     }}>${h}</button>`)}</div></div>` : g}
@@ -18685,7 +18747,7 @@ const Uc = (a, t) => {
     localStorage.setItem(a, JSON.stringify(t));
   } catch {
   }
-}, n4 = (a, t, e, i, s, o = 30) => {
+}, p4 = (a, t, e, i, s, o = 30) => {
   const r = [], n = [];
   let l = null;
   for (const p of t) {
@@ -18698,14 +18760,14 @@ const Uc = (a, t) => {
     f !== void 0 && (l = l === null ? f : Math.min(l, f)), s - (f ?? i) > o * 6e4 && n.push(c);
   }
   return { age: l === null ? null : Math.max(0, Math.floor((s - l) / 6e4)), down: r, stale: n };
-}, Un = (a) => a < 1 ? "just now" : a < 90 ? `${a} min ago` : `${Math.round(a / 60)} h ago`, l4 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`, xh = (a) => a < 90 ? `${Math.max(1, a)} min` : `${Math.round(a / 60)} h`, d4 = (a) => {
-  const t = (e) => `The ${l4(e)} calendar${e.length > 1 ? "s" : ""}`;
+}, Un = (a) => a < 1 ? "just now" : a < 90 ? `${a} min ago` : `${Math.round(a / 60)} h ago`, h4 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`, xh = (a) => a < 90 ? `${Math.max(1, a)} min` : `${Math.round(a / 60)} h`, c4 = (a) => {
+  const t = (e) => `The ${h4(e)} calendar${e.length > 1 ? "s" : ""}`;
   return a.down.length ? `${t(a.down)} can’t be reached. What’s shown may be out of date.` : a.stale.length ? `${t(a.stale)} ${a.stale.length > 1 ? "haven’t" : "hasn’t"} updated${a.age !== null ? ` for ${xh(a.age)}` : ""}. What’s shown may be out of date.` : "";
-}, je = () => Uc("fh-wall", !1) === !0, p4 = (a) => qc("fh-wall", a), j1 = 5 * 6e4, Sc = () => {
+}, je = () => Uc("fh-wall", !1) === !0, f4 = (a) => qc("fh-wall", a), j1 = 5 * 6e4, Sc = () => {
   let a = Uc("fh-screen", "");
   return /^[a-z0-9]{4}$/.test(a) || (a = Math.random().toString(36).slice(2, 6).padEnd(4, "0"), qc("fh-screen", a)), a;
-}, h4 = (a) => a.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "other";
-class c4 {
+}, m4 = (a) => a.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "other";
+class u4 {
   constructor() {
     this.day = "", this.c = {}, this.dirty = !1, this.written = "", this.busy = !1, this.screen = Sc();
     const t = Uc("fh-use", {});
@@ -18717,7 +18779,7 @@ class c4 {
   }
   _bump(t, e) {
     this._roll();
-    const i = h4(t);
+    const i = m4(t);
     (this.c[i] ??= [0, 0])[e]++, this.dirty = !0, qc("fh-use", { day: this.day, c: this.c });
   }
   open(t) {
@@ -18746,7 +18808,7 @@ class c4 {
     }
   }
 }
-const W1 = 10 * 6e4, f4 = (a, t) => {
+const W1 = 10 * 6e4, g4 = (a, t) => {
   const e = {};
   for (const i of a)
     if (i.summary.startsWith(t + " "))
@@ -18765,7 +18827,7 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
 }, C1 = (a, t) => {
   const e = a.states[t]?.state;
   return e === void 0 || e === "unknown" || e === "unavailable" ? "" : String(e);
-}, m4 = (a, t, e = [], i = jt(/* @__PURE__ */ new Date())) => ({
+}, b4 = (a, t, e = [], i = jt(/* @__PURE__ */ new Date())) => ({
   v: 1,
   d: i,
   jar: Is(a, zo),
@@ -18774,14 +18836,14 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
     return [o.slug, { p: Is(a, o.points), l: Is(a, o.lifetime), s: Is(a, o.streak), g: Is(a, o.grow), w: C1(a, o.week), goal: C1(a, o.goal) }];
   })),
   owed: [...e]
-}), u4 = (a) => ms + JSON.stringify(a), g4 = (a) => {
+}), w4 = (a) => ms + JSON.stringify(a), x4 = (a) => {
   try {
     const t = JSON.parse(String(a ?? "").replace(/^snap\s+/, ""));
     return t && t.v === 1 && typeof t.kids == "object" && Number.isFinite(t.jar) ? t : null;
   } catch {
     return null;
   }
-}, b4 = (a, t, e = [], i = "todo.rewards_owed") => {
+}, k4 = (a, t, e = [], i = "todo.rewards_owed") => {
   const s = [{ domain: "input_number", service: "set_value", data: { value: a.jar }, target: { entity_id: zo } }];
   for (const r of t.kids ?? []) {
     const n = J(r), l = a.kids[n.slug];
@@ -18866,7 +18928,7 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
     });
   }
   return r;
-}, w4 = 3 * 6e4, x4 = 45e3, kh = 3 * 6e4, k4 = 5 * 6e4, bd = 6e4, Bg = 10 * 6e4, v4 = 6 * 36e5, Q1 = 6, y4 = 5 * 6e4, _4 = 10, K4 = 30, B1 = 30 * 6e4, A4 = 5 * 6e4, U4 = 2, q4 = 15e3, S4 = 5e4, vh = "fh-reloads", Mr = "fh-reload", wd = "fh-resume", xd = "fh-reload-night", G1 = "fh-build", D1 = (() => {
+}, v4 = 3 * 6e4, y4 = 45e3, kh = 3 * 6e4, _4 = 5 * 6e4, bd = 6e4, Bg = 10 * 6e4, K4 = 6 * 36e5, Q1 = 6, A4 = 5 * 6e4, U4 = 10, q4 = 30, B1 = 30 * 6e4, S4 = 5 * 6e4, M4 = 2, $4 = 15e3, F4 = 5e4, vh = "fh-reloads", Mr = "fh-reload", wd = "fh-resume", xd = "fh-reload-night", G1 = "fh-build", D1 = (() => {
   try {
     return new URL(import.meta.url).pathname;
   } catch {
@@ -18878,7 +18940,7 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
   } catch {
     return "";
   }
-})(), M4 = (a) => a.pathname.split("/").pop() === "family-hub.js", qn = (a) => {
+})(), R4 = (a) => a.pathname.split("/").pop() === "family-hub.js", qn = (a) => {
   const t = /[0-9a-f]{40}/.exec(a);
   if (t) return t[0].slice(0, 7);
   try {
@@ -18905,7 +18967,7 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
   memory: "its memory had kept climbing",
   socket: "Home Assistant was answering but this screen’s link to it would not come back",
   build: "a new build was ready"
-}, $4 = {
+}, T4 = {
   "in use": "until nobody has touched the screen for three minutes and nothing is open",
   house: "for Home Assistant to have answered for a minute",
   "too soon": "ten minutes after its last reload",
@@ -18916,7 +18978,7 @@ const W1 = 10 * 6e4, f4 = (a, t) => {
   hidden: "until the page is shown",
   "held back": "for a person: it has held back"
 };
-function F4(a = yh) {
+function N4(a = yh) {
   let t = "other";
   try {
     const e = new URL(a);
@@ -18925,8 +18987,8 @@ function F4(a = yh) {
   }
   return { href: a, where: t, name: a ? qn(a) : "" };
 }
-const R4 = (a) => a ? qn(a) : "", bo = () => Jr(vh, []).filter((a) => a && typeof a.at == "number"), T4 = () => bo().slice(-1)[0] ?? null;
-function N4(a, t, e) {
+const V4 = (a) => a ? qn(a) : "", bo = () => Jr(vh, []).filter((a) => a && typeof a.at == "number"), z4 = () => bo().slice(-1)[0] ?? null;
+function j4(a, t, e) {
   let i = 0, s = e;
   for (let o = t.length - 1; o >= 0; o--) {
     const r = t[o];
@@ -18935,7 +18997,7 @@ function N4(a, t, e) {
       i++, s = r.at;
     }
   }
-  return Math.min(Bg * 2 ** Math.max(0, i - 1), v4);
+  return Math.min(Bg * 2 ** Math.max(0, i - 1), K4);
 }
 class Gg {
   constructor() {
@@ -18953,7 +19015,7 @@ class Gg {
   }
   /** The card is on screen. A card made afresh (Home Assistant does after a reconnect) takes over from the last. */
   attach(t) {
-    this.host = t, this.drawnAt = Date.now(), this.iv || (this.lastCycle = Date.now(), this.iv = window.setInterval(() => this.cycle(), q4)), this.writePending();
+    this.host = t, this.drawnAt = Date.now(), this.iv || (this.lastCycle = Date.now(), this.iv = window.setInterval(() => this.cycle(), $4)), this.writePending();
   }
   detach(t) {
     this.host === t && (this.host = null);
@@ -18987,13 +19049,13 @@ class Gg {
   /** What is wrong, if anything (the first that holds). */
   fault(t) {
     if (!this.host) return null;
-    if (!bt() && this.downShownAt && Ps() && t - this.downShownAt > k4) return { why: "socket" };
-    if (Ps() && t - Math.max(this.drawnAt, this.shownAt) > w4) return { why: "stalled" };
-    if (this.errs = this.errs.filter((i) => t - i.at < y4), this.errs.length && t - this.errs[this.errs.length - 1].at < 6e4) {
+    if (!bt() && this.downShownAt && Ps() && t - this.downShownAt > _4) return { why: "socket" };
+    if (Ps() && t - Math.max(this.drawnAt, this.shownAt) > v4) return { why: "stalled" };
+    if (this.errs = this.errs.filter((i) => t - i.at < A4), this.errs.length && t - this.errs[this.errs.length - 1].at < 6e4) {
       const i = /* @__PURE__ */ new Map();
       for (const r of this.errs) i.set(r.key, (i.get(r.key) ?? 0) + 1);
       const [s, o] = [...i].sort((r, n) => n[1] - r[1])[0];
-      if (o >= _4 || this.errs.length >= K4) return { why: "errors", note: `${o}× ${s.slice(0, 60)}` };
+      if (o >= U4 || this.errs.length >= q4) return { why: "errors", note: `${o}× ${s.slice(0, 60)}` };
     }
     if (this.base > 0) {
       const i = this.mem.filter((r) => t - r.at <= B1), s = performance.memory?.jsHeapSizeLimit ?? 4e9, o = Math.min(Math.max(this.base * 4, this.base + 4e8), s * 0.7);
@@ -19011,7 +19073,7 @@ class Gg {
   /** Every 15 seconds. */
   cycle() {
     const t = Date.now();
-    if (t - this.lastCycle > S4) {
+    if (t - this.lastCycle > F4) {
       this.restart();
       return;
     }
@@ -19022,12 +19084,12 @@ class Gg {
     !this.downShownAt && !bt() && (this.downShownAt = t), this.sampleMemory(t);
     const e = this.host;
     if (!e) return;
-    if (t - this.drawnAt > x4)
+    if (t - this.drawnAt > y4)
       try {
         e.poke();
       } catch {
       }
-    this.writePending(), bt() && t - this.upAt >= bd && t - this.buildAt >= A4 && !this.busy && (this.buildAt = t, this.readBuild());
+    this.writePending(), bt() && t - this.upAt >= bd && t - this.buildAt >= S4 && !this.busy && (this.buildAt = t, this.readBuild());
     const i = this.fault(t), s = this.nightDue(t), o = i ?? (this.next ? { why: "build", note: `to ${qn(this.next)}` } : s ? { why: "nightly" } : null);
     if (this.wish = o?.why ?? null, this.state.wish = this.wish ?? "", !o) {
       this.state.wait = "";
@@ -19067,9 +19129,9 @@ class Gg {
     if (!p && h >= Q1)
       return this.held(t, e), o("held back");
     const c = Jr(G1, { url: "", n: 0 });
-    if (t === "build" && c.url === this.next && c.n >= U4)
+    if (t === "build" && c.url === this.next && c.n >= M4)
       return this.held(t, e, `${us.build} (${qn(this.next)}), but this screen came back on the old one ${c.n} times`), o("held back");
-    if (l && i - l.at < (p ? Bg : N4(t, n, i))) return o("too soon");
+    if (l && i - l.at < (p ? Bg : j4(t, n, i))) return o("too soon");
     this.busy = !0;
     try {
       if (t === "socket") {
@@ -19153,7 +19215,7 @@ class Gg {
       const s = i.flatMap((o) => {
         try {
           const r = new URL(String(o?.url ?? ""), location.href);
-          return o?.type !== "css" && M4(r) ? [r.href] : [];
+          return o?.type !== "css" && R4(r) ? [r.href] : [];
         } catch {
           return [];
         }
@@ -19229,14 +19291,14 @@ class Gg {
 }
 const oa = new Gg();
 typeof window < "u" && (window.__fhWatchdog = oa);
-const V4 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], z4 = 48 * 36e5, j4 = 165, Dg = 864e5, Y1 = (a) => String(a).padStart(2, "0"), Mc = (a) => `${a.getFullYear()}-${Y1(a.getMonth() + 1)}-${Y1(a.getDate())}`, O1 = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), kd = (a, t) => new Promise((e, i) => {
+const W4 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], C4 = 48 * 36e5, L4 = 165, Dg = 864e5, Y1 = (a) => String(a).padStart(2, "0"), Mc = (a) => `${a.getFullYear()}-${Y1(a.getMonth() + 1)}-${Y1(a.getDate())}`, O1 = (a) => a.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), kd = (a, t) => new Promise((e, i) => {
   const s = window.setTimeout(() => i(new Error("slow")), t);
   a.then((o) => {
     clearTimeout(s), e(o);
   }, (o) => {
     clearTimeout(s), i(o);
   });
-}), W4 = (a) => {
+}), Q4 = (a) => {
   const t = Date.parse(String(a?.last_updated ?? a?.last_changed ?? ""));
   return Number.isFinite(t) ? t : 0;
 }, vd = (a, t) => String(a.states[t]?.attributes?.friendly_name ?? t.split(".")[1] ?? t), Xr = (a) => !a || a.state === "unavailable", ka = (a, t) => {
@@ -19246,10 +19308,10 @@ const V4 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], z4 = 48
 }, Fr = (a) => {
   const [t, e, i] = a.split("-").map(Number);
   return new Date(t, (e || 1) - 1, i || 1);
-}, C4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) ((?:reloaded|held back).*)$/, L4 = (a) => {
-  const t = C4.exec(a.trim());
+}, B4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) ((?:reloaded|held back).*)$/, G4 = (a) => {
+  const t = B4.exec(a.trim());
   return t ? { day: t[1], screen: t[2], words: t[3] } : null;
-}, $c = 5e3, Q4 = 3e3, B4 = 9, G4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) (frames at .*)$/, D4 = (a) => `${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`, Y4 = (a) => `frames at ${D4(new Date(a.at))}: ${a.n} in 5 s (${Math.round(a.n / ($c / 1e3))} a second), longest gap ${a.gap} ms, on ${a.page} (${a.look}, ${a.dark ? "dark" : "light"}${a.calm ? ", calm" : ""}${a.reduce ? ", reduced motion" : ""})`, O4 = (a = $c) => new Promise((t) => {
+}, $c = 5e3, D4 = 3e3, Y4 = 9, O4 = /^(\d{4}-\d{2}-\d{2}) ([a-z0-9]{4}) (frames at .*)$/, Z4 = (a) => `${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`, I4 = (a) => `frames at ${Z4(new Date(a.at))}: ${a.n} in 5 s (${Math.round(a.n / ($c / 1e3))} a second), longest gap ${a.gap} ms, on ${a.page} (${a.look}, ${a.dark ? "dark" : "light"}${a.calm ? ", calm" : ""}${a.reduce ? ", reduced motion" : ""})`, P4 = (a = $c) => new Promise((t) => {
   let e = 0, i = 0, s = !1;
   const o = performance.now();
   let r = o;
@@ -19260,14 +19322,14 @@ const V4 = ["https://cdn.jsdelivr.net/", "https://api.rainviewer.com/"], z4 = 48
   };
   requestAnimationFrame(l), window.setTimeout(n, a + 3e3);
 });
-async function Z4(a, t, e) {
+async function H4(a, t, e) {
   const i = jo(t);
-  return i ? (await a.callService("todo", "add_item", { item: `${Mc(new Date(e.at))} ${Sc()} ${Y4(e)}`, description: JSON.stringify({ v: 1, k: "frames", ...e }) }, { entity_id: i }), !0) : !1;
+  return i ? (await a.callService("todo", "add_item", { item: `${Mc(new Date(e.at))} ${Sc()} ${I4(e)}`, description: JSON.stringify({ v: 1, k: "frames", ...e }) }, { entity_id: i }), !0) : !1;
 }
 const jo = (a) => a.health?.log ?? a.health?.use_log;
-async function I4(a, t, e = Date.now()) {
+async function E4(a, t, e = Date.now()) {
   const i = { at: e }, s = async (l) => (await kd(a.callWS({ type: "todo/item/list", entity_id: l }), 8e3)).items ?? [], o = [];
-  o.push(Promise.all(V4.map((l) => Sg(l, 6e3))).then((l) => {
+  o.push(Promise.all(W4.map((l) => Sg(l, 6e3))).then((l) => {
     i.internet = l.some(Boolean);
   }, () => {
     i.internet = !1;
@@ -19293,7 +19355,7 @@ async function I4(a, t, e = Date.now()) {
     }
     try {
       const l = Mc(new Date(e - 6 * Dg)), p = await s(n);
-      i.log = p.map((h) => L4(h.summary)).filter((h) => !!h && h.day >= l).reverse().sort((h, c) => h.day < c.day ? 1 : h.day > c.day ? -1 : 0).slice(0, 8), je() && (i.frames = p.map((h) => G4.exec(h.summary.trim())).filter((h) => !!h).map((h) => `${h[1]}, ${h[3]}`).reverse().slice(0, B4));
+      i.log = p.map((h) => G4(h.summary)).filter((h) => !!h && h.day >= l).reverse().sort((h, c) => h.day < c.day ? 1 : h.day > c.day ? -1 : 0).slice(0, 8), je() && (i.frames = p.map((h) => O4.exec(h.summary.trim())).filter((h) => !!h).map((h) => `${h[1]}, ${h[3]}`).reverse().slice(0, Y4));
     } catch {
       i.log = "error", je() && (i.frames = "error");
     }
@@ -19312,7 +19374,7 @@ async function I4(a, t, e = Date.now()) {
     }
   })()), await Promise.all(o), i;
 }
-function P4(a) {
+function J4(a) {
   const t = [];
   for (const e of a.music_map ?? []) for (const i of e.rooms ?? []) {
     i.player && t.push(i.player);
@@ -19322,7 +19384,7 @@ function P4(a) {
   for (const e of a.kids ?? []) e.speaker && t.push(e.speaker);
   return [...new Set(t.filter((e) => typeof e == "string" && e.startsWith("media_player.")))];
 }
-function H4(a) {
+function X4(a) {
   const t = /* @__PURE__ */ new Map(), e = (i, s) => {
     for (const o of i ?? []) if (typeof o == "string" && o.startsWith("notify.")) {
       const r = t.get(o) ?? [];
@@ -19331,15 +19393,15 @@ function H4(a) {
   };
   return e(a.digest?.notify, "the evening digest"), e(a.approve?.notify, "approvals"), e(a.emergency?.notify, "the emergency alert"), [...t].map(([i, s]) => ({ service: i, uses: s }));
 }
-const E4 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
-function J4(a, t) {
+const t6 = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+function e6(a, t) {
   const e = t.replace(/^notify\./, "").replace(/^mobile_app_/, ""), i = Object.values(a.devices ?? {}).find((n) => O1(String(n.name_by_user ?? n.name ?? "")) === e || O1(String(n.name ?? "")) === e);
   let s = 0;
   const o = i ? Object.values(a.entities ?? {}).filter((n) => n.device_id === i.id).map((n) => n.entity_id) : [];
   o.length || o.push(...Object.keys(a.states).filter((n) => n === `device_tracker.${e}` || n.startsWith(`sensor.${e}_`)));
   for (const n of o) {
     const l = a.states[n];
-    Xr(l) || (s = Math.max(s, W4(l)));
+    Xr(l) || (s = Math.max(s, Q4(l)));
   }
   const r = a.states[`device_tracker.${e}`];
   return { name: String(i?.name_by_user ?? i?.name ?? r?.attributes?.friendly_name ?? e), at: s };
@@ -19352,8 +19414,8 @@ function Z1(a) {
     wall: je(),
     loadedAt: typeof performance < "u" && performance.timeOrigin ? performance.timeOrigin : r,
     memory: Number((typeof performance < "u" ? performance.memory?.usedJSHeapSize : 0) ?? 0),
-    from: F4(),
-    last: T4(),
+    from: N4(),
+    last: z4(),
     wish: oa.state.wish,
     wait: oa.state.wait,
     cam: zk(),
@@ -19371,7 +19433,7 @@ function Z1(a) {
     c && (Xr(W) ? u.push({ id: C, name: L, mark: "bad", words: "Can’t be reached in Home Assistant." }) : M === void 0 ? u.push({ id: C, name: L, mark: r - s.since > w ? "warn" : "wait", words: "Not read on this screen yet." }) : r - M > w ? u.push({ id: C, name: L, mark: "warn", words: `Not read for ${xh(Math.floor((r - M) / 6e4))}.` }) : u.push({ id: C, name: L, mark: "ok", words: `Read ${Un(Math.floor((r - M) / 6e4))}.` }));
   }
   e.calendars?.length && p.push({ id: "cals", title: "Calendars", rows: c ? u : [h] });
-  const v = P4(e).filter((T, W, L) => !t || L.findIndex((M) => vd(t, M).toLowerCase() === vd(t, T).toLowerCase()) === W);
+  const v = J4(e).filter((T, W, L) => !t || L.findIndex((M) => vd(t, M).toLowerCase() === vd(t, T).toLowerCase()) === W);
   v.length && p.push({ id: "speakers", title: "Speakers", rows: c ? v.map((T) => {
     const W = t.states[T], L = vd(t, T);
     return Xr(W) ? { id: `spk:${T}`, name: L, mark: "bad", words: "Can’t be reached." } : { id: `spk:${T}`, name: L, mark: "ok", words: W.state === "playing" ? "Answering, playing now." : "Answering." };
@@ -19385,16 +19447,16 @@ function Z1(a) {
     }
     p.push({ id: "voice", title: "The voice", rows: X });
   }
-  const _ = H4(e);
+  const _ = X4(e);
   if (_.length && p.push({ id: "phones", title: "Phones", rows: c ? _.map((T) => {
-    const W = T.service.replace(/^notify\./, ""), L = !!t.services?.notify?.[W], M = J4(t, T.service), C = `phone:${W}`, X = E4(T.uses);
+    const W = T.service.replace(/^notify\./, ""), L = !!t.services?.notify?.[W], M = e6(t, T.service), C = `phone:${W}`, X = t6(T.uses);
     if (!L) return { id: C, name: M.name, mark: "bad", words: `Home Assistant no longer knows this phone, so ${X} can’t reach it.` };
     if (!M.at) return { id: C, name: M.name, mark: "ok", words: `Home Assistant can send to it (${X}).` };
     const I = r - M.at;
-    return I > z4 ? { id: C, name: M.name, mark: "warn", words: `Not heard from for ${Math.floor(I / Dg)} days: it may be off, or its Home Assistant app signed out. It gets ${X}.` } : { id: C, name: M.name, mark: "ok", words: `Last heard from ${Un(Math.max(0, Math.floor(I / 6e4)))}. It gets ${X}.` };
+    return I > C4 ? { id: C, name: M.name, mark: "warn", words: `Not heard from for ${Math.floor(I / Dg)} days: it may be off, or its Home Assistant app signed out. It gets ${X}.` } : { id: C, name: M.name, mark: "ok", words: `Last heard from ${Un(Math.max(0, Math.floor(I / 6e4)))}. It gets ${X}.` };
   }) : [h] }), e.health?.backup) {
     const T = i?.snap, W = new Date(n);
-    n.getHours() * 60 + n.getMinutes() < j4 && W.setDate(W.getDate() - 1);
+    n.getHours() * 60 + n.getMinutes() < L4 && W.setDate(W.getDate() - 1);
     const L = Mc(W), M = T === void 0 ? { id: "snap", name: "The nightly snapshot", mark: "wait", words: "Checking…" } : T === "error" ? { id: "snap", name: "The nightly snapshot", mark: "wait", words: c ? "Couldn’t be read just now." : "Can’t be read while Home Assistant isn’t answering." } : T === null ? { id: "snap", name: "The nightly snapshot", mark: "bad", words: "There isn’t one yet: the snapshot at 2:15 am has not run." } : T >= L ? { id: "snap", name: "The nightly snapshot", mark: "ok", words: `Points and the jar copied ${ka(Fr(T), n) === "today" ? "last night" : ka(Fr(T), n)} (${T}).` } : { id: "snap", name: "The nightly snapshot", mark: "bad", words: `The newest is from ${ka(Fr(T), n)} (${T}): the snapshot at 2:15 am has not run since.` };
     p.push({ id: "backup", title: "Backups", rows: [M] });
   }
@@ -19403,11 +19465,11 @@ function Z1(a) {
   const S = l.from;
   A.push(S.where === "jsdelivr" ? { id: "build", name: "This build", mark: "warn", words: `${o} (${S.name}), loaded from jsDelivr: it needs the internet to start. A deploy copies it into Home Assistant.` } : { id: "build", name: "This build", mark: "ok", words: `${o}${S.name ? ` (${S.name})` : ""}, loaded from ${S.where === "house" ? "Home Assistant" : "its own address"}.` });
   const U = i?.build;
-  A.push(U === void 0 ? { id: "next", name: "A newer build", mark: "wait", words: "Checking…" } : U === "error" ? { id: "next", name: "A newer build", mark: "wait", words: c ? "Couldn’t be checked just now." : "Can’t be checked while Home Assistant isn’t answering." } : U ? { id: "next", name: "A newer build", mark: "wait", words: `Waiting (${R4(U)}): this screen takes it by itself at its next quiet moment.` } : { id: "next", name: "A newer build", mark: "ok", words: "None waiting: this is the build the dashboard names." });
+  A.push(U === void 0 ? { id: "next", name: "A newer build", mark: "wait", words: "Checking…" } : U === "error" ? { id: "next", name: "A newer build", mark: "wait", words: c ? "Couldn’t be checked just now." : "Can’t be checked while Home Assistant isn’t answering." } : U ? { id: "next", name: "A newer build", mark: "wait", words: `Waiting (${V4(U)}): this screen takes it by itself at its next quiet moment.` } : { id: "next", name: "A newer build", mark: "ok", words: "None waiting: this is the build the dashboard names." });
   const N = l.last;
   A.push(N ? { id: "reload", name: "Its last reload", mark: "ok", words: `${ka(new Date(N.at), n).replace(/^./, (T) => T.toUpperCase())} at ${st(new Date(N.at))}: ${us[N.why] ?? N.why}.` } : { id: "reload", name: "Its last reload", mark: "ok", words: "It has not needed to reload itself." });
   const R = l.wish, F = l.wait;
-  if (A.push(F === "held back" && R ? { id: "watch", name: "Its watchdog", mark: "bad", words: `Held back a reload (${us[R]}): it has reloaded too often today. A person should look.` } : R ? { id: "watch", name: "Its watchdog", mark: "wait", words: `Will reload (${us[R]})${F ? `, waiting ${$4[F] ?? F}` : ""}.` } : { id: "watch", name: "Its watchdog", mark: "ok", words: "Watching: nothing to do." }), A.push(...e6(e, i?.media, l.cam, l.seenCam, l.seenMic, r, l.wall)), l.wall && jo(e)) {
+  if (A.push(F === "held back" && R ? { id: "watch", name: "Its watchdog", mark: "bad", words: `Held back a reload (${us[R]}): it has reloaded too often today. A person should look.` } : R ? { id: "watch", name: "Its watchdog", mark: "wait", words: `Will reload (${us[R]})${F ? `, waiting ${T4[F] ?? F}` : ""}.` } : { id: "watch", name: "Its watchdog", mark: "ok", words: "Watching: nothing to do." }), A.push(...s6(e, i?.media, l.cam, l.seenCam, l.seenMic, r, l.wall)), l.wall && jo(e)) {
     const T = i?.frames, W = Array.isArray(T) && T.length > 0 && Number(/\((\d+) a second\)/.exec(T[0])?.[1] ?? 99) < 50;
     A.push(T === void 0 ? { id: "frames", name: "Frame count", mark: "wait", words: "Checking…" } : T === "error" ? { id: "frames", name: "Frame count", mark: "wait", words: "The health log couldn’t be read just now." } : T.length ? { id: "frames", name: "Frame count", mark: W ? "warn" : "ok", words: `${T.join("; ")}.${W ? " The newest is under 50 a second." : ""}` } : { id: "frames", name: "Frame count", mark: "ok", words: "Not counted yet. Press “Count frames”, then leave the screen as it is (or tap, or draw) for eight seconds." });
   }
@@ -19425,14 +19487,14 @@ function Z1(a) {
   }
   return p;
 }
-const X4 = (a) => {
+const a6 = (a) => {
   const t = a.flatMap((n) => n.rows.map((l) => ({ ...l, g: n.title }))), e = t.filter((n) => n.mark === "bad"), i = t.filter((n) => n.mark === "warn"), s = t.some((n) => n.mark === "wait" && n.words === "Checking…"), o = (n) => `${n.slice(0, 4).map((p) => p.g === "Every screen, this week" ? `the health log (${p.name.toLowerCase()})` : p.name === p.g || p.g === "This screen" || p.g.startsWith("Home Assistant") ? p.name : `${p.name} (${p.g.toLowerCase()})`).join("; ")}${n.length > 4 ? `; and ${n.length - 4} more` : ""}`, r = [e.length ? `Not working: ${o(e)}.` : "", i.length ? `Worth a look: ${o(i)}.` : ""].filter(Boolean).join(" ");
   return e.length ? { mark: "bad", words: `${e.length === 1 ? "One thing is" : `${e.length} things are`} not working${i.length ? `, and ${i.length === 1 ? "one is" : `${i.length} are`} worth a look` : ""}.`, which: r } : i.length ? { mark: "warn", words: `Everything is working. ${i.length === 1 ? "One thing is" : `${i.length} things are`} worth a look.`, which: r } : s ? { mark: "wait", words: "Checking…", which: r } : { mark: "ok", words: "Everything the panel needs is answering.", which: r };
-}, t6 = (a) => a.map((t) => `${t.title}
+}, i6 = (a) => a.map((t) => `${t.title}
 ${t.rows.map((e) => `  [${e.mark}] ${e.name}: ${e.words}`).join(`
 `)}`).join(`
 `);
-function e6(a, t, e, i, s, o, r = !0) {
+function s6(a, t, e, i, s, o, r = !0) {
   if (!t) return [{ id: "camera", name: "Its camera", mark: "wait", words: "Checking…" }, { id: "mic", name: "Its microphone", mark: "wait", words: "Checking…" }];
   const n = a.art?.presence ?? "none", l = n === "camera", p = `${n === "sensor" ? "a sensor or a touch wakes" : "a touch wakes"} the screensaver`, h = i?.label ? ` (${i.label})` : "", c = { id: "camera", name: "Its camera", mark: "ok", words: "" };
   l ? r ? e.watching && o - e.lookedAt < 1e4 ? c.words = `Watching for people${h}: a movement in front wakes the screensaver.` : !t.secure || e.fault === "insecure" ? Object.assign(c, { mark: "bad", words: "Can’t be used: the browser lends the camera only to a secure address (https). Until then only a touch wakes the screensaver." }) : !t.camera.found || e.fault === "nocamera" ? Object.assign(c, { mark: "bad", words: "None found. Camera wake is on, so until one is plugged in only a touch wakes the screensaver." }) : t.camera.allowed === "denied" || e.fault === "denied" ? Object.assign(c, { mark: "bad", words: "Blocked for this site in the browser. Camera wake needs it: allow the camera in the browser’s site settings." }) : e.fault === "busy" ? Object.assign(c, { mark: "bad", words: "Another app is using it, so it can’t watch. Close that app, or reload the page." }) : t.camera.allowed === "prompt" ? Object.assign(c, { mark: "warn", words: "Not allowed yet: the browser asks once, the first time it starts watching. Answer Allow on the screen." }) : Object.assign(c, { mark: "wait", words: "Starting to watch…" }) : c.words = "Not used on this screen: camera wake is for the screen marked as the wall panel only." : c.words = t.camera.found ? `There${h}, not used: ${p}.` : `Not used: ${p}.`;
@@ -19442,8 +19504,8 @@ function e6(a, t, e, i, s, o, r = !0) {
 const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   const t = Number(a?.jar?.term_points);
   return Number.isFinite(t) && t >= 1 ? Math.round(t) : 0;
-}, Fc = (a) => [...new Set((a?.school_terms ?? []).map(([, t]) => t).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t))))].sort(), a6 = (a) => ci(a) > 0 && Fc(a).length > 0 && (a?.kids ?? []).length > 0, i6 = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === _h), Rr = (a) => JSON.stringify(a), Wo = (a) => {
-  if (!a || !a6(a)) return null;
+}, Fc = (a) => [...new Set((a?.school_terms ?? []).map(([, t]) => t).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t))))].sort(), o6 = (a) => ci(a) > 0 && Fc(a).length > 0 && (a?.kids ?? []).length > 0, r6 = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === _h), Rr = (a) => JSON.stringify(a), Wo = (a) => {
+  if (!a || !o6(a)) return null;
   const t = ci(a), e = (a.kids ?? []).map((i) => {
     const s = J(i);
     return { n: i.name, k: s.slug, p: s.points };
@@ -19466,17 +19528,17 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
       { action: "input_number.set_value", target: { entity_id: yd }, data: { value: `{{ [(states(${Rr(yd)}) | float(0)) + (total | int), (state_attr(${Rr(yd)}, 'max') | float(100000))] | min }}` }, continue_on_error: !0 }
     ]
   };
-}, s6 = async (a, t) => {
-  const e = Wo(t), i = i6(a);
+}, n6 = async (a, t) => {
+  const e = Wo(t), i = r6(a);
   return e ? (await a.callApi("POST", `config/automation/config/${_h}`, { id: _h, ...e }), i && a.states[i].state === "off" && await a.callService("automation", "turn_on", {}, { entity_id: i }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
-}, Mn = "family_hub_cues", o6 = "script.fh_announce", r6 = 0.4, $n = 10, n6 = /^media_player\.[a-z0-9_]+$/, Yg = (a) => (a?.music_map ?? []).flatMap((t) => t.rooms ?? []), ll = (a, t) => Yg(a).find((e) => !!e.player && Array.isArray(e.kids) && e.kids.length === 1 && e.kids[0] === t.name)?.player ?? "", l6 = (a, t, e) => {
+}, Mn = "family_hub_cues", l6 = "script.fh_announce", d6 = 0.4, $n = 10, p6 = /^media_player\.[a-z0-9_]+$/, Yg = (a) => (a?.music_map ?? []).flatMap((t) => t.rooms ?? []), ll = (a, t) => Yg(a).find((e) => !!e.player && Array.isArray(e.kids) && e.kids.length === 1 && e.kids[0] === t.name)?.player ?? "", h6 = (a, t, e) => {
   const i = ll(a, t);
   if (!i) return [];
   const s = String(e?.states[i]?.attributes.friendly_name ?? "").trim().toLowerCase();
   return [...(s ? Object.keys(e?.states ?? {}).filter((r) => r !== i && r.startsWith("media_player.") && String(e.states[r].attributes.friendly_name ?? "").trim().toLowerCase() === s) : []).sort(), i];
 }, Rc = (a, t) => {
   const e = t.cues?.speaker ?? "";
-  return ll(a, t) ? n6.test(e) ? (a?.kids ?? []).some((i) => i !== t && i.name !== t.name && (i.cues?.speaker === e || i.speaker === e)) ? "Another child has the same speaker, so it is not his alone." : Yg(a).some((i) => i.player === e && !(i.kids?.length === 1 && i.kids[0] === t.name) || (i.zones ?? []).some((s) => s.player === e)) ? "That speaker is in a shared room." : "" : "Choose his speaker." : `${t.name} has no room of his own on the Music map, so there are no spoken cues for him: a cue is only ever spoken on a child’s own speaker.`;
+  return ll(a, t) ? p6.test(e) ? (a?.kids ?? []).some((i) => i !== t && i.name !== t.name && (i.cues?.speaker === e || i.speaker === e)) ? "Another child has the same speaker, so it is not his alone." : Yg(a).some((i) => i.player === e && !(i.kids?.length === 1 && i.kids[0] === t.name) || (i.zones ?? []).some((s) => s.player === e)) ? "That speaker is in a shared room." : "" : "Choose his speaker." : `${t.name} has no room of his own on the Music map, so there are no spoken cues for him: a cue is only ever spoken on a child’s own speaker.`;
 }, Og = (a) => (a?.kids ?? []).filter((t) => t.cues?.on === !0 && !Rc(a, t)).map((t) => ({
   n: t.name,
   s: t.cues.speaker,
@@ -19491,7 +19553,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   for (const e of Tc(a))
     await eu(e) || t.push(e);
   return t;
-}, I1 = "fh-cues-warm", d6 = async (a) => {
+}, I1 = "fh-cues-warm", c6 = async (a) => {
   const t = Ya(), e = Tc(a);
   if (!t || !e.length) return;
   const i = JSON.stringify([t.tts, t.voice ?? "", t.language ?? "", e]);
@@ -19510,7 +19572,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
 }, ki = (a) => {
   const t = Og(a);
   if (!a || !t.length) return null;
-  const e = Number.isFinite(Number(a.bedtime_weekend_extra ?? NaN)) ? Math.max(0, Math.min(180, Number(a.bedtime_weekend_extra))) : 30, i = /^script\.[a-z0-9_]+$/.test(String(a.cues?.script ?? "")) ? a.cues.script : o6, s = typeof a.cues?.volume == "number" && a.cues.volume >= 0 && a.cues.volume <= 1 ? a.cues.volume : r6, o = a.voice ? Om(a.voice) : void 0, r = o?.count && /^input_number\.[a-z0-9_]+$/.test(o.count) ? o.count : "", n = o && Number.isFinite(Number(o.daily_chars)) && Number(o.daily_chars) >= 0 ? Number(o.daily_chars) : Zm, l = [];
+  const e = Number.isFinite(Number(a.bedtime_weekend_extra ?? NaN)) ? Math.max(0, Math.min(180, Number(a.bedtime_weekend_extra))) : 30, i = /^script\.[a-z0-9_]+$/.test(String(a.cues?.script ?? "")) ? a.cues.script : l6, s = typeof a.cues?.volume == "number" && a.cues.volume >= 0 && a.cues.volume <= 1 ? a.cues.volume : d6, o = a.voice ? Om(a.voice) : void 0, r = o?.count && /^input_number\.[a-z0-9_]+$/.test(o.count) ? o.count : "", n = o && Number.isFinite(Number(o.daily_chars)) && Number(o.daily_chars) >= 0 ? Number(o.daily_chars) : Zm, l = [];
   t.some((h) => h.m) && l.push({ trigger: "time", at: Hs(mt(a.morning?.start ?? "06:30")), id: "morning" }), t.forEach((h, c) => {
     h.l && l.push({ trigger: "time", at: Hs(h.lv - $n), id: `leave_${c}` }), h.w && (e ? l.push({ trigger: "time", at: Hs(h.bed - 60), id: `wind_${c}_a` }, { trigger: "time", at: Hs(h.bed + e - 60), id: `wind_${c}_b` }) : l.push({ trigger: "time", at: Hs(h.bed - 60), id: `wind_${c}_x` }));
   });
@@ -19549,7 +19611,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   if (!a || !t) return !1;
   const e = (i) => Array.isArray(i) ? i.map(e) : i && typeof i == "object" ? Object.fromEntries(Object.keys(i).filter((s) => s !== "id" || typeof i.trigger == "string").sort().map((s) => [s, e(i[s])])) : i;
   return JSON.stringify(e(a)) === JSON.stringify(e(t));
-}, p6 = async (a, t) => {
+}, f6 = async (a, t) => {
   const e = ki(t), i = Zg(a);
   return e ? (await a.callApi("POST", `config/automation/config/${Mn}`, { id: Mn, ...e }), i && a.states[i].state === "off" && await a.callService("automation", "turn_on", {}, { entity_id: i }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
 }, Fn = "family_hub_digest", Rn = "19:30", Ad = 8, Ii = 4, Ui = (a, t) => {
@@ -19558,10 +19620,10 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
 }, Tt = (a) => JSON.stringify(a), Pg = (a) => (a?.digest?.notify ?? []).some((t) => /^notify\.[a-z0-9_]+$/.test(t)), Kh = (a) => {
   const t = Ui(a, Ui(Rn, 0));
   return `${Math.floor(t / 60) % 12 || 12}:${String(t % 60).padStart(2, "0")} ${t < 720 ? "am" : "pm"}`;
-}, Hg = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === Fn), Eg = (a) => (a.private ?? []).map((t) => t.toLowerCase()).filter(Boolean), Tn = (a) => (a ?? []).map((t) => String(t).trim().toLowerCase()).filter(Boolean), h6 = (a, t) => {
+}, Hg = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && a.states[t].attributes.id === Fn), Eg = (a) => (a.private ?? []).map((t) => t.toLowerCase()).filter(Boolean), Tn = (a) => (a ?? []).map((t) => String(t).trim().toLowerCase()).filter(Boolean), m6 = (a, t) => {
   const e = (a.calendars ?? []).find((i) => i.entity === t);
   return { only: Tn(e?.only), hide: Tn(e?.hide) };
-}, c6 = (a, t) => {
+}, u6 = (a, t) => {
   const e = (a.calendars ?? []).map((h) => {
     const c = (a.kids ?? []).find((f) => J(f).calendar === h.entity || h.name && f.name.toLowerCase() === h.name.toLowerCase());
     return { e: h.entity, n: h.name ?? "", only: Tn(h.only), hide: Tn(h.hide), who: c?.name ?? "" };
@@ -19654,7 +19716,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
       { action: "todo.get_items", target: { entity_id: t }, data: { status: ["needs_action"] }, response_variable: "owed", continue_on_error: !0 },
       ...r ? [{ action: "todo.get_items", target: { entity_id: r }, response_variable: "had", continue_on_error: !0 }] : [],
       ...Do(a) ? [{ action: "todo.get_items", target: { entity_id: Jt(a) }, data: { status: ["needs_action"] }, response_variable: "waiting", continue_on_error: !0 }] : [],
-      { variables: { title: "Tomorrow, {{ (today_at('00:00') + timedelta(days=1)).strftime('%A %-d %B') }}", message: c6(a, t) } },
+      { variables: { title: "Tomorrow, {{ (today_at('00:00') + timedelta(days=1)).strftime('%A %-d %B') }}", message: u6(a, t) } },
       ...i.map((n) => ({ action: n, data: { title: "{{ title }}", message: "{{ message if message is string and message | trim else 'Nothing to report for tomorrow.' }}", data: { tag: "family-hub-digest", group: "family-hub" } }, continue_on_error: !0 }))
     ]
   };
@@ -19662,7 +19724,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   if (!a || !t) return !1;
   const e = (i) => Array.isArray(i) ? i.map(e) : i && typeof i == "object" ? Object.fromEntries(Object.keys(i).filter((s) => s !== "id").sort().map((s) => [s, e(i[s])])) : i;
   return JSON.stringify(e(a)) === JSON.stringify(e(t));
-}, f6 = async (a, t) => {
+}, g6 = async (a, t) => {
   const e = vi(t), i = Hg(a);
   return e ? (await a.callApi("POST", `config/automation/config/${Fn}`, { id: Fn, ...e }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
 }, Ah = /^\d{1,2}:\d{2}(:\d{2})?$/, xe = (a) => {
@@ -19746,12 +19808,12 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
     if (n.list !== void 0 && !/^todo\.[a-z0-9_]+$/.test(String(n.list))) return "Family Hub: approve.list should be a to-do list, e.g. todo.family_hub_asks";
   }
   return null;
-}, H1 = "family_hub_nightly_art", m6 = /family hub.*art/i, u6 = 0.6, Jg = (a, t) => {
+}, H1 = "family_hub_nightly_art", b6 = /family hub.*art/i, w6 = 0.6, Jg = (a, t) => {
   if (t && a?.states[t]) return t;
   if (!a?.services?.ai_task?.evaluate) return "";
   const e = Object.keys(a.states).filter((i) => i.startsWith("ai_task.") && (Number(a.states[i].attributes?.supported_features) || 0) & 8);
   return e.find((i) => /evaluat|judge|check/i.test(i)) ?? e[0] ?? "";
-}, g6 = [
+}, x6 = [
   "riding friendly dragons over mountains",
   "sailing a pirate ship to a treasure island",
   "flying a home-made spaceship past ringed planets",
@@ -19788,15 +19850,15 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   "a fossil dig that finds a whole dinosaur",
   "kite flying on a windy headland with enormous kites",
   "a treehouse city joined by zip-lines"
-], Pi = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", b6 = {
+], Pi = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", k6 = {
   house: `${Pi}, in bright, warm colours`,
   glass: `${Pi}, in bright, warm colours`,
   fridge: `${Pi}, drawn as if with felt pens and cut paper`,
   orbit: `${Pi}, in deep blues with warm highlights, like a retro space-age poster`,
   sports: `${Pi}, in bold floodlit colours, like a vintage sports poster`,
   obsidian: `${Pi}, set at night in deep blacks with soft champagne light and a cool rim light`
-}, w6 = ["dr", "gp", "ot"], x6 = ["doctor", "dentist", "ortho", "physio", "psych", "paed", "clinic", "hospital", "therap", "counsel", "speech", "specialist", "surgery", "scan", "x-ray", "patholog", "blood test", "vaccin", "immunis", "chemist"], k6 = `\\b(?:${w6.join("|")})\\b|\\b(?:${x6.join("|")})`, Ud = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && m6.test(String(a.states[t].attributes.friendly_name ?? ""))), v6 = (a) => a.name, y6 = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, Tr = (a, t) => Ri(a, pa(t).painter) ? a?.states[Ze(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", Nr = (a, t) => {
-  const e = Ze(t), i = Ri(a, pa(t).painter), s = (t.kids ?? []).filter((m) => m.sheet), o = pa(t).likeness === !1 ? "" : Jg(a, pa(t).judge), r = s.map((m) => ({ name: v6(m), sheet: `media-source://media_source/local/${m.sheet}`, mime: /\.png$/i.test(m.sheet ?? "") ? "image/png" : "image/jpeg", about: m.about ?? "", likes: m.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(y6), ...(t.calendars ?? []).filter((m) => m.colour === "family").map((m) => m.entity)])].filter((m) => !!a?.states[m]), l = r.map((m) => m.name).join(", "), p = (m) => ({ description: m, required: !0, selector: { text: {} } }), h = {};
+}, v6 = ["dr", "gp", "ot"], y6 = ["doctor", "dentist", "ortho", "physio", "psych", "paed", "clinic", "hospital", "therap", "counsel", "speech", "specialist", "surgery", "scan", "x-ray", "patholog", "blood test", "vaccin", "immunis", "chemist"], _6 = `\\b(?:${v6.join("|")})\\b|\\b(?:${y6.join("|")})`, Ud = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && b6.test(String(a.states[t].attributes.friendly_name ?? ""))), K6 = (a) => a.name, A6 = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, Tr = (a, t) => Ri(a, pa(t).painter) ? a?.states[Ze(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", Nr = (a, t) => {
+  const e = Ze(t), i = Ri(a, pa(t).painter), s = (t.kids ?? []).filter((m) => m.sheet), o = pa(t).likeness === !1 ? "" : Jg(a, pa(t).judge), r = s.map((m) => ({ name: K6(m), sheet: `media-source://media_source/local/${m.sheet}`, mime: /\.png$/i.test(m.sheet ?? "") ? "image/png" : "image/jpeg", about: m.about ?? "", likes: m.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(A6), ...(t.calendars ?? []).filter((m) => m.colour === "family").map((m) => m.entity)])].filter((m) => !!a?.states[m]), l = r.map((m) => m.name).join(", "), p = (m) => ({ description: m, required: !0, selector: { text: {} } }), h = {};
   for (const m of [1, 2, 3])
     h[`scene${m}`] = p(`Picture ${m}: one or two sentences describing the scene, what each boy in it is doing, and the setting. No names of real places, brands or other people.`), h[`who${m}`] = p(`Picture ${m}: the names of the boys in it, separated by commas. Only from: ${l}.`), h[`theme${m}`] = p(`Picture ${m}: its theme in two to four words.`), h[`event${m}`] = p(`Picture ${m}: the calendar event it is about, in a few words, or an empty string when it is an adventure.`);
   const c = [
@@ -19836,12 +19898,12 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
       painter: i,
       judge: o,
       boys: r,
-      adventures: g6,
-      styles: b6,
+      adventures: x6,
+      styles: k6,
       // what a title must pass before it is sent (batch 3): the parents' private words, each calendar's own "only" and "hide" words, the care words
       priv: Eg(t),
-      calwords: Object.fromEntries(n.map((m) => [m, h6(t, m)])),
-      care: k6,
+      calwords: Object.fromEntries(n.map((m) => [m, m6(t, m)])),
+      care: _6,
       defaults: { cap: gt.cap, cost: gt.cost }
     },
     actions: [
@@ -19905,20 +19967,20 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   } catch {
     return null;
   }
-}, _6 = "custom:family-hub-card", t2 = "family_hub_previous", e2 = "family-hub-settings-history", K6 = 5, Qe = (a) => a === void 0 ? a : JSON.parse(JSON.stringify(a)), E1 = (a) => JSON.stringify(a, (t, e) => e && typeof e == "object" && !Array.isArray(e) ? Object.fromEntries(Object.entries(e).sort(([i], [s]) => i < s ? -1 : i > s ? 1 : 0)) : e), wo = (a, t) => E1(a) === E1(t), Vc = (a) => {
+}, U6 = "custom:family-hub-card", t2 = "family_hub_previous", e2 = "family-hub-settings-history", q6 = 5, Qe = (a) => a === void 0 ? a : JSON.parse(JSON.stringify(a)), E1 = (a) => JSON.stringify(a, (t, e) => e && typeof e == "object" && !Array.isArray(e) ? Object.fromEntries(Object.entries(e).sort(([i], [s]) => i < s ? -1 : i > s ? 1 : 0)) : e), wo = (a, t) => E1(a) === E1(t), Vc = (a) => {
   const { parent_pin: t, ...e } = a;
   return Qe(e);
 }, dl = (a) => {
   const t = a.panelUrl ?? location.pathname.split("/").filter(Boolean)[0] ?? "";
   return !t || t === "lovelace" ? null : t;
-}, A6 = (a) => a.panels?.[dl(a) ?? "lovelace"]?.config?.mode === "yaml", U6 = (a) => {
+}, S6 = (a) => a.panels?.[dl(a) ?? "lovelace"]?.config?.mode === "yaml", M6 = (a) => {
   const t = [], e = (i, s) => {
     if (Array.isArray(i)) {
       i.forEach((o, r) => e(o, [...s, r]));
       return;
     }
     if (!(!i || typeof i != "object")) {
-      if (i.type === _6) {
+      if (i.type === U6) {
         t.push({ path: s, card: i });
         return;
       }
@@ -19948,20 +20010,20 @@ class qh extends Error {
 }
 const i2 = async (a) => et(a.callWS({ type: "lovelace/config", url_path: dl(a), force: !1 })), s2 = (a, t) => {
   if (!a || typeof a != "object" || !Array.isArray(a.views)) throw new qh("nocard");
-  const e = U6(a), i = e.find((s) => wo(s.card, t));
+  const e = M6(a), i = e.find((s) => wo(s.card, t));
   if (i) return { ...i, stale: !1 };
   if (e.length === 1) return { ...e[0], stale: !0 };
   throw new qh(e.length ? "many" : "nocard");
-}, q6 = (a) => {
+}, $6 = (a) => {
   const t = a[t2];
   return t?.card && typeof t.card == "object" && t.saved ? { t: t.saved, what: "Kept in the dashboard", config: t.card, from: "dashboard" } : null;
-}, S6 = async (a, t) => {
+}, F6 = async (a, t) => {
   if (!a) return { ok: !1, why: "offline" };
   if (!a.user?.is_admin) return { ok: !1, why: "admin" };
-  if (A6(a)) return { ok: !1, why: "yaml" };
+  if (S6(a)) return { ok: !1, why: "yaml" };
   try {
     const e = await i2(a), i = s2(e, t);
-    return { ok: !0, latest: i.stale ? i.card : void 0, previous: q6(e) };
+    return { ok: !0, latest: i.stale ? i.card : void 0, previous: $6(e) };
   } catch (e) {
     return { ok: !1, why: e instanceof qh ? e.why : "offline" };
   }
@@ -19971,7 +20033,7 @@ const i2 = async (a) => et(a.callWS({ type: "lovelace/config", url_path: dl(a), 
   const o = await i2(a), r = s2(o, t);
   if (r.stale) throw new a2(r.card);
   const n = Uh(o, r.path, e);
-  n[t2] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: Vc(t) }, await et(a.callWS({ type: "lovelace/config/save", url_path: dl(a), config: n })), M6(t, i);
+  n[t2] = { saved: (/* @__PURE__ */ new Date()).toISOString(), note: "The Family Hub card as it was before the last change made in its Settings (without the PIN). Safe to delete.", card: Vc(t) }, await et(a.callWS({ type: "lovelace/config/save", url_path: dl(a), config: n })), R6(t, i);
 }, Sh = () => {
   try {
     const a = JSON.parse(localStorage.getItem(e2) || "[]");
@@ -19979,24 +20041,24 @@ const i2 = async (a) => et(a.callWS({ type: "lovelace/config", url_path: dl(a), 
   } catch {
     return [];
   }
-}, M6 = (a, t) => {
+}, R6 = (a, t) => {
   try {
-    localStorage.setItem(e2, JSON.stringify([{ t: (/* @__PURE__ */ new Date()).toISOString(), what: t, config: Vc(a) }, ...Sh().map(({ t: e, what: i, config: s }) => ({ t: e, what: i, config: s }))].slice(0, K6)));
+    localStorage.setItem(e2, JSON.stringify([{ t: (/* @__PURE__ */ new Date()).toISOString(), what: t, config: Vc(a) }, ...Sh().map(({ t: e, what: i, config: s }) => ({ t: e, what: i, config: s }))].slice(0, q6)));
   } catch {
   }
-}, $6 = 6e4;
+}, T6 = 6e4;
 let o2 = 0;
-const F6 = () => Date.now() < o2, X1 = () => {
-  o2 = Date.now() + $6;
+const N6 = () => Date.now() < o2, X1 = () => {
+  o2 = Date.now() + T6;
 };
 let r2 = "";
-const R6 = () => r2, tm = (a) => {
+const V6 = () => r2, tm = (a) => {
   r2 = a;
 };
 let Mh = 0;
 const em = (a = 8e3) => {
   Mh = Date.now() + a;
-}, T6 = () => {
+}, z6 = () => {
   const a = Date.now() < Mh;
   return Mh = 0, a;
 };
@@ -20006,7 +20068,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
 }, Vr = (a) => {
   const [t, e] = String(a ?? "").split(":").map(Number);
   return (t || 0) * 60 + (e || 0);
-}, N6 = (a) => {
+}, j6 = (a) => {
   const t = [], e = (h, c) => {
     t.push({ pane: h, msg: c });
   }, i = /* @__PURE__ */ new Set();
@@ -20039,16 +20101,16 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   for (const h of a.babysitter?.contacts ?? []) (!(h.name ?? "").trim() || !(h.phone ?? "").trim()) && e("info", "Every contact needs a name and a number.");
   const p = Nc(a);
   return p && !t.length && e("advanced", p.replace(/^Family Hub: /, "")), t;
-}, n2 = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u, V6 = new RegExp(`^\\s*(${n2.source})\\s+(?=\\S)`, "u"), z6 = (a) => {
-  const t = a.description ?? "", e = V6.exec(a.summary), i = /@icon[:=]\s*(\S+)/.exec(t), s = /\+(\d+)/.exec(t) ?? /^(\d+)$/.exec(t.trim()), o = s ? Number(s[1]) : 0, r = /@grow/.test(t) ? "grow" : /@routine/.test(t) ? "routine" : /@job/.test(t) || o ? "job" : "routine", n = /@am/.test(t) ? "am" : /@after/.test(t) ? "after" : /@bed/.test(t) ? "bed" : "any", l = e ? a.summary.slice(e[0].length) : a.summary, p = /(\d+)\s*min/i.exec(l), h = /(\d+)\s*min\w*/i.exec(t), c = t.replace(/\+\d+/, "").replace(/^\s*\d+\s*$/, "").replace(/@(grow|routine|job|am|after|bed)\b/g, "").replace(/@icon[:=]\s*\S+/, "").replace(/@song\b(?![:=])/, "").replace(p ? /$^/ : /\d+\s*min\w*/i, "").replace(/\s+/g, " ").trim();
+}, n2 = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u, W6 = new RegExp(`^\\s*(${n2.source})\\s+(?=\\S)`, "u"), C6 = (a) => {
+  const t = a.description ?? "", e = W6.exec(a.summary), i = /@icon[:=]\s*(\S+)/.exec(t), s = /\+(\d+)/.exec(t) ?? /^(\d+)$/.exec(t.trim()), o = s ? Number(s[1]) : 0, r = /@grow/.test(t) ? "grow" : /@routine/.test(t) ? "routine" : /@job/.test(t) || o ? "job" : "routine", n = /@am/.test(t) ? "am" : /@after/.test(t) ? "after" : /@bed/.test(t) ? "bed" : "any", l = e ? a.summary.slice(e[0].length) : a.summary, p = /(\d+)\s*min/i.exec(l), h = /(\d+)\s*min\w*/i.exec(t), c = t.replace(/\+\d+/, "").replace(/^\s*\d+\s*$/, "").replace(/@(grow|routine|job|am|after|bed)\b/g, "").replace(/@icon[:=]\s*\S+/, "").replace(/@song\b(?![:=])/, "").replace(p ? /$^/ : /\d+\s*min\w*/i, "").replace(/\s+/g, " ").trim();
   return { name: l, lane: r, slot: n, pts: r === "grow" ? 0 : o, minutes: Number((p ?? h)?.[1] ?? 0), pic: i?.[1] ?? e?.[1] ?? "", song: /@song/.test(t), rest: c };
-}, j6 = (a) => {
+}, L6 = (a) => {
   let t = a.name.trim().replace(/\s+/g, " ");
   const e = /(\d+)\s*min\w*/i.exec(t);
   e && Number(e[1]) !== a.minutes && (t = a.minutes ? t.replace(/\d+(\s*min)/i, `${a.minutes}$1`) : t.replace(/\s*\d+\s*min\w*/i, "").trim());
   const i = a.minutes && !/(\d+)\s*min/i.test(t) ? `${a.minutes} min` : "", s = [a.lane !== "grow" && a.pts > 0 ? `+${a.pts}` : "", `@${a.lane}`, a.slot === "any" ? "" : `@${a.slot}`, i, a.pic ? `@icon:${a.pic}` : "", a.song && !/@song[:=]/.test(a.rest) ? "@song" : "", a.rest];
   return { summary: t, description: s.filter(Boolean).join(" ") };
-}, W6 = (a) => n2.exec(a)?.[0] ?? "", C6 = (a, t, e) => {
+}, Q6 = (a) => n2.exec(a)?.[0] ?? "", B6 = (a, t, e) => {
   const i = `${a} ${t}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "medicine";
   let s = i, o = 2;
   for (; e.includes(s); ) s = `${i}_${o++}`;
@@ -20067,14 +20129,14 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   { id: "pin", name: "PIN", sub: "The parent PIN and what it guards", ic: "lock", group: "Safety" },
   { id: "health", name: "Health", sub: "Whether everything the panel needs is answering", ic: "health", group: "System" },
   { id: "advanced", name: "Advanced", sub: "What is wired up, and earlier versions", ic: "cog", group: "System" }
-], L6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, Q6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, Sd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? L6 : Q6}</svg>` : K(a, t), im = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Ei = ["health", "advanced"], B6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, G6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, Md = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], D6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, zr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], li = (a) => String(a).padStart(2, "0"), ya = (a) => {
+], G6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, D6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, Sd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? G6 : D6}</svg>` : K(a, t), im = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Ei = ["health", "advanced"], Y6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, O6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, Md = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], Z6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, zr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], li = (a) => String(a).padStart(2, "0"), ya = (a) => {
   if (!xe(a)) return a ? String(a) : "Not set";
   const [t, e] = String(a).split(":").map(Number);
   return `${t % 12 || 12}:${li(e)} ${t < 12 ? "am" : "pm"}`;
 }, sm = (a) => {
   const t = new Date(a), e = /* @__PURE__ */ new Date();
   return `${t.toDateString() === e.toDateString() ? "Today" : t.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${t.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
-}, $d = (a, t = 80) => a.length > t ? `${a.slice(0, t - 1)}…` : a, Y6 = [
+}, $d = (a, t = 80) => a.length > t ? `${a.slice(0, t - 1)}…` : a, I6 = [
   ["weather", "Weather"],
   ["weather_page", "Weather page"],
   ["calendars", "Calendars"],
@@ -20126,7 +20188,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   /* ---------------- life ---------------- */
   connectedCallback() {
     super.connectedCallback();
-    const t = R6();
+    const t = V6();
     Hi.some((e) => e.id === t) && (this._pane = t), this._hist = Sh(), window.addEventListener("keydown", this._keys, !0), this._noteT = window.setInterval(() => {
       this._tick++, this._pane === "health" && !this._hbusy && (!this._hreads || Date.now() - this._hreads.at > 6e4) && this._healthRead();
     }, 1e3), X1();
@@ -20138,7 +20200,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     t.has("config") && this.config && ((!this._draft || !this._from || wo(this._draft, this._from)) && (this._draft = Qe(this.config)), this._from = this.config, this._kid >= (this.config.kids ?? []).length && (this._kid = 0)), (t.has("hass") || t.has("config")) && this.hass && !this._access && !this._checking && this._check(), !this.config?.parent_pin && this._access?.ok && this._pane !== "pin" && !Ei.includes(this._pane) && (this._pane = "pin");
   }
   async _check() {
-    this._checking = !0, this._access = await S6(this.hass, this.config), this._checking = !1;
+    this._checking = !0, this._access = await F6(this.hass, this.config), this._checking = !1;
   }
   firstUpdated() {
     this.renderRoot.querySelector('.snav button[aria-current="page"]')?.focus({ preventScroll: !0, focusVisible: !1 });
@@ -20241,7 +20303,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       if (e.next !== e.again) return "The two new PINs are not the same.";
       t.parent_pin = e.next;
     }
-    const s = N6(t);
+    const s = j6(t);
     if (s.length) {
       const o = s.find((r) => r.pane === this._pane) ?? s[0];
       return o.pane === this._pane ? o.msg : `${o.msg} (Fix this under ${Hi.find((r) => r.id === o.pane)?.name ?? "Advanced"}.)`;
@@ -20297,7 +20359,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       });
     } catch {
     }
-    this._draft = Qe(e), this._from = e, this._pin = { cur: "", next: "", again: "" }, this._hist = Sh(), this._sure = "", this._access = { ...this._access ?? { ok: !0 }, latest: void 0, previous: { t: (/* @__PURE__ */ new Date()).toISOString(), what: "Kept in the dashboard", config: Vc(t), from: "dashboard" } }, tm(this._pane), em(), this.dispatchEvent(new CustomEvent("fh-config", { detail: e, bubbles: !0, composed: !0 })), JSON.stringify(vi(t)) !== JSON.stringify(vi(e)) && this._digestSync(e, !0), JSON.stringify(xi(t)) !== JSON.stringify(xi(e)) && this._approveSync(e, !0), JSON.stringify(ki(t)) !== JSON.stringify(ki(e)) && this._cuesSync(e, !0), JSON.stringify(Wo(t)) !== JSON.stringify(Wo(e)) && this.hass && s6(ge() ?? this.hass, e).catch(() => this._say("Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 }));
+    this._draft = Qe(e), this._from = e, this._pin = { cur: "", next: "", again: "" }, this._hist = Sh(), this._sure = "", this._access = { ...this._access ?? { ok: !0 }, latest: void 0, previous: { t: (/* @__PURE__ */ new Date()).toISOString(), what: "Kept in the dashboard", config: Vc(t), from: "dashboard" } }, tm(this._pane), em(), this.dispatchEvent(new CustomEvent("fh-config", { detail: e, bubbles: !0, composed: !0 })), JSON.stringify(vi(t)) !== JSON.stringify(vi(e)) && this._digestSync(e, !0), JSON.stringify(xi(t)) !== JSON.stringify(xi(e)) && this._approveSync(e, !0), JSON.stringify(ki(t)) !== JSON.stringify(ki(e)) && this._cuesSync(e, !0), JSON.stringify(Wo(t)) !== JSON.stringify(Wo(e)) && this.hass && n6(ge() ?? this.hass, e).catch(() => this._say("Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 }));
     {
       const i = ge() ?? this.hass;
       i && Ud(i) && !Tr(i, e) && JSON.stringify(Nr(i, t)) !== JSON.stringify(Nr(i, e)) && this._nightSync(e);
@@ -20332,7 +20394,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     if (!(!this.hass || this._cuBusy)) {
       this._cuBusy = !0, this._tick++;
       try {
-        const i = await p6(ge() ?? this.hass, t);
+        const i = await f6(ge() ?? this.hass, t);
         if (this._cuHeld = ki(t), (i === "made" || i === "updated" ? await Ig(t) : []).length) {
           this._say("Saved, but the house voice could not make the cue lines just now (its daily allowance, or the voice service). The first cue may be silent; it will be made the next time this screen loads.", { bad: !0 });
           return;
@@ -20347,7 +20409,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   }
   /** One child's cues: off until switched on, on his own speaker only. */
   _cuesCard(t, e) {
-    const i = this._draft, s = ge() ?? this.hass, o = t.cues ?? {}, r = ll(i, t), n = l6(i, t, s), l = (y) => this._edit((S) => {
+    const i = this._draft, s = ge() ?? this.hass, o = t.cues ?? {}, r = ll(i, t), n = h6(i, t, s), l = (y) => this._edit((S) => {
       const U = S.kids[e];
       U.cues = U.cues ?? {}, y(U.cues);
     }), p = (y) => String(s?.states[y]?.attributes.friendly_name ?? y.split(".")[1]), h = Zg(s), c = this.config.kids?.[e]?.cues?.on === !0, f = ki(this.config);
@@ -20392,7 +20454,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     if (!(!this.hass || this._dgBusy)) {
       this._dgBusy = "sync", this._tick++;
       try {
-        const i = await f6(ge() ?? this.hass, t);
+        const i = await g6(ge() ?? this.hass, t);
         this._dgHeld = vi(t), e || this._say(i === "made" ? `Set up. The first one comes at ${Kh(t.digest?.time)}.` : i === "updated" ? "The evening digest has been updated." : i === "off" ? "The evening digest is switched off." : "Choose a phone first.");
       } catch {
         this._say(e ? "Saved, but Home Assistant would not take the evening digest. Under People and safety, press “Set it up”." : "Home Assistant would not save the evening digest. It needs an administrator.", { bad: !0 });
@@ -20538,7 +20600,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       @focus=${() => {
       r && (this._kb = t, this._caps = !i.length);
     }} @input=${(n) => {
-      const l = n.target, p = o.digits ? l.value.replace(/\D/g, "") : o.pic ? W6(l.value) : l.value;
+      const l = n.target, p = o.digits ? l.value.replace(/\D/g, "") : o.pic ? Q6(l.value) : l.value;
       p !== l.value && (l.value = p), s(p);
     }}>`;
   }
@@ -20691,7 +20753,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       this._say("Give the job a name first.", { bad: !0 });
       return;
     }
-    const e = j6(t.form), i = this.hass;
+    const e = L6(t.form), i = this.hass;
     await this._jobCall(t.entity, () => t.uid ? i.callService("todo", "update_item", { item: t.uid, rename: e.summary, description: e.description }, { entity_id: t.entity }) : i.callService("todo", "add_item", { item: e.summary, description: e.description }, { entity_id: t.entity }), t.uid ? `Changed: ${e.summary}.` : `Added: ${e.summary}.`) && (this._job = null);
   }
   async _removeJob(t, e) {
@@ -20709,7 +20771,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     const i = J(this.config.kids?.[this._kid] ?? t).chores, s = this._lists[i], o = this.hass?.states[i];
     if (s === "fail") return d`<div class="snote ro" role="note"><span><b>${t.name}’s job list could not be read.</b> Home Assistant has ${o ? "not answered for" : "no to-do list called"} <code>${i}</code>. ${o ? "Try again in a moment." : "Make a to-do list with that name in Home Assistant (Settings, Devices and services, Helpers, To-do list), then come back."}</span></div>`;
     if (!s) return d`<span class="shint" role="status">Reading ${t.name}’s list…</span>`;
-    const r = s, n = Number(o?.attributes.supported_features ?? 0), l = (n & 8) === 8, p = this._ro, h = ut() === "phone", c = [["am", "Morning"], ["after", "After school"], ["bed", "Bedtime"], ["any", "Any time"]], f = { routine: "Routine", job: "Job", grow: "Practice" }, m = (U) => U.lane === "routine" && U.slot === "am", u = r.map((U, N) => ({ c: U, i: N, f: z6(U) })), w = e ? u.filter((U) => m(U.f)) : u, v = e ? [w] : c.map(([U]) => w.filter((N) => N.f.slot === U)), b = (U) => {
+    const r = s, n = Number(o?.attributes.supported_features ?? 0), l = (n & 8) === 8, p = this._ro, h = ut() === "phone", c = [["am", "Morning"], ["after", "After school"], ["bed", "Bedtime"], ["any", "Any time"]], f = { routine: "Routine", job: "Job", grow: "Practice" }, m = (U) => U.lane === "routine" && U.slot === "am", u = r.map((U, N) => ({ c: U, i: N, f: C6(U) })), w = e ? u.filter((U) => m(U.f)) : u, v = e ? [w] : c.map(([U]) => w.filter((N) => N.f.slot === U)), b = (U) => {
       for (const N of v) {
         const R = N.findIndex((F) => F.c.uid === U);
         if (R >= 0) return { g: N, at: R };
@@ -20952,7 +21014,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       this._ktab = "jobs", this._go("children");
     })}>All of ${s.name}’s jobs and routines${K("right", 18)}</button></div>`}
         <span class="label">Things to bring, by day</span>
-        ${D6.map(([h, c]) => {
+        ${Z6.map(([h, c]) => {
       const f = s.bring?.[h] ?? [];
       return this._row(c, "", d`${f.map((m, u) => d`<span class="sitem" style="border:0;padding:0;min-height:0">${this._txt(`bring.${o}.${h}.${u}`, `${c}: thing ${u + 1}`, m, (w) => this._edit((v) => {
         v.kids[o].bring[h][u] = w;
@@ -21046,7 +21108,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
         <div><button class="pill tap" data-act="med-add" @click=${() => {
       const l = i[0]?.name ?? "";
       r((p) => {
-        p.push({ id: C6(l, `med ${p.length + 1}`, p.map((h) => h.id)), label: "", time: "07:00", ...l ? { who: l } : {} });
+        p.push({ id: B6(l, `med ${p.length + 1}`, p.map((h) => h.id)), label: "", time: "07:00", ...l ? { who: l } : {} });
       }), this._focusSoon(`med.${e.length}.label`);
     }}>${K("plus", 18)}Add a medicine</button></div>
       </div>
@@ -21178,7 +21240,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       b && (Iv(!qe()), q("set"), this.requestUpdate());
     }))) : g}
         ${h?.heartbeat ? this._row("This is the wall panel", "The wall panel tells Home Assistant it is running, and is the only screen that uses its camera.", this._sw("This screen is the wall panel", je(), () => void this._strict("Change this screen?").then((b) => {
-      b && (p4(!je()), q("set"), this.requestUpdate());
+      b && (f4(!je()), q("set"), this.requestUpdate());
     }))) : g}
       </div>` : g}
       ${t === "home" ? d`<div class="scard"><h3>${K("list", 20)}Words and lists</h3>
@@ -21584,16 +21646,16 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     if (!this._hbusy) {
       this._hbusy = !0, this._tick++;
       try {
-        this._hreads = await I4(this.hass, this.config);
+        this._hreads = await E4(this.hass, this.config);
       } finally {
         this._hbusy = !1, this._tick++;
       }
     }
   }
   _health() {
-    const t = Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }), e = X4(t);
-    window.__fhHealth = () => t6(Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }));
-    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${G6[o]}>${K(B6[o], r)}</span>`, s = this._hreads ? st(new Date(this._hreads.at)) : "";
+    const t = Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }), e = a6(t);
+    window.__fhHealth = () => i6(Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }));
+    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${O6[o]}>${K(Y6[o], r)}</span>`, s = this._hreads ? st(new Date(this._hreads.at)) : "";
     return d`<div class="hsum" data-mark=${e.mark} role="status">${i(e.mark, 28)}<span class="sgrow"><b>${e.words}</b>${e.which ? d`<span class="hwhich">${e.which}</span>` : g}<span class="shint">${this._hbusy ? "Checking now…" : s ? `Checked at ${s}. Everything else is as this screen sees it now.` : "Checking now…"}</span></span>
         <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => {
       q("tap"), this._healthRead();
@@ -21625,7 +21687,7 @@ const am = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
         ${o.length ? g : d`<span class="shint">Nothing has been changed from Settings yet.</span>`}
       </div>
       <div class="scard"><h3>Wired up in YAML</h3>
-        <div class="sadv">${Y6.filter(([n]) => t[n] !== void 0).map(([n, l]) => d`<b>${l}</b><span><code>${n}</code>: ${s(t[n])}</span>`)}
+        <div class="sadv">${I6.filter(([n]) => t[n] !== void 0).map(([n, l]) => d`<b>${l}</b><span><code>${n}</code>: ${s(t[n])}</span>`)}
           ${i.map((n) => {
       const l = J(n);
       return d`<b>${n.name}’s helpers</b><span>${[l.chores, l.points, l.lifetime, l.streak, l.avatar, l.calendar].map((p) => d`<code>${p}</code>${this.hass?.states[p] ? "" : " (missing)"} `)}</span>`;
@@ -21951,10 +22013,10 @@ fi.styles = [te, Ni, pt`
 }, fi._pinKeys = (t) => [String(t.parent_pin ?? ""), t.pin_minutes ?? 5, t.pin_shuffle !== !1, t.meds_pin !== !1, t.chat?.pin_after_bedtime !== !1];
 let $h = fi;
 customElements.get("fh-settings") || customElements.define("fh-settings", $h);
-const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
+const P6 = 0.15, H6 = 2, E6 = 15 * 6e4, J6 = (a, t, e = w6) => {
   const i = Math.max(0, ...t.filter((s) => Number.isFinite(s)));
-  return { p: a, best: i, ok: Number.isFinite(a) && a >= e && a - i >= O6 };
-}, H6 = (a, t = Date.now()) => a.kind === "art" && !!a.chk && (a.chk === "wait" || /^busy@\d+$/.test(a.chk) && t - Number(a.chk.slice(5)) > I6), E6 = (a, t, e, i) => {
+  return { p: a, best: i, ok: Number.isFinite(a) && a >= e && a - i >= P6 };
+}, X6 = (a, t = Date.now()) => a.kind === "art" && !!a.chk && (a.chk === "wait" || /^busy@\d+$/.test(a.chk) && t - Number(a.chk.slice(5)) > E6), t3 = (a, t, e, i) => {
   if (!a) return null;
   const s = {};
   for (const o of t) {
@@ -21965,7 +22027,7 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
     s[o] = [l * e / 100, p * i / 100, h * e / 100, c * i / 100];
   }
   return s;
-}, J6 = (a, t, e) => {
+}, e3 = (a, t, e) => {
   const i = t - e;
   if (i <= 0 || !a.length) return 0.2;
   const s = Math.min(...a.map((p) => p[1])), o = Math.max(...a.map((p) => p[3])), r = t * 0.04, n = Math.max(0, Math.min(i, s - r)), l = Math.max(0, Math.min(i, o + r - e));
@@ -21982,17 +22044,17 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
 }, Rd = async (a, t, e) => {
   const i = await a.callService.call(a, "ai_task", t, e, void 0, !1, !0);
   return i?.response ?? i;
-}, X6 = async (a, t, e, i) => {
+}, a3 = async (a, t, e, i) => {
   let [s, o, r, n] = i;
   const l = (r - s) * 0.06, p = (n - o) * 0.06;
   s = Math.max(0, s - l), o = Math.max(0, o - p), r = Math.min(t, r + l), n = Math.min(e, n + p);
   const h = 768, c = r - s, f = n - o, m = h * 0.92 / Math.max(c, f), [u, w] = di(h, h);
   return w.fillStyle = "#efe9df", w.fillRect(0, 0, h, h), w.drawImage(a, s, o, c, f, (h - c * m) / 2, (h - f * m) / 2, c * m, f * m), Fh(u);
-}, t3 = (a, t, e, i = 0.45) => {
+}, i3 = (a, t, e, i = 0.45) => {
   const [s, o, r, n] = a, l = Math.min(t, e, Math.max(r - s, n - o) * (1 + 2 * i)), p = (s + r) / 2, h = (o + n) / 2;
   return [Math.max(0, Math.min(t - l, p - l / 2)), Math.max(0, Math.min(e - l, h - l / 2)), l];
-}, e3 = (a) => (a.kids ?? []).filter((t) => !!t.sheet).map((t) => ({ name: t.name, sheet: t.sheet, about: t.about ?? "" })), a3 = async (a, t, e, i = "x") => {
-  const s = Ze(t), o = pa(t), r = e3(t), n = Ri(a, o.painter), l = Jg(a, o.judge), p = o.locator && a.states[o.locator] ? o.locator : n, h = (b, k = {}) => a.callService("todo", "update_item", { item: e.uid, description: wn({ ...e, ...b }), ...k }, { entity_id: s }), c = r.filter((b) => e.who.includes(b.name)), f = [], m = [];
+}, s3 = (a) => (a.kids ?? []).filter((t) => !!t.sheet).map((t) => ({ name: t.name, sheet: t.sheet, about: t.about ?? "" })), o3 = async (a, t, e, i = "x") => {
+  const s = Ze(t), o = pa(t), r = s3(t), n = Ri(a, o.painter), l = Jg(a, o.judge), p = o.locator && a.states[o.locator] ? o.locator : n, h = (b, k = {}) => a.callService("todo", "update_item", { item: e.uid, description: wn({ ...e, ...b }), ...k }, { entity_id: s }), c = r.filter((b) => e.who.includes(b.name)), f = [], m = [];
   let u = 0;
   const w = async (b) => {
     for (const k of f) lo(a, k);
@@ -22017,11 +22079,11 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
       structure: S,
       instructions: `The attached picture is a storybook painting with ${c.length === 1 ? "one boy" : `${c.length} boys`} in it: ${c.map((at) => at.name).join(", ")}. Tell them apart by age and look (${U}). Give each boy's head as a box in percentages of the picture.`,
       attachments: [{ media_content_id: e.file, media_content_type: /\.png$/i.test(e.file) ? "image/png" : "image/jpeg" }]
-    }), R = E6(N?.data, c.map((at) => at.name), k, _);
+    }), R = t3(N?.data, c.map((at) => at.name), k, _);
     if (!R) return await v();
     const F = async (at) => {
       const Rt = `fhchk-${i}-${at.name.toLowerCase()}-${f.length}.png`;
-      if (!await _o(a, Rt, await X6(A, k, _, R[at.name]))) throw new Error("could not save the face");
+      if (!await _o(a, Rt, await a3(A, k, _, R[at.name]))) throw new Error("could not save the face");
       f.push(Rt);
       const As = r.map((Gt, Ss) => `picture ${Ss + 1} is ${Gt.name} (${Gt.about.split(".")[0].replace(/^He is /, "aged ")})`).join(", "), Us = {};
       r.forEach((Gt, Ss) => {
@@ -22029,12 +22091,12 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
       });
       const qs = await Rd(a, "evaluate", { entity_id: l, task_name: "Family Hub who is it", questions: Us, attachments: [...r.map((Gt) => ({ media_content_id: `media-source://media_source/local/${Gt.sheet}`, media_content_type: /\.png$/i.test(Gt.sheet) ? "image/png" : "image/jpeg" })), { media_content_id: `media-source://media_source/local/${Rt}`, media_content_type: "image/png" }] }), Ia = (Gt) => Number(qs?.answers?.[Gt.toLowerCase()]?.noul ?? NaN);
       if (!qs?.answers) throw new Error("no answer");
-      return P6(Ia(at.name), r.filter((Gt) => Gt.name !== at.name).map((Gt) => Ia(Gt.name)));
+      return J6(Ia(at.name), r.filter((Gt) => Gt.name !== at.name).map((Gt) => Ia(Gt.name)));
     }, T = {};
     for (const at of c) {
       let Rt = await F(at);
-      for (let As = 0; As < Z6 && !Rt.ok; As++) {
-        const [Us, qs, Ia] = t3(R[at.name], k, _), [Gt, Ss] = di(1024, 1024);
+      for (let As = 0; As < H6 && !Rt.ok; As++) {
+        const [Us, qs, Ia] = i3(R[at.name], k, _), [Gt, Ss] = di(1024, 1024);
         Ss.drawImage(A, Us, qs, Ia, Ia, 0, 0, 1024, 1024);
         const pl = `fhchk-${i}-${at.name.toLowerCase()}-win${As}.png`;
         if (!await _o(a, pl, await Fh(Gt))) throw new Error("could not save the window");
@@ -22066,7 +22128,7 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
       if (T[at.name] = Math.round(Rt.p * 100) / 100, !Rt.ok)
         return await a.callService("todo", "remove_item", { item: e.uid }, { entity_id: s }), lo(a, Fd(e.file)), w({ result: "dropped", lk: T, repaired: u });
     }
-    const W = Math.round(k * 9 / 16) <= _ ? Math.round(k * 9 / 16) : _, L = W === _ ? Math.round(_ * 16 / 9) : k, M = Math.round((_ - W) * J6(Object.values(R), _, W)), C = Math.round((k - L) / 2), [X, I] = di(1920, 1080);
+    const W = Math.round(k * 9 / 16) <= _ ? Math.round(k * 9 / 16) : _, L = W === _ ? Math.round(_ * 16 / 9) : k, M = Math.round((_ - W) * e3(Object.values(R), _, W)), C = Math.round((k - L) / 2), [X, I] = di(1920, 1080);
     I.drawImage(A, C, M, L, W, 0, 0, 1920, 1080);
     let ot = 2166136261;
     for (let at = 0; at < e.file.length; at++) ot = Math.imul(ot ^ e.file.charCodeAt(at), 16777619);
@@ -22077,16 +22139,16 @@ const O6 = 0.15, Z6 = 2, I6 = 15 * 6e4, P6 = (a, t, e = u6) => {
   }
 };
 let Td = !1;
-const i3 = async (a, t, e) => {
+const r3 = async (a, t, e) => {
   if (!a?.user?.is_admin || Td) return 0;
-  const i = e.filter((r) => H6(r));
+  const i = e.filter((r) => X6(r));
   if (!i.length) return 0;
   Td = !0;
   let s = 0;
   const o = { kept: 0, dropped: 0, repaired: 0, later: 0 };
   try {
     for (const p of i.slice(0, 6)) {
-      const h = await a3(a, t, p, (s + 1).toString(36) + Date.now().toString(36).slice(-3));
+      const h = await o3(a, t, p, (s + 1).toString(36) + Date.now().toString(36).slice(-3));
       s++, o.repaired += h.repaired, h.result === "kept" ? o.kept++ : h.result === "dropped" ? o.dropped++ : o.later++;
     }
     const r = Ze(t), n = i[0].d, l = o.dropped ? `${o.kept} kept on the screen's check; ${o.dropped} did not look enough like the boys${o.repaired ? ` (faces repainted ${o.repaired} times)` : ""}.` : o.later ? "Some pictures could not be checked yet; the screen will try again." : "";
@@ -22096,20 +22158,20 @@ const i3 = async (a, t, e) => {
     Td = !1;
   }
   return s;
-}, s3 = (a = [], t = {}, e = /* @__PURE__ */ new Date()) => {
+}, n3 = (a = [], t = {}, e = /* @__PURE__ */ new Date()) => {
   if (!a.length) return !1;
   const i = Bt(e), s = Math.max(300, mt(t.end ?? "06:30"));
   return i < s || a.some((o) => i >= mt(Ve(o.bedtime, e)));
-}, o3 = (a) => {
+}, l3 = (a) => {
   const t = a.getHours() * 60 + a.getMinutes() + a.getSeconds() / 60;
   return [0.5 + 0.5 * Math.sin(t / 9), 0.5 + 0.5 * Math.cos(t / 14)];
-}, r3 = 3 * 6e4, n3 = 6e4, rm = 6, l2 = (a) => {
+}, d3 = 3 * 6e4, p3 = 6e4, rm = 6, l2 = (a) => {
   const t = Math.max(1, Math.min(100, a.floor ?? gt.brightFloor)), e = Math.max(t, Math.min(100, a.ceiling ?? 100)), i = Number.isFinite(a.elevation), s = Number.isFinite(a.lux) && a.lux >= 0;
   if (!i && !s) return e;
   const o = i ? Math.max(0, Math.min(1, (a.elevation + 6) / 36)) : 0.5, r = s ? Math.max(0, Math.min(1, Math.log10(a.lux + 1) / 3)) : o;
   return Math.round(Math.max(t, Math.min(e, t + (e - t) * (i ? o : r) + (i && s ? (r - 0.5) * 40 : 0))));
 };
-class l3 {
+class h3 {
   constructor(t, e, i) {
     this.host = t, this.cfg = e, this.touched = i, this.on = !1, this.since = 0, this.cur = null, this.prev = null, this.items = [], this.camFault = "", this._pool = [], this._seen = /* @__PURE__ */ new Set(), this._n = 0, this._shownAt = 0, this._loadedAt = 0, this._loading = !1, this._cam = null, this._level = -1, this._hub = -1, this._hubAt = 0, this._state = "", this.camQuietUntil = 0;
   }
@@ -22134,7 +22196,7 @@ class l3 {
       this.wake();
       return;
     }
-    const o = this.idleMs || (s ? r3 : 0);
+    const o = this.idleMs || (s ? d3 : 0);
     !this.on && o && t >= o && !e && !document.hidden && this.enter(i), this.on && Date.now() - this._shownAt >= this.intervalMs && this._next(), this.on && Date.now() - this._loadedAt > 10 * 6e4 && this._load(i);
   }
   enter(t = []) {
@@ -22165,7 +22227,7 @@ class l3 {
           s && (this._loadedAt = 0);
         });
         const i = this.cfg();
-        e && i && i3(this.host.hass, i, e).then((s) => {
+        e && i && r3(this.host.hass, i, e).then((s) => {
           s && (this._loadedAt = 0);
         }).catch(() => {
         }), e && (this.items = e, this._pool = Wv(e));
@@ -22212,7 +22274,7 @@ class l3 {
       return;
     }
     const n = Number(o.states["sun.sun"]?.attributes.elevation), l = i.backlight_room ? Number(o.states[i.backlight_room]?.state) : NaN, p = i.backlight_auto === !1 ? Math.max(1, Math.min(100, i.backlight_max ?? 100)) : l2({ elevation: o.states["sun.sun"] ? n : void 0, lux: Number.isFinite(l) ? l : void 0, floor: i.backlight_min, ceiling: i.backlight_max });
-    this._hub < 0 ? (this._hub = p, this._hubAt = e) : p !== this._hub && e - this._hubAt >= n3 && (this._hub += Math.max(-rm, Math.min(rm, p - this._hub)), this._hubAt = e);
+    this._hub < 0 ? (this._hub = p, this._hubAt = e) : p !== this._hub && e - this._hubAt >= p3 && (this._hub += Math.max(-rm, Math.min(rm, p - this._hub)), this._hubAt = e);
     const h = Math.round(this._hub * Math.max(1, Math.min(100, i.backlight_art ?? gt.dimArt)) / 100), c = Math.min(h, Math.max(1, Math.min(100, i.backlight_night ?? gt.dimNight))), f = Math.max(1, Math.min(100, t === "hub" ? this._hub : t === "art" ? h : c));
     if (f === this._level && t === this._state || (this._state = t, f === this._level)) return;
     this._level = f;
@@ -22232,8 +22294,8 @@ class l3 {
     this._cam?.stop(), this._cam = null;
   }
 }
-const d3 = (a, t) => {
-  const [e, i] = o3(t.now), s = `left:${(e * 100).toFixed(2)}%;top:${(i * 100).toFixed(2)}%;transform:translate(${(-e * 100).toFixed(2)}%, ${(-i * 100).toFixed(2)}%)`, o = (l, p) => d`<img class="aimg" alt="" draggable="false" ?data-out=${p} src=${l.url}>`, r = a.cur, n = t.frame !== "mat" && ut() !== "phone" && ut() !== "tall";
+const c3 = (a, t) => {
+  const [e, i] = l3(t.now), s = `left:${(e * 100).toFixed(2)}%;top:${(i * 100).toFixed(2)}%;transform:translate(${(-e * 100).toFixed(2)}%, ${(-i * 100).toFixed(2)}%)`, o = (l, p) => d`<img class="aimg" alt="" draggable="false" ?data-out=${p} src=${l.url}>`, r = a.cur, n = t.frame !== "mat" && ut() !== "phone" && ut() !== "tall";
   return r && n ? d`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${t.night} ?data-closing=${t.closing} data-full
       @pointerdown=${t.onWake} @keydown=${t.onWake}>
     ${a.prev ? Ne(a.prev.n, o(a.prev, !0)) : g}${Ne(a.cur.n, o(a.cur, !1))}
@@ -22262,7 +22324,7 @@ const d3 = (a, t) => {
         ${t.lines.map((l) => d`<span class="ainfo">${l}</span>`)}</div>
     </div></div>
   </div>`;
-}, p3 = `
+}, f3 = `
   .artm { position: absolute; inset: 0; z-index: 38; overflow: hidden; isolation: isolate; background: #0b0d12; color: #fff; cursor: pointer; animation: afade 2.5s linear backwards; touch-action: none;
     --ink: #fff; --ink2: rgba(255,255,255,.82); --ink3: rgba(255,255,255,.6); --paper: transparent; --track: rgba(255,255,255,.26); --accent: #fff; --danger: #fff; --ground: transparent; }
   .artm:focus-visible { outline: none; }
@@ -22405,7 +22467,7 @@ const d3 = (a, t) => {
   const i = d2(t);
   return a.find((s) => s.start <= i && i <= s.end) ?? [...a].filter((s) => s.start > i && an(t, Rh(s.start)) <= e).sort((s, o) => s.start.localeCompare(o.start))[0];
 }, Es = (a, t) => t.phase === "before" ? t.sleeps === 1 ? `1 sleep to ${a.title}!` : `${t.sleeps} sleeps to ${a.title}!` : t.phase === "during" ? `Day ${t.day} of ${t.of} in ${a.title}` : `${a.title} is over`, Th = `
-fh:`, h3 = (a) => {
+fh:`, m3 = (a) => {
   const t = a.description ?? "", e = t.lastIndexOf(Th);
   if (e < 0) return null;
   let i;
@@ -22419,26 +22481,26 @@ fh:`, h3 = (a) => {
   return { uid: a.uid, title: String(i.title ?? a.summary).slice(0, 60), start: i.start, end: i.end < i.start ? i.start : i.end, theme: ie(String(i.theme)).id, event: s?.title ? s : void 0, at: Number(i.at) || 0 };
 }, zd = async (a, t) => {
   try {
-    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(h3).filter((i) => !!i).sort((i, s) => i.start.localeCompare(s.start));
+    return ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).map(m3).filter((i) => !!i).sort((i, s) => i.start.localeCompare(s.start));
   } catch {
     return null;
   }
-}, c3 = (a) => `${`${ie(a.theme).emoji} A family holiday: ${a.title}, ${a.start} to ${a.end}. The Family Hub counts the sleeps and dresses the calendar for it.`}${Th}${JSON.stringify({ v: 1, kind: "holiday", title: a.title, start: a.start, end: a.end, theme: a.theme, event: a.event ?? null, at: a.at ?? Date.now() })}`, dm = async (a, t, e) => {
-  const i = { description: c3(e), due_date: e.start, status: "completed" }, s = `${ie(e.theme).emoji} ${e.title} (family holiday)`;
+}, u3 = (a) => `${`${ie(a.theme).emoji} A family holiday: ${a.title}, ${a.start} to ${a.end}. The Family Hub counts the sleeps and dresses the calendar for it.`}${Th}${JSON.stringify({ v: 1, kind: "holiday", title: a.title, start: a.start, end: a.end, theme: a.theme, event: a.event ?? null, at: a.at ?? Date.now() })}`, dm = async (a, t, e) => {
+  const i = { description: u3(e), due_date: e.start, status: "completed" }, s = `${ie(e.theme).emoji} ${e.title} (family holiday)`;
   if (e.uid) await a.callService("todo", "update_item", { item: e.uid, rename: s, ...i }, { entity_id: t });
   else {
     await a.callService("todo", "add_item", { item: s, description: i.description, due_date: i.due_date }, { entity_id: t });
     const r = ((await a.callWS({ type: "todo/item/list", entity_id: t })).items ?? []).find((n) => n.summary === s && n.status !== "completed");
     r && await a.callService("todo", "update_item", { item: r.uid, status: "completed" }, { entity_id: t });
   }
-}, f3 = async (a, t, e) => {
+}, g3 = async (a, t, e) => {
   await a.callService("todo", "remove_item", { item: [e] }, { entity_id: t });
 }, Js = (a, t, e) => x`
   <path d="M-40 0 l-12 -10 v20 z" fill=${t}/>
   <ellipse cx="-20" cy="0" rx="21" ry="11" fill=${a}/>
   ${e ? x`<path d="M-30 -10 q4 10 0 20 M-17 -11 q5 11 0 22" stroke=${e} stroke-width="4" fill="none"/>` : ""}
   <path d="M-24 -10 q6 -8 12 -1" fill=${t}/>
-  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Ji = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, m3 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, u3 = (a) => x`
+  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Ji = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, b3 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, w3 = (a) => x`
   <defs><linearGradient id="hsSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3f6"/><stop offset=".3" stop-color="#2fcadf"/><stop offset=".75" stop-color="#1182bf"/><stop offset="1" stop-color="#0b4f86"/></linearGradient>
     <linearGradient id="hsSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b3"/><stop offset="1" stop-color="#e8c27f"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSea)"/>
@@ -22450,7 +22512,7 @@ fh:`, h3 = (a) => {
     ${[[24, -6], [40, -10], [56, -4], [72, -11], [88, -5], [104, -9], [120, -3], [36, 2], [64, 4], [96, 2]].map(([t, e]) => x`<circle cx=${t} cy=${e} r="2.2" fill="#eaf4ff"/>`)}
     <circle cx="12" cy="-3" r="1.8" fill="#0b1626"/></g></g>
   <g class="hs-manta"><g transform="translate(0 46)"><g class="hs-flap"><path d="M0 0 c-10 -4 -26 -22 -44 -20 c14 8 20 22 22 30 c10 -4 16 -8 22 -10 c6 2 12 6 22 10 c2 -8 8 -22 22 -30 c-18 -2 -34 16 -44 20z" fill="#1d3557"/><path d="M0 10 v26" stroke="#1d3557" stroke-width="2"/></g></g></g>
-  ${m3([60, 140, 205, 330, 410, 470, 540], 200)}
+  ${b3([60, 140, 205, 330, 410, 470, 540], 200)}
   <path d="M0 200 q90 -16 180 -4 t200 2 t220 -6 v48 h-600z" fill="url(#hsSand)"/>
   <path d="M30 222 q20 -4 40 0 M260 228 q24 -5 48 0 M470 224 q20 -4 40 0" stroke="#d8ae66" stroke-width="2" fill="none"/>
   <g class="hs-sway" style="--t:5s"><path d="M30 214 q-10 -22 4 -44 q12 -18 0 -40" stroke="#3fb86a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M44 214 q8 -20 -2 -36" stroke="#2f9a56" stroke-width="6" stroke-linecap="round" fill="none"/></g>
@@ -22468,7 +22530,7 @@ fh:`, h3 = (a) => {
   ${Ji(126, 15, -5.8, 0.62, Js("#ff8a1f", "#ff8a1f", "#fff"))}
   ${Ji(90, 17, -10.2, 0.75, Js("#2463eb", "#ffd23f"), !0)}
   ${a ? Ji(160, 19, -4.2, 0.5, Js("#ffd23f", "#ffd23f"), !0) : ""}
-  ${Ji(60, 22, -12.6, 0.45, Js("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, g3 = () => x`
+  ${Ji(60, 22, -12.6, 0.45, Js("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, x3 = () => x`
   <defs><linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".6" stop-color="#d9f3ff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSky)"/><circle class="hs-sun" cx="500" cy="54" r="30" fill="#ffd23f"/>
   <g class="hs-cloud"><path d="M90 50 q10 -20 30 -10 q14 -16 32 0 q20 0 18 16 h-90 q-6 -8 10 -6z" fill="#fff"/></g>
@@ -22476,27 +22538,27 @@ fh:`, h3 = (a) => {
   <path d="M0 176 q150 -16 300 -2 t300 -4 v70 h-600z" fill="#ffe0a3"/>
   <g class="hs-sway" style="--t:4.8s"><path d="M110 200 q-6 -60 18 -110" stroke="#8a5a2b" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M128 90 q-40 -10 -56 10 M128 90 q30 -24 56 -6 M128 90 q-20 -30 -40 -30 M128 90 q14 -30 40 -26 M128 90 q4 26 30 34" stroke="#3fb86a" stroke-width="8" stroke-linecap="round" fill="none"/></g>
   <g class="hs-bob"><circle cx="300" cy="196" r="16" fill="#fff"/><path d="M284 196 a16 16 0 0 1 16 -16 v16z" fill="#ff5d8f"/><path d="M316 196 a16 16 0 0 1 -16 16 v-16z" fill="#2463eb"/><path d="M300 180 a16 16 0 0 1 16 16 h-16z" fill="#ffd23f"/></g>
-  <g class="hs-swim" style="--t:18s"><g transform="translate(0 212)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#ef4444"/><path d="M-10 -6 l-8 -8 M10 -6 l8 -8" stroke="#ef4444" stroke-width="3"/><circle cx="-4" cy="-8" r="2" fill="#10202c"/><circle cx="4" cy="-8" r="2" fill="#10202c"/></g></g>`, b3 = () => x`
+  <g class="hs-swim" style="--t:18s"><g transform="translate(0 212)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#ef4444"/><path d="M-10 -6 l-8 -8 M10 -6 l8 -8" stroke="#ef4444" stroke-width="3"/><circle cx="-4" cy="-8" r="2" fill="#10202c"/><circle cx="4" cy="-8" r="2" fill="#10202c"/></g></g>`, k3 = () => x`
   <defs><linearGradient id="hsSnowSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb6ff"/><stop offset="1" stop-color="#e8f2ff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSnowSky)"/>
   <path d="M0 170 l120 -110 70 60 90 -90 120 120 80 -60 120 90 v100 h-600z" fill="#7d93c9"/><path d="M120 60 l-24 22 16 -4 8 12 10 -14 16 8z M280 30 l-30 30 18 -6 12 14 10 -16 20 8z M480 90 l-20 18 12 -2 8 8 6 -10 14 4z" fill="#fff"/>
   <path d="M0 200 q150 -30 300 -10 t300 -10 v60 h-600z" fill="#fff"/>
   <g class="hs-swim" style="--t:16s"><g transform="translate(0 182) rotate(8)"><path d="M-14 14 h34" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><circle cx="2" cy="-14" r="5" fill="#ffd23f"/><path d="M2 -9 v14 l-6 8 M2 5 l8 8 M-6 -4 l16 4" stroke="#2463eb" stroke-width="4" stroke-linecap="round"/></g></g>
-  ${Array.from({ length: 22 }, (a, t) => x`<circle class="hs-snow" cx=${t * 53 % 600} cy="-6" r=${1.6 + t % 3} fill="#fff" style="--dl:${t * 0.7 % 8}s;--t:${7 + t % 5}s"/>`)}`, w3 = () => x`
+  ${Array.from({ length: 22 }, (a, t) => x`<circle class="hs-snow" cx=${t * 53 % 600} cy="-6" r=${1.6 + t % 3} fill="#fff" style="--dl:${t * 0.7 % 8}s;--t:${7 + t % 5}s"/>`)}`, v3 = () => x`
   <defs><linearGradient id="hsDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2b5a"/><stop offset=".7" stop-color="#e98a4f"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsDusk)"/>${Array.from({ length: 16 }, (a, t) => x`<circle class="hs-tw" cx=${t * 71 % 600} cy=${10 + t * 37 % 70} r="1.6" fill="#fff" style="--dl:${t % 5 * 0.6}s"/>`)}
   <path d="M0 180 q100 -40 200 -10 t200 -20 t200 10 v80 h-600z" fill="#2f5d3a"/>
   ${[40, 90, 470, 540].map((a, t) => x`<g class="hs-sway" style="--t:${5 + t}s"><path d="M${a} 200 v-60" stroke="#5a3b22" stroke-width="7"/><circle cx=${a} cy="128" r="26" fill="#3f8a4f"/><circle cx=${a - 14} cy="142" r="18" fill="#357a45"/></g>`)}
   <path d="M250 206 l50 -60 50 60z" fill="#ff9f43"/><path d="M300 146 l-14 60 h28z" fill="#e07a22"/>
-  <g><path d="M380 210 l20 -8 l20 8" stroke="#5a3b22" stroke-width="6" stroke-linecap="round"/><path class="hs-fire" d="M400 204 c-10 -10 -4 -22 0 -30 c4 8 12 14 6 26 c4 -4 6 -10 4 -14 c8 8 4 18 -10 18z" fill="#ffb703"/></g>`, x3 = () => x`
+  <g><path d="M380 210 l20 -8 l20 8" stroke="#5a3b22" stroke-width="6" stroke-linecap="round"/><path class="hs-fire" d="M400 204 c-10 -10 -4 -22 0 -30 c4 8 12 14 6 26 c4 -4 6 -10 4 -14 c8 8 4 18 -10 18z" fill="#ffb703"/></g>`, y3 = () => x`
   <defs><linearGradient id="hsCity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#7b5cff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsCity)"/>
   ${[[20, 120], [70, 90], [120, 140], [170, 70], [230, 110], [290, 60], [350, 130], [400, 80], [460, 120], [520, 95], [570, 140]].map(([a, t]) => x`<rect x=${a} y=${240 - t - 30} width="44" height=${t + 30} fill="#2a1f66"/>${Array.from({ length: Math.floor(t / 22) }, (e, i) => x`<rect class="hs-tw" x=${a + 8 + i % 2 * 18} y=${240 - t - 20 + i * 20} width="8" height="8" fill="#ffd23f" style="--dl:${(a + i) % 5 * 0.4}s"/>`)}`)}
   <g class="hs-turn" style="transform-origin:300px 120px"><circle cx="300" cy="120" r="70" fill="none" stroke="#fff" stroke-width="3"/>${Array.from({ length: 8 }, (a, t) => x`<line x1="300" y1="120" x2=${300 + Math.cos(t * Math.PI / 4) * 70} y2=${120 + Math.sin(t * Math.PI / 4) * 70} stroke="#fff" stroke-width="2"/><circle cx=${300 + Math.cos(t * Math.PI / 4) * 70} cy=${120 + Math.sin(t * Math.PI / 4) * 70} r="8" fill=${["#ff5d8f", "#ffd23f", "#3fb86a", "#2463eb"][t % 4]}/>`)}</g>
   ${[[120, "#ff5d8f"], [430, "#ffd23f"], [520, "#3fb86a"]].map(([a, t], e) => x`<g class="hs-rise" style="--dl:${e * 2.2}s;--t:${9 + e * 2}s"><ellipse cx=${a} cy="250" rx="12" ry="15" fill=${t}/><path d="M${a} 265 q-4 10 2 20" stroke="#fff" fill="none"/></g>`)}`, Xs = (a, t = "card", e = 0) => {
-  const i = a === "reef" ? u3(t !== "card") : a === "snow" ? b3() : a === "bush" ? w3() : a === "city" ? x3() : g3(), s = t === "col" ? `${e % 4 * 150} 96 150 144` : "0 0 600 240";
+  const i = a === "reef" ? w3(t !== "card") : a === "snow" ? k3() : a === "bush" ? v3() : a === "city" ? y3() : x3(), s = t === "col" ? `${e % 4 * 150} 96 150 144` : "0 0 600 240";
   return d`<svg class="hs hs-${a} hs-${t}" viewBox=${s} preserveAspectRatio=${t === "col" ? "xMidYMax slice" : "xMidYMid slice"} aria-hidden="true">${i}</svg>`;
-}, k3 = pt`
+}, _3 = pt`
   .hs { display: block; width: 100%; height: 100%; }
   .hs * { transform-box: fill-box; }
   .hs .hs-swim { animation: hs-swim var(--t, 20s) linear var(--dl, 0s) infinite backwards; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); transform-box: view-box; }
@@ -22633,7 +22695,7 @@ fh:`, h3 = (a) => {
   .holthemes.sm { gap: 6px; } .holthemes.sm .holtheme { width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; font-size: var(--fs-4); }
   :host([data-phone]) .sheet.holsheet { width: 100%; height: 100%; border-radius: 0; }
   :host([data-phone]) .holsheet .holnum { font-size: var(--fs-d5); }
-`, v3 = "dinner ", Nh = 60, os = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, gs = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, Nh), y3 = (a) => {
+`, K3 = "dinner ", Nh = 60, os = (a) => `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`, gs = (a) => String(a ?? "").replace(/\s+/g, " ").trim().slice(0, Nh), A3 = (a) => {
   const t = /^dinner (\{.*\})\s*$/s.exec(String(a ?? ""));
   if (!t) return null;
   try {
@@ -22642,10 +22704,10 @@ fh:`, h3 = (a) => {
   } catch {
     return null;
   }
-}, pm = (a, t) => !!t && !!a?.states[t], _3 = async (a, t, e = /* @__PURE__ */ new Date()) => {
+}, pm = (a, t) => !!t && !!a?.states[t], U3 = async (a, t, e = /* @__PURE__ */ new Date()) => {
   const i = await a.callWS({ type: "todo/item/list", entity_id: t }), s = {}, o = os(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 1));
   for (const r of i.items) {
-    const n = y3(r.description);
+    const n = A3(r.description);
     if (n) {
       if (n.d < o || s[n.d]) {
         r.uid && a.callService("todo", "remove_item", { item: r.uid }, { entity_id: t }).catch(() => {
@@ -22656,20 +22718,20 @@ fh:`, h3 = (a) => {
     }
   }
   return s;
-}, K3 = async (a, t, e, i, s) => {
+}, q3 = async (a, t, e, i, s) => {
   const o = gs(i);
-  s?.uid && await a.callService("todo", "remove_item", { item: s.uid }, { entity_id: t }), o && await a.callService("todo", "add_item", { item: `Dinner ${e}: ${o}`, description: v3 + JSON.stringify({ v: 1, d: e, text: o }) }, { entity_id: t });
-}, A3 = (a) => [...new Set(String(a ?? "").split(/\s*(?:,|;|\band\b)\s*/i).map((t) => t.trim()).filter((t) => t.length > 1).map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].slice(0, 12), U3 = d`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  s?.uid && await a.callService("todo", "remove_item", { item: s.uid }, { entity_id: t }), o && await a.callService("todo", "add_item", { item: `Dinner ${e}: ${o}`, description: K3 + JSON.stringify({ v: 1, d: e, text: o }) }, { entity_id: t });
+}, S3 = (a) => [...new Set(String(a ?? "").split(/\s*(?:,|;|\band\b)\s*/i).map((t) => t.trim()).filter((t) => t.length > 1).map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].slice(0, 12), M3 = d`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="120" cy="32" r="14"></circle><path d="M120 6v6M120 52v6M94 32h6M140 32h6M102 14l4 4M134 46l4 4M102 50l4-4M134 18l4-4"></path>
   <path d="M28 60l24-30 16 24-28 14zM52 30l-12 38M28 60l40-6"></path><path d="M40 68c3 9-9 11-5 20s14 5 19 12"></path>
-  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, Wr = 120, q3 = 30, S3 = 3 * 6e4, M3 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, $3 = (a, t) => {
+  <path d="M6 102c16-8 30-8 46 0s30 8 46 0 30-8 56 0" stroke-width="2.5"></path></svg>`, Wr = 120, $3 = 30, F3 = 3 * 6e4, R3 = (a) => a < 720 ? 720 : a < 1020 ? 1020 : 1440, T3 = (a, t) => {
   const e = ["unknown", "unavailable"].includes(t) ? "" : t, i = a ? new Date(a * 1e3) : null;
   return !i || !e && i.getHours() === 0 && i.getMinutes() === 0 && i.getSeconds() === 0 ? null : nt(i, /* @__PURE__ */ new Date()) ? { at: i, by: e } : null;
-}, F3 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", R3 = [
+}, N3 = (a) => a < 720 ? "Morning" : a < 1020 ? "Afternoon" : "Evening", V3 = [
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], T3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, N3 = 5e3, Vh = "0.38.80", V3 = 4e3, jd = "fh-settings-after", z3 = 3e4, j3 = 350, W3 = 700, C3 = 1e3, hm = "family-hub-theme", cm = "family-hub-sounds", Wd = {
+], z3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, j3 = 5e3, Vh = "0.38.81", W3 = 4e3, jd = "fh-settings-after", C3 = 3e4, L3 = 350, Q3 = 700, B3 = 1e3, hm = "family-hub-theme", cm = "family-hub-sounds", Wd = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -22685,9 +22747,9 @@ fh:`, h3 = (a) => {
   sunny: "Sunny",
   windy: "Windy",
   "windy-variant": "Windy"
-}, L3 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Vt = class Vt extends St {
+}, G3 = "fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat", Vt = class Vt extends St {
   constructor() {
-    super(...arguments), this.fitCtl = new Ie(this), this.lookCtl = new ce(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new c4(), this._useAt = Date.now() - W1 + 6e4, this._wifiUntil = 0, this._vis = () => {
+    super(...arguments), this.fitCtl = new Ie(this), this.lookCtl = new ce(this), this._view = "week", this._anchor = /* @__PURE__ */ new Date(), this._events = [], this._soon = [], this._notesDraft = null, this._evNotes = [], this._holidays = [], this._holKey = "", this._holPick = "", this._holBusy = !1, this._holOpen = null, this._theme = "sea", this._dkMode = "light", this._dk = !1, this._dkFade = !1, this._dkAuto = !1, this._dkWishAt = 0, this._dkSettled = !1, this._dkByHand = !1, this._fingerDown = !1, this._look = "glass", this._opts = {}, this._snd = "on", this._sfxOn = !1, this._recOn = !1, this._prefTick = 0, this._sheet = "", this._now = /* @__PURE__ */ new Date(), this._toast = "", this._toastAct = null, this._opener = null, this._pinFrom = null, this._remState = "ok", this._remShow = 99, this._mLines = 1, this._evKey = "", this._compact = !1, this._top = 110, this._bot = 122, this._wx = {}, this._reminders = [], this._remTk = {}, this._remOut = /* @__PURE__ */ new Set(), this._remDue = /* @__PURE__ */ new Set(), this._remSeq = {}, this._pressEl = null, this._pressAt = 0, this._bump = 0, this._remJust = "", this._nightManual = !1, this._page = "planner", this._kid = 0, this._photo = "", this._musicFocus = "", this._sh = [], this._musicKid = "", this._homeKid = "", this._leftKid = "", this._leftKidAt = 0, this._photos = [], this._photoIdx = 0, this._lastTouch = Date.now(), this._idle = !1, this._calError = !1, this._calKept = 0, this._calMissed = [], this._calFull = 0, this._calSeen = {}, this._calSince = Date.now(), this._calTick = 0, this._calsRef = null, this._beatAt = 0, this._use = new u4(), this._useAt = Date.now() - W1 + 6e4, this._wifiUntil = 0, this._vis = () => {
       document.visibilityState === "hidden" && this._use.flush(this.hass, this._config?.health?.use_log);
     }, this._waiting = [], this._waitSeen = "", this._waitBusy = "", this._dinners = {}, this._dnSeen = "", this._dn = { day: "", text: "", buy: "", field: "text", caps: !0, busy: !1, ok: !1 }, this._nt = { text: "", caps: !0, busy: !1 }, this._dinner = null, this._dinnerCooldown = 0, this._alarm = 0, this._alarmSeen = 0, this._pinAsk = null, this._asker = "", this._fetchedKey = "", this._fetchGen = 0, this._dayKey = "", this._noMenu = (t) => {
       !je() || t.composedPath()[0]?.closest?.('input, textarea, [contenteditable="true"]') || t.preventDefault();
@@ -22713,7 +22775,7 @@ fh:`, h3 = (a) => {
       }
       const e = t, i = !!e && this._settling(e);
       (!e || e.isPrimary) && (this._dropped = i, this._byFinger = e?.pointerType === "touch" || e?.pointerType === "pen"), this._handAt = Date.now(), i && e.stopPropagation(), this._touchFx(t);
-    }, this._handAt = 0, this._byFinger = !1, this._settleUntil = 0, this._dropped = !1, this._art = new l3(this, () => this._config, () => {
+    }, this._handAt = 0, this._byFinger = !1, this._settleUntil = 0, this._dropped = !1, this._art = new h3(this, () => this._config, () => {
       this._lastTouch = Date.now(), this._idle && (this._idle = !1);
     }), this._nightKey = "", this._musicAt = 0, this._wakeDown = !1, this._swallowUntil = 0, this._wakeUp = () => {
       this._fingerDown = !1, this._handAt = Date.now(), this._wakeDown && (this._wakeDown = !1, this._swallowUntil = Date.now() + 120);
@@ -22824,8 +22886,8 @@ fh:`, h3 = (a) => {
       s !== this._dnSeen && (this._dnSeen = s, this._loadDinners());
     }
     if (t.has("_page") && (t.get("_page") === "kid" && (this._leftKid = this._config?.kids?.[this._kid]?.name ?? "", this._leftKidAt = Date.now()), this._page !== "home" ? this._homeKid = "" : this._homeKid = Date.now() - this._leftKidAt < 12e4 ? this._leftKid : ""), t.has("_page") && (this._page !== "music" ? this._musicKid = "" : t.get("_page") === "kid" && (this._musicKid = this._config?.kids?.[this._kid]?.name ?? "")), t.has("_page") && (t.get("_page") === "kid" && this._config?.kids?.[this._kid]?.mode === "picture" ? (this._leftPicKid = Date.now(), this._picHops = 0) : this._picHops++), t.has("_page") && this._page === "doodle" && (this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 12e4), this.hasUpdated && (t.has("_sheet") || t.has("_page"))) {
-      const e = Date.now(), i = t.has("_page") && e - this._handAt > C3;
-      this._settleUntil = Math.max(this._settleUntil, e + (i ? W3 : t.has("_sheet") ? j3 : 0)), i && this._fingerDown && this._byFinger && (this._dropped = !0);
+      const e = Date.now(), i = t.has("_page") && e - this._handAt > B3;
+      this._settleUntil = Math.max(this._settleUntil, e + (i ? Q3 : t.has("_sheet") ? L3 : 0)), i && this._fingerDown && this._byFinger && (this._dropped = !0);
     }
     if (t.has("_pinAsk")) {
       const e = t.get("_pinAsk");
@@ -22922,7 +22984,7 @@ fh:`, h3 = (a) => {
    * screen it is one line, "1 private message, on your phone", with no name, face or Seen; a phone-sized screen (a parent's own) shows the rows.
    */
   _waitingBody() {
-    const t = this._waiting, e = ut() === "phone", i = t.filter((o) => o.k === "chat").length, s = R3.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
+    const t = this._waiting, e = ut() === "phone", i = t.filter((o) => o.k === "chat").length, s = V3.map((o) => ({ ...o, rows: t.filter((r) => r.k === o.k && (e || o.k !== "chat")).sort((r, n) => r.t - n.t) })).filter((o) => o.rows.length);
     return d`${this._sheetHead("Waiting for a parent", t.length ? "Each one waits here and on a parent’s phone until it is answered." : "", "bell")}
       <div class="waitlist">${s.map((o) => d`<section class="waitgrp" data-kind=${o.k} aria-label=${o.title}>
         <div class="wgh"><span class="wgi" aria-hidden="true">${K(o.ic, 20)}</span><span class="wgt"><b>${o.title}</b><span>${o.say}</span></span></div>
@@ -22943,7 +23005,7 @@ fh:`, h3 = (a) => {
       return;
     }
     try {
-      this._dinners = await _3(this.hass, t, this._now), this.requestUpdate();
+      this._dinners = await U3(this.hass, t, this._now), this.requestUpdate();
     } catch {
     }
   }
@@ -22962,8 +23024,8 @@ fh:`, h3 = (a) => {
     if (!(!this.hass || t.busy || !t.day)) {
       this._dn = { ...t, busy: !0 }, this.requestUpdate();
       try {
-        await et(K3(this.hass, e, t.day, t.text, this._dinners[t.day]));
-        const s = gs(t.text) ? A3(t.buy) : [];
+        await et(q3(this.hass, e, t.day, t.text, this._dinners[t.day]));
+        const s = gs(t.text) ? S3(t.buy) : [];
         let o = 0;
         if (s.length && this.hass.states[i]) {
           const r = (await this.hass.callWS({ type: "todo/item/list", entity_id: i })).items.filter((n) => n.status === "needs_action").map((n) => n.summary.toLowerCase());
@@ -23075,7 +23137,7 @@ fh:`, h3 = (a) => {
     }
     this._tick = window.setInterval(() => this._onTick(), 1e3), this._unlockOff = og(() => {
       this._lockMins = Math.ceil(Ao() / 6e4), Ao() || Qs(), this.requestUpdate();
-    }), T6() && (this._sheet = "settings"), this._poll = window.setInterval(() => {
+    }), z6() && (this._sheet = "settings"), this._poll = window.setInterval(() => {
       this._fetchedKey = "", this._refresh(), this._loadSoon();
     }, 5 * 6e4), this._pinger = window.setInterval(() => void this._ping(), 6e4), this._offHouse = Qo((t) => this._houseChanged(t)), oa.attach(this._watchHost);
     {
@@ -23241,7 +23303,7 @@ fh:`, h3 = (a) => {
   _goHome(t, e) {
     if (this._art.on && Qs(), this._art.on || this._fingerDown) return;
     if (ut() === "phone" || qe()) {
-      this._sheet === "meds" && t > z3 && (this._sheet = "");
+      this._sheet === "meds" && t > C3 && (this._sheet = "");
       return;
     }
     if (e <= 0) return;
@@ -23251,7 +23313,7 @@ fh:`, h3 = (a) => {
     const s = i ? "music" : this._morningWindow() ? "morning" : "planner";
     if (this._page === s && !this._sheet && (s === "music" || this._view === "week" && nt(this._anchor, /* @__PURE__ */ new Date()))) return;
     const o = Math.min(t, i ? 1 / 0 : Date.now() - this._musicHeld), r = i && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1e3 : i ? Math.max(e, (this._config?.music_home_seconds ?? 15) * 1e3) : e;
-    if (!(o <= (this._midWay() ? Math.max(r, S3) : r))) {
+    if (!(o <= (this._midWay() ? Math.max(r, F3) : r))) {
       if (Qs(), s === "music") {
         this._page = "music", this._sheet = "";
         return;
@@ -23262,11 +23324,11 @@ fh:`, h3 = (a) => {
   /** (batch 18) the wall's frame count, asked for from the health sheet: Settings closes, 3 s pass, frames are counted for 5 s on whatever page
    *  shows, and one line goes to the health log (health.ts). Removed at the release candidate. */
   async _countFrames() {
-    this._sheet = "", await new Promise((r) => window.setTimeout(r, Q4));
-    const { n: t, gap: e } = await O4(), i = this.renderRoot.querySelector(".fh"), s = { n: t, gap: e, page: this._page === "planner" ? `planner (${this._view})` : this._page, look: this._lk, dark: !!i?.hasAttribute("data-dark"), calm: !!i?.hasAttribute("data-calm"), reduce: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, at: Date.now() };
+    this._sheet = "", await new Promise((r) => window.setTimeout(r, D4));
+    const { n: t, gap: e } = await P4(), i = this.renderRoot.querySelector(".fh"), s = { n: t, gap: e, page: this._page === "planner" ? `planner (${this._view})` : this._page, look: this._lk, dark: !!i?.hasAttribute("data-dark"), calm: !!i?.hasAttribute("data-calm"), reduce: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, at: Date.now() };
     let o = !1;
     try {
-      o = !!this.hass && await Z4(this.hass, this._config, s);
+      o = !!this.hass && await H4(this.hass, this._config, s);
     } catch {
     }
     this._say(`${Math.round(t / ($c / 1e3))} frames a second, longest gap ${e} ms.${o ? " Written to the health log." : " It couldn’t be written to the health log."}`, 8e3);
@@ -23301,7 +23363,7 @@ fh:`, h3 = (a) => {
       this._art.tick(Date.now() - this._lastTouch, this._artBlocked(), this._eventsOn(t, this._soon).map((l) => l.title), n), this._art.on !== r && (this._now = t), !this._art.on && this._nightManual && (this._nightManual = !1), this._art.backlight(this._art.on ? n ? "night" : "art" : "hub", t.getTime());
     }
     (e || this._dinner || this._off || t.getSeconds() % 15 === 0) && (this._now = t);
-    const i = Date.now() - this._lastTouch, s = (this._config?.idle_seconds ?? q3) * 1e3;
+    const i = Date.now() - this._lastTouch, s = (this._config?.idle_seconds ?? $3) * 1e3;
     if (this._goHome(i, s), t.getSeconds() % 15) return;
     {
       const r = this._config?.health, n = Date.now();
@@ -23321,7 +23383,7 @@ fh:`, h3 = (a) => {
     }
     if (t.size === 1 && t.has("hass") && this._config) {
       const e = t.get("hass");
-      return this.renderRoot?.querySelectorAll(L3).forEach((i) => {
+      return this.renderRoot?.querySelectorAll(G3).forEach((i) => {
         i.hass = this.hass;
       }), En(e, this.hass, this._watch());
     }
@@ -23349,7 +23411,7 @@ fh:`, h3 = (a) => {
     }), t.offsetWidth, t.setAttribute(e, ""), clearTimeout(this._moveT), this._moveT = window.setTimeout(() => t.removeAttribute(e), i));
   }
   updated(t) {
-    if (oa.drawn(), !this._voiceSynced && this.hass?.states && this._config?.voice?.sync && (this._voiceSynced = !0, Bb(this.hass, this._config.chat?.pipeline)), !this._cuesWarmed && this.hass?.states && this._config && (this._cuesWarmed = !0, d6(this._config)), t.has("_page") && t.get("_page") !== void 0 && this._page !== "kid" && this._move(this.renderRoot.querySelector('.dock .item[aria-current="page"]:not(.kidbtn)'), "data-arrive", 900), t.has("hass") && this._watchJar(), t.has("_page") && this._use.open(this._page), t.has("_sheet") && (this._sheet && this._use.open(`s-${this._sheet}`), this._sheet !== "sitter" && this._wifiUntil && (this._wifiUntil = 0)), this.hass && this._config) {
+    if (oa.drawn(), !this._voiceSynced && this.hass?.states && this._config?.voice?.sync && (this._voiceSynced = !0, Bb(this.hass, this._config.chat?.pipeline)), !this._cuesWarmed && this.hass?.states && this._config && (this._cuesWarmed = !0, c6(this._config)), t.has("_page") && t.get("_page") !== void 0 && this._page !== "kid" && this._move(this.renderRoot.querySelector('.dock .item[aria-current="page"]:not(.kidbtn)'), "data-arrive", 900), t.has("hass") && this._watchJar(), t.has("_page") && this._use.open(this._page), t.has("_sheet") && (this._sheet && this._use.open(`s-${this._sheet}`), this._sheet !== "sitter" && this._wifiUntil && (this._wifiUntil = 0)), this.hass && this._config) {
       const s = `${JSON.stringify(this._config.art ?? {})}|${this._lk}|${!!this.hass.states[Ze(this._config)]}`;
       s !== this._nightKey && (this._nightKey = s, Xg(this.hass, this._config, this._lk));
     }
@@ -23707,7 +23769,7 @@ fh:`, h3 = (a) => {
   }
   _openEvent(t, e) {
     this._private(t) && !qe() || (q("tap"), this._evAsk = "", this._evBusy = !1, this._evOpen = { ev: t, day: lt(e) }, this._sheet = "event", this._evNotes = [], this._notesOn && this.hass && Vg(this.hass, this._notesList).then((i) => {
-      i && this._evOpen?.ev === t && (this._evNotes = L5(i, t));
+      i && this._evOpen?.ev === t && (this._evNotes = G5(i, t));
     }));
   }
   /** What the calendar an event lives in lets this screen do with it: delete needs the calendar's "delete", a change needs "update" or (remove and add again) "delete" and "create". For one of a repeating series it asks which: just this one, this and all later ones, or (to delete) all of them. */
@@ -23879,7 +23941,7 @@ fh:`, h3 = (a) => {
       const m = async () => {
         if (!(!s.uid || !this.hass))
           try {
-            await et(f3(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((u) => u.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
+            await et(g3(this.hass, this._notesList, s.uid), 15e3), this._holidays = this._holidays.filter((u) => u.uid !== s.uid), this._sheet = "", this._say(`${s.title} is an ordinary trip again`);
           } catch {
             q("error"), this._say("That didn’t change: Home Assistant did not answer.", 8e3);
           }
@@ -24031,7 +24093,7 @@ fh:`, h3 = (a) => {
    * afternoon one, midnight for an evening one), then nothing on the header: the 7:30 pm digest names it. The sheet still says Overdue all day.
    */
   _medStatus(t, e) {
-    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && nt(r, /* @__PURE__ */ new Date()) ? r : null, p = Bt(this._now), h = mt(e), c = Math.max(h + Wr + 120, M3(h));
+    const i = this.hass?.states[`input_datetime.fh_med_${t}`], s = this.hass?.states[`input_text.fh_med_${t}_by`]?.state ?? "", o = ["unknown", "unavailable"].includes(s) ? "" : s, r = i?.attributes.timestamp ? new Date(i.attributes.timestamp * 1e3) : null, n = !!r && !o && r.getHours() === 0 && r.getMinutes() === 0 && r.getSeconds() === 0, l = r && !n && nt(r, /* @__PURE__ */ new Date()) ? r : null, p = Bt(this._now), h = mt(e), c = Math.max(h + Wr + 120, R3(h));
     return {
       given: l,
       by: o,
@@ -24118,7 +24180,7 @@ fh:`, h3 = (a) => {
     try {
       const c = await et(Promise.all([s.callApi("GET", `states/input_datetime.fh_med_${t}`), s.callApi("GET", `states/input_text.fh_med_${t}_by`)]));
       o.ts = Number(c[0]?.attributes?.timestamp ?? 0) || void 0, o.by = c[1]?.state ?? "", n = ["unavailable", ""].includes(o.by) ? "unknown" : o.by;
-      const f = $3(Number(c[0]?.attributes?.timestamp ?? 0), c[1]?.state ?? "");
+      const f = T3(Number(c[0]?.attributes?.timestamp ?? 0), c[1]?.state ?? "");
       if (f) {
         this._medAlready = { id: t, ...f };
         return;
@@ -24480,7 +24542,7 @@ fh:`, h3 = (a) => {
   }
   _artView(t, e, i, s) {
     const o = this._now, r = Ff(o), n = this._isNight(), l = this._arcs(this._eventsOn(o, this._soon)).map((p) => n ? { ...p, colour: "rgba(255,178,107,.7)" } : p);
-    return d3(this._art, {
+    return c3(this._art, {
       now: o,
       hm: r.hm,
       ampm: r.ampm,
@@ -24502,7 +24564,7 @@ fh:`, h3 = (a) => {
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
   _isNight() {
     const t = this._config.night;
-    return this._nightManual || !!t && Rf(this._now, t.start, t.end) || s3(this._config.kids, this._config.quiet, this._now);
+    return this._nightManual || !!t && Rf(this._now, t.start, t.end) || n3(this._config.kids, this._config.quiet, this._now);
   }
   /**
    * One fixed row of at most two chips, so the header never changes height. One order for all of them (second review, item 3):
@@ -24526,7 +24588,7 @@ fh:`, h3 = (a) => {
       } else if (m.length && !b)
         i.push([2, d`<button class="cap tap" data-kind="med" data-p="2" aria-label=${`Medicine: ${m.length} due`} @click=${v}>${xt("pill", 22)}<span style="white-space:nowrap">${m.length} due</span></button>`]);
       else if (u.length && !b) {
-        const k = F3(mt(u[0].m.time)), _ = `${u.length === 1 ? `${k} dose` : `${u.length} ${k.toLowerCase()} doses`} not recorded`;
+        const k = N3(mt(u[0].m.time)), _ = `${u.length === 1 ? `${k} dose` : `${u.length} ${k.toLowerCase()} doses`} not recorded`;
         i.push([3.5, d`<button class="cap tap" data-kind="med" data-quiet data-p="3" aria-label=${`Medicine: ${_}: check before giving`} @click=${v}>${xt("pill", 22)}<span class="mq"><b>${_}</b><span>Check before giving</span></span></button>`]);
       } else !f.length && !m.length && !u.length && w.length && this._now.getHours() < 12 && i.push([5, d`<button class="cap tap ok" data-kind="med" data-p="5" aria-label=${`Medication given${w.length === 1 ? ` at ${st(w[0].s.given)}` : `: ${w.length}`}`} @click=${v}>${xt("pill", 22)}${K("check", 18)}<span>${w.length === 1 ? st(w[0].s.given) : `${w.length} given`}</span></button>`]);
     }
@@ -24688,7 +24750,7 @@ fh:`, h3 = (a) => {
   _calNote() {
     const t = this._config.calendars ?? [];
     if (!t.length || this._calError || !bt()) return g;
-    const e = n4(this.hass, t, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), i = this._isNight() ? "" : d4(e);
+    const e = p4(this.hass, t, this._calSeen, this._calSince, Date.now(), this._config.health?.calendar_minutes ?? 30), i = this._isNight() ? "" : c4(e);
     if (i) return d`<span class="calnote" data-warn role="status">${K("alert", 18)}<span>${i}</span><button class="pill tap" data-act="cal-retry" @click=${() => {
       this._fetchedKey = "", this._refresh(), this._loadSoon();
     }}>Try again</button></span>`;
@@ -24755,7 +24817,7 @@ fh:`, h3 = (a) => {
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span class="content" style="font-size:var(--fs-4);font-weight:var(--w-bold, 700)">${n.title}</span>
           <span class="muted evwho" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600);display:flex;align-items:center;gap:6px">${this._chip(n.who, n.colour, !0)}${n.who}</span>
           ${n.location ? d`<span class="muted loc">${K("pin", 16)}<span class="ell">${n.location}</span></span>` : g}</span>
-        </button>`) : this._evKey !== this._fetchedKey ? g : d`<div class="empty freeday"><span class="pic">${U3}</span><h2 class="t-sub">Nothing on.</h2><span style="font-size:var(--fs-3)">A free day!</span></div>`}
+        </button>`) : this._evKey !== this._fetchedKey ? g : d`<div class="empty freeday"><span class="pic">${M3}</span><h2 class="t-sub">Nothing on.</h2><span style="font-size:var(--fs-3)">A free day!</span></div>`}
     </div>`, r = ke(this._lk, "dayview", { arcs: this._arcs(i), now: s ? this._now : void 0, size: 340 });
     return r === g ? o : d`<div class="dayview"><div class="dayart">${r}</div>${o}</div>`;
   }
@@ -24824,7 +24886,7 @@ fh:`, h3 = (a) => {
         ${pm(this.hass, Jt(t)) ? d`<button class="rem tap dinline" data-act="dinner" aria-label=${this._dinnerTonight ? `Dinner tonight: ${this._dinnerTonight}. Tap for the week` : "No dinner set for tonight. Tap to plan the week"} @click=${() => {
       this._dn = { ...this._dn, day: "", ok: !1 }, this._sheet = "dinner";
     }}>
-          <span class="dinmark" aria-hidden="true">${T3}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : g}
+          <span class="dinmark" aria-hidden="true">${z3}</span><span class="content">${this._dinnerTonight ? d`Dinner: <b>${this._dinnerTonight}</b>` : d`<span class="muted">Dinner tonight?</span>`}</span><span class="dingo" aria-hidden="true">${K("right", 18)}</span></button>` : g}
         ${this._remState !== "ok" ? d`<span class="muted remfail" role="alert" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600);line-height:1.3">${this._remState === "missing" ? "The reminders list is not in Home Assistant. Check the card settings." : "Can’t load the reminders."}</span>
           ${this._remState === "failed" ? d`<button class="pill tap" style="align-self:flex-start" @click=${() => {
       this._loadReminders();
@@ -24996,13 +25058,13 @@ fh:`, h3 = (a) => {
         e && (this._sheet = "settings");
       });
     };
-    this._config.parent_pin && !F6() ? this._pinAsk = { reason: "Open Settings?", sheet: "sitter", run: t } : t();
+    this._config.parent_pin && !N6() ? this._pinAsk = { reason: "Open Settings?", sheet: "sitter", run: t } : t();
   }
   async _onDeployedBuild() {
     if (!bt()) return !0;
     let t = 0;
     if (!await Promise.race([oa.checkBuild(), new Promise((i) => {
-      t = window.setTimeout(() => i(""), V3);
+      t = window.setTimeout(() => i(""), W3);
     })]).catch(() => "").finally(() => clearTimeout(t))) return !0;
     this._say("This screen is on another version. Reloading.");
     try {
@@ -25071,7 +25133,7 @@ fh:`, h3 = (a) => {
   _wallDown(t) {
     !je() || !t.isPrimary || (clearTimeout(this._wallHoldT), this._wallAt = { x: t.clientX, y: t.clientY }, this._wallHoldT = window.setTimeout(() => {
       this._wallAt = void 0, this._wallOpen();
-    }, N3));
+    }, j3));
   }
   _wallMove(t) {
     this._wallAt && Math.hypot(t.clientX - this._wallAt.x, t.clientY - this._wallAt.y) > 24 && this._wallUp();
@@ -25341,7 +25403,7 @@ fh:`, h3 = (a) => {
       <div class="info2">${u.map((v) => d`<div class="icol">${v}</div>`)}</div>`;
   }
 };
-Vt.styles = [te, Ni, pt`${Pt(Ks)}`, pt`${Pt(p3)}`, k3], Vt.properties = {
+Vt.styles = [te, Ni, pt`${Pt(Ks)}`, pt`${Pt(f3)}`, _3], Vt.properties = {
   hass: { attribute: !1 },
   _config: { state: !0 },
   _notesDraft: { state: !0 },
@@ -25402,7 +25464,7 @@ Vt.styles = [te, Ni, pt`${Pt(Ks)}`, pt`${Pt(p3)}`, k3], Vt.properties = {
   _compact: { state: !0 },
   _top: { state: !0 },
   _bot: { state: !0 }
-}, Vt.cues = { haCues: ki, cueBlock: Rc, ownRoom: ll, cueLines: Tc }, Vt.term = { haTerm: Wo }, Vt.bright = l2, Vt.trust = { snapshotOf: m4, snapText: u4, snapParse: g4, restoreCalls: b4, useTotals: f4, haTrust: L1 }, Vt.digest = { haDigest: vi }, Vt.approve = { haApprove: xi, askParse: bc }, Vt.MED_KEY = "family-hub-med-log";
+}, Vt.cues = { haCues: ki, cueBlock: Rc, ownRoom: ll, cueLines: Tc }, Vt.term = { haTerm: Wo }, Vt.bright = l2, Vt.trust = { snapshotOf: b4, snapText: w4, snapParse: x4, restoreCalls: k4, useTotals: g4, haTrust: L1 }, Vt.digest = { haDigest: vi }, Vt.approve = { haApprove: xi, askParse: bc }, Vt.MED_KEY = "family-hub-med-log";
 let zh = Vt;
 customElements.get("family-hub-card") || customElements.define("family-hub-card", zh);
 const jh = window;
