@@ -359,6 +359,19 @@ await polish();
     const p = await wall('look=glass&page=music&mview=house', '20:10'); await M(p).locator(`.mzone[data-zone="${BED}"] .vstep[data-step="up"]`).click(); await p.waitForTimeout(400);
     const why = await pad(p), sent = await levels(p, BED);
     ok62('after bedtime: "Louder" on an asleep bedroom sends no volume_set and asks first', ASK.test(why) && !sent.length, { why, sent }); });
+  await step('after bedtime, List view (the shared slider): a drag across an asleep bedroom\'s rail asks first and sends nothing', async () => {
+    const p = await wall('look=glass&page=music&mview=list', '20:10'); await railAcross(p, BED); const why = await pad(p), sent = await levels(p, BED);
+    ok62('after bedtime, List view (the shared slider): a drag across an asleep bedroom\'s rail asks first and sends nothing', ASK.test(why) && !sent.length, { why, sent }); });
+  await step('after bedtime: "Louder" then the PIN sends 0.35; a press outside the pad puts the level back and sends nothing', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); const up = M(p).locator(`.mzone[data-zone="${BED}"] .vstep[data-step="up"]`);
+    await up.click(); await p.waitForTimeout(700); const shownAsking = (await M(p).locator(`.mzone[data-zone="${BED}"] .zvol`).innerText()).trim();
+    await p.mouse.click(30, 1000); await p.waitForTimeout(500); const gone = !(await pad(p)), back = (await M(p).locator(`.mzone[data-zone="${BED}"] .zvol`).innerText()).trim(), none = await levels(p, BED);
+    await up.click(); await p.waitForTimeout(500); for (const d of '1234') await M(p).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(600); const sent = await levels(p, BED);
+    ok62('after bedtime: "Louder" then the PIN sends 0.35; a press outside the pad puts the level back and sends nothing', shownAsking === '35' && gone && back === '30' && !none.length && sent.length === 1 && sent[0] === 0.35, { shownAsking, gone, back, none, sent }); });
+  await step('after bedtime, with the house\'s 5-minute window: the PIN sends what the thumb showed (0.45), not the top', async () => {
+    const p = await wall('look=glass&page=music&mview=house&unlock=5', '20:10'); await knobUp(p, BED); const why = await pad(p), shown = (await M(p).locator(`.mzone[data-zone="${BED}"] .zvol`).innerText()).trim();
+    if (why) { for (const d of '1234') await M(p).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(600); } const sent = await levels(p, BED);
+    ok62('after bedtime, with the house\'s 5-minute window: the PIN sends what the thumb showed (0.45), not the top', ASK.test(why) && shown === '45' && sent.length === 1 && sent[0] === 0.45, { why, shown, sent }); });
   await step('after bedtime: the arrow key on an asleep bedroom\'s knob asks first', async () => {
     const p = await wall('look=glass&page=music&mview=house', '20:10'); await M(p).locator(`.mzone[data-zone="${BED}"] .grab`).focus(); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(400);
     const why = await pad(p), sent = await levels(p, BED);

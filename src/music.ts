@@ -706,7 +706,7 @@ export class FhMusic extends LitElement {
   private _callMsg = '';
   private _pinAsk: { reason: string; run: () => void; no?: () => void; vol?: boolean } | null = null;
   /** Raises of sleeping bedrooms waiting on one "Turn … up?" pad (batch 62): what each would send. */
-  private _volWait: Record<string, { v: number; want: number; from?: number }> = {};
+  private _volWait: Record<string, { v: number; from?: number }> = {};
   private _pinTo: MediaHit | null = null;
   private _adding = false;
   /** Someone is choosing a jukebox song from pictures. */
@@ -788,7 +788,7 @@ export class FhMusic extends LitElement {
   /** What the family calls it: the room's name on the map, else the speaker's own name. */
   private _name(p?: HassEntity): string { if (!p) return 'a speaker'; for (const f of this._floors) for (const r of f.rooms) for (const z of r.zones) if (z.p.entity_id === p.entity_id) return z.name || r.name; return String(p.attributes.friendly_name ?? 'a speaker'); }
   private _mix(p?: HassEntity): string[] { return ((p?.attributes.group_members as string[] | undefined) ?? []).filter((id) => id !== p?.entity_id); }
-  private _guard(reason: string, run: () => void, no?: () => void): void { if (this.pin) this._pinAsk = { reason, run, no }; else run(); }
+  private _guard(reason: string, run: () => void, no?: () => void): void { if (this.pin) { const was = this._pinAsk; this._pinAsk = { reason, run, no }; if (was?.vol) was.no?.(); } else run(); }
 
   private async _loadRadio(): Promise<void> {
     const key = this.source + JSON.stringify(this.stations);
@@ -1018,11 +1018,13 @@ export class FhMusic extends LitElement {
   private _setVol(id: string, to: number, commit: boolean, back = false): void {
     const want = Math.max(0, Math.min(100, Math.round(to)));
     const p = this._list.find((x) => x.entity_id === id), real = typeof p?.attributes.volume_level === 'number' ? Math.round(p.attributes.volume_level * 100) : null;
-    // where a drag started, so a slip of more than 30 points can be taken back
-    if (!commit && !(id in this._volFrom) && real !== null) this._volFrom[id] = real;
+    // where a drag started (the level shown then, which may be one just sent), so a slip of more than 30 points can be taken back
+    const was = this._dv[id] ?? real, dragging = this._held === id && id in this._volFrom;
+    if (!commit && !dragging && was !== null) this._volFrom[id] = was;
+    if (!dragging && commit) delete this._volFrom[id]; // a press or a key: never measured from a drag that was lost
     // one step (batch 62, R-080): on a locked shared screen one drag, press or key raises a room by VOL_STEP at most, from where it began.
-    // Lowering is always free; "Back to N" restores; a parent's window and a parent's own screen lift it (parentUnlocked covers both)
-    const base = this._volFrom[id] ?? this._dv[id] ?? real, open = parentUnlocked();
+    // Lowering is always free; "Back to N" restores; a parent's window and a parent's own screen lift it (parentUnlocked covers both); with no PIN set there is no lock
+    const base = this._volFrom[id] ?? was, open = !this.pin || parentUnlocked();
     const v = !back && !open && base !== null && base !== undefined && want > base + VOL_STEP ? base + VOL_STEP : want;
     // a soft detent every ten points while it slides, and one small note when it is let go
     const shown = this._dv[id] ?? real; if (!commit && shown !== null && shown !== undefined && Math.floor(shown / 10) !== Math.floor(v / 10)) sfx('slide');
@@ -1030,7 +1032,7 @@ export class FhMusic extends LitElement {
     if (!commit) return;
     const from = this._volFrom[id]; delete this._volFrom[id];
     // a bedroom after its bedtime (batch 62): on a locked shared screen every raise asks a parent first, the play guard's pad with words of its own; lowering never asks
-    if (!back && !open && base !== null && base !== undefined && v > base && this._asleep(id) && this._cleared !== id && this._cleared !== '*' && this.pin) { this._askLouder(id, v, want, from); return; }
+    if (!back && !open && base !== null && base !== undefined && v > base && this._asleep(id) && this._cleared !== id && this._cleared !== '*' && this.pin) { this._askLouder(id, v, from); return; }
     this._sendVol(id, v, from, back);
   }
   /** Send a volume that has been let go: the Undo for a big slip, and the thumb held at the new level until Home Assistant reports it. If Home Assistant refuses, the thumb glides back and the page says so. */
@@ -1043,14 +1045,17 @@ export class FhMusic extends LitElement {
     this._h.callService('media_player', 'volume_set', { entity_id: id, volume_level: v / 100 })
       .then(() => { window.setTimeout(clear, 900); }, (e: unknown) => { clear(); this._oops(`Couldn’t change the volume in ${this._name(this._list.find((x) => x.entity_id === id))}`, e); }); // hold the new level until Home Assistant reports it
   }
-  /** "Turn … up? It is after bedtime." One pad for every raise waiting (the Desk's whole-house fader can raise two bedrooms at once). A right PIN sends what was asked for (all of it once the window is open, else one step); Cancel puts each thumb back. */
-  private _askLouder(id: string, v: number, want: number, from: number | undefined): void {
+  /** "Turn … up? It is after bedtime." One pad for every raise waiting (the Desk's whole-house fader can raise two bedrooms at once). A right PIN sends what the thumb showed (one step); Cancel, or another question taking the pad's place, puts each thumb back. */
+  private _askLouder(id: string, v: number, from: number | undefined): void {
+    // another question is already open (a play guard's, say): that one stays, and this raise is let go
+    if (this._pinAsk && !this._pinAsk.vol) { this._volDrop(id); return; }
     const joined = this._pinAsk?.vol === true;
-    this._volWait = { ...(joined ? this._volWait : {}), [id]: { v, want, from } };
+    this._volWait = { ...(joined ? this._volWait : {}), [id]: { v, from } };
     if (joined) return;
     this._guard(`Turn ${this._name(this._list.find((x) => x.entity_id === id))} up? It is after bedtime.`, () => {
-      const w = this._volWait, open = parentUnlocked(); this._volWait = {};
-      for (const [k, x] of Object.entries(w)) this._sendVol(k, open ? x.want : x.v, x.from);
+      // what the thumb showed while it asked is what is sent (one step); a window the PIN opened lifts the step for the next change
+      const w = this._volWait; this._volWait = {};
+      for (const [k, x] of Object.entries(w)) this._sendVol(k, x.v, x.from);
     }, () => { const w = this._volWait; this._volWait = {}; for (const k of Object.keys(w)) this._volDrop(k); });
     if (this._pinAsk) this._pinAsk = { ...this._pinAsk, vol: true };
   }
