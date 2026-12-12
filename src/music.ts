@@ -112,6 +112,7 @@ export class FhMusic extends LitElement {
     :host([data-full][data-peek]) .stage { display: flex; position: absolute; top: 0; right: 0; bottom: 0; z-index: 7; box-shadow: -18px 0 40px -18px rgba(0,0,0,.45); animation: peekin var(--m-3, 240ms) ease-out; }
     @keyframes peekin { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
     .pscrim { position: absolute; inset: 0; z-index: 6; border-radius: inherit; background: rgba(0,0,0,.12); }
+    .stage > .pclose + * { padding-right: 46px; } /* (batch 19) the row under the close button keeps clear of it */
     .stage > .pclose { position: absolute; top: 10px; right: 10px; z-index: 2; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff; }
     /* one bar: the tabs stand first, in the same place on every tab */
     .mhead[data-one] .tabs.inline { order: -1; }
@@ -213,7 +214,7 @@ export class FhMusic extends LitElement {
     :host([data-phone]) .mhead { flex-wrap: wrap; }
     :host([data-phone]) .tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
     :host([data-phone]) .tabs button { flex: 1 1 auto; padding: 0 12px; }
-    :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; } :host([data-phone]) .tabs button[aria-selected='true'] { flex-shrink: 0; } /* (batch 19) the open tab keeps its whole name; the others give way */
+    :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; }
     :host([data-phone]) .body { flex: none; }
     /* (phone review, 30 Nov) on a phone, where the player and the panel stack, any tab but Rooms comes first: what was opened, then the player under it */
     :host([data-phone]) .panel:not([data-one]):not([data-tab='rooms']) { order: -1; }
@@ -234,8 +235,8 @@ export class FhMusic extends LitElement {
     :host([data-phone]) .msgs { grid-template-columns: 1fr 1fr; }
     /* the places on the page: a picture each, and the one you are in stands up */
     .tabs { display: flex; gap: 8px; }
-    /* (batch 19) each tab starts from its own words, so the longest (“Call a room”) is not the one squeezed to its edge */
-    .tabs button { flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    /* (batch 19) equal shares as before, but never narrower than a tab's own words: “Call a room” was squeezed to its edge */
+    .tabs button { flex: 1 1 0; min-width: max-content; height: 56px; padding: 0 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
       transition: background var(--m-2, 160ms), color var(--m-2, 160ms); }
     /* the selected tab changes colour and ring only: it never moves, so the row keeps one line */
     :host([data-phone]) .tabs:not(.inline) button { padding: 0 6px; gap: 4px; }
@@ -382,7 +383,7 @@ export class FhMusic extends LitElement {
     .mzone + .mzone { border-left: 2px dashed var(--track); }
     .mzone[data-focus] { background: var(--chip-strong); box-shadow: inset 0 0 0 3px var(--primary); }
     .mzone[data-hot] { box-shadow: inset 0 0 0 4px var(--c); }
-    .mzone[data-press] { background: var(--chip-strong); box-shadow: inset 0 0 0 3px var(--primary); }
+    .mzone[data-press] { background: color-mix(in srgb, var(--primary) 16%, var(--chip-strong)); box-shadow: inset 0 0 0 3px var(--primary); }
     .mzone[data-asleep] .zname b { opacity: .7; }
     .pool { position: absolute; left: 0; right: 0; bottom: 0; height: var(--lvl); background: color-mix(in srgb, var(--c) 40%, transparent); transition: height var(--mt-2, 160ms) ease-out; pointer-events: none; }
     .pool::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; background: radial-gradient(circle at 12px 14px, color-mix(in srgb, var(--c) 40%, transparent) 11px, transparent 12px) 0 0 / 24px 8px repeat-x; }
@@ -456,7 +457,7 @@ export class FhMusic extends LitElement {
     .shead { display: flex; align-items: center; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
     .shead b { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); font-weight: var(--w-bold, 700); letter-spacing: .09em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* the room a tapped record plays in keeps its whole name; the shelf's name gives way (batch 19) */
-    .mshelf .shead b { display: flex; } .mshelf .shead .sname { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .mshelf .shead .sin { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .mshelf .shead b { display: flex; } .mshelf .shead .shm { flex: none; } .mshelf .shead .shn { flex: 0 1 auto; min-width: min(5em, 45%); overflow: hidden; text-overflow: ellipsis; } .mshelf .shead .shr { flex: 0 .25 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .swho { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
     .swho i { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--c); color: var(--on-person, #fff); font-style: normal; font-size: var(--fs-1); font-weight: var(--w-heavy, 800); display: flex; align-items: center; justify-content: center; transform: scale(.88); transition: transform var(--mt-3, 240ms) cubic-bezier(.2,1.4,.4,1); }
     .swho[aria-pressed='true'] i { transform: scale(1.12); box-shadow: 0 0 0 2.5px var(--chip-strong), 0 0 0 5px var(--c); }
@@ -1183,12 +1184,13 @@ export class FhMusic extends LitElement {
     const el = e.currentTarget as HTMLElement;
     try { el.setPointerCapture(e.pointerId); } catch { /* the press is still heard where it ends */ }
     el.setAttribute('data-press', '');
+    // the press ends wherever the finger lifts (heard on the window); losing the capture any other way is a cancel
     const end = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
-      el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end); el.removeAttribute('data-press');
-      if (ev.type === 'pointerup') this._focus = id;
+      window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true); el.removeEventListener('lostpointercapture', end); el.removeAttribute('data-press');
+      if (ev.type === 'pointerup' && el.isConnected && el.dataset.zone === id) this._focus = id;
     };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true); el.addEventListener('lostpointercapture', end);
   }
   /** Pick something up and carry it to a room: the music itself (a tap pauses or plays it), or a record from a shelf. A press that moves less than 16 px is a tap. */
   private _carryDown(e: PointerEvent, what: { lead?: HassEntity; item?: ShelfItem; flick?: (dx: number) => void }): void {
@@ -1232,7 +1234,7 @@ export class FhMusic extends LitElement {
       if (d.over.startsWith('pin:')) { this._pinDrop(d.over.slice(4), item ?? this._nowHit(lead)); return; }
       const to = d.over && d.over !== 'all' ? this._list.find((x) => x.entity_id === d!.over) ?? this.hass!.states[d.over] : undefined;
       if (lead && d.over === 'all') this._wholeHouse(() => { this._focus = lead.entity_id; this._everywhere(true, lead); });
-      else if (item && d.over === 'all') this._wholeHouse(() => { const room = this._off(this._cur) ? this._list.find((x) => !this._off(x)) : this._cur; if (room) { this._shelfPlay(item, room); this._everywhere(true, room); } });
+      else if (item && d.over === 'all') this._wholeHouse(() => { const room = this._off(this._cur) ? this._list.find((x) => !this._off(x)) : this._cur; if (room) { this._shelfPlay(item, room, false); this._everywhere(true, room); } });
       else if (lead && to && to.entity_id !== lead.entity_id) this._gentle(to.entity_id, () => this._move(to, lead));
       else if (item && d.over === 'deck') { const room = this._cur; if (room) this._gentle(room.entity_id, () => this._shelfPlay(item, room)); }
       else if (item && to) this._gentle(to.entity_id, () => { this._focus = to.entity_id; this._shelfPlay(item, to); });
@@ -1292,7 +1294,7 @@ export class FhMusic extends LitElement {
     const colour = (n: string): string => slotVar(this.kids.find((k) => k.name === n)?.colour ?? 'family');
     const tap = (m: ShelfItem): void => { if (Date.now() - this._carried < 400 || !cur) return; this._gentle(cur.entity_id, () => this._shelfPlay(m, cur)); };
     return html`<div class="mshelf" role="group" aria-label="Shelf">
-      ${ma ? html`<div class="shead"><b><span class="sname">${wind ? '🌙 ' : ''}${this._shelf === 'Family' ? 'Family shelf' : `${this._shelf}’s shelf`}</span>${cur ? html`<span class="sin">&nbsp;· in ${this._name(cur)}</span>` : nothing}</b>
+      ${ma ? html`<div class="shead"><b>${wind ? html`<span class="shm">🌙&nbsp;</span>` : nothing}<span class="shn">${this._shelf === 'Family' ? 'Family shelf' : `${this._shelf}’s shelf`}</span>${cur ? html`<span class="shr">&nbsp;· in ${this._name(cur)}</span>` : nothing}</b>
           ${this._shelfNames.map((n) => html`<button class="swho tap" data-pin=${n} ?data-hot=${drag?.over === `pin:${n}`} style="--c:${colour(n)}" aria-pressed=${String(this._shelf === n)} aria-label=${n === 'Family' ? 'Family shelf' : `${n}’s shelf`} @click=${() => { this._shelf = n; }}><i>${n === 'Family' ? icon('home', 20) : this._face(n, 36)}</i></button>`)}</div>
         ${show.length ? html`<div class="srecs" style="--cols:${cols};--rows:${Math.ceil(Math.min(list.length, MAX) / cols)}">${show.map((m, i) => html`<button class="srec tap" ?data-lifted=${drag?.item === m} aria-label="${m.name}. Tap to play in ${this._name(cur)}, or drag it onto a room."
               @pointerdown=${(e: PointerEvent) => this._carryDown(e, { item: m })} @click=${() => tap(m)}>
@@ -1323,19 +1325,22 @@ export class FhMusic extends LitElement {
   }
   /** Where a tapped record plays: the room picked on the little house, else the child's own speaker, else the room in focus. */
   private _shelfRoom(kid?: KidConfig): HassEntity | undefined { return (this._shelfTo ? this.hass!.states[this._shelfTo] : undefined) ?? (kid && kidSpeaker(this.hass!, kid, this._list)) ?? this._cur; }
-  private _shelfPlay(m: ShelfItem, to?: HassEntity): void {
+  /** `undo` false: no Put back (the whole-house drop offers its own). */
+  private _shelfPlay(m: ShelfItem, to?: HassEntity, undo = true): void {
     const kid = this.kids.find((k) => k.name === this._shelf);
     const room = to ?? this._shelfRoom(kid);
     if (!room) { this._start(m, 'play', false, room); return; }
-    // what the room was playing, so the toast can put it back (batch 19): only music that was playing and is not this record
-    const lead = this._leader(room), was = lead?.state === 'playing' ? String(lead.attributes.media_content_id ?? '') : '', at = room.entity_id;
-    const back = was && was !== m.uri ? (): void => {
+    // what the room was playing, so the toast can put it back (batch 19): only music that was playing in this room's own music (not a room
+    // listening to another's), that is not this record, and that can be asked for again (not a stream's web address)
+    const lead = this._leader(room), at = room.entity_id, was = undo && lead?.entity_id === at && lead.state === 'playing' ? String(lead.attributes.media_content_id ?? '') : '';
+    const back = was && was !== m.uri && !/^https?:/i.test(was) ? (): void => {
+      if (this._sleepAt?.id === at) { sleepOff(this._h, at); this._sleepAt = null; }
       play(this._h, at, was).then(() => { this._lastUri = was; this._say('Put back as it was'); }).catch((e: unknown) => this._oops('Couldn’t put it back', e));
     } : undefined;
     this._gentle(room.entity_id, () => {
       sfx('needle'); this._start(m, 'play', false, room, back);
       // at wind-down a child's shelf plays quietly towards sleep (the fade can be called off from the player)
-      if (kid && windDown(kid.bedtime)) { if (sleepIn(this._h, room.entity_id, this.sleepMinutes)) { this._sleepAt = { id: room.entity_id, until: Date.now() + this.sleepMinutes * 60_000 }; window.setTimeout(() => this._say(`Fading out in ${this.sleepMinutes} minutes. Sleep well.`), 3400); } }
+      if (kid && windDown(kid.bedtime)) { if (sleepIn(this._h, room.entity_id, this.sleepMinutes)) { this._sleepAt = { id: room.entity_id, until: Date.now() + this.sleepMinutes * 60_000 }; window.setTimeout(() => { if (!(back && this._undo)) this._say(`Fading out in ${this.sleepMinutes} minutes. Sleep well.`); }, 3400); } }
     });
   }
   private _pin(to: string, calm: boolean): void { const m = this._pinTo; this._pinTo = null; if (m) this._pinNow(to, m, calm); }

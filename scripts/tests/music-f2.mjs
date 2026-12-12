@@ -428,6 +428,7 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
   const Z = (page, id) => M(page).locator(`.mzone[data-zone="media_player.${id}"]`);
   // a point on the tile's own body: left of its knob and step buttons, between its name strip and its record
   const body = async (page, id) => { const b = await Z(page, id).boundingBox(); return [b.x + b.width * .3, b.y + b.height * .42]; };
+  const under = (page, [x, y]) => page.evaluate(([x, y]) => { const e = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music').shadowRoot.elementFromPoint(x, y); return e?.closest('.zname, .join, .puck, .vstep, .grab') ? 'a control' : e?.closest('.mzone')?.dataset.zone; }, [x, y]);
   const level = (page, id) => Z(page, id).locator('.grab').getAttribute('aria-valuenow');
   const chosen = (page, id) => mus(page, `(m) => m._cur?.entity_id === 'media_player.${id}' && m.shadowRoot.querySelector('.mzone[data-zone="media_player.${id}"] .zname')?.getAttribute('aria-pressed') === 'true'`);
   await step('batch 19: a tap on the middle of an idle room\'s tile chooses it, and its name reads pressed', async () => {
@@ -437,11 +438,11 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
     await shut(page); });
   await step('batch 19: a press on the kitchen\'s tile that travels 40 px up chooses it, sends no volume and leaves the level', async () => {
     const page = await open('page=music'); await M(page).locator('.mzone[data-zone="media_player.office"] .zname').click(); await page.waitForTimeout(300); await clear(page);
-    const lv = await level(page, 'kitchen'), [x, y] = await body(page, 'kitchen');
+    const lv = await level(page, 'kitchen'), [x, y] = await body(page, 'kitchen'), on = await under(page, [x, y]);
     await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(80); const held = await Z(page, 'kitchen').getAttribute('data-press');
     await page.mouse.move(x, y - 40, { steps: 8 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(400);
     const vs = await calls(page, /volume_set/), after = await level(page, 'kitchen'), pick = await chosen(page, 'kitchen');
-    ok('batch 19: a press on the kitchen\'s tile that travels 40 px up chooses it, sends no volume and leaves the level', pick && vs.length === 0 && after === lv, { chosen: pick, volume: vs.map((c) => c.slice(0, 80)), level: [lv, after] });
+    ok('batch 19: a press on the kitchen\'s tile that travels 40 px up chooses it, sends no volume and leaves the level', on === 'media_player.kitchen' && pick && vs.length === 0 && after === lv, { under: on, chosen: pick, volume: vs.map((c) => c.slice(0, 80)), level: [lv, after] });
     ok('batch 19: while it is held the tile looks pressed, and not once it is let go', held !== null && await Z(page, 'kitchen').getAttribute('data-press') === null, { held });
     await shut(page); });
   await step('batch 19: a drag that starts on the knob still sets the volume (guard)', async () => {
@@ -463,10 +464,23 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
     ok('batch 19: a record tapped while the kitchen plays keeps "Put back" for 8 seconds, and it plays the kitchen\'s music again', first.includes(name) && at[0] === 1 && at[1] === 1 && at[2] === 0 && playing !== 'x://1' && put.length === 1 && put[0].includes(`"${playing}"`) && /Put back as it was/.test(said),
       { toast: first.slice(0, 60), present: at, was: playing, put: put.map((c) => c.slice(0, 120)), said });
     await shut(page); });
+  await step('batch 19: at wind-down a child\'s record keeps "Put back" past the fade\'s note, and Put back calls the fade off', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }), page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T19:30:00+08:00') }); await page.goto('http://localhost:' + PORT + '/?look=glass&calm=1&page=music'); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 3000);
+    await M(page).locator('.mshelf .swho').nth(1).click(); await page.clock.runFor(300); await clear(page);
+    await M(page).locator('.mshelf .srec:not(.more)').first().click(); await page.clock.runFor(300);
+    const back = M(page).locator('.toast').getByRole('button', { name: 'Put back', exact: true }), fade = await calls(page, /fh_music_sleep/);
+    await page.clock.runFor(4000); const at4 = [await back.count(), await toast(page)]; await page.clock.runFor(3400); const at7 = await back.count();
+    await clear(page); await back.click().catch(() => {}); await page.clock.runFor(300); const after = await calls(page, /fh_music_sleep|play_media media_player\.kitchen/);
+    ok('batch 19: at wind-down a child\'s record keeps "Put back" past the fade\'s note, and Put back calls the fade off', fade.length === 1 && at4[0] === 1 && at7 === 1 && after.some((c) => /turn_off/.test(c)) && after.some((c) => /play_media .*x:\/\/1/.test(c)),
+      { fade: fade.map((c) => c.slice(0, 60)), at4, at7, after: after.map((c) => c.slice(0, 90)) });
+    await ctx.close(); });
   await step('batch 19: the side shelf\'s heading names the room a tapped record plays in, and follows the room chosen', async () => {
     const page = await open('page=music'); const h = () => M(page).locator('.mshelf .shead b').innerText();
+    const cut = await mus(page, (m) => [...m.shadowRoot.querySelectorAll('.mshelf .shead b > span')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
     const a = await h(); const [x, y] = await body(page, 'office'); await page.mouse.click(x, y); await page.waitForTimeout(300); const b = await h();
-    ok('batch 19: the side shelf\'s heading names the room a tapped record plays in, and follows the room chosen', /Family shelf/i.test(a) && /Kitchen/i.test(a) && /Office/i.test(b) && !/Kitchen/i.test(b), { before: a, after: b });
+    ok('batch 19: the side shelf\'s heading names the room a tapped record plays in, and follows the room chosen', /Family shelf/i.test(a) && /Kitchen/i.test(a) && /Office/i.test(b) && !/Kitchen/i.test(b) && cut.length === 0, { before: a, after: b, cut });
     await shut(page); });
   await step('batch 19 (R-114): "Hide the player" is at least 44 card px both ways', async () => {
     const page = await open('page=music&mviews=all&mview=scene'); await mus(page, (m) => [...m.shadowRoot.querySelectorAll('[aria-label="Show the full player"]')].find((e) => e.getClientRects().length)?.click()); await page.waitForTimeout(500);
