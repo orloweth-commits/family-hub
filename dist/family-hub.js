@@ -75,7 +75,7 @@ const { is: m2, defineProperty: u2, getOwnPropertyDescriptor: g2, getOwnProperty
   return e;
 } }, cm = (a, t) => !m2(a, t), Dc = { attribute: !0, type: String, converter: Cd, reflect: !1, useDefault: !1, hasChanged: cm };
 Symbol.metadata ??= Symbol("metadata"), In.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let Ji = class extends HTMLElement {
+let Xi = class extends HTMLElement {
   static addInitializer(t) {
     this._$Ei(), (this.l ??= []).push(t);
   }
@@ -256,7 +256,7 @@ let Ji = class extends HTMLElement {
   firstUpdated(t) {
   }
 };
-Ji.elementStyles = [], Ji.shadowRootOptions = { mode: "open" }, Ji[xo("elementProperties")] = /* @__PURE__ */ new Map(), Ji[xo("finalized")] = /* @__PURE__ */ new Map(), v2?.({ ReactiveElement: Ji }), (In.reactiveElementVersions ??= []).push("2.1.2");
+Xi.elementStyles = [], Xi.shadowRootOptions = { mode: "open" }, Xi[xo("elementProperties")] = /* @__PURE__ */ new Map(), Xi[xo("finalized")] = /* @__PURE__ */ new Map(), v2?.({ ReactiveElement: Xi }), (In.reactiveElementVersions ??= []).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -493,7 +493,7 @@ const F2 = (a, t, e) => {
  * SPDX-License-Identifier: BSD-3-Clause
  */
 const Bh = globalThis;
-let St = class extends Ji {
+let St = class extends Xi {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -1691,7 +1691,7 @@ try {
   globalThis.__fhSaid = io;
 } catch {
 }
-let Ct = null, Xi = 0, ou = -1 / 0;
+let Ct = null, ts = 0, ou = -1 / 0;
 try {
   for (const a of ["pointerdown", "keydown"]) globalThis.addEventListener?.(a, () => {
     ou = Date.now();
@@ -1700,14 +1700,14 @@ try {
 }
 const wl = (a) => (io.push(a), io.length > 200 && io.splice(0, io.length - 200), a), ip = (a, t) => {
   Ct && (Ct.path = a, t && (Ct.voice = t));
-}, Gr = (a) => !!Ct && Ct.end === void 0 && a < Xi, Q = (a, t) => {
+}, Gr = (a) => !!Ct && Ct.end === void 0 && a < ts, Q = (a, t) => {
   const e = Ib(a);
   if (!e) return;
   const i = Date.now(), s = i - ou < 1e3;
   if (Ct && Ct.text === e && (Gr(i) || s && i - Ct.at < 3e3)) {
     wl({ at: i, text: e, path: "repeat", touch: s, cut: !1 }), t && oe !== t && (t.setAttribute("data-speaking", ""), window.setTimeout(() => {
       oe !== t && t.removeAttribute("data-speaking");
-    }, Gr(i) ? Math.max(300, Xi - i) : 300));
+    }, Gr(i) ? Math.max(300, ts - i) : 300));
     return;
   }
   Ct && Gr(i) && (Ct.cut = !0, Ct.end = i), oe?.removeAttribute("data-speaking"), oe = null;
@@ -1717,7 +1717,7 @@ const wl = (a) => (io.push(a), io.length > 200 && io.splice(0, io.length - 200),
     return;
   }
   const r = wl({ at: i, text: e, path: "on-screen", touch: s, cut: !1 });
-  Ct = r, Xi = i + ao(e);
+  Ct = r, ts = i + ao(e);
   const n = () => {
     r.end === void 0 && (r.end = Date.now());
   };
@@ -1729,7 +1729,7 @@ const wl = (a) => (io.push(a), io.length > 200 && io.splice(0, io.length - 200),
     Br(e, t, !1, n);
     return;
   }
-  ip("house"), Xi = i + 6e3 + ao(e);
+  ip("house"), ts = i + 6e3 + ao(e);
   try {
     "speechSynthesis" in window && speechSynthesis.cancel();
   } catch {
@@ -1738,7 +1738,7 @@ const wl = (a) => (io.push(a), io.length > 200 && io.splice(0, io.length - 200),
   const l = () => {
     t && oe === t && (t.removeAttribute("data-speaking"), oe = null), n();
   }, p = () => {
-    o === eo && (Fa = null, Xi = Date.now() + ao(e), Br(e, t, !bt(), n));
+    o === eo && (Fa = null, ts = Date.now() + ao(e), Br(e, t, !bt(), n));
   };
   tc(e, Ya(), 6e3).then((h) => {
     if (o === eo) {
@@ -1749,7 +1749,7 @@ const wl = (a) => (io.push(a), io.length > 200 && io.splice(0, io.length - 200),
       try {
         const c = new Audio(h.url);
         Fa = c, c.addEventListener("playing", () => {
-          Xh(e), o === eo && (Xi = Date.now() + ao(e));
+          Xh(e), o === eo && (ts = Date.now() + ao(e));
         }, { once: !0 }), c.addEventListener("ended", () => {
           Fa === c && (Fa = null, l());
         }), c.addEventListener("error", () => {
@@ -6367,7 +6367,7 @@ const mu = {
 <linearGradient id="spfx" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffe08a"/><stop offset=".7" stop-color="#ff9a3c" stop-opacity=".8"/><stop offset="1" stop-color="#ff5a28" stop-opacity="0"/></linearGradient>
 <radialGradient id="spgr" cx=".4" cy=".3"><stop offset="0" stop-color="#d7e2d2"/><stop offset=".6" stop-color="#93a892"/><stop offset="1" stop-color="#566a5c"/></radialGradient>
 <radialGradient id="sprk" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#b9ab9c"/><stop offset=".55" stop-color="#7d7068"/><stop offset="1" stop-color="#3a3340"/></radialGradient>
-</defs>`, ne = "url(#spm1)", Ke = "url(#spm2)", ui = "#d2453f", Ka = "#ffd166", cp = x`<path class="sp-fl sp-l" d="M10 52q-4 13 6 24q10-11 6-24z" fill="url(#spfx)"/>`, fp = x`<path d="M8 32L0 55l9-5zM24 32l8 23-9-5z" fill="#a8322f"/><path d="M16 0C7 10 6 26 7 50h18C26 26 25 10 16 0z" fill="url(#spcy)"/><path d="M16 0c-3.4 3.6-5.6 8-7 13.5h14C21.6 8 19.4 3.6 16 0z" fill=${ui}/><path class="sp-g" d="M16 0c3.4 3.6 5.6 8 7 13.5h-5C18 8 17.3 3.5 16 0z" opacity=".25"/><path class="sp-d" d="M7.2 43h17.6M7 37h18" fill="none" stroke="#7d86a6" stroke-width=".6"/><circle class="sp-y" cx="16" cy="25" r="5" fill="#59627f"/><circle class="sp-g" cx="16" cy="25" r="3.7" fill="url(#spvz)"/><path d="M11 50h10l2.5 4.5h-15z" fill="#353b58"/>`, I0 = x`${cp}${fp}`, mp = (a, t, e = "") => x`<g class="sp-arm ${e}" style="--r:${t}deg"><rect x=${a} y="19" width="6.5" height="15" rx="3.2" fill=${ne}/><rect class="sp-g" x=${a} y="29.5" width="6.5" height="4.5" rx="2.2" fill="#737c9b"/></g>`, oi = (a, t, e = "") => x`<rect x="6.5" y="13" width="27" height="23" rx="5" fill=${Ke}/><rect x="12" y="32" width="7.5" height="16" rx="3.7" fill=${ne}/><rect x="20.5" y="32" width="7.5" height="16" rx="3.7" fill=${ne}/><path class="sp-g" d="M12 43.5h7.5v2q0 3-3.7 3t-3.8-3zM20.5 43.5H28v2q0 3-3.7 3t-3.8-3z" fill="#737c9b"/><rect x="11" y="17" width="18" height="21" rx="7" fill=${ne}/><rect x="15.5" y="24.5" width="9" height="6" rx="1.5" fill="#aeb6cc"/><circle class="sp-l" cx="18.2" cy="27.5" r="1" fill="#e8554d"/><circle class="sp-l" cx="21.8" cy="27.5" r="1" fill="#6ee7c0"/><path class="sp-g" d="M11 21h18" stroke="#d2453f" stroke-width="1.4"/>${mp(7.5, a)}${mp(26, t, e)}<circle cx="20" cy="11" r="10" fill=${ne}/><path class="sp-y" d="M12.5 8.5q7.5-5 15 0v4.5q-7.5 6.5-15 0z" fill="url(#spau)"/><path class="sp-g" d="M14.5 8.5q3-2 6.5-2.2" fill="none" stroke="#fff" stroke-width="1.1" opacity=".8" stroke-linecap="round"/>`, Tl = x`<path d="M-9 14q0-9 9-9t9 9v6h-18z" fill="url(#spgr)"/><rect x="-2" y="-2" width="4" height="8" fill="#8a9e8a"/><path d="M-10-13q0-11 10-11t10 11q0 8-6 14-4 3-8 0-6-6-6-14z" fill="url(#spgr)"/><path class="sp-l" d="M-7.5-10.5q3.5-2.5 6 1-1.2 4.5-4.5 3.5-2.5-1-1.5-4.500zM7.5-10.5q-3.5-2.5-6 1 1.2 4.5 4.5 3.5 2.5-1 1.5-4.500z" fill="#0d1020"/><path class="sp-l" d="M-5.5-9.5l1.2-.6M3-9.5l1.2-.6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>`, P0 = (a, t) => x`${[0, 1.1, 2.2].map((e, i) => x`<g transform="translate(${a + i * 3} ${t})"><g class="sp-nt" style="animation-delay:-${e}s"><path class="sp-l" d="M3 0V-14l11-3V-2" fill="none" stroke="#ffe08a" stroke-width="1.7"/><path class="sp-l" d="M3-14l11-3" fill="none" stroke="#ffe08a" stroke-width="3.6"/><ellipse class="sp-l" cx="0" cy="0" rx="3.6" ry="2.7" fill="#ffe08a"/><ellipse class="sp-l" cx="11" cy="-2" rx="3.6" ry="2.7" fill="#ffe08a"/></g></g>`)}`, ix = x`<path d="M-16-5q1-4 6-4h13q5 0 7 2l4-2q5 0 6 4l-1 4q-3 2-6 1h-2l0 4 1 9h-3l-2-8q-6 2-12 0l-1 8h-3l-1-9q-2-1-3 2l-1 7h-3l1-9q-2-5-1-9z" fill="#f4f1ea"/><path class="sp-g" d="M-9-9h7q2 5-3 6t-7-3zM3 2q3-6 8-3l-1 5q-4 1-7-2zM13-8q4-2 6 1l-2 2z" fill="#2c2a30"/><path class="sp-g" d="M-3 5q3 2 6 0v3q-3 2-6 0z" fill="#e9a9b3"/><path class="sp-g" d="M15-2q3 1 5-1l-1 3q-2 1-4 0z" fill="#e9a9b3"/><path d="M-16-4q-4 2-3 9" fill="none" stroke="#f4f1ea" stroke-width="1.2"/><path d="M11-8l-2-3M16-8l2-3" fill="none" stroke="#d9d2c0" stroke-width="1.3"/>`, sx = x`<path d="M-7-16h12v17l8 5q4 3 1 8t-10 2L-7 7z" fill="#c8483f"/><path class="sp-g" d="M-7-16h12v5H-7zM-7 2l4 6-4-1zM10 12q4 0 5 3-2 4-6 4z" fill="#f1ece0"/><path class="sp-g" d="M-3-16v5M1-16v5" stroke="#c9c2b0" stroke-width=".8"/><path class="sp-g" d="M5-11V1l8 5q4 3 1 8" fill="none" stroke="#7d201c" stroke-width="2" opacity=".5"/><path class="sp-oo sp-d" d="M-7-11h12M-7-6h12" fill="none"/>`, H0 = (a) => d`<svg class="sp-v" viewBox="0 0 96 116" width="100">${yt}<linearGradient id="spb" x2="0" y2="1"><stop offset="0" stop-color="#d9fbff" stop-opacity=".85"/><stop offset="1" stop-color="#9fe8ff" stop-opacity=".08"/></linearGradient><path class="sp-beam sp-l" d="M39 34L20 114h56L57 34z" fill="url(#spb)"/><g class="sp-cargo">${a}</g><path d="M33 20a15 15 0 0 1 30 0z" fill="#9fd7ee" fill-opacity=".55"/><path class="sp-g" d="M44 20q0-8 4-8t4 8z" fill="#22303f" opacity=".75"/><path class="sp-g" d="M37 16q3-8 10-9" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8" stroke-linecap="round"/><path d="M3 28q14-9 30-9h30q16 0 30 9-45 9-90 0z" fill=${ne}/><path d="M3 28q45 9 90 0-4 5-26 7H29Q7 33 3 28z" fill=${Ke}/><path d="M29 35h38q-4 5-19 5t-19-5z" fill="#2e3552"/><ellipse class="sp-l sp-bk" cx="48" cy="37" rx="11" ry="1.8" fill="#c9f6ff"/><path class="sp-g" d="M14 25q34-6 68 0" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/><g class="sp-run">${[12, 30, 48, 66, 84].map((t, e) => x`<circle class="sp-l" cx=${t} cy=${28.5 + (e === 2 ? 3 : e % 4 ? 2.4 : 0)} r="1.7" fill=${e % 2 ? "#7bdff2" : Ka}/>`)}</g></svg>`, E0 = (a) => d`<svg class="sp-v" viewBox="0 0 150 60" width="196">${yt}<g class="sp-lunge"><g transform="translate(34 2) rotate(28)">${oi(-105, -95)}</g></g><g transform="translate(118 26)"><g class="sp-hop"><g class="sp-sway">${a}</g></g></g></svg>`, nr = (a, t) => d`<svg class="sp-c sp-v" viewBox="0 0 140 90" width="146" fill="none" stroke-linecap="round" stroke-linejoin="round">${a.split("|").map((e, i) => x`<g class="sp-pop" style="animation-delay:${(0.5 + i * 1.1).toFixed(1)}s"><polyline points=${e} stroke="rgba(232,236,247,.5)" stroke-width=".9"/>${e.split(" ").map((s, o) => {
+</defs>`, ne = "url(#spm1)", Ke = "url(#spm2)", ui = "#d2453f", Ka = "#ffd166", cp = x`<path class="sp-fl sp-l" d="M10 52q-4 13 6 24q10-11 6-24z" fill="url(#spfx)"/>`, fp = x`<path d="M8 32L0 55l9-5zM24 32l8 23-9-5z" fill="#a8322f"/><path d="M16 0C7 10 6 26 7 50h18C26 26 25 10 16 0z" fill="url(#spcy)"/><path d="M16 0c-3.4 3.6-5.6 8-7 13.5h14C21.6 8 19.4 3.6 16 0z" fill=${ui}/><path class="sp-g" d="M16 0c3.4 3.6 5.6 8 7 13.5h-5C18 8 17.3 3.5 16 0z" opacity=".25"/><path class="sp-d" d="M7.2 43h17.6M7 37h18" fill="none" stroke="#7d86a6" stroke-width=".6"/><circle class="sp-y" cx="16" cy="25" r="5" fill="#59627f"/><circle class="sp-g" cx="16" cy="25" r="3.7" fill="url(#spvz)"/><path d="M11 50h10l2.5 4.5h-15z" fill="#353b58"/>`, I0 = x`${cp}${fp}`, mp = (a, t, e = "") => x`<g class="sp-arm ${e}" style="--r:${t}deg"><rect x=${a} y="19" width="6.5" height="15" rx="3.2" fill=${ne}/><rect class="sp-g" x=${a} y="29.5" width="6.5" height="4.5" rx="2.2" fill="#737c9b"/></g>`, si = (a, t, e = "") => x`<rect x="6.5" y="13" width="27" height="23" rx="5" fill=${Ke}/><rect x="12" y="32" width="7.5" height="16" rx="3.7" fill=${ne}/><rect x="20.5" y="32" width="7.5" height="16" rx="3.7" fill=${ne}/><path class="sp-g" d="M12 43.5h7.5v2q0 3-3.7 3t-3.8-3zM20.5 43.5H28v2q0 3-3.7 3t-3.8-3z" fill="#737c9b"/><rect x="11" y="17" width="18" height="21" rx="7" fill=${ne}/><rect x="15.5" y="24.5" width="9" height="6" rx="1.5" fill="#aeb6cc"/><circle class="sp-l" cx="18.2" cy="27.5" r="1" fill="#e8554d"/><circle class="sp-l" cx="21.8" cy="27.5" r="1" fill="#6ee7c0"/><path class="sp-g" d="M11 21h18" stroke="#d2453f" stroke-width="1.4"/>${mp(7.5, a)}${mp(26, t, e)}<circle cx="20" cy="11" r="10" fill=${ne}/><path class="sp-y" d="M12.5 8.5q7.5-5 15 0v4.5q-7.5 6.5-15 0z" fill="url(#spau)"/><path class="sp-g" d="M14.5 8.5q3-2 6.5-2.2" fill="none" stroke="#fff" stroke-width="1.1" opacity=".8" stroke-linecap="round"/>`, Tl = x`<path d="M-9 14q0-9 9-9t9 9v6h-18z" fill="url(#spgr)"/><rect x="-2" y="-2" width="4" height="8" fill="#8a9e8a"/><path d="M-10-13q0-11 10-11t10 11q0 8-6 14-4 3-8 0-6-6-6-14z" fill="url(#spgr)"/><path class="sp-l" d="M-7.5-10.5q3.5-2.5 6 1-1.2 4.5-4.5 3.5-2.5-1-1.5-4.500zM7.5-10.5q-3.5-2.5-6 1 1.2 4.5 4.5 3.5 2.5-1 1.5-4.500z" fill="#0d1020"/><path class="sp-l" d="M-5.5-9.5l1.2-.6M3-9.5l1.2-.6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>`, P0 = (a, t) => x`${[0, 1.1, 2.2].map((e, i) => x`<g transform="translate(${a + i * 3} ${t})"><g class="sp-nt" style="animation-delay:-${e}s"><path class="sp-l" d="M3 0V-14l11-3V-2" fill="none" stroke="#ffe08a" stroke-width="1.7"/><path class="sp-l" d="M3-14l11-3" fill="none" stroke="#ffe08a" stroke-width="3.6"/><ellipse class="sp-l" cx="0" cy="0" rx="3.6" ry="2.7" fill="#ffe08a"/><ellipse class="sp-l" cx="11" cy="-2" rx="3.6" ry="2.7" fill="#ffe08a"/></g></g>`)}`, ix = x`<path d="M-16-5q1-4 6-4h13q5 0 7 2l4-2q5 0 6 4l-1 4q-3 2-6 1h-2l0 4 1 9h-3l-2-8q-6 2-12 0l-1 8h-3l-1-9q-2-1-3 2l-1 7h-3l1-9q-2-5-1-9z" fill="#f4f1ea"/><path class="sp-g" d="M-9-9h7q2 5-3 6t-7-3zM3 2q3-6 8-3l-1 5q-4 1-7-2zM13-8q4-2 6 1l-2 2z" fill="#2c2a30"/><path class="sp-g" d="M-3 5q3 2 6 0v3q-3 2-6 0z" fill="#e9a9b3"/><path class="sp-g" d="M15-2q3 1 5-1l-1 3q-2 1-4 0z" fill="#e9a9b3"/><path d="M-16-4q-4 2-3 9" fill="none" stroke="#f4f1ea" stroke-width="1.2"/><path d="M11-8l-2-3M16-8l2-3" fill="none" stroke="#d9d2c0" stroke-width="1.3"/>`, sx = x`<path d="M-7-16h12v17l8 5q4 3 1 8t-10 2L-7 7z" fill="#c8483f"/><path class="sp-g" d="M-7-16h12v5H-7zM-7 2l4 6-4-1zM10 12q4 0 5 3-2 4-6 4z" fill="#f1ece0"/><path class="sp-g" d="M-3-16v5M1-16v5" stroke="#c9c2b0" stroke-width=".8"/><path class="sp-g" d="M5-11V1l8 5q4 3 1 8" fill="none" stroke="#7d201c" stroke-width="2" opacity=".5"/><path class="sp-oo sp-d" d="M-7-11h12M-7-6h12" fill="none"/>`, H0 = (a) => d`<svg class="sp-v" viewBox="0 0 96 116" width="100">${yt}<linearGradient id="spb" x2="0" y2="1"><stop offset="0" stop-color="#d9fbff" stop-opacity=".85"/><stop offset="1" stop-color="#9fe8ff" stop-opacity=".08"/></linearGradient><path class="sp-beam sp-l" d="M39 34L20 114h56L57 34z" fill="url(#spb)"/><g class="sp-cargo">${a}</g><path d="M33 20a15 15 0 0 1 30 0z" fill="#9fd7ee" fill-opacity=".55"/><path class="sp-g" d="M44 20q0-8 4-8t4 8z" fill="#22303f" opacity=".75"/><path class="sp-g" d="M37 16q3-8 10-9" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8" stroke-linecap="round"/><path d="M3 28q14-9 30-9h30q16 0 30 9-45 9-90 0z" fill=${ne}/><path d="M3 28q45 9 90 0-4 5-26 7H29Q7 33 3 28z" fill=${Ke}/><path d="M29 35h38q-4 5-19 5t-19-5z" fill="#2e3552"/><ellipse class="sp-l sp-bk" cx="48" cy="37" rx="11" ry="1.8" fill="#c9f6ff"/><path class="sp-g" d="M14 25q34-6 68 0" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/><g class="sp-run">${[12, 30, 48, 66, 84].map((t, e) => x`<circle class="sp-l" cx=${t} cy=${28.5 + (e === 2 ? 3 : e % 4 ? 2.4 : 0)} r="1.7" fill=${e % 2 ? "#7bdff2" : Ka}/>`)}</g></svg>`, E0 = (a) => d`<svg class="sp-v" viewBox="0 0 150 60" width="196">${yt}<g class="sp-lunge"><g transform="translate(34 2) rotate(28)">${si(-105, -95)}</g></g><g transform="translate(118 26)"><g class="sp-hop"><g class="sp-sway">${a}</g></g></g></svg>`, nr = (a, t) => d`<svg class="sp-c sp-v" viewBox="0 0 140 90" width="146" fill="none" stroke-linecap="round" stroke-linejoin="round">${a.split("|").map((e, i) => x`<g class="sp-pop" style="animation-delay:${(0.5 + i * 1.1).toFixed(1)}s"><polyline points=${e} stroke="rgba(232,236,247,.5)" stroke-width=".9"/>${e.split(" ").map((s, o) => {
   const [r, n] = s.split(",");
   return x`<circle cx=${r} cy=${n} r=${(i + o) % 3 ? 2.1 : 2.9} fill=${(i + o) % 4 ? "#fff" : "#ffe9c2"}/>`;
 })}</g>`)}<g class="sp-pop" style="animation-delay:${(1 + a.split("|").length * 1.1).toFixed(1)}s" stroke="#6ee7c0" stroke-width="1.1" opacity=".7">${t}</g></svg>`, ox = (a) => x`<path class="sp-fh sp-l" d="M3 30q-8 2-11 4 3 2 11 4z" fill="url(#spfx)"/><rect x="2" y="28" width="27" height="11" rx="5.5" fill=${ne}/><path d="M26 28.5q9 5 0 10z" fill=${ui}/><path d="M6 28l-5-6h9zM6 39l-5 5h9z" fill="#a8322f"/><path class="sp-y" d="M18 23L36 3" fill="none" stroke="#e0a93a" stroke-width="1.5"/><path class="sp-m ${a ? "sp-flap" : ""}" d="M36 3l-11 .5 2.5 3.5-1 4z" fill="#6ee7c0"/><path d="M9 16q0-3 5-3t5 3v12H9z" fill=${Ke}/><path d="M12 3q-7-5-10 2 5-2 7 2z" fill=${ui}/><path d="M8 9q0-6 6-6t6 6v4q-6 3-12 0z" fill=${ne}/><path class="sp-l" d="M12 8.5h8" fill="none" stroke="#1c2340" stroke-width="1.8"/><path d="M16 15h9v6q0 6-4.5 8-4.5-2-4.5-8z" fill="#3f66c8"/><path class="sp-g" d="M20.5 15v14M16 20h9" stroke="#ffe08a" stroke-width="1.3"/>`, Nl = (a, t, e) => x`<g class="sp-wh"><circle cx=${a} cy=${t} r=${e} fill="#3a4162"/><circle class="sp-g" cx=${a} cy=${t} r=${e - 2.2} fill="#8790ae"/><path d="M${a - e} ${t}h${e * 2}M${a} ${t - e}v${e * 2}" fill="none" stroke="#c9cfe0" stroke-width=".9"/></g>`, up = {
@@ -6540,21 +6540,21 @@ const mu = {
     { id: "sock", ms: 18e3, move: "sp-stop", weight: 1, y: [0.3, 0.8], art: H0(sx) },
     { id: "alien", ms: 16e3, move: "sp-stop", weight: 2, y: [1.5, 3], art: d`<svg class="sp-v" viewBox="0 0 80 74" width="92">${yt}<ellipse cx="40" cy="40" rx="31" ry="5" fill="#2e3552"/><g class="sp-pilot"><g transform="translate(-1 -12)">${mp(7, -150, "sp-wv")}</g>${Tl}</g><path class="sp-lid" d="M13 38a27 25 0 0 1 54 0z" fill="#9fd7ee" fill-opacity=".4"/><path d="M8 40h64q-3 22-32 22T8 40z" fill="url(#spm1)"/><path class="sp-g" d="M8 40h64q-1 5-4 9-28 7-56 0-3-4-4-9z" fill="#fff" opacity=".35"/><path class="sp-d" d="M14 51q26 7 52 0M40 40v22" fill="none" stroke="#737c9b" stroke-width=".7"/><path d="M24 60l-6 10h-4M56 60l6 10h4" fill="none" stroke="#aeb6cc" stroke-width="1.4"/><g class="sp-run"><circle class="sp-l" cx="22" cy="46" r="1.8" fill=${Ka}/><circle class="sp-l" cx="40" cy="48" r="1.8" fill="#7bdff2"/><circle class="sp-l" cx="58" cy="46" r="1.8" fill=${Ka}/></g></svg>` },
     // ---- astronauts ----
-    { id: "tether", ms: 28e3, move: "across sp-drift", weight: 2, y: [1, 3], art: d`<svg class="sp-v" viewBox="0 0 210 70" width="236">${yt}<path class="sp-y" d="M166 42q-30 26-56 2t-58 6" fill="none" stroke="#e0a93a" stroke-width="1.3"/><g class="sp-sway"><g transform="translate(18 12)">${oi(150, -75, "sp-wv")}</g></g><g transform="translate(160 12)"><path d="M2 38L10 8q12-9 24 0l8 30z" fill="url(#spcy)"/><path d="M0 38h44l-3 6H3z" fill="#5a4636"/><path class="sp-g" d="M0 38h44l-1 2H1z" fill="#c98f4a"/><rect class="sp-y" x="17" y="16" width="10" height="9" rx="2" fill="url(#spvz)"/><path class="sp-d" d="M8 16h28M5 27h34M22 3v13" fill="none" stroke="#8790ae" stroke-width=".6"/><path d="M10 8q12-9 24 0-12-3-24 0z" fill=${Ke}/><circle class="sp-puf sp-l" cx="44" cy="22" r="5" fill="#fff"/></g></svg>` },
-    { id: "balloon", ms: 3e4, move: "across sp-drift", weight: 1.5, y: [3.5, 5], art: d`<svg class="sp-v" viewBox="0 0 70 86" width="84">${yt}<g class="sp-str"><path d="M34 40Q30 30 39 22" fill="none" stroke="#dfe3ee" stroke-width=".8"/><path d="M39 22l-2 3h4z" fill="#a8322f"/><ellipse cx="40" cy="11" rx="10" ry="12" fill=${ui}/><path class="sp-g" d="M40-1a10 12 0 0 1 0 24 14 16 0 0 0 0-24z" opacity=".25"/><path class="sp-g" d="M34 6q2-4 6-4" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/></g><g transform="translate(8 34)">${oi(30, -172)}</g></svg>` },
+    { id: "tether", ms: 28e3, move: "across sp-drift", weight: 2, y: [1, 3], art: d`<svg class="sp-v" viewBox="0 0 210 70" width="236">${yt}<path class="sp-y" d="M166 42q-30 26-56 2t-58 6" fill="none" stroke="#e0a93a" stroke-width="1.3"/><g class="sp-sway"><g transform="translate(18 12)">${si(150, -75, "sp-wv")}</g></g><g transform="translate(160 12)"><path d="M2 38L10 8q12-9 24 0l8 30z" fill="url(#spcy)"/><path d="M0 38h44l-3 6H3z" fill="#5a4636"/><path class="sp-g" d="M0 38h44l-1 2H1z" fill="#c98f4a"/><rect class="sp-y" x="17" y="16" width="10" height="9" rx="2" fill="url(#spvz)"/><path class="sp-d" d="M8 16h28M5 27h34M22 3v13" fill="none" stroke="#8790ae" stroke-width=".6"/><path d="M10 8q12-9 24 0-12-3-24 0z" fill=${Ke}/><circle class="sp-puf sp-l" cx="44" cy="22" r="5" fill="#fff"/></g></svg>` },
+    { id: "balloon", ms: 3e4, move: "across sp-drift", weight: 1.5, y: [3.5, 5], art: d`<svg class="sp-v" viewBox="0 0 70 86" width="84">${yt}<g class="sp-str"><path d="M34 40Q30 30 39 22" fill="none" stroke="#dfe3ee" stroke-width=".8"/><path d="M39 22l-2 3h4z" fill="#a8322f"/><ellipse cx="40" cy="11" rx="10" ry="12" fill=${ui}/><path class="sp-g" d="M40-1a10 12 0 0 1 0 24 14 16 0 0 0 0-24z" opacity=".25"/><path class="sp-g" d="M34 6q2-4 6-4" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7" stroke-linecap="round"/></g><g transform="translate(8 34)">${si(30, -172)}</g></svg>` },
     { id: "sandwich", ms: 26e3, move: "across sp-drift", weight: 2, y: [2, 5], when: (a) => a.weekday !== 5, art: E0(x`<path d="M-16-5q0-7 6-7h20q6 0 6 7v2h-32z" fill="#e9cf9a"/><path class="sp-g" d="M-16-5q0-7 6-7h20q6 0 6 7-16-4-32 0z" fill="#b98548"/><path class="sp-m" d="M-18-1q4-5 8 0t7 0 7 0 7 0 7 0v3h-36z" fill="#6fbf5a"/><rect class="sp-g" x="-15" y="2" width="30" height="3" fill="#d94b3d"/><rect class="sp-y" x="-17" y="4.5" width="34" height="2.5" fill="#f6c648"/><path d="M-16 7h32v3q0 4-6 4h-20q-6 0-6-4z" fill="#e9cf9a"/><path class="sp-g" d="M-16 10q16 4 32 0 0 4-6 4h-20q-6 0-6-4z" fill="#b98548"/>`) },
     { id: "pizza", ms: 26e3, move: "across sp-drift", weight: 4, y: [2, 5], when: (a) => a.weekday === 5, art: E0(x`<path d="M-16-11q16-8 32 0L0 19z" fill="#f2c14e"/><path d="M-16-11q16-8 32 0l-2 4q-14-7-28 0z" fill="#c98f4a"/><path class="sp-g" d="M-13-6q13-6 26 0L0 19z" fill="#e2552f" opacity=".35"/><circle cx="-4" cy="-2" r="3.2" fill="#b5322a"/><circle cx="6" cy="0" r="3.2" fill="#b5322a"/><circle cx="0" cy="8" r="2.6" fill="#b5322a"/><path class="sp-g" d="M-8 3l2 1M3 5l2-1M-1-6l2 1" stroke="#3f8f4a" stroke-width="1.2" stroke-linecap="round"/>`) },
-    { id: "trumpet", ms: 28e3, move: "across sp-drift", weight: 2, y: [3, 5], art: d`<svg class="sp-v" viewBox="0 0 110 66" width="140">${yt}<g transform="translate(8 14)">${oi(40, -78)}<path class="sp-y" d="M29 10.5h29q4 0 9-6v16q-5-6-9-6H29z" fill="url(#spau)"/><path class="sp-y" d="M36 14.5v5q0 3 4 3h10q4 0 4-3v-5" fill="none" stroke="#c9952e" stroke-width="1.8"/><path class="sp-y" d="M39 10V5M44 10V5M49 10V5M37.5 4.5h3M42.5 4.5h3M47.5 4.5h3" fill="none" stroke="#e0a93a" stroke-width="1.7"/><ellipse class="sp-g" cx="67" cy="12.5" rx="1.8" ry="8" fill="#7a5416"/><path class="sp-g" d="M31 11.5h26" stroke="#fff6cf" stroke-width=".7" opacity=".8"/></g>${P0(84, 16)}</svg>` },
+    { id: "trumpet", ms: 28e3, move: "across sp-drift", weight: 2, y: [3, 5], art: d`<svg class="sp-v" viewBox="0 0 110 66" width="140">${yt}<g transform="translate(8 14)">${si(40, -78)}<path class="sp-y" d="M29 10.5h29q4 0 9-6v16q-5-6-9-6H29z" fill="url(#spau)"/><path class="sp-y" d="M36 14.5v5q0 3 4 3h10q4 0 4-3v-5" fill="none" stroke="#c9952e" stroke-width="1.8"/><path class="sp-y" d="M39 10V5M44 10V5M49 10V5M37.5 4.5h3M42.5 4.5h3M47.5 4.5h3" fill="none" stroke="#e0a93a" stroke-width="1.7"/><ellipse class="sp-g" cx="67" cy="12.5" rx="1.8" ry="8" fill="#7a5416"/><path class="sp-g" d="M31 11.5h26" stroke="#fff6cf" stroke-width=".7" opacity=".8"/></g>${P0(84, 16)}</svg>` },
     { id: "clarinet", ms: 3e4, move: "across sp-slow", weight: 1.5, y: [1, 3], art: d`<svg class="sp-v" viewBox="0 0 110 90" width="112">${yt}<path d="M14 62q6-14 24-14 12-6 26 0 14 2 18 14 2 14-16 20-22 8-42-2-14-6-10-18z" fill="url(#sprk)"/><g class="sp-g"><ellipse cx="34" cy="68" rx="7" ry="3" fill="#3a3340" opacity=".6"/><ellipse cx="66" cy="74" rx="5" ry="2.2" fill="#3a3340" opacity=".6"/><path d="M27 68.5a7 3 0 0 0 14 0" fill="none" stroke="#d9cdbd" stroke-width=".7"/></g><path d="M44 50q-2 12 6 14M54 50q4 10 14 8" fill="none" stroke="#8a9e8a" stroke-width="3.4" stroke-linecap="round"/><g transform="translate(48 30)">${Tl}</g><path d="M55 27l28 26-3 5 9-1-1-9-3 3-28-26z" fill="#2a2f48"/><path class="sp-g" d="M56.5 26.500l27 25" fill="none" stroke="#8f98b8" stroke-width=".9"/><path class="sp-l" d="M60 32l18 17" fill="none" stroke="#dfe6ff" stroke-width="1.6" stroke-dasharray="1.5 3.5"/><path d="M56 40l8-1M54 46l14 3" fill="none" stroke="#8a9e8a" stroke-width="2.4" stroke-linecap="round"/>${P0(92, 56)}</svg>` },
-    { id: "ball", ms: 26e3, move: "across sp-drift", weight: 1.5, y: [4, 6], art: d`<svg class="sp-v" viewBox="0 0 84 70" width="112">${yt}<g transform="translate(6 18)">${oi(35, -64)}</g><path d="M42 48l9-9" fill="none" stroke="#2c3350" stroke-width="2.6" stroke-linecap="round"/><ellipse class="sp-m" cx="62" cy="34" rx="13" ry="5" fill="#dfe6ff" fill-opacity=".25" stroke="#d2453f" stroke-width="1.6"/><path class="sp-g" d="M52 31l20 6M52 37l20-6M56 29.5v9M62 29v10M68 29.5v9" stroke="#fff" stroke-width=".5" opacity=".7"/><path class="sp-cord sp-l" d="M62 31V3" fill="none" stroke="#dfe3ee" stroke-width=".7"/><g class="sp-bnc"><circle class="sp-y" cx="62" cy="27" r="5" fill="#d3ec4f"/><path class="sp-g" d="M58 24q4 3 3 8M66 30q-4-3-3-8" fill="none" stroke="#fff" stroke-width=".9"/><path class="sp-g" d="M62 22a5 5 0 0 1 0 10 7 7 0 0 0 0-10z" opacity=".2"/></g></svg>` },
-    { id: "swim", ms: 24e3, move: "across sp-drift", weight: 1.5, y: [3, 7], art: d`<svg class="sp-v" viewBox="0 0 60 44" width="118">${yt}<g transform="translate(54 2) rotate(90)">${oi(0, 180, "sp-wind")}<path class="sp-y" d="M10.5 7.5a10 10 0 0 1 19 0z" fill=${ui}/><path class="sp-g" d="M13 5q7-5 14 0" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/></g></svg>` },
+    { id: "ball", ms: 26e3, move: "across sp-drift", weight: 1.5, y: [4, 6], art: d`<svg class="sp-v" viewBox="0 0 84 70" width="112">${yt}<g transform="translate(6 18)">${si(35, -64)}</g><path d="M42 48l9-9" fill="none" stroke="#2c3350" stroke-width="2.6" stroke-linecap="round"/><ellipse class="sp-m" cx="62" cy="34" rx="13" ry="5" fill="#dfe6ff" fill-opacity=".25" stroke="#d2453f" stroke-width="1.6"/><path class="sp-g" d="M52 31l20 6M52 37l20-6M56 29.5v9M62 29v10M68 29.5v9" stroke="#fff" stroke-width=".5" opacity=".7"/><path class="sp-cord sp-l" d="M62 31V3" fill="none" stroke="#dfe3ee" stroke-width=".7"/><g class="sp-bnc"><circle class="sp-y" cx="62" cy="27" r="5" fill="#d3ec4f"/><path class="sp-g" d="M58 24q4 3 3 8M66 30q-4-3-3-8" fill="none" stroke="#fff" stroke-width=".9"/><path class="sp-g" d="M62 22a5 5 0 0 1 0 10 7 7 0 0 0 0-10z" opacity=".2"/></g></svg>` },
+    { id: "swim", ms: 24e3, move: "across sp-drift", weight: 1.5, y: [3, 7], art: d`<svg class="sp-v" viewBox="0 0 60 44" width="118">${yt}<g transform="translate(54 2) rotate(90)">${si(0, 180, "sp-wind")}<path class="sp-y" d="M10.5 7.5a10 10 0 0 1 19 0z" fill=${ui}/><path class="sp-g" d="M13 5q7-5 14 0" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/></g></svg>` },
     // ---- constellations that draw themselves ----
     { id: "dragon", ms: 17e3, move: "sp-stay", weight: 1.2, flip: !1, y: [1, 2], art: nr("6,72 24,60 46,64 66,48|66,48 56,8 90,16 84,44|66,48 84,44 102,30|102,30 120,22 135,30|46,64 56,84|84,44 92,70", x`<path d="M6 72l-6-4 2 8 8 0zM6 72Q16 62 24 60t22 4q12-2 20-16 10-6 18-4 6-12 18-16 8-8 18-6l15 8-6 3 5 3-13 2q-8-1-11 4-4 10-17 16l2 14 5 2M92 56Q70 70 50 70l6 14 6 1M50 70Q30 66 12 76"/><path d="M114 21l-3-9 8 7M66 48L56 8q12 2 18 14 6-8 16-6-2 14-6 28M56 8q10 18 28 36M74 22q4 10 10 22"/><circle cx="121" cy="26" r="1"/><path d="M138 31q6-3 9 2-5-1-9 1" stroke="#ffe08a"/>`) },
     { id: "dino", ms: 16e3, move: "sp-stay", weight: 1.2, flip: !1, y: [1, 2], art: nr("4,62 26,54 50,40|50,40 80,38 100,24|100,24 120,9 133,13|50,40 54,80|80,38 88,80", x`<path d="M4 62q24-6 44-24 16-6 32-2 10-4 18-16 8-12 22-13 12 0 13 6-2 5-14 5-8 10-12 24-2 12-10 16l1 22h-9l-1-20H62l1 20h-9l-3-22q-20 8-47 4z"/><path d="M60 42q10 10 26 8M124 8.5l1 .5M127 15h6"/>`) },
     { id: "horn", ms: 15e3, move: "sp-stay", weight: 1, flip: !1, y: [1, 2], art: nr("6,44 40,44 58,44|58,24 58,44 70,44 70,24|70,44 82,44 82,24|82,44 102,44 132,20|102,44 132,68 132,20", x`<path d="M8 40v8M6 40l4 0M6 48h4M10 42h92q16-2 30-22v48q-14-20-30-22H10M104 46q6 18-10 18H44q-12 0-12-9t12-9"/><path d="M58 24v32M70 24v32M82 24v32M54 24h8M66 24h8M78 24h8M54 30h8M66 30h8M78 30h8"/>`) },
     { id: "scoot", ms: 14e3, move: "sp-stay", weight: 1, flip: !1, y: [1, 2], art: nr("24,74 46,66 92,66|92,66 112,74|112,74 104,14|90,10 104,14 120,14", x`<circle cx="24" cy="74" r="9"/><circle cx="24" cy="74" r="3"/><circle cx="112" cy="74" r="9"/><circle cx="112" cy="74" r="3"/><path d="M14 62q10-4 20 2M24 74l18-10h48q8 0 12-10M112 74L104 14M88 8l34 6M86 6l6 5M118 11l6 5"/>`) },
     // ---- the corners ----
-    { id: "moonland", ms: 24e3, move: "sp-cr", weight: 0.6, flip: !1, art: d`<svg class="sp-v" viewBox="0 0 180 200" width="180" height="200">${yt}<g class="sp-flag"><path d="M96 167v-36" fill="none" stroke="#dfe3ee" stroke-width="1.3"/><path class="sp-m sp-flap" d="M96 131h22l-5 6.5 5 6.5H96z" fill="#3fbf95"/></g><ellipse class="sp-kick1 sp-l" cx="52" cy="176" rx="26" ry="6" fill="#dfe3ee"/><g class="sp-land"><g transform="translate(36 118)"><path d="M8 46L-2 58h-4M24 46l10 12h4M8 50l-6 6M24 50l6 6" fill="none" stroke="#aeb6cc" stroke-width="1.5"/><g class="sp-burn">${cp}</g>${fp}</g></g><g class="sp-walk"><g transform="scale(.42)">${oi(25, -30)}</g></g></svg>` },
+    { id: "moonland", ms: 24e3, move: "sp-cr", weight: 0.6, flip: !1, art: d`<svg class="sp-v" viewBox="0 0 180 200" width="180" height="200">${yt}<g class="sp-flag"><path d="M96 167v-36" fill="none" stroke="#dfe3ee" stroke-width="1.3"/><path class="sp-m sp-flap" d="M96 131h22l-5 6.5 5 6.5H96z" fill="#3fbf95"/></g><ellipse class="sp-kick1 sp-l" cx="52" cy="176" rx="26" ry="6" fill="#dfe3ee"/><g class="sp-land"><g transform="translate(36 118)"><path d="M8 46L-2 58h-4M24 46l10 12h4M8 50l-6 6M24 50l6 6" fill="none" stroke="#aeb6cc" stroke-width="1.5"/><g class="sp-burn">${cp}</g>${fp}</g></g><g class="sp-walk"><g transform="scale(.42)">${si(25, -30)}</g></g></svg>` },
     { id: "wink", ms: 11e3, move: "sp-cl", weight: 0.5, flip: !1, art: d`<svg class="sp-v" viewBox="0 0 130 110" width="130" height="110"><radialGradient id="spey"><stop offset="0" stop-color="#3f1508"/><stop offset=".4" stop-color="#8f3a22"/><stop offset=".75" stop-color="#f3e2c0"/><stop offset="1" stop-color="#f3e2c0" stop-opacity="0"/></radialGradient><g class="sp-eyes"><ellipse class="sp-l" cx="42" cy="56" rx="14" ry="10" fill="url(#spey)"/><ellipse class="sp-oo sp-y" cx="42" cy="56" rx="12" ry="8"/><g class="sp-wink"><ellipse class="sp-l" cx="80" cy="60" rx="14" ry="10" fill="url(#spey)"/><ellipse class="sp-oo sp-y" cx="80" cy="60" rx="12" ry="8"/></g><g class="sp-pup"><ellipse class="sp-l" cx="43" cy="56" rx="3.6" ry="4.6" fill="#1c0a06"/><ellipse class="sp-l" cx="81" cy="60" rx="3.6" ry="4.6" fill="#1c0a06"/><circle class="sp-l" cx="42" cy="54.5" r="1" fill="#fff" opacity=".8"/><circle class="sp-l" cx="80" cy="58.5" r="1" fill="#fff" opacity=".8"/></g></g><path class="sp-grin sp-y" d="M44 80q16 12 34 5" fill="none" stroke="#6b3a1f" stroke-width="3.5" stroke-linecap="round" opacity=".75"/></svg>` },
     { id: "rover", ms: 44e3, move: "sp-rov", weight: 2, flip: !1, art: d`<svg class="sp-v" viewBox="0 0 92 44" width="100">${yt}<g class="sp-dust"><circle class="sp-l" cx="80" cy="39" r="3.5" fill="#cfd5e6"/><circle class="sp-l" cx="87" cy="37" r="2.2" fill="#cfd5e6"/><circle class="sp-l" cx="73" cy="38" r="2.2" fill="#cfd5e6"/></g><g class="sp-body"><g class="sp-drill"><path d="M76 16h6v16l-3 8-3-8z" fill=${Ke}/><path class="sp-d" d="M76 32l6-3M76 28l6-3M76 24l6-3" fill="none" stroke="#dfe3ee" stroke-width=".7"/></g><path d="M56 18h30v6H56z" fill="#b5503c"/><path class="sp-g" d="M56 22h30v2H56z" opacity=".3"/><path d="M4 14h30v14H4z" fill="url(#spm1)"/><path class="sp-d" d="M4 21h30M14 14v14M24 14v14" fill="none" stroke="#8790ae" stroke-width=".6"/><g class="sp-mast"><path d="M30 14V4" fill="none" stroke="#aeb6cc" stroke-width="1.4"/><rect x="26" y="0" width="10" height="5" rx="1.5" fill=${Ke}/><circle class="sp-l" cx="34" cy="2.5" r="1.2" fill="#7bdff2"/></g><path d="M9 14L4 3h8z" fill=${ne}/><path class="sp-y" d="M36 8h15l8 11v9H36z" fill="url(#spau)"/><path d="M40 11h9l6 8H40z" fill="url(#spvz)"/><rect x="2" y="27" width="62" height="5" rx="2" fill=${Ke}/><path d="M12 32v4M33 32v4M54 32v4" fill="none" stroke="#737c9b" stroke-width="2"/></g>${Nl(12, 36, 7)}${Nl(33, 36, 7)}${Nl(54, 36, 7)}</svg>` },
     // ---- parades, rarities and seasons ----
@@ -6577,7 +6577,7 @@ const mu = {
 }, mn = (a, t) => {
   const e = 1 - t;
   return da([[e * e * e, a[0]], [3 * e * e * t, a[1]], [3 * e * t * t, a[2]], [t * t * t, a[3]]]);
-}, Kt = (a, t, e = "") => `transform:translate(${de(a)},${de(t)})${e}`, Aa = (a, t) => `@keyframes ${a}{${t.map(([e, i, s]) => `${D(e * 100)}%{${i}${s ? `;animation-timing-function:${s}` : ""}}`).join("")}}`, ue = (a, t, e) => Aa(a, e.map(([i, s, o]) => [i / t, s, o])), ea = (a) => Array.from({ length: a + 1 }, (t, e) => e / a), J0 = "cubic-bezier(.333,.667,.667,1)", nx = "cubic-bezier(.333,0,.667,.333)", Vl = "cubic-bezier(.333,0,.667,1)", lx = "cubic-bezier(.2,.8,.2,1)", dx = "cubic-bezier(.2,1.4,.4,1)", px = "cubic-bezier(.4,0,1,1)", Ci = "ease-in-out", De = { aw: 1 }, ko = { ah: 1 }, gi = { at: 1 }, ri = { dt: 1 }, so = { dl: 1 }, rs = Y(ri, -5), X0 = [[da([[0.5, { dr: 1 }], [0.5, De]]), Y(ko, 40)], [Y(De, 30), { ah: 0.25 }], [{ aw: 0.77 }, le(-150)], [{ cx: 1 }, Y(gi, 70)]], tf = [[Y(De, 60), { at: 0.76 }], [{ aw: 0.86 }, le(-10)], [{ aw: 0.625 }, le(10)], [{ cx: 1 }, Y(gi, 120)]], zl = (a) => {
+}, Kt = (a, t, e = "") => `transform:translate(${de(a)},${de(t)})${e}`, Aa = (a, t) => `@keyframes ${a}{${t.map(([e, i, s]) => `${D(e * 100)}%{${i}${s ? `;animation-timing-function:${s}` : ""}}`).join("")}}`, ue = (a, t, e) => Aa(a, e.map(([i, s, o]) => [i / t, s, o])), ea = (a) => Array.from({ length: a + 1 }, (t, e) => e / a), J0 = "cubic-bezier(.333,.667,.667,1)", nx = "cubic-bezier(.333,0,.667,.333)", Vl = "cubic-bezier(.333,0,.667,1)", lx = "cubic-bezier(.2,.8,.2,1)", dx = "cubic-bezier(.2,1.4,.4,1)", px = "cubic-bezier(.4,0,1,1)", Ci = "ease-in-out", De = { aw: 1 }, ko = { ah: 1 }, gi = { at: 1 }, oi = { dt: 1 }, so = { dl: 1 }, rs = Y(oi, -5), X0 = [[da([[0.5, { dr: 1 }], [0.5, De]]), Y(ko, 40)], [Y(De, 30), { ah: 0.25 }], [{ aw: 0.77 }, le(-150)], [{ cx: 1 }, Y(gi, 70)]], tf = [[Y(De, 60), { at: 0.76 }], [{ aw: 0.86 }, le(-10)], [{ aw: 0.625 }, le(10)], [{ cx: 1 }, Y(gi, 120)]], zl = (a) => {
   const t = 1 - Math.pow(1 - a, 1.2);
   return [mn(tf.map((e) => e[0]), t), mn(tf.map((e) => e[1]), t)];
 }, uu = [[le(-20), Y(De, 20), { aw: 0.47 }], [Y(De, 20), le(-20), { aw: 0.59 }], [le(-20), Y(De, 20), { aw: 0.37 }]], hx = () => {
@@ -6605,7 +6605,7 @@ const mu = {
   ue("gd-rally", 3300, uu.flatMap(([a, t], e) => [[e * 1200, `transform:translateX(${de(a)})`], [e * 1200 + 900, `transform:translateX(${de(t)})`]])),
   ue("gd-rally-y", 3300, hx()),
   Aa("gd-skim", [[0, Kt(le(-20), { sy: 1 }), J0], [1, Kt(Y(De, 20), { sy: 1 })]]),
-  Aa("gd-float", [[0, Kt({ aw: 0.93 }, le(-30), " scale(1)"), Vl], [0.36, Kt({ gx: 1 }, Y(gi, 40), " scale(.9)"), Vl], [0.8, Kt({ gx: 1 }, Y({ ab: 1 }, -6), " scale(1.08)"), Vl], [1, Kt(Y({ gx: 1 }, 108), da([[0.5, ri], [0.5, { db: 1 }]]), " scale(.94)")]]),
+  Aa("gd-float", [[0, Kt({ aw: 0.93 }, le(-30), " scale(1)"), Vl], [0.36, Kt({ gx: 1 }, Y(gi, 40), " scale(.9)"), Vl], [0.8, Kt({ gx: 1 }, Y({ ab: 1 }, -6), " scale(1.08)"), Vl], [1, Kt(Y({ gx: 1 }, 108), da([[0.5, oi], [0.5, { db: 1 }]]), " scale(.94)")]]),
   /* the corner flag knocked by the last shot of a rally */
   ue("gd-knock", 2300, [
     ...ea(5).map((a) => [650 * a, Kt(da([[1, so], [1, le(536 - 470 * a)]]), Y(rs, -9 + 9 * a * a))]),
@@ -6630,8 +6630,8 @@ const mu = {
   ue("gd-spray", 2300, [[0, "opacity:0"], [240, "opacity:0"], [340, "opacity:1"], [1900, "opacity:1"], [2050, "opacity:0"], [2300, "opacity:0"]]),
   ue("gd-bow", 2300, [[0, "opacity:0"], [600, "opacity:0"], [1050, "opacity:.8"], [1650, "opacity:.8"], [2e3, "opacity:0"], [2300, "opacity:0"]]),
   ue("gd-chalk", 2300, [[0, "transform:scaleX(0);opacity:1"], [190, "transform:scaleX(0);opacity:1"], [2e3, "transform:scaleX(.97);opacity:1"], [2300, "transform:scaleX(1);opacity:0"]]),
-  ue("gd-cart", 2300, [[0, `${Kt(le(-44), Y(ri, 3))};opacity:1`], [2e3, `${Kt(Y({ aw: 0.4 }, -20), Y(ri, 3))};opacity:1`], [2300, `${Kt(Y({ aw: 0.4 }, 61), Y(ri, 3))};opacity:0`]]),
-  Aa("gd-dog", [[0, Kt(le(-60), Y(ri, 4))], [1, Kt(Y(De, 60), Y(ri, 4))]])
+  ue("gd-cart", 2300, [[0, `${Kt(le(-44), Y(oi, 3))};opacity:1`], [2e3, `${Kt(Y({ aw: 0.4 }, -20), Y(oi, 3))};opacity:1`], [2300, `${Kt(Y({ aw: 0.4 }, 61), Y(oi, 3))};opacity:0`]]),
+  Aa("gd-dog", [[0, Kt(le(-60), Y(oi, 4))], [1, Kt(Y(De, 60), Y(oi, 4))]])
 ].join(""), Xt = "#2b2f36", Fi = "#f6f3e7", gu = "#d9e63a", xs = "#f47b20", ux = "#f5c531", gx = "#9aa5b1", $t = (a, t, e = 32, i = 32) => `${D(e + a * Math.cos(t * Math.PI / 180), 1)} ${D(i + a * Math.sin(t * Math.PI / 180), 1)}`, Xn = (a) => `<path d="M${$t(a, -35)}A${a} ${a} 0 0 1 ${$t(a, 145)}A${D(a * 1.35, 1)} ${D(a * 1.35, 1)} 0 0 0 ${$t(a, -35)}z" opacity=".13"/>`, bu = (() => {
   const a = [];
   let t = "", e = "";
@@ -7737,7 +7737,7 @@ ${t.description ?? ""}`.toLowerCase();
   .keys, .krow { min-width: 0; }
   .keys .key { flex-shrink: 1; min-width: 44px; }
   .keys .key.space { min-width: 0; }
-`, ts = 48, es = 36, Fk = 500, Ku = (a = 5) => 0.08 * Math.pow(0.05, (Math.max(1, Math.min(10, a)) - 1) / 9), Rk = (a, t, e = ts, i = es, s = 10) => {
+`, es = 48, as = 36, Fk = 500, Ku = (a = 5) => 0.08 * Math.pow(0.05, (Math.max(1, Math.min(10, a)) - 1) / 9), Rk = (a, t, e = es, i = as, s = 10) => {
   const o = Math.min(e / 2 - 1, Math.round(e * Math.max(0, s) / 100)), r = Math.min(i / 2 - 1, Math.round(i * Math.max(0, s) / 100));
   let n = 0, l = 0;
   for (let p = r; p < i - r; p++) for (let h = o; h < e - o; h++) {
@@ -7808,7 +7808,7 @@ class Su {
         e.muted = !0, e.playsInline = !0, e.srcObject = t, await e.play().catch(() => {
         });
         const i = document.createElement("canvas");
-        i.width = ts, i.height = es, this._ctx = i.getContext("2d", { willReadFrequently: !0 }), this._t = window.setInterval(() => this._look(), Fk);
+        i.width = es, i.height = as, this._ctx = i.getContext("2d", { willReadFrequently: !0 }), this._t = window.setInterval(() => this._look(), Fk);
       } catch (t) {
         const e = t?.name ?? "";
         this.fault = e === "NotAllowedError" || e === "SecurityError" ? "denied" : e === "NotFoundError" || e === "OverconstrainedError" ? "nocamera" : "busy", Ir = this.fault;
@@ -7820,11 +7820,11 @@ class Su {
   _look() {
     const t = this._ctx, e = this.video;
     if (!t || !e || e.readyState < 2) return;
-    t.drawImage(e, 0, 0, ts, es), Uu = Date.now();
-    const i = t.getImageData(0, 0, ts, es).data, s = new Uint8ClampedArray(ts * es);
+    t.drawImage(e, 0, 0, es, as), Uu = Date.now();
+    const i = t.getImageData(0, 0, es, as).data, s = new Uint8ClampedArray(es * as);
     for (let r = 0; r < s.length; r++) s[r] = (i[r * 4] * 3 + i[r * 4 + 1] * 6 + i[r * 4 + 2]) / 10;
     const o = this.opts();
-    this._last && (this.level = Rk(this._last, s, ts, es, o.margin ?? 10), this.level >= Ku(o.sensitivity) && this.onMove(this.level)), this._last = s;
+    this._last && (this.level = Rk(this._last, s, es, as, o.margin ?? 10), this.level >= Ku(o.sensitivity) && this.onMove(this.level)), this._last = s;
   }
   stop() {
     this._stopped = !0, clearInterval(this._t), this._t = void 0, _p.delete(this), this._stream?.getTracks().forEach((t) => t.stop()), this._stream = void 0, this.video && (this.video.srcObject = null, this.video = void 0), this._last = void 0, this.level = 0;
@@ -7858,7 +7858,7 @@ const zk = [
 }, Ck = (a) => {
   const t = oc(cf), e = a || "panel";
   return t[e] || Lm() ? !1 : (t[e] = 1, Fu(cf, t), !0);
-}, js = "I could not get an answer just now. Try again in a moment.", Lk = "I did not hear anything. Tap and try again.", Qk = "I cannot use the microphone on this screen. You can still type.", as = 300, ff = 2e4, Bk = 15e3, Gk = 18e4, rc = "fh-chat-log", Ru = 30, Tu = () => {
+}, js = "I could not get an answer just now. Try again in a moment.", Lk = "I did not hear anything. Tap and try again.", Qk = "I cannot use the microphone on this screen. You can still type.", is = 300, ff = 2e4, Bk = 15e3, Gk = 18e4, rc = "fh-chat-log", Ru = 30, Tu = () => {
   try {
     const a = JSON.parse(localStorage.getItem(rc) || "[]");
     return Array.isArray(a) ? a : [];
@@ -7950,7 +7950,7 @@ const zk = [
             s = A;
             for (const y of p.splice(0)) h(y);
           }
-        } else k.type === "stt-end" ? f(String(_.stt_output?.text ?? "").trim().slice(0, as)) : (k.type === "error" || k.type === "run-end") && f("");
+        } else k.type === "stt-end" ? f(String(_.stt_output?.text ?? "").trim().slice(0, is)) : (k.type === "error" || k.type === "run-end") && f("");
       }, { type: "assist_pipeline/run", start_stage: "stt", end_stage: "stt", input: { sample_rate: 16e3 }, pipeline: t }), o.catch(() => f(""));
     }, (b) => {
       r = !0, v(b);
@@ -8048,7 +8048,7 @@ const zk = [
   }
   // ---------- typed and tapped questions ----------
   async _ask(t) {
-    const e = t.trim().slice(0, as);
+    const e = t.trim().slice(0, is);
     if (!e || this._busy || this._over || !this.hass || !this.agent) return;
     const i = this._gen;
     this._busy = !0, this._grown = !1, this._typed = "", this._caps = !0, this._quiet(), q("send"), this._add("child", e);
@@ -8084,7 +8084,7 @@ const zk = [
     });
   }
   _press(t) {
-    [this._typed, this._caps] = he(this._typed, t, this._caps), this._typed = this._typed.slice(0, as);
+    [this._typed, this._caps] = he(this._typed, t, this._caps), this._typed = this._typed.slice(0, is);
   }
   // ---------- spoken questions: Home Assistant's Assist pipeline, speech to text → the helper → text to speech ----------
   async _talk() {
@@ -8162,7 +8162,7 @@ const zk = [
         break;
       }
       case "stt-end": {
-        this._stopListening(), t.heard = String(i.stt_output?.text ?? "").trim().slice(0, as), t.heard && this._add("child", t.heard);
+        this._stopListening(), t.heard = String(i.stt_output?.text ?? "").trim().slice(0, is), t.heard && this._add("child", t.heard);
         break;
       }
       case "intent-end": {
@@ -8248,12 +8248,12 @@ const zk = [
         ${t ? g : d`<form class="send" @submit=${(r) => {
       r.preventDefault(), this._ask(this._typed);
     }}>
-          <input class="field" .value=${this._typed} maxlength=${as} inputmode=${o ? "text" : "none"} enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Type a question…" aria-label="Your question"
+          <input class="field" .value=${this._typed} maxlength=${is} inputmode=${o ? "text" : "none"} enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Type a question…" aria-label="Your question"
             @click=${() => {
       this._keys = !0;
     }}
             @input=${(r) => {
-      this._typed = r.target.value.slice(0, as);
+      this._typed = r.target.value.slice(0, is);
     }} />
           <button type="button" class="pill tap opt kb" style="height:56px;padding:0 16px" aria-pressed=${String(this._keys)} @click=${() => {
       this._keys = !this._keys;
@@ -10101,7 +10101,7 @@ Cn.styles = [te, pt`
 };
 let zp = Cn;
 customElements.get("fh-studio") || customElements.define("fh-studio", zp);
-const ti = { misses: 0, until: 0 }, ni = { misses: 0, until: 0 }, Qa = "This one is for a parent.", Qv = 1e4, za = () => Date.now() < ni.until;
+const ti = { misses: 0, until: 0 }, ri = { misses: 0, until: 0 }, Qa = "This one is for a parent.", Qv = 1e4, za = () => Date.now() < ri.until;
 let co = !1;
 typeof window < "u" && !window.__fhPadSwallow && (window.__fhPadSwallow = !0, window.addEventListener("pointerdown", () => {
   co = !1;
@@ -10200,7 +10200,7 @@ const Gv = (a) => {
         this._typed && q("del"), this._typed = this._typed.slice(0, -1);
         return;
       }
-      this._bad || (this._typed += t, this._note = "", this._typed.length < this.pin.length && q("pin"), this._typed.length >= this.pin.length && (this._typed === this.pin ? (ti.misses = 0, ni.misses = 0, ni.until = 0, clearTimeout(this._kidT), q("pinok"), this.strict || Zv(), this._leave("ok")) : this.kid ? (ni.misses += 1, this._bad = !0, q("pinno"), this._note = "Not that one.", ni.misses >= 3 && (ni.misses = 0, ni.until = Date.now() + 6e4), setTimeout(() => {
+      this._bad || (this._typed += t, this._note = "", this._typed.length < this.pin.length && q("pin"), this._typed.length >= this.pin.length && (this._typed === this.pin ? (ti.misses = 0, ri.misses = 0, ri.until = 0, clearTimeout(this._kidT), q("pinok"), this.strict || Zv(), this._leave("ok")) : this.kid ? (ri.misses += 1, this._bad = !0, q("pinno"), this._note = "Not that one.", ri.misses >= 3 && (ri.misses = 0, ri.until = Date.now() + 6e4), setTimeout(() => {
         this._bad = !1, this._typed = "", this._leave("cancel");
       }, 420)) : (ti.misses += 1, this._bad = !0, q("pinno"), ti.misses >= 3 ? (ti.misses = 0, ti.until = Date.now() + 6e4, this._wait = 60, this._note = "Too many tries. Ask a parent to help.") : this._note = "Not that one. Try again.", setTimeout(() => {
         this._bad = !1, this._typed = "";
@@ -12526,7 +12526,7 @@ const fg = async (a) => {
   if (!a || !t) return !1;
   const e = (i) => i.toLowerCase().replace(/\s*[([].*?[)\]]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   return e(a.name) !== e(t.name) ? !1 : !a.sub || !t.sub || e(t.sub).includes(e(a.sub).split(" ")[0]) || e(a.sub).includes(e(t.sub).split(" ")[0]);
-}, is = (a, t, e, i = "play", s = !1) => (qy(t, e, i, s), a.services?.music_assistant && Yo(a, t) === "music_assistant" ? a.callService("music_assistant", "play_media", { media_id: e, enqueue: i, ...s ? { radio_mode: !0 } : {} }, { entity_id: t }) : a.callService("media_player", "play_media", { media_content_id: e, media_content_type: "music", ...i === "play" ? {} : { enqueue: i } }, { entity_id: t })), My = async (a, t) => {
+}, ni = (a, t, e, i = "play", s = !1) => (qy(t, e, i, s), a.services?.music_assistant && Yo(a, t) === "music_assistant" ? a.callService("music_assistant", "play_media", { media_id: e, enqueue: i, ...s ? { radio_mode: !0 } : {} }, { entity_id: t }) : a.callService("media_player", "play_media", { media_content_id: e, media_content_type: "music", ...i === "play" ? {} : { enqueue: i } }, { entity_id: t })), My = async (a, t) => {
   if (Yo(a, t) !== "music_assistant") return null;
   try {
     const e = Object.values(await vn(a, "music_assistant", "get_queue", {}, { entity_id: t }))[0], i = (s) => s ? kn({ ...s.media_item ?? {}, name: s.media_item?.name ?? s.name, image: s.media_item?.image ?? s.image }, "track") : void 0;
@@ -13363,7 +13363,7 @@ const fg = async (a) => {
     localStorage.setItem(a, JSON.stringify(t));
   } catch {
   }
-}, si = () => {
+}, Gi = () => {
   const a = ut();
   return a === "wide" && bs() >= 3 ? "tall" : a;
 }, e5 = (a) => (a.split(/\s+/).filter((t) => /^[\p{Lu}\d]/u.test(t)).map((t) => t[0]).join("") || a.trim().charAt(0).toUpperCase()).slice(0, 3), Bn = class Bn extends St {
@@ -13424,7 +13424,7 @@ const fg = async (a) => {
   _say(t, e, i = "Undo") {
     this._msg = t, this._undo = e ?? null, this._undoLabel = i, clearTimeout(this._t), this._t = window.setTimeout(() => {
       this._msg = "", this._undo = null;
-    }, e ? 7e3 : Math.max(4e3, t.split(/\s+/).length * 450));
+    }, e ? 8e3 : Math.max(4e3, t.split(/\s+/).length * 450));
   }
   /** Something did not work: say so plainly and calmly, and keep the detail for the console. */
   _oops(t, e) {
@@ -13500,7 +13500,7 @@ const fg = async (a) => {
   /** A room view other than the list takes the whole page: the player steps aside and its controls move into the bar above the view. */
   /** A wide screen: every tab is a full page under one bar, and the full player comes over the page when asked for (polish block, batch 2). */
   get _wide() {
-    return si() !== "phone" && si() !== "tall";
+    return Gi() !== "phone" && Gi() !== "tall";
   }
   get _full() {
     return this._cur ? this._tab === "rooms" ? this._mode !== "list" && (this._wide || !this._peek) : this._wide : !1;
@@ -13565,7 +13565,7 @@ const fg = async (a) => {
       this._upList = [];
     })), t.has("hass")) {
       const o = `${e.entity_id}:${e.state}`;
-      this._was === `${e.entity_id}:playing` && e.state === "idle" && !this._feed(!0) && this._keep && this._lastUri && is(this._h, e.entity_id, this._lastUri, "play", !0).catch(() => {
+      this._was === `${e.entity_id}:playing` && e.state === "idle" && !this._feed(!0) && this._keep && this._lastUri && ni(this._h, e.entity_id, this._lastUri, "play", !0).catch(() => {
       }), this._was = o;
     }
   }
@@ -13597,13 +13597,14 @@ const fg = async (a) => {
     };
     r ? this._gentle(i, n) : n();
   }
-  _start(t, e = "play", i = !1, s = this._cur) {
+  /** `back`, when given, is offered with the toast as “Put back”: it plays again what the room played before (batch 19). */
+  _start(t, e = "play", i = !1, s = this._cur, o) {
     if (!s) {
       this._say("No speaker to play on");
       return;
     }
     this._gentle(s.entity_id, () => {
-      this._lastUri = t.uri, is(this._h, s.entity_id, t.uri, e, i).then(() => this._say(e === "play" ? `${i ? "Radio from " : ""}${t.name} on ${this._name(s)}` : e === "next" ? `${t.name} plays next` : `${t.name} added to the queue`)).catch((o) => this._oops(`${this._name(s)} couldn’t play that`, o));
+      this._lastUri = t.uri, ni(this._h, s.entity_id, t.uri, e, i).then(() => this._say(e === "play" ? `${i ? "Radio from " : ""}${t.name} on ${this._name(s)}` : e === "next" ? `${t.name} plays next` : `${t.name} added to the queue`, e === "play" ? o : void 0, "Put back")).catch((r) => this._oops(`${this._name(s)} couldn’t play that`, r));
     });
   }
   _heart() {
@@ -13870,7 +13871,7 @@ const fg = async (a) => {
       });
     } })), ...F.map((M) => ({ name: M.name, on: T === M.name, go: () => {
       t && this._gentle(t.entity_id, () => this._play(M));
-    } }))], L = si();
+    } }))], L = Gi();
     return {
       rooms: r,
       dial: {
@@ -13981,7 +13982,7 @@ const fg = async (a) => {
         const u = c[0], w = c.map((v) => v.entity_id);
         for (const v of this._mix(u)) w.includes(v) || e.callService("media_player", "unjoin", {}, { entity_id: v });
         if (typeof t.volume == "number") for (const v of w) this._svc("volume_set", { volume_level: Math.max(0, Math.min(100, t.volume)) / 100 }, v);
-        t.shuffle && this._svc("shuffle_set", { shuffle: !0 }, u.entity_id), this._lastUri = m.uri, await is(e, u.entity_id, m.uri, "play"), w.length > 1 && await e.callService("media_player", "join", { group_members: w.slice(1) }, { entity_id: u.entity_id }).catch((v) => this._oops("Couldn’t add every room", v)), this._focus = u.entity_id, this._momentOn = { name: t.name, lead: u.entity_id }, this._say(`${t.name}: ${m.name === t.name ? "" : `${m.name} `}in ${o ? "the whole house" : c.map((v) => this._name(v)).join(" and ")}${l.length ? ` (${l.join(" and ")} offline)` : ""}`);
+        t.shuffle && this._svc("shuffle_set", { shuffle: !0 }, u.entity_id), this._lastUri = m.uri, await ni(e, u.entity_id, m.uri, "play"), w.length > 1 && await e.callService("media_player", "join", { group_members: w.slice(1) }, { entity_id: u.entity_id }).catch((v) => this._oops("Couldn’t add every room", v)), this._focus = u.entity_id, this._momentOn = { name: t.name, lead: u.entity_id }, this._say(`${t.name}: ${m.name === t.name ? "" : `${m.name} `}in ${o ? "the whole house" : c.map((v) => this._name(v)).join(" and ")}${l.length ? ` (${l.join(" and ")} offline)` : ""}`);
       } catch (m) {
         this._oops(`${t.name} couldn’t start`, m);
       } finally {
@@ -14048,10 +14049,16 @@ const fg = async (a) => {
       }
     }) : e();
   }
-  /** The house: slide up or down anywhere in a room for its volume. Nothing changes until the finger has gone 10 px up or down (a sideways start is not a volume change); on a phone only the bar itself slides, so the page can scroll. */
+  /** The house (batch 19, R-079): a tap anywhere on a room's tile chooses it, however far the finger travelled; only the knob slides its volume, on every screen (a phone always worked so). On the knob nothing changes until the finger has gone 10 px up or down (a sideways start is not a volume change). On a phone the tile lets the page scroll, and a scroll chooses nothing. */
   _volDown(t, e) {
-    const i = t.target, s = this._volOf(e);
-    if (!t.isPrimary || i.closest(".zname, .join, .puck, .vstep") || s === null || this._off(e) || si() === "phone" && !i.closest(".grab")) return;
+    const i = t.target;
+    if (!t.isPrimary || i.closest(".zname, .join, .puck, .vstep")) return;
+    if (!i.closest(".grab")) {
+      this._pickDown(t, e.entity_id);
+      return;
+    }
+    const s = this._volOf(e);
+    if (s === null || this._off(e)) return;
     const o = t.currentTarget, r = e.entity_id, n = t.clientX, l = t.clientY, p = o.querySelector(".grab"), h = p ? getComputedStyle(p) : null, c = Math.max(40, o.getBoundingClientRect().height - (h ? (parseFloat(h.getPropertyValue("--r0")) || 0) + (parseFloat(h.getPropertyValue("--r1")) || 0) : 72));
     let f = !1, m = !1, u = s;
     const w = (b) => {
@@ -14075,6 +14082,20 @@ const fg = async (a) => {
       f && this._setVol(r, u, !0);
     };
     o.setPointerCapture(t.pointerId), o.addEventListener("pointermove", w), o.addEventListener("pointerup", v), o.addEventListener("pointercancel", v);
+  }
+  /** A press on a room's tile, outside its controls: it looks pressed while held, and chooses the room when it is let go (not when the page took it for a scroll). */
+  _pickDown(t, e) {
+    if (t.button > 0) return;
+    const i = t.currentTarget;
+    try {
+      i.setPointerCapture(t.pointerId);
+    } catch {
+    }
+    i.setAttribute("data-press", "");
+    const s = (o) => {
+      o.pointerId === t.pointerId && (i.removeEventListener("pointerup", s), i.removeEventListener("pointercancel", s), i.removeAttribute("data-press"), o.type === "pointerup" && (this._focus = e));
+    };
+    i.addEventListener("pointerup", s), i.addEventListener("pointercancel", s);
   }
   /** Pick something up and carry it to a room: the music itself (a tap pauses or plays it), or a record from a shelf. A press that moves less than 16 px is a tap. */
   _carryDown(t, e) {
@@ -14188,7 +14209,7 @@ const fg = async (a) => {
       Date.now() - this._carried < 400 || !e || this._gentle(e.entity_id, () => this._shelfPlay(m, e));
     };
     return d`<div class="mshelf" role="group" aria-label="Shelf">
-      ${t ? d`<div class="shead"><b>${o ? "🌙 " : ""}${this._shelf === "Family" ? "Family shelf" : `${this._shelf}’s shelf`}</b>
+      ${t ? d`<div class="shead"><b><span class="sname">${o ? "🌙 " : ""}${this._shelf === "Family" ? "Family shelf" : `${this._shelf}’s shelf`}</span>${e ? d`<span class="sin">&nbsp;· in ${this._name(e)}</span>` : g}</b>
           ${this._shelfNames.map((m) => d`<button class="swho tap" data-pin=${m} ?data-hot=${i?.over === `pin:${m}`} style="--c:${c(m)}" aria-pressed=${String(this._shelf === m)} aria-label=${m === "Family" ? "Family shelf" : `${m}’s shelf`} @click=${() => {
       this._shelf = m;
     }}><i>${m === "Family" ? K("home", 20) : this._face(m, 36)}</i></button>`)}</div>
@@ -14231,13 +14252,18 @@ const fg = async (a) => {
     return (this._shelfTo ? this.hass.states[this._shelfTo] : void 0) ?? (t && Hp(this.hass, t, this._list)) ?? this._cur;
   }
   _shelfPlay(t, e) {
-    const i = this.kids.find((o) => o.name === this._shelf), s = e ?? this._shelfRoom(i);
+    const i = this.kids.find((p) => p.name === this._shelf), s = e ?? this._shelfRoom(i);
     if (!s) {
       this._start(t, "play", !1, s);
       return;
     }
+    const o = this._leader(s), r = o?.state === "playing" ? String(o.attributes.media_content_id ?? "") : "", n = s.entity_id, l = r && r !== t.uri ? () => {
+      ni(this._h, n, r).then(() => {
+        this._lastUri = r, this._say("Put back as it was");
+      }).catch((p) => this._oops("Couldn’t put it back", p));
+    } : void 0;
     this._gentle(s.entity_id, () => {
-      q("needle"), this._start(t, "play", !1, s), i && to(i.bedtime) && Ep(this._h, s.entity_id, this.sleepMinutes) && (this._sleepAt = { id: s.entity_id, until: Date.now() + this.sleepMinutes * 6e4 }, window.setTimeout(() => this._say(`Fading out in ${this.sleepMinutes} minutes. Sleep well.`), 3400));
+      q("needle"), this._start(t, "play", !1, s, l), i && to(i.bedtime) && Ep(this._h, s.entity_id, this.sleepMinutes) && (this._sleepAt = { id: s.entity_id, until: Date.now() + this.sleepMinutes * 6e4 }, window.setTimeout(() => this._say(`Fading out in ${this.sleepMinutes} minutes. Sleep well.`), 3400));
     });
   }
   _pin(t, e) {
@@ -14327,7 +14353,7 @@ const fg = async (a) => {
     const r = !!this._q?.next && this._q.next.name === this._fedName;
     if (!(t || s) && (!this._q || r) || !t && !s && this._fedFor === o) return !1;
     const n = this._nextPick();
-    return n ? (this._fedFor = o, this._fedName = n.name, n.done = !0, this._saveJuke({ picks: [...i.picks] }), this._lastUri = n.uri, is(this._h, e.entity_id, n.uri, t || s ? "play" : this._q?.next ? "replace_next" : "add").catch((l) => this._oops(`Couldn’t queue ${n.name}`, l)), this._qKey = "", !0) : !1;
+    return n ? (this._fedFor = o, this._fedName = n.name, n.done = !0, this._saveJuke({ picks: [...i.picks] }), this._lastUri = n.uri, ni(this._h, e.entity_id, n.uri, t || s ? "play" : this._q?.next ? "replace_next" : "add").catch((l) => this._oops(`Couldn’t queue ${n.name}`, l)), this._qKey = "", !0) : !1;
   }
   _addPick(t) {
     const e = this._juke.who || this._everyone[0]?.name || "Someone";
@@ -14542,7 +14568,7 @@ const fg = async (a) => {
   }
   _searchBar() {
     const t = this._hits;
-    return d`<div class="sbar"><input class="field" inputmode=${si() === "phone" ? "text" : "none"} aria-label="Search for music" placeholder="A song, an album, a story…" .value=${this._text}
+    return d`<div class="sbar"><input class="field" inputmode=${Gi() === "phone" ? "text" : "none"} aria-label="Search for music" placeholder="A song, an album, a story…" .value=${this._text}
           @focus=${() => {
       this._keys = !0;
     }} @input=${(e) => {
@@ -14654,7 +14680,7 @@ const fg = async (a) => {
           <span>${this.hass.states[Gs(this._shelf)] ? "Search for an album, a playlist or a story, then tap Pin." : `This shelf needs the to-do list ${Gs(this._shelf)} in Home Assistant.`}</span></div>`}</div></div>
       ${this._roomPop((l) => l === o?.entity_id, (l) => {
       this._shelfTo = l;
-    }, "right", r && si() !== "phone")}`;
+    }, "right", r && Gi() !== "phone")}`;
   }
   _jukeTab() {
     const t = this._juke, e = (u) => Z(this._everyone.find((w) => w.name === u)?.colour ?? "family"), i = this._nextPick(), s = (u) => t.picks.filter((w) => w.done && w.who === u).length;
@@ -14724,7 +14750,7 @@ const fg = async (a) => {
     let c = p.findIndex((k) => a1(o, k));
     c < 0 && typeof e?.index == "number" && e.index < p.length && !h && (c = e.index);
     const f = !h && c >= 0 ? p.slice(c + 1) : [], u = [...e?.next && !a1(e.next, f[0]) ? [e.next] : [], ...f].slice(0, 30), w = t1(t.entity_id), v = !!w && this._upList === null, b = (k, _, A, y = !0) => d`<li><button class="uprow tap" ?disabled=${!y} aria-label=${y ? `${k.name}${k.sub ? `, ${k.sub}` : ""}. Play it next` : `${k.name}, ${_}`} @click=${() => {
-      !y || !k.uri || is(this._h, t.entity_id, k.uri, "next").then(() => {
+      !y || !k.uri || ni(this._h, t.entity_id, k.uri, "next").then(() => {
         q("set"), this._say(`${k.name} plays next`);
       }, (S) => this._oops(`Couldn’t move ${k.name}`, S));
     }}>
@@ -14768,7 +14794,7 @@ const fg = async (a) => {
           <span style="align-self:flex-start">${o}</span></div>
         <div class="bubbles">${od.map((r, n) => d`<button class="bubble tap" aria-pressed=${String(this._callMsg === r)} @click=${() => s(r)}><span class="bpic" aria-hidden="true">${d1[n]}</span>${r}</button>`)}</div></div>`}
       <div class="sayrow">${this._ckeys ? d`<span class="qpics" role="group" aria-label="Ready messages">${od.map((r, n) => d`<button class="qpic tap" aria-pressed=${String(this._callMsg === r)} aria-label=${r} @click=${() => s(r)}>${d1[n]}</button>`)}</span>` : g}
-        <input class="field" inputmode=${si() === "phone" ? "text" : "none"} aria-label="Message to say" placeholder="Or type what to say…" .value=${this._callMsg} @focus=${() => {
+        <input class="field" inputmode=${Gi() === "phone" ? "text" : "none"} aria-label="Message to say" placeholder="Or type what to say…" .value=${this._callMsg} @focus=${() => {
       this._ckeys = !0;
     }} @input=${(r) => {
       this._callMsg = r.target.value;
@@ -14838,7 +14864,7 @@ Bn.styles = [te, Ni, pt`${Pt(_s)}`, Zy, pt`
     :host([data-full][data-peek]) .stage { display: flex; position: absolute; top: 0; right: 0; bottom: 0; z-index: 7; box-shadow: -18px 0 40px -18px rgba(0,0,0,.45); animation: peekin var(--m-3, 240ms) ease-out; }
     @keyframes peekin { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
     .pscrim { position: absolute; inset: 0; z-index: 6; border-radius: inherit; background: rgba(0,0,0,.12); }
-    .pclose { position: absolute; top: 10px; right: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff; }
+    .stage > .pclose { position: absolute; top: 10px; right: 10px; z-index: 2; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff; }
     /* one bar: the tabs stand first, in the same place on every tab */
     .mhead[data-one] .tabs.inline { order: -1; }
     .mhead[data-one] .sbar { flex: 1 1 0; min-width: 0; }
@@ -14939,7 +14965,7 @@ Bn.styles = [te, Ni, pt`${Pt(_s)}`, Zy, pt`
     :host([data-phone]) .mhead { flex-wrap: wrap; }
     :host([data-phone]) .tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
     :host([data-phone]) .tabs button { flex: 1 1 auto; padding: 0 12px; }
-    :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; }
+    :host([data-phone]) .tabs button:not([aria-selected='true']) span { display: none; } :host([data-phone]) .tabs button[aria-selected='true'] { flex-shrink: 0; } /* (batch 19) the open tab keeps its whole name; the others give way */
     :host([data-phone]) .body { flex: none; }
     /* (phone review, 30 Nov) on a phone, where the player and the panel stack, any tab but Rooms comes first: what was opened, then the player under it */
     :host([data-phone]) .panel:not([data-one]):not([data-tab='rooms']) { order: -1; }
@@ -14960,7 +14986,8 @@ Bn.styles = [te, Ni, pt`${Pt(_s)}`, Zy, pt`
     :host([data-phone]) .msgs { grid-template-columns: 1fr 1fr; }
     /* the places on the page: a picture each, and the one you are in stands up */
     .tabs { display: flex; gap: 8px; }
-    .tabs button { flex: 1 1 0; min-width: 0; height: 56px; padding: 0 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    /* (batch 19) each tab starts from its own words, so the longest (“Call a room”) is not the one squeezed to its edge */
+    .tabs button { flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 10px; border-radius: 18px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
       transition: background var(--m-2, 160ms), color var(--m-2, 160ms); }
     /* the selected tab changes colour and ring only: it never moves, so the row keeps one line */
     :host([data-phone]) .tabs:not(.inline) button { padding: 0 6px; gap: 4px; }
@@ -15107,6 +15134,7 @@ Bn.styles = [te, Ni, pt`${Pt(_s)}`, Zy, pt`
     .mzone + .mzone { border-left: 2px dashed var(--track); }
     .mzone[data-focus] { background: var(--chip-strong); box-shadow: inset 0 0 0 3px var(--primary); }
     .mzone[data-hot] { box-shadow: inset 0 0 0 4px var(--c); }
+    .mzone[data-press] { background: var(--chip-strong); box-shadow: inset 0 0 0 3px var(--primary); }
     .mzone[data-asleep] .zname b { opacity: .7; }
     .pool { position: absolute; left: 0; right: 0; bottom: 0; height: var(--lvl); background: color-mix(in srgb, var(--c) 40%, transparent); transition: height var(--mt-2, 160ms) ease-out; pointer-events: none; }
     .pool::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; background: radial-gradient(circle at 12px 14px, color-mix(in srgb, var(--c) 40%, transparent) 11px, transparent 12px) 0 0 / 24px 8px repeat-x; }
@@ -15179,6 +15207,8 @@ Bn.styles = [te, Ni, pt`${Pt(_s)}`, Zy, pt`
     .mshelf { flex: 0 0 clamp(236px, 25%, 310px); min-width: 0; border-radius: 22px; background: var(--chip); padding: 12px; display: flex; flex-direction: column; gap: 10px; user-select: none; -webkit-user-select: none; }
     .shead { display: flex; align-items: center; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
     .shead b { flex: 1 1 100%; min-width: 0; font-size: var(--fs-2); font-weight: var(--w-bold, 700); letter-spacing: .09em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* the room a tapped record plays in keeps its whole name; the shelf's name gives way (batch 19) */
+    .mshelf .shead b { display: flex; } .mshelf .shead .sname { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .mshelf .shead .sin { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .swho { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
     .swho i { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--c); color: var(--on-person, #fff); font-style: normal; font-size: var(--fs-1); font-weight: var(--w-heavy, 800); display: flex; align-items: center; justify-content: center; transform: scale(.88); transition: transform var(--mt-3, 240ms) cubic-bezier(.2,1.4,.4,1); }
     .swho[aria-pressed='true'] i { transform: scale(1.12); box-shadow: 0 0 0 2.5px var(--chip-strong), 0 0 0 5px var(--c); }
@@ -16519,7 +16549,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
 ], y5 = [4, 10, 22, 40], _5 = ["small", "medium", "big", "huge"], Ds = "family-hub-fridge", _1 = "fh-doodle-stamps", K1 = "media-source://media_source/local/.", Ys = lh[0][0], Kr = "#ffffff", K5 = (a) => {
   const t = parseInt(a.replace("#", "").padEnd(6, "0"), 16);
   return [t >> 16 & 255, t >> 8 & 255, t & 255];
-}, Gi = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, A1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, A5 = (a, t, e, i) => {
+}, Di = (a) => a === !0 ? 1 : typeof a == "number" ? a : 0, A1 = (a = 30) => d`<svg viewBox="0 0 48 48" width=${a} height=${a} aria-hidden="true"><g transform="rotate(40 24 24)"><rect x="21" y="3" width="6" height="7" rx="2" fill="#8d5a3b"></rect><rect x="20" y="9" width="8" height="27" rx="2" fill="#1d1d1f"></rect><path d="M20 35 h8 l4 9 h-16 z" fill="#1d1d1f"></path><rect x="19.500" y="15" width="9" height="2" fill="#d4d4d8"></rect><rect x="19.500" y="29" width="9" height="2" fill="#d4d4d8"></rect><circle cx="24" cy="20" r="1.600" fill="#d4d4d8"></circle><circle cx="24" cy="24.500" r="1.600" fill="#d4d4d8"></circle></g></svg>`, A5 = (a, t, e, i) => {
   const s = i / 48;
   a.save(), a.translate(t, e), a.rotate(40 * Math.PI / 180), a.scale(s, s), a.translate(-24, -24), a.fillStyle = "#8d5a3b", a.fillRect(21, 3, 6, 7), a.fillStyle = "#1d1d1f", a.fillRect(20, 9, 8, 27), a.beginPath(), a.moveTo(20, 35), a.lineTo(28, 35), a.lineTo(32, 44), a.lineTo(16, 44), a.closePath(), a.fill(), a.fillStyle = "#d4d4d8", a.fillRect(19.5, 15, 9, 2), a.fillRect(19.5, 29, 9, 2);
   for (const o of [20, 24.5])
@@ -16610,7 +16640,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   }
   /** Where one point lands on the paper for each copy: itself, its mirror, or the kaleidoscope's twelve. */
   _maps(t) {
-    const e = Gi(t.mirror), i = this._canvas.width, s = this._canvas.height;
+    const e = Di(t.mirror), i = this._canvas.width, s = this._canvas.height;
     if (e === 1) return [(o, r) => [o, r], (o, r) => [i - o, r]];
     if (e === 2) {
       const o = i / 2, r = s / 2, n = [];
@@ -16628,16 +16658,16 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
   _down(t) {
     if (!this._replay) {
       if (this._canvas.setPointerCapture(t.pointerId), this._last = this._pt(t), this._fill) {
-        const e = { ink: v5(this._pen, this._ink, this._glowN++), size: 0, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: !0, mirror: Gi(this._mirror) };
+        const e = { ink: v5(this._pen, this._ink, this._glowN++), size: 0, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], fill: !0, mirror: Di(this._mirror) };
         this._drawFill(e) && (this._strokes.push(e), this._blank = !1, q("stamp")), this._last = null;
         return;
       }
       if (this._stamp) {
-        const e = { ink: "", size: this._size, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: Gi(this._mirror) };
+        const e = { ink: "", size: this._size, erase: !1, hue: 0, pts: [[this._last.x, this._last.y, 0, 0, 0]], stamp: this._stamp, mirror: Di(this._mirror) };
         this._strokes.push(e), this._drawStamp(e), this._blank = !1, this._last = null, q("stamp");
         return;
       }
-      this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === "glow" ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: Gi(this._mirror) }, this._strokes.push(this._cur), this._strokes.length > 400 && this._strokes.splice(0, this._strokes.length - 400), this._seg(this._cur, this._last, this._last, t.pressure), this._blank = !1, this._erase && (q("rub"), this._rubAt = Date.now());
+      this._cur = { pen: this._pen, ink: this._ink, size: this._size, erase: this._erase, hue: this._pen === "glow" ? this._glowN++ : this._hue, seed: Math.floor(Math.random() * 9973), pts: [], mirror: Di(this._mirror) }, this._strokes.push(this._cur), this._strokes.length > 400 && this._strokes.splice(0, this._strokes.length - 400), this._seg(this._cur, this._last, this._last, t.pressure), this._blank = !1, this._erase && (q("rub"), this._rubAt = Date.now());
     }
   }
   _move(t) {
@@ -16785,7 +16815,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     }
   }
   _cycleMirror() {
-    const t = (Gi(this._mirror) + 1) % 3;
+    const t = (Di(this._mirror) + 1) % 3;
     this._mirror = t, q(t ? "on" : "off"), this._say(t === 1 ? "Mirror: draw on one side" : t === 2 ? "Kaleidoscope! Draw anywhere" : "Mirror off");
   }
   _undoOne() {
@@ -16895,7 +16925,7 @@ const wt = (a, t, e) => `M${a - e} ${t}a${e} ${e} 0 1 0 ${e * 2} 0a${e} ${e} 0 1
     return d`<span class="avatar" aria-hidden="true" style="background:${Z(e.colour)}">${s ? pe(s, { size: 56, crop: "head", still: !0, label: e.name, age: e.age, ring: Z(e.colour) }) : e.name[0]}</span>`;
   }
   render() {
-    const [t, e] = Ge(this, "msg", this._msg), i = Gi(this._mirror), [, s, o, r] = ss(this._paper), n = !this._erase && !this._stamp, l = (h, c = 26) => h === "clarinet" ? A1(c + 4) : h, p = (h) => _r.find((c) => c[0] === h)?.[1] ?? "Stamp";
+    const [t, e] = Ge(this, "msg", this._msg), i = Di(this._mirror), [, s, o, r] = ss(this._paper), n = !this._erase && !this._stamp, l = (h, c = 26) => h === "clarinet" ? A1(c + 4) : h, p = (h) => _r.find((c) => c[0] === h)?.[1] ?? "Stamp";
     return d`
       <section class="glass brushes" data-fits aria-label="Pens, stamps and sizes">
         <span class="lab">Pens</span>
@@ -18130,7 +18160,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
     s.end = "on", s.until = `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, "0")}-${String(r.getDate()).padStart(2, "0")}`;
   }
   return s;
-}, a4 = ["M", "T", "W", "T", "F", "S", "S"], i4 = Cg, Di = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Yi = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, s4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], o4 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), N1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, qr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, Sr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), ls = class ls extends St {
+}, a4 = ["M", "T", "W", "T", "F", "S", "S"], i4 = Cg, Yi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Oi = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], wa = 44, s4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], o4 = { "Western Australia": "WA", "New South Wales": "NSW", Victoria: "VIC", Queensland: "QLD", "South Australia": "SA", Tasmania: "TAS", "Northern Territory": "NT", "Australian Capital Territory": "ACT" }, na = (a) => String(a).padStart(2, "0"), N1 = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())} ${na(a.getHours())}:${na(a.getMinutes())}:00`, qr = (a) => `${a.getFullYear()}-${na(a.getMonth() + 1)}-${na(a.getDate())}`, Sr = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), ls = class ls extends St {
   constructor() {
     super(...arguments), this.lookCtl = new ce(this), this.calendars = [], this.defaultCal = "", this.places = !0, this.edit = null, this._span = 1, this.scope = "", this._rep = null, this._rawRule = "", this._repOpen = !1, this._custom = !1, this._pickFor = "date", this._notes = "", this._notes0 = "", this._t = "", this._loc = "", this._in = "what", this._found = null, this._date = lt(/* @__PURE__ */ new Date()), this._all = !1, this._h = 9, this._m = 0, this._pm = !1, this._dur = 60, this._cal = "", this._busy = !1, this._err = "", this._caps = !0, this._pick = !1, this._shown = /* @__PURE__ */ new Date(), this._seekGen = 0, this._spin = {}, this._listShut = !1, this._drawnDay = lt(/* @__PURE__ */ new Date()).getTime(), this._hardKeys = !1, this._onKey = (t) => {
       if (t.key === "Escape" && this._pick)
@@ -18229,7 +18259,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
   }
   _setDrum(t, e) {
     const i = t === "h" ? this._h : this._m;
-    t === "h" ? this._h = Di[Math.max(0, Math.min(Di.length - 1, e))] : this._m = Yi[Math.max(0, Math.min(Yi.length - 1, e))], (t === "h" ? this._h : this._m) !== i && q("step");
+    t === "h" ? this._h = Yi[Math.max(0, Math.min(Yi.length - 1, e))] : this._m = Oi[Math.max(0, Math.min(Oi.length - 1, e))], (t === "h" ? this._h : this._m) !== i && q("step");
   }
   _pickAt(t, e) {
     clearTimeout(this._spin[t]), this._spin[t] = 0, this._want[t] = Date.now(), this._setDrum(t, e);
@@ -18237,7 +18267,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
   _scrolled(t, e) {
     const i = e.currentTarget, s = this._want[t];
     if (s) {
-      const o = t === "h" ? Di.indexOf(this._h) : Yi.indexOf(this._m);
+      const o = t === "h" ? Yi.indexOf(this._h) : Oi.indexOf(this._m);
       if ((Math.abs(i.scrollTop - o * wa) <= 1 || Date.now() - s > 2e3) && (this._want[t] = 0), Date.now() - s <= 2e3) return;
     }
     clearTimeout(this._spin[t]), this._spin[t] = window.setTimeout(() => {
@@ -18246,7 +18276,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
   }
   _nudge(t, e, i) {
     i?.preventDefault();
-    const s = t === "h" ? Di : Yi, o = s.indexOf(t === "h" ? this._h : this._m);
+    const s = t === "h" ? Yi : Oi, o = s.indexOf(t === "h" ? this._h : this._m);
     this._pickAt(t, (o + e + s.length) % s.length);
   }
   updated(t) {
@@ -18259,7 +18289,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
       }
       this.toggleAttribute("data-under", e.scrollHeight <= this.clientHeight - s - o + 1);
     }
-    for (const [i, s, o] of [["h", Di, this._h], ["m", Yi, this._m]]) {
+    for (const [i, s, o] of [["h", Yi, this._h], ["m", Oi, this._m]]) {
       const r = this.renderRoot.querySelector(`.drum[data-d='${i}']`);
       if (!r || this._spin[i]) continue;
       const n = s.indexOf(o) * wa;
@@ -18267,7 +18297,7 @@ const gh = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"], J5 = ["Mon", "Tue", "Wed"
     }
   }
   _drum(t) {
-    const e = t === "h" ? Di : Yi, i = t === "h" ? this._h : this._m;
+    const e = t === "h" ? Yi : Oi, i = t === "h" ? this._h : this._m;
     return d`<div class="drum" data-d=${t} tabindex="0" role="spinbutton" aria-label=${t === "h" ? "Hour" : "Minutes"} aria-valuenow=${i} aria-valuetext=${t === "h" ? `${i} ${this._pm ? "pm" : "am"}` : `${na(i)} minutes`} aria-valuemin=${e[0]} aria-valuemax=${e[e.length - 1]}
       @scroll=${(o) => this._scrolled(t, o)} @pointerdown=${() => {
       this._want[t] = 0;
@@ -19441,7 +19471,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
       localStorage.setItem(O1, i);
     } catch {
     }
-}, Oi = (a) => JSON.stringify(a), Ps = (a) => {
+}, Zi = (a) => JSON.stringify(a), Ps = (a) => {
   const t = (a % 1440 + 1440) % 1440;
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}:00`;
 }, ki = (a) => {
@@ -19461,12 +19491,12 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
     triggers: [...l, { trigger: "event", event_type: "family_hub_cue", id: "try" }],
     conditions: [{ condition: "template", value_template: "{% set t = (trigger.event.data.cue | default('')) if trigger.platform == 'event' else trigger.id %}{{ t is string and t is match('(morning|leave_[0-9]+|wind_[0-9]+_[abx])$') }}" }],
     actions: [
-      { variables: { KIDS: `{{ ${Oi(t)} }}` } },
+      { variables: { KIDS: `{{ ${Zi(t)} }}` } },
       { variables: { tid: "{{ (trigger.event.data.cue | default('')) if trigger.platform == 'event' else trigger.id }}" } },
       { variables: { kind: "{{ tid.split('_')[0] }}", idx: "{{ (tid.split('_')[1] | int(-1)) if (tid.split('_') | count) > 1 else -1 }}", part: "{{ tid.split('_')[2] if (tid.split('_') | count) > 2 else '' }}" } },
       { variables: { nowm: "{{ now().hour * 60 + now().minute }}", late: "{{ now().weekday() in [4, 5] }}", day: "{{ now().strftime('%Y-%m-%d') }}" } },
       // a school day, as the panel's morning has it: Monday to Friday, not a public holiday, inside a term when terms are given
-      { variables: { school: `{%- set TERMS = ${Oi(p)} -%}{{ now().weekday() < 5 and day not in ${Oi(a.public_holidays ?? [])} and (not TERMS or (TERMS | selectattr('a', 'le', day) | selectattr('z', 'ge', day) | list | count) > 0) }}` } },
+      { variables: { school: `{%- set TERMS = ${Zi(p)} -%}{{ now().weekday() < 5 and day not in ${Zi(a.public_holidays ?? [])} and (not TERMS or (TERMS | selectattr('a', 'le', day) | selectattr('z', 'ge', day) | list | count) > 0) }}` } },
       // who is spoken to: never before 5 am, never at or after his bedtime tonight, and only on a speaker Home Assistant can reach
       { variables: { who: `{%- set ns = namespace(w=[]) -%}{%- for k in KIDS -%}{%- set bed = k.bed + (${e} if late else 0) -%}{%- if nowm >= 300 and nowm < bed and has_value(k.s) and ((kind == 'morning' and school and k.m) or (kind == 'leave' and school and k.l and loop.index0 == idx) or (kind == 'wind' and k.w and loop.index0 == idx and (part == 'x' or (part == 'b') == late))) -%}{%- set ns.w = ns.w + [loop.index0] -%}{%- endif -%}{%- endfor -%}{{ ns.w }}` } },
       { if: [{ condition: "template", value_template: "{{ who is not iterable or who is string or (who | count) == 0 }}" }], then: [{ stop: "Nobody to speak to now." }] },
@@ -19474,7 +19504,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
         { variables: { k: "{{ KIDS[repeat.item] }}" } },
         { variables: { msg: "{{ ('Good morning, ' ~ k.n ~ '. Time to start your morning jobs.') if kind == 'morning' else ((k.n ~ ', ten minutes until it is time to leave.') if kind == 'leave' else (k.n ~ ', it is wind-down time. One hour until bed.')) }}" } },
         // the house voice's daily allowance: the helper holds today's count (a count last changed on another day is yesterday's, so it reads as nothing)
-        ...r ? [{ variables: { used: `{{ (states(${Oi(r)}) | float(0)) if (has_value(${Oi(r)}) and (states[${Oi(r)}].last_changed | as_local).date() == now().date()) else 0 }}` } }, { variables: { room: `{{ (used | float(0)) + (msg | length) <= ${n} }}` } }] : [{ variables: { used: 0, room: !0 } }],
+        ...r ? [{ variables: { used: `{{ (states(${Zi(r)}) | float(0)) if (has_value(${Zi(r)}) and (states[${Zi(r)}].last_changed | as_local).date() == now().date()) else 0 }}` } }, { variables: { room: `{{ (used | float(0)) + (msg | length) <= ${n} }}` } }] : [{ variables: { used: 0, room: !0 } }],
         { if: [{ condition: "template", value_template: "{{ room }}" }], then: [
           { action: i, data: { message: "{{ msg }}", speakers: ["{{ k.s }}"], volume: s }, continue_on_error: !0 },
           ...r ? [{ action: "input_number.set_value", target: { entity_id: r }, data: { value: "{{ (used | float(0)) + (msg | length) }}" }, continue_on_error: !0 }] : []
@@ -19489,7 +19519,7 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
 }, d6 = async (a, t) => {
   const e = ki(t), i = Yg(a);
   return e ? (await a.callApi("POST", `config/automation/config/${Mn}`, { id: Mn, ...e }), i && a.states[i].state === "off" && await a.callService("automation", "turn_on", {}, { entity_id: i }), i ? "updated" : "made") : i && a.states[i].state === "on" ? (await a.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: i }), "off") : "none";
-}, Fn = "family_hub_digest", Rn = "19:30", Ad = 8, Zi = 4, Ui = (a, t) => {
+}, Fn = "family_hub_digest", Rn = "19:30", Ad = 8, Ii = 4, Ui = (a, t) => {
   const [e, i] = String(a ?? "").split(":").map(Number);
   return Number.isFinite(e) && Number.isFinite(i) ? e * 60 + i : t;
 }, Tt = (a) => JSON.stringify(a), Zg = (a) => (a?.digest?.notify ?? []).some((t) => /^notify\.[a-z0-9_]+$/.test(t)), Kh = (a) => {
@@ -19566,10 +19596,10 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
     `{%- if md.w -%}${p("'Medicine not recorded today: ' ~ und(md.w) ~ '.'")}{%- endif -%}`
   ), l.push(
     `{%- set ow = (owed[${Tt(t)}]['items'] | map(attribute='summary') | list) if (owed is defined and owed is mapping and ${Tt(t)} in owed) else [] -%}`,
-    `{%- if ow -%}${p(`'Rewards waiting: ' ~ (ow[:${Zi}] | join('; ')) ~ ((' (+' ~ ((ow | count) - ${Zi}) ~ ' more)') if (ow | count) > ${Zi} else '') ~ '.'`)}{%- endif -%}`
+    `{%- if ow -%}${p(`'Rewards waiting: ' ~ (ow[:${Ii}] | join('; ')) ~ ((' (+' ~ ((ow | count) - ${Ii}) ~ ' more)') if (ow | count) > ${Ii} else '') ~ '.'`)}{%- endif -%}`
   ), Do(a) && l.push(
     `{%- set aw = (waiting[${Tt(Jt(a))}]['items'] | selectattr('description', 'string') | selectattr('description', 'match', 'ask ') | map(attribute='summary') | list) if (waiting is defined and waiting is mapping and ${Tt(Jt(a))} in waiting) else [] -%}`,
-    `{%- if aw -%}${p(`'Waiting for your answer: ' ~ (aw[:${Zi}] | join('; ')) ~ ((' (+' ~ ((aw | count) - ${Zi}) ~ ' more)') if (aw | count) > ${Zi} else '') ~ '.'`)}{%- endif -%}`
+    `{%- if aw -%}${p(`'Waiting for your answer: ' ~ (aw[:${Ii}] | join('; ')) ~ ((' (+' ~ ((aw | count) - ${Ii}) ~ ' more)') if (aw | count) > ${Ii} else '') ~ '.'`)}{%- endif -%}`
   ), r.backup && l.push(
     `{%- set sn = (had[${Tt(r.backup)}]['items'] | selectattr('summary', 'eq', today) | map(attribute='description') | select('string') | list) if (had is defined and had is mapping and ${Tt(r.backup)} in had) else [] -%}`,
     `{%- if sn and sn[0][:${fs.length}] == ${Tt(fs)} -%}{%- set rec = sn[0][${fs.length}:] | from_json -%}`,
@@ -19725,13 +19755,13 @@ const _h = "family_hub_term", yd = "input_number.family_jar", ci = (a) => {
   "a fossil dig that finds a whole dinosaur",
   "kite flying on a windy headland with enormous kites",
   "a treehouse city joined by zip-lines"
-], Ii = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", g6 = {
-  house: `${Ii}, in bright, warm colours`,
-  glass: `${Ii}, in bright, warm colours`,
-  fridge: `${Ii}, drawn as if with felt pens and cut paper`,
-  orbit: `${Ii}, in deep blues with warm highlights, like a retro space-age poster`,
-  sports: `${Ii}, in bold floodlit colours, like a vintage sports poster`,
-  obsidian: `${Ii}, set at night in deep blacks with soft champagne light and a cool rim light`
+], Pi = "a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits", g6 = {
+  house: `${Pi}, in bright, warm colours`,
+  glass: `${Pi}, in bright, warm colours`,
+  fridge: `${Pi}, drawn as if with felt pens and cut paper`,
+  orbit: `${Pi}, in deep blues with warm highlights, like a retro space-age poster`,
+  sports: `${Pi}, in bold floodlit colours, like a vintage sports poster`,
+  obsidian: `${Pi}, set at night in deep blacks with soft champagne light and a cool rim light`
 }, b6 = ["dr", "gp", "ot"], w6 = ["doctor", "dentist", "ortho", "physio", "psych", "paed", "clinic", "hospital", "therap", "counsel", "speech", "specialist", "surgery", "scan", "x-ray", "patholog", "blood test", "vaccin", "immunis", "chemist"], x6 = `\\b(?:${b6.join("|")})\\b|\\b(?:${w6.join("|")})`, Ud = (a) => Object.keys(a?.states ?? {}).find((t) => t.startsWith("automation.") && f6.test(String(a.states[t].attributes.friendly_name ?? ""))), k6 = (a) => a.name, v6 = (a) => a.calendar ?? `calendar.${(a.id ?? a.name).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`, Tr = (a, t) => Ri(a, pa(t).painter) ? a?.states[Ze(t)] ? (t.kids ?? []).some((e) => e.sheet) ? "" : "No child has a character sheet yet." : "The picture list has not been made yet." : "Home Assistant has no AI Task entity that can paint pictures.", Nr = (a, t) => {
   const e = Ze(t), i = Ri(a, pa(t).painter), s = (t.kids ?? []).filter((m) => m.sheet), o = pa(t).likeness === !1 ? "" : Hg(a, pa(t).judge), r = s.map((m) => ({ name: k6(m), sheet: `media-source://media_source/local/${m.sheet}`, mime: /\.png$/i.test(m.sheet ?? "") ? "image/png" : "image/jpeg", about: m.about ?? "", likes: m.likes ?? "" })), n = [.../* @__PURE__ */ new Set([...s.map(v6), ...(t.calendars ?? []).filter((m) => m.colour === "family").map((m) => m.entity)])].filter((m) => !!a?.states[m]), l = r.map((m) => m.name).join(", "), p = (m) => ({ description: m, required: !0, selector: { text: {} } }), h = {};
   for (const m of [1, 2, 3])
@@ -19990,7 +20020,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   let s = i, o = 2;
   for (; e.includes(s); ) s = `${i}_${o++}`;
   return s;
-}, Pi = [
+}, Hi = [
   { id: "children", name: "Children", sub: "Each child’s bedtime, page, Ask and jobs", ic: "kid", group: "Family" },
   { id: "rewards", name: "Rewards", sub: "What points buy, the family jar and the style studio", ic: "star", group: "Family" },
   { id: "morning", name: "Mornings", sub: "School mornings, leaving times and school days", ic: "sun", group: "Family" },
@@ -20004,7 +20034,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   { id: "pin", name: "PIN", sub: "The parent PIN and what it guards", ic: "lock", group: "Safety" },
   { id: "health", name: "Health", sub: "Whether everything the panel needs is answering", ic: "health", group: "System" },
   { id: "advanced", name: "Advanced", sub: "What is wired up, and earlier versions", ic: "cog", group: "System" }
-], C6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, L6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, Sd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? C6 : L6}</svg>` : K(a, t), em = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Hi = ["health", "advanced"], Q6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, B6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, Md = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], G6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, zr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], li = (a) => String(a).padStart(2, "0"), ya = (a) => {
+], C6 = x`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4 3.300-6 7-6s6.5 2 7 6"></path>`, L6 = x`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`, Sd = (a, t = 22) => a === "kid" || a === "health" ? d`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${t}px">${a === "kid" ? C6 : L6}</svg>` : K(a, t), em = { house: "home", cals: "calendar", speakers: "music", voice: "megaphone", phones: "bell", backup: "repeat", screen: "dial", log: "list" }, Ei = ["health", "advanced"], Q6 = { ok: "check", warn: "alert", bad: "alert", wait: "timer" }, B6 = { ok: "Working", warn: "Worth a look", bad: "Not working", wait: "Checking or waiting" }, Md = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], G6 = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]], va = 44, zr = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], li = (a) => String(a).padStart(2, "0"), ya = (a) => {
   if (!xe(a)) return a ? String(a) : "Not set";
   const [t, e] = String(a).split(":").map(Number);
   return `${t % 12 || 12}:${li(e)} ${t < 12 ? "am" : "pm"}`;
@@ -20064,7 +20094,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   connectedCallback() {
     super.connectedCallback();
     const t = F6();
-    Pi.some((e) => e.id === t) && (this._pane = t), this._hist = Sh(), window.addEventListener("keydown", this._keys, !0), this._noteT = window.setInterval(() => {
+    Hi.some((e) => e.id === t) && (this._pane = t), this._hist = Sh(), window.addEventListener("keydown", this._keys, !0), this._noteT = window.setInterval(() => {
       this._tick++, this._pane === "health" && !this._hbusy && (!this._hreads || Date.now() - this._hreads.at > 6e4) && this._healthRead();
     }, 1e3), E1();
   }
@@ -20072,7 +20102,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     super.disconnectedCallback(), window.removeEventListener("keydown", this._keys, !0), clearInterval(this._noteT), this._camStop(), E1(), J1(this._closed ? "" : this._pane), this._closed || X1();
   }
   willUpdate(t) {
-    t.has("config") && this.config && ((!this._draft || !this._from || wo(this._draft, this._from)) && (this._draft = Qe(this.config)), this._from = this.config, this._kid >= (this.config.kids ?? []).length && (this._kid = 0)), (t.has("hass") || t.has("config")) && this.hass && !this._access && !this._checking && this._check(), !this.config?.parent_pin && this._access?.ok && this._pane !== "pin" && !Hi.includes(this._pane) && (this._pane = "pin");
+    t.has("config") && this.config && ((!this._draft || !this._from || wo(this._draft, this._from)) && (this._draft = Qe(this.config)), this._from = this.config, this._kid >= (this.config.kids ?? []).length && (this._kid = 0)), (t.has("hass") || t.has("config")) && this.hass && !this._access && !this._checking && this._check(), !this.config?.parent_pin && this._access?.ok && this._pane !== "pin" && !Ei.includes(this._pane) && (this._pane = "pin");
   }
   async _check() {
     this._checking = !0, this._access = await q6(this.hass, this.config), this._checking = !1;
@@ -20149,7 +20179,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   }
   _go(t) {
     if (t !== this._pane) {
-      if (!this.config.parent_pin && !this._ro && !Hi.includes(t) && t !== "pin") {
+      if (!this.config.parent_pin && !this._ro && !Ei.includes(t) && t !== "pin") {
         this._say("Set a parent PIN first: Settings is for parents.");
         return;
       }
@@ -20181,7 +20211,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
     const s = T6(t);
     if (s.length) {
       const o = s.find((r) => r.pane === this._pane) ?? s[0];
-      return o.pane === this._pane ? o.msg : `${o.msg} (Fix this under ${Pi.find((r) => r.id === o.pane)?.name ?? "Advanced"}.)`;
+      return o.pane === this._pane ? o.msg : `${o.msg} (Fix this under ${Hi.find((r) => r.id === o.pane)?.name ?? "Advanced"}.)`;
     }
     return t;
   }
@@ -20205,7 +20235,7 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       this._err = e, this._ask = null, q("error");
       return;
     }
-    const i = this.config, s = Pi.find((o) => o.id === this._pane)?.name ?? "Settings";
+    const i = this.config, s = Hi.find((o) => o.id === this._pane)?.name ?? "Settings";
     if (await this._pinGate(i, e, this._pinDirty) && !this._busy) {
       this._busy = "save", this._err = "";
       try {
@@ -21600,9 +21630,9 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
       this._save(r);
     }}>${i ? "Saving…" : "Save"}</button></div>`;
     const o = this._dirty;
-    return d`<div class="sft"><span class="sstate ${this._err ? "bad" : ""}" role=${this._err ? "alert" : "status"}>${this._err ? this._err : this._jobDirty ? d`<i class="sdot" aria-hidden="true"></i>${this._job?.uid ? "Not saved yet: press Save this job above, or Cancel." : "Not added yet: press the Add button above, or Cancel."}` : o ? d`<i class="sdot" aria-hidden="true"></i>Unsaved changes` : Hi.includes(this._pane) ? "Nothing to save on this page." : d`${K("check", 20)}All saved`}</span>
+    return d`<div class="sft"><span class="sstate ${this._err ? "bad" : ""}" role=${this._err ? "alert" : "status"}>${this._err ? this._err : this._jobDirty ? d`<i class="sdot" aria-hidden="true"></i>${this._job?.uid ? "Not saved yet: press Save this job above, or Cancel." : "Not added yet: press the Add button above, or Cancel."}` : o ? d`<i class="sdot" aria-hidden="true"></i>Unsaved changes` : Ei.includes(this._pane) ? "Nothing to save on this page." : d`${K("check", 20)}All saved`}</span>
       ${o ? d`<button class="pill tap" data-act="discard" ?disabled=${i} @click=${() => this._discard()}>Discard</button>` : g}
-      ${Hi.includes(this._pane) && !o ? d`<button class="lead tap" data-act="done" @click=${() => this._close()}>Done</button>` : d`<button class="lead tap" data-act="save" ?data-busy=${i} aria-busy=${i ? "true" : "false"} ?disabled=${!o || i} @click=${() => void this._save()}>${i ? "Saving…" : s ? "Set the PIN" : "Save"}</button>`}</div>`;
+      ${Ei.includes(this._pane) && !o ? d`<button class="lead tap" data-act="done" @click=${() => this._close()}>Done</button>` : d`<button class="lead tap" data-act="save" ?data-busy=${i} aria-busy=${i ? "true" : "false"} ?disabled=${!o || i} @click=${() => void this._save()}>${i ? "Saving…" : s ? "Set the PIN" : "Save"}</button>`}</div>`;
   }
   _keysView() {
     const t = this._fields.get(this._kb);
@@ -21624,17 +21654,17 @@ const tm = () => tn && Date.now() < tn.until ? tn : null, qd = (a) => {
   render() {
     if (!this._draft) return g;
     this._fields.clear();
-    const t = Pi.find((l) => l.id === this._pane), e = this._ro, i = this._access, s = !this.config.parent_pin && !e, o = this._pane === "children" ? this._children() : this._pane === "rewards" ? this._rewards() : this._pane === "morning" ? this._morning() : this._pane === "medicines" ? d`${this._medicines()}${this._people("parents")}` : this._pane === "pin" ? this._pinPane() : this._pane === "house" ? d`${this._house("home")}${this._people("ask")}` : this._pane === "screen" ? d`${this._pictures("screen")}${this._house("screen")}` : this._pane === "pictures" ? this._pictures("art") : this._pane === "music" ? d`${this._house("sound")}${this._music()}` : this._pane === "people" ? this._people("phones") : this._pane === "info" ? this._people("info") : this._pane === "health" ? this._health() : this._advanced(), r = tm();
+    const t = Hi.find((l) => l.id === this._pane), e = this._ro, i = this._access, s = !this.config.parent_pin && !e, o = this._pane === "children" ? this._children() : this._pane === "rewards" ? this._rewards() : this._pane === "morning" ? this._morning() : this._pane === "medicines" ? d`${this._medicines()}${this._people("parents")}` : this._pane === "pin" ? this._pinPane() : this._pane === "house" ? d`${this._house("home")}${this._people("ask")}` : this._pane === "screen" ? d`${this._pictures("screen")}${this._house("screen")}` : this._pane === "pictures" ? this._pictures("art") : this._pane === "music" ? d`${this._house("sound")}${this._music()}` : this._pane === "people" ? this._people("phones") : this._pane === "info" ? this._people("info") : this._pane === "health" ? this._health() : this._advanced(), r = tm();
     this._tick;
     const n = this._dirty;
     return d`<div class="glass sheet sbox" ?data-kb=${!!this._kb && this._osk && this._fields.size > 0} role="dialog" aria-modal="true" aria-label="Settings" @click=${(l) => l.stopPropagation()}>
       <div class="shd"><div style="min-width:0"><h2 class="t-head"><span style="color:var(--accent);line-height:0">${K("cog", 26)}</span>Settings</h2><span class="muted">For parents. ${t.sub}.</span></div>
         <button class="round tap xbtn" aria-label="Close settings" @click=${() => this._close()}>${K("close", 20)}</button></div>
-      <nav class="snav" aria-label="Sections">${Pi.map((l, p) => {
-      const h = s && l.id !== "pin" && !Hi.includes(l.id);
-      return d`${p === 0 || Pi[p - 1].group !== l.group ? d`<span class="sgrp" aria-hidden="true">${l.group}</span>` : g}<button class="tap" data-pane=${l.id} aria-current=${l.id === this._pane ? "page" : "false"} aria-disabled=${h ? "true" : "false"} aria-label=${`${l.name}${h ? " (set a PIN first)" : l.id === this._pane && n ? ", unsaved changes" : ""}`} @click=${() => this._go(l.id)}>${Sd(l.ic)}<span>${l.name}</span>${l.id === this._pane && n && !e ? d`<i class="sdot" aria-hidden="true"></i>` : g}</button>`;
+      <nav class="snav" aria-label="Sections">${Hi.map((l, p) => {
+      const h = s && l.id !== "pin" && !Ei.includes(l.id);
+      return d`${p === 0 || Hi[p - 1].group !== l.group ? d`<span class="sgrp" aria-hidden="true">${l.group}</span>` : g}<button class="tap" data-pane=${l.id} aria-current=${l.id === this._pane ? "page" : "false"} aria-disabled=${h ? "true" : "false"} aria-label=${`${l.name}${h ? " (set a PIN first)" : l.id === this._pane && n ? ", unsaved changes" : ""}`} @click=${() => this._go(l.id)}>${Sd(l.ic)}<span>${l.name}</span>${l.id === this._pane && n && !e ? d`<i class="sdot" aria-hidden="true"></i>` : g}</button>`;
     })}</nav>
-      <fieldset class="spane" data-pane=${this._pane} aria-label=${t.name} ?disabled=${e && !Hi.includes(this._pane) || this._busy === "save" || this._busy === "undo"}>
+      <fieldset class="spane" data-pane=${this._pane} aria-label=${t.name} ?disabled=${e && !Ei.includes(this._pane) || this._busy === "save" || this._busy === "undo"}>
         ${e && i ? d`<div class="snote ro" role="note"><span><b>${jr[i.why ?? "offline"][0]}.</b> ${jr[i.why ?? "offline"][1]}</span></div>` : g}
         ${o}
       </fieldset>
@@ -22375,7 +22405,7 @@ fh:`, p3 = (a) => {
   <ellipse cx="-20" cy="0" rx="21" ry="11" fill=${a}/>
   ${e ? x`<path d="M-30 -10 q4 10 0 20 M-17 -11 q5 11 0 22" stroke=${e} stroke-width="4" fill="none"/>` : ""}
   <path d="M-24 -10 q6 -8 12 -1" fill=${t}/>
-  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Ei = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, f3 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, m3 = (a) => x`
+  <circle cx="-7" cy="-3" r="2.6" fill="#fff"/><circle cx="-6.4" cy="-3" r="1.4" fill="#10202c"/>`, Ji = (a, t, e, i, s, o = !1) => x`<g transform="translate(0 ${a})"><g class="hs-swim ${o ? "rev" : ""}" style="--t:${t}s;--dl:${e}s"><g class="hs-bob" style="--dl:${(e % 3).toFixed(1)}s"><g transform="scale(${o ? -i : i} ${i})">${s}</g></g></g></g>`, f3 = (a, t) => x`${a.map((e, i) => x`<circle class="hs-bub" cx=${e} cy=${t} r=${2 + i % 3 * 1.4} style="--dl:${i * 0.9 % 5}s;--t:${4 + i % 4}s"/>`)}`, m3 = (a) => x`
   <defs><linearGradient id="hsSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3f6"/><stop offset=".3" stop-color="#2fcadf"/><stop offset=".75" stop-color="#1182bf"/><stop offset="1" stop-color="#0b4f86"/></linearGradient>
     <linearGradient id="hsSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b3"/><stop offset="1" stop-color="#e8c27f"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSea)"/>
@@ -22399,13 +22429,13 @@ fh:`, p3 = (a) => {
   <g class="hs-sway" style="--t:6.2s"><path d="M450 214 q12 -24 -2 -48 q-10 -16 4 -36" stroke="#3fb86a" stroke-width="7" stroke-linecap="round" fill="none"/></g>
   <g><path d="M500 212 c0 -26 50 -26 50 0z" fill="#ff7aa2"/>${[0, 1, 2, 3, 4].map((t) => x`<circle cx=${506 + t * 10} cy=${190 - t % 2 * 4} r="4" fill="#ffc2d4"/>`)}</g>
   <g stroke="#ff6f91" stroke-width="6" stroke-linecap="round" fill="none"><path d="M572 212 c-2 -14 -8 -20 -10 -32 M572 212 c4 -16 10 -22 14 -36"/></g>
-  ${Ei(140, 26, -18, 1.15, x`<path d="M-34 0 c0 -18 32 -22 44 -8 c4 6 4 12 0 16 c-12 14 -44 10 -44 -8z" fill="#5f8a3a"/><path d="M-26 -8 l8 -6 10 2 4 8 -6 8 -10 2 -8 -6z" fill="#7da850" opacity=".9"/><circle cx="18" cy="-2" r="7" fill="#7da850"/><circle cx="21" cy="-4" r="1.4" fill="#10202c"/>
+  ${Ji(140, 26, -18, 1.15, x`<path d="M-34 0 c0 -18 32 -22 44 -8 c4 6 4 12 0 16 c-12 14 -44 10 -44 -8z" fill="#5f8a3a"/><path d="M-26 -8 l8 -6 10 2 4 8 -6 8 -10 2 -8 -6z" fill="#7da850" opacity=".9"/><circle cx="18" cy="-2" r="7" fill="#7da850"/><circle cx="21" cy="-4" r="1.4" fill="#10202c"/>
     <g class="hs-paddle"><path d="M-4 8 c6 10 16 14 22 12 c-6 -6 -12 -10 -22 -12z" fill="#7da850"/></g><g class="hs-paddle b"><path d="M-6 -12 c8 -10 18 -12 24 -8 c-8 4 -14 8 -24 8z" fill="#7da850"/></g><path d="M-34 4 l-8 6" stroke="#7da850" stroke-width="4" stroke-linecap="round"/>`)}
-  ${Ei(110, 13, -8.3, 0.7, Es("#ff8a1f", "#ff8a1f", "#fff"))}
-  ${Ei(126, 15, -5.8, 0.62, Es("#ff8a1f", "#ff8a1f", "#fff"))}
-  ${Ei(90, 17, -10.2, 0.75, Es("#2463eb", "#ffd23f"), !0)}
-  ${a ? Ei(160, 19, -4.2, 0.5, Es("#ffd23f", "#ffd23f"), !0) : ""}
-  ${Ei(60, 22, -12.6, 0.45, Es("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, u3 = () => x`
+  ${Ji(110, 13, -8.3, 0.7, Es("#ff8a1f", "#ff8a1f", "#fff"))}
+  ${Ji(126, 15, -5.8, 0.62, Es("#ff8a1f", "#ff8a1f", "#fff"))}
+  ${Ji(90, 17, -10.2, 0.75, Es("#2463eb", "#ffd23f"), !0)}
+  ${a ? Ji(160, 19, -4.2, 0.5, Es("#ffd23f", "#ffd23f"), !0) : ""}
+  ${Ji(60, 22, -12.6, 0.45, Es("#ff5d8f", "#ff5d8f", "#ffe0ea"))}`, u3 = () => x`
   <defs><linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".6" stop-color="#d9f3ff"/></linearGradient></defs>
   <rect width="600" height="240" fill="url(#hsSky)"/><circle class="hs-sun" cx="500" cy="54" r="30" fill="#ffd23f"/>
   <g class="hs-cloud"><path d="M90 50 q10 -20 30 -10 q14 -16 32 0 q20 0 18 16 h-90 q-6 -8 10 -6z" fill="#fff"/></g>
@@ -22606,7 +22636,7 @@ fh:`, p3 = (a) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], R3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, T3 = 5e3, Vh = "0.38.78", N3 = 4e3, jd = "fh-settings-after", V3 = 3e4, z3 = 350, j3 = 700, W3 = 1e3, dm = "family-hub-theme", pm = "family-hub-sounds", Wd = {
+], R3 = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, T3 = 5e3, Vh = "0.38.79", N3 = 4e3, jd = "fh-settings-after", V3 = 3e4, z3 = 350, j3 = 700, W3 = 1e3, dm = "family-hub-theme", pm = "family-hub-sounds", Wd = {
   "clear-night": "Clear",
   cloudy: "Cloudy",
   exceptional: "Wild weather",
@@ -24300,7 +24330,7 @@ fh:`, p3 = (a) => {
       this._say("Set tidy_song in the card settings to add music to this job");
       return;
     }
-    is(i, o.entity_id, r, "play").then(() => Ep(i, o.entity_id, e)).catch(() => this._say(`${o.attributes.friendly_name} couldn’t play the tidy-up song`));
+    ni(i, o.entity_id, r, "play").then(() => Ep(i, o.entity_id, e)).catch(() => this._say(`${o.attributes.friendly_name} couldn’t play the tidy-up song`));
   }
   _dinnerStart() {
     if (Date.now() < this._dinnerCooldown) {

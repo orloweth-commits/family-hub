@@ -104,26 +104,6 @@
     }
   },
   {
-    "name": "fit: Music's \"Call a room\" button at its edge on the List view on the iPad, on main too (backlog 181; batch 19 mends the page and takes this entry out)",
-    "fit": {
-      "kind": "^TIGHT$",
-      "where": "^fh-music button$",
-      "word": "^Call a room",
-      "vp": "^ipad$",
-      "page": "mview=list"
-    }
-  },
-  {
-    "name": "fit: Music's \"Call a room\" button at its edge on the Call tab on a phone, on main too (backlog 181; batch 19 mends the page and takes this entry out)",
-    "fit": {
-      "kind": "^TIGHT$",
-      "where": "^fh-music button$",
-      "word": "^Call a room",
-      "vp": "^phone$",
-      "page": "mtab=call"
-    }
-  },
-  {
     "name": "fit: Obsidian's dock names \"Doodle\" and \"Weather\" close to their button's sides on a phone, on main too (backlog 182; the January review's list)",
     "fit": {
       "kind": "^TIGHT$",
