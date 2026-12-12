@@ -11,7 +11,7 @@ import { findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queu
 import { VIEWS, crateView, deskView, dialView, miniKeys, sceneView, stepBtn, blank, viewMarks, viewPicker, viewsCss, volCtl, volKey, TAP_SLOP, type Ctx, type Mark, type Room, type ViewId } from './musicviews';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { LINES, houseVoice, lineReady, voiceReady, speechReady } from './voice';
-import './pin';
+import { parentUnlocked } from './pin';
 
 type Tab = 'rooms' | 'search' | 'shelves' | 'juke' | 'radio' | 'call' | 'next';
 interface Pick extends MediaHit { who: string; t: number; done?: boolean }
@@ -26,6 +26,8 @@ const DEFAULT_STATIONS: StationConfig[] = [{ name: 'ABC Kids listen', match: 'AB
 const MOMENTS: MomentConfig[] = [{ name: 'Dinner', find: 'dinner' }, { name: 'Dance', find: 'dance hits' }, { name: 'Tidy-up', find: 'motivation' }, { name: 'Wind down', find: 'sleep sounds' }];
 const MOMENT_ICON: [RegExp, string][] = [[/dinner|eat|meal|breakfast|lunch/i, '🍽️'], [/danc|party|disco/i, '🪩'], [/tidy|clean|chore|job/i, '🧹'], [/wind|sleep|bed|calm|night/i, '🌙'], [/morning|wake/i, '☀️'], [/read|story|homework|study/i, '📚']];
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** One drag, press or key raises a room by at most this much on a locked shared screen (batch 62, R-080; the kill criterion: a parent unlocking just to turn music up more than twice a week takes it to 25). */
+const VOL_STEP = 15;
 const CALLS = ['Dinner’s ready!', 'Time to get ready, please.', 'Please come to the kitchen.', 'Five minutes until bedtime.', 'Time to leave – shoes on!', 'I love you!'];
 /** A small picture for each ready message, so someone who cannot read yet can choose one: plate, clock, kitchen, moon, shoes, heart. */
 const CALL_PIC = ['🍽️', '⏰', '🍳', '🌙', '👟', '❤️'];
@@ -702,7 +704,9 @@ export class FhMusic extends LitElement {
   private _keep = ls('fh-keep', false);
   private _callTo: string[] = [];
   private _callMsg = '';
-  private _pinAsk: { reason: string; run: () => void } | null = null;
+  private _pinAsk: { reason: string; run: () => void; no?: () => void; vol?: boolean } | null = null;
+  /** Raises of sleeping bedrooms waiting on one "Turn … up?" pad (batch 62): what each would send. */
+  private _volWait: Record<string, { v: number; from?: number }> = {};
   private _pinTo: MediaHit | null = null;
   private _adding = false;
   /** Someone is choosing a jukebox song from pictures. */
@@ -784,7 +788,7 @@ export class FhMusic extends LitElement {
   /** What the family calls it: the room's name on the map, else the speaker's own name. */
   private _name(p?: HassEntity): string { if (!p) return 'a speaker'; for (const f of this._floors) for (const r of f.rooms) for (const z of r.zones) if (z.p.entity_id === p.entity_id) return z.name || r.name; return String(p.attributes.friendly_name ?? 'a speaker'); }
   private _mix(p?: HassEntity): string[] { return ((p?.attributes.group_members as string[] | undefined) ?? []).filter((id) => id !== p?.entity_id); }
-  private _guard(reason: string, run: () => void): void { if (this.pin) this._pinAsk = { reason, run }; else run(); }
+  private _guard(reason: string, run: () => void, no?: () => void): void { if (this.pin) { const was = this._pinAsk; this._pinAsk = { reason, run, no }; if (was?.vol) was.no?.(); } else run(); }
 
   private async _loadRadio(): Promise<void> {
     const key = this.source + JSON.stringify(this.stations);
@@ -1012,20 +1016,48 @@ export class FhMusic extends LitElement {
   /** Show a volume while it is dragged; on `commit` send it. If Home Assistant refuses, the thumb glides back to what the speaker really has and the page says so. */
   private _volFrom: Record<string, number> = {};
   private _setVol(id: string, to: number, commit: boolean, back = false): void {
-    const v = Math.max(0, Math.min(100, Math.round(to)));
+    const want = Math.max(0, Math.min(100, Math.round(to)));
     const p = this._list.find((x) => x.entity_id === id), real = typeof p?.attributes.volume_level === 'number' ? Math.round(p.attributes.volume_level * 100) : null;
-    // where a drag started, so a slip of more than 30 points can be taken back
-    if (!commit && !(id in this._volFrom) && real !== null) this._volFrom[id] = real;
+    // where a drag started (the level shown then, which may be one just sent), so a slip of more than 30 points can be taken back
+    const was = this._dv[id] ?? real, dragging = this._held === id && id in this._volFrom;
+    if (!commit && !dragging && was !== null) this._volFrom[id] = was;
+    if (!dragging && commit) delete this._volFrom[id]; // a press or a key: never measured from a drag that was lost
+    // one step (batch 62, R-080): on a locked shared screen one drag, press or key raises a room by VOL_STEP at most, from where it began.
+    // Lowering is always free; "Back to N" restores; a parent's window and a parent's own screen lift it (parentUnlocked covers both); with no PIN set there is no lock
+    const base = this._volFrom[id] ?? was, open = !this.pin || parentUnlocked();
+    const v = !back && !open && base !== null && base !== undefined && want > base + VOL_STEP ? base + VOL_STEP : want;
     // a soft detent every ten points while it slides, and one small note when it is let go
     const shown = this._dv[id] ?? real; if (!commit && shown !== null && shown !== undefined && Math.floor(shown / 10) !== Math.floor(v / 10)) sfx('slide');
     this._dv = { ...this._dv, [id]: v }; this._held = commit ? '' : id;
     if (!commit) return;
-    if (!back) sfx('set');
     const from = this._volFrom[id]; delete this._volFrom[id];
+    // a bedroom after its bedtime (batch 62): on a locked shared screen every raise asks a parent first, the play guard's pad with words of its own; lowering never asks
+    if (!back && !open && base !== null && base !== undefined && v > base && this._asleep(id) && this._cleared !== id && this._cleared !== '*' && this.pin) { this._askLouder(id, v, from); return; }
+    this._sendVol(id, v, from, back);
+  }
+  /** Send a volume that has been let go: the Undo for a big slip, and the thumb held at the new level until Home Assistant reports it. If Home Assistant refuses, the thumb glides back and the page says so. */
+  private _sendVol(id: string, v: number, from: number | undefined, back = false): void {
+    const p = this._list.find((x) => x.entity_id === id);
+    this._dv = { ...this._dv, [id]: v };
+    if (!back) sfx('set');
     if (!back && from !== undefined && Math.abs(v - from) > 30) this._say(`${this._name(p)}: volume ${from} to ${v}`, () => this._setVol(id, from, true, true), `Back to ${from}`);
     const clear = (): void => { if (this._dv[id] === v) { const { [id]: _gone, ...rest } = this._dv; this._dv = rest; } };
     this._h.callService('media_player', 'volume_set', { entity_id: id, volume_level: v / 100 })
       .then(() => { window.setTimeout(clear, 900); }, (e: unknown) => { clear(); this._oops(`Couldn’t change the volume in ${this._name(this._list.find((x) => x.entity_id === id))}`, e); }); // hold the new level until Home Assistant reports it
+  }
+  /** "Turn … up? It is after bedtime." One pad for every raise waiting (the Desk's whole-house fader can raise two bedrooms at once). A right PIN sends what the thumb showed (one step); Cancel, or another question taking the pad's place, puts each thumb back. */
+  private _askLouder(id: string, v: number, from: number | undefined): void {
+    // another question is already open (a play guard's, say): that one stays, and this raise is let go
+    if (this._pinAsk && !this._pinAsk.vol) { this._volDrop(id); return; }
+    const joined = this._pinAsk?.vol === true;
+    this._volWait = { ...(joined ? this._volWait : {}), [id]: { v, from } };
+    if (joined) return;
+    this._guard(`Turn ${this._name(this._list.find((x) => x.entity_id === id))} up? It is after bedtime.`, () => {
+      // what the thumb showed while it asked is what is sent (one step); a window the PIN opened lifts the step for the next change
+      const w = this._volWait; this._volWait = {};
+      for (const [k, x] of Object.entries(w)) this._sendVol(k, x.v, x.from);
+    }, () => { const w = this._volWait; this._volWait = {}; for (const k of Object.keys(w)) this._volDrop(k); });
+    if (this._pinAsk) this._pinAsk = { ...this._pinAsk, vol: true };
   }
   /** A drag that was called off (the page scrolled instead): forget what was shown. */
   private _volDrop(id: string): void { const { [id]: _gone, ...rest } = this._dv; this._dv = rest; this._held = ''; delete this._volFrom[id]; }
@@ -1501,7 +1533,7 @@ export class FhMusic extends LitElement {
       </section>
       ${this._pinTo ? this._pinSheet() : nothing}
       ${this._peek && one ? html`<div class="pscrim" @click=${() => { this._peek = false; }}></div>` : nothing}
-      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
+      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { const n = this._pinAsk?.no; this._pinAsk = null; n?.(); }}></fh-pin>` : nothing}
       <div class="toast" role="status" ?data-closing=${msgOut}>${msg?.m || nothing}${msg?.undo ? html` <button class="pill tap" style="height:44px;margin-left:12px;background:#fff;color:#111" @click=${() => { const u = this._undo; this._msg = ''; this._undo = null; sfx('undo'); u?.(); }}>${this._undoLabel}</button>` : nothing}</div>`;
   }
 
