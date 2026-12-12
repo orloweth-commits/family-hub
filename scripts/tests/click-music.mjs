@@ -318,6 +318,84 @@ await polish();
   await p.evaluate(() => { window.__calls = []; const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'); m._everywhere(true, m._list.find((x) => x.state === 'playing')); }); await p.waitForTimeout(500);
   const joined = await p.evaluate(() => (window.__calls || []).filter((c) => c.includes('media_player.join')).join(' '));
   console.log('unmapped speaker: listed', r.all, '| counts as the house', r.home, '| swept up by Whole house:', r.extraInHome || /boardroom/.test(joined), '(expect false)'); await p.close(); }
+// ---- batch 62 (R-080, in part): one drag, one step; a sleeping bedroom asks. Each line is wrapped, so a missing element prints one FAIL line ----
+// On a locked shared screen one drag, press or key raises a room by 15 at most; lowering is free; "Back to N" restores; a parent's window and a
+// parent's own screen lift the step. After a bedroom's bedtime every raise there asks a parent first ("Turn … up? It is after bedtime."), on the knob,
+// the step buttons and the keys; a press on the tile's body (batch 19) sends no volume, so it brings up no pad.
+{ const ok62 = (name, cond, got = '') => console.log(`${cond ? 'ok  ' : 'FAIL'} batch 62: ${name}${cond ? '' : `  [${typeof got === 'string' ? got : JSON.stringify(got)}]`}`);
+  const step = async (name, f) => { try { await f(); } catch (e) { ok62(name, false, String(e).split('\n')[0].slice(0, 160)); } };
+  const ctxs = [];
+  const wall = async (qs, time = '16:20', own = false) => { while (ctxs.length) await ctxs.pop().close().catch(() => {}); const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); ctxs.push(c);
+    if (own) await c.addInitScript(() => { try { localStorage.setItem('fh-parent-device', '1'); } catch { /* none */ } });
+    const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
+    await p.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await p.goto('http://localhost:' + PORT + '/?' + qs + ALLV(qs)); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(700);
+    await p.evaluate(() => { (window.__calls ||= []).length = 0; }); return p; };
+  const levels = (p, id) => p.evaluate((id) => (window.__calls || []).filter((c) => /volume_set/.test(c) && c.includes(id)).map((c) => Number((c.match(/"volume_level":([\d.]+)/) || [])[1])), id);
+  const KIT = 'media_player.kitchen', BED = 'media_player.rileys_homepod';
+  // a drag that starts on the room's knob in the House view and goes well past the top of its travel
+  const knobUp = async (p, id) => { const z = await M(p).locator(`.mzone[data-zone="${id}"]`).boundingBox(), g = await M(p).locator(`.mzone[data-zone="${id}"] .grab`).boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - 20, { steps: 4 }); await p.mouse.move(x, z.y - 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400); };
+  const knobDown = async (p, id) => { const z = await M(p).locator(`.mzone[data-zone="${id}"]`).boundingBox(), g = await M(p).locator(`.mzone[data-zone="${id}"] .grab`).boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 20, { steps: 4 }); await p.mouse.move(x, z.y + z.height + 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400); };
+  // the List view's shared slider, dragged from its start to its end
+  const railAcross = async (p, id) => { const r = await M(p).locator(`.spk[data-zone="${id}"] .vrail`).boundingBox(); await p.mouse.move(r.x + 30, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + 60, r.y + r.height / 2, { steps: 3 }); await p.mouse.move(r.x + r.width + 40, r.y + r.height / 2, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400); };
+  const pad = async (p) => { const n = await M(p).locator('fh-pin').count(); return n ? await M(p).locator('fh-pin').getAttribute('reason') : ''; };
+  const ASK = /^Turn .+ up\? It is after bedtime\.$/;
+  const top = (a) => (a.length ? Math.max(...a) : 0);
+
+  await step('locked wall, House view: a drag from 35 to the top of the kitchen\'s knob sends no level above 0.5', async () => {
+    const p = await wall('look=glass&page=music&mview=house'); await knobUp(p, KIT); const l = await levels(p, KIT);
+    ok62('locked wall, House view: a drag from 35 to the top of the kitchen\'s knob sends no level above 0.5', l.length > 0 && top(l) <= 0.5 && top(l) > 0.35, l); });
+  await step('locked wall, List view (the shared slider): a drag from 35 across the kitchen\'s rail sends no level above 0.5', async () => {
+    const p = await wall('look=glass&page=music&mview=list'); await railAcross(p, KIT); const l = await levels(p, KIT);
+    ok62('locked wall, List view (the shared slider): a drag from 35 across the kitchen\'s rail sends no level above 0.5', l.length > 0 && top(l) <= 0.5 && top(l) > 0.35, l); });
+  await step('after bedtime: a drag to the top of an asleep bedroom\'s knob asks first and sends nothing; Cancel puts it back; the PIN sends one step', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); const asleep = await M(p).locator(`.mzone[data-zone="${BED}"][data-asleep]`).count();
+    await knobUp(p, BED); const why = await pad(p), sent = await levels(p, BED);
+    if (why) { await M(p).locator('fh-pin [data-act="pin-cancel"]').click(); await p.waitForTimeout(400); } const shown = (await M(p).locator(`.mzone[data-zone="${BED}"] .zvol`).innerText()).trim(), after = await levels(p, BED);
+    await p.evaluate(() => { window.__calls.length = 0; }); await knobUp(p, BED); if (await pad(p)) { for (const d of '1234') await M(p).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(600); } const done = await levels(p, BED);
+    ok62('after bedtime: a drag to the top of an asleep bedroom\'s knob asks first and sends nothing; Cancel puts it back; the PIN sends one step', asleep === 1 && ASK.test(why) && !sent.length && !after.length && shown === '30' && done.length === 1 && done[0] === 0.45, { asleep, why, sent, shown, after, done }); });
+  await step('after bedtime: "Louder" on an asleep bedroom sends no volume_set and asks first', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); await M(p).locator(`.mzone[data-zone="${BED}"] .vstep[data-step="up"]`).click(); await p.waitForTimeout(400);
+    const why = await pad(p), sent = await levels(p, BED);
+    ok62('after bedtime: "Louder" on an asleep bedroom sends no volume_set and asks first', ASK.test(why) && !sent.length, { why, sent }); });
+  await step('after bedtime: the arrow key on an asleep bedroom\'s knob asks first', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); await M(p).locator(`.mzone[data-zone="${BED}"] .grab`).focus(); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(400);
+    const why = await pad(p), sent = await levels(p, BED);
+    ok62('after bedtime: the arrow key on an asleep bedroom\'s knob asks first', ASK.test(why) && !sent.length, { why, sent }); });
+  await step('after bedtime: "Quieter" on an asleep bedroom sends at once, with no pad (guard)', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); await M(p).locator(`.mzone[data-zone="${BED}"] .vstep[data-step="down"]`).click(); await p.waitForTimeout(400);
+    const why = await pad(p), sent = await levels(p, BED);
+    ok62('after bedtime: "Quieter" on an asleep bedroom sends at once, with no pad (guard)', !why && sent.length === 1 && sent[0] === 0.25, { why, sent }); });
+  await step('after bedtime: a tap with a 12 px upward slip on an asleep bedroom\'s tile shows no pad and sends nothing (guard since batch 19)', async () => {
+    const p = await wall('look=glass&page=music&mview=house', '20:10'); const z = await M(p).locator(`.mzone[data-zone="${BED}"]`).boundingBox();
+    // a point on the tile's body: not its knob, step buttons, name, add button or music
+    const pt = await M(p).locator(`.mzone[data-zone="${BED}"]`).evaluate((el) => { const r = el.getBoundingClientRect(), root = el.getRootNode();
+      for (const fy of [0.45, 0.35, 0.55, 0.65]) for (const fx of [0.3, 0.7, 0.2, 0.8]) { const x = r.left + r.width * fx, y = r.top + r.height * fy, t = root.elementFromPoint(x, y); if (t && el.contains(t) && !t.closest('.grab, .vstep, .zname, .join, .puck')) return [x, y]; } return null; });
+    if (!pt) throw new Error('no point on the tile\'s body');
+    await p.mouse.move(pt[0], pt[1]); await p.mouse.down(); await p.mouse.move(pt[0], pt[1] - 6, { steps: 2 }); await p.mouse.move(pt[0], pt[1] - 12, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(400);
+    const why = await pad(p), sent = await levels(p, BED);
+    ok62('after bedtime: a tap with a 12 px upward slip on an asleep bedroom\'s tile shows no pad and sends nothing (guard since batch 19)', !why && !sent.length, { why, sent, z: Math.round(z.height) }); });
+  await step('locked wall: "Back to 80" after a slip down sends 0.8 (it restores, not held to the step; guard)', async () => {
+    const p = await wall('look=glass&page=music&mview=house');
+    await p.evaluate((id) => document.querySelector('family-hub-card').hass.callService('media_player', 'volume_set', { entity_id: id, volume_level: 0.8 }), KIT); await p.waitForTimeout(600);
+    await p.evaluate(() => { window.__calls.length = 0; }); await knobDown(p, KIT); const slip = await levels(p, KIT);
+    const back = M(p).locator('.toast button', { hasText: 'Back to 80' }); await back.dispatchEvent('click'); await p.waitForTimeout(500); const l = await levels(p, KIT);
+    ok62('locked wall: "Back to 80" after a slip down sends 0.8 (it restores, not held to the step; guard)', slip.length === 1 && slip[0] < 0.5 && l.length === 2 && l[1] === 0.8, { slip, l }); });
+  await step('a parent\'s window open (one right PIN for Looks): the same drag sends 1.0 (guard)', async () => {
+    const p = await wall('look=glass&page=music&mview=house&unlock=5'); const C = p.locator('family-hub-card');
+    await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await C.locator('.sheet[data-sheet="more"] [data-act="looks"]').click(); await p.waitForTimeout(400);
+    for (const d of '1234') await C.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(500);
+    await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await p.waitForTimeout(400);
+    const lock = (await C.locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '')) ?? '';
+    await p.evaluate(() => { window.__calls.length = 0; }); await knobUp(p, KIT); const l = await levels(p, KIT);
+    ok62('a parent\'s window open (one right PIN for Looks): the same drag sends 1.0 (guard)', /^Unlocked for parents/.test(lock) && top(l) === 1, { lock, l }); });
+  await step('a screen marked a parent\'s own: a drag across the List view\'s rail sends 1.0 (guard)', async () => {
+    const p = await wall('look=glass&page=music&mview=list', '16:20', true); await railAcross(p, KIT); const l = await levels(p, KIT);
+    ok62('a screen marked a parent\'s own: a drag across the List view\'s rail sends 1.0 (guard)', top(l) === 1, l); });
+  for (const c of ctxs) await c.close().catch(() => {});
+}
+// ---- end batch 62 ----
 // ---- what the printed values of the sections above must say (23 Nov 2026, plan section 3 item 4): until then a person read them ----
 // Each line: what it is called, the start of the printed line, and a pattern the whole line must match. Written from the run of 23 Nov
 // against main's build, read line by line; a line that is not printed at all (its section stopped) is a FAIL too.
