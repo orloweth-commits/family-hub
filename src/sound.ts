@@ -497,19 +497,21 @@ const start = (p: PaletteId, s: Sfx, scale: number, indoors: boolean, l?: SoundL
   if (l) { l.played = false; l.why = touched ? 'asleep' : 'waiting for a first touch'; }
   const t = nowMs(); a.resume().then(() => { if (nowMs() - t < 250) { if (l) { l.played = true; delete l.why; } go(); } }, () => { /* not allowed yet */ });
 };
-/** Play an interaction sound in the palette on screen. Never throws; silent where the quiet rules say so. */
-export const sfx = (s: Sfx): void => {
+/** Play an interaction sound in the palette on screen. Never throws; silent where the quiet rules say so.
+ *  `o.level` (batch 30a): a named child's own level in place of the open page's (a timer's end for a child whose page is shut). */
+export const sfx = (s: Sfx, o?: { level?: number }): void => {
   try {
     asks++; const asked = nowMs();
     const cls = CLASS[s]; if (!cls) return;
     const always = s === 'alarm';
     const at = Date.now();
-    if (!always && (muted || mode === 'off' || level <= 0)) { note({ at, s, level: 0, played: false, why: muted ? 'muted' : 'off' }); return; }
+    const lv = o?.level === undefined ? level : Math.max(0, Math.min(1, Number(o.level) || 0));
+    if (!always && (muted || mode === 'off' || lv <= 0)) { note({ at, s, level: 0, played: false, why: muted ? 'muted' : 'off' }); return; }
     const p = soundPalette(), m = MATERIALS[p];
     if (m.hush?.includes(s)) { note({ at, s, level: 0, played: false, why: 'silent here' }); return; } // this look says nothing here
     const was = lastAt[s]; if (was !== undefined && asked - was < GAP[cls]) { note({ at, s, level: 0, played: false, why: 'too soon' }); return; }
     lastAt[s] = asked; stats.played++; stats.last = s;
-    const scale = always ? 1 : level * (m.level ?? 1) * (mode === 'quiet' ? 0.4 : 1);
+    const scale = always ? 1 : lv * (m.level ?? 1) * (mode === 'quiet' ? 0.4 : 1);
     start(p, s, scale, always && muted, note({ at, s, level: +scale.toFixed(2), played: true }));
   } catch { /* audio is a nicety */ }
 };

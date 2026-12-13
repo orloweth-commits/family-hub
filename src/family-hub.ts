@@ -49,7 +49,8 @@ import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num,
 import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
-import { afterBedtime, bedtimeFor, changed, FitController, hm, isQuiet, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type KidPrefs, type Shape } from './util';
+import { afterBedtime, bedtimeFor, changed, FitController, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { LATE_MS, SOFT, SOUND_LEVEL, ending, keepTimer, keptTimer, markTicked, retryAt, tell, tickAndPay, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
 const FREE_DAY = html`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -85,7 +86,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.82';
+const VERSION = '0.38.83';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -804,6 +805,7 @@ export class FamilyHubCard extends LitElement {
     if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0) this._now = now;
     const idleFor = Date.now() - this._lastTouch;
     const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
+    this._endTimers();
     this._goHome(idleFor, idle);
     if (now.getSeconds() % 15) return;
     { const hc = this._config?.health, t = Date.now();
@@ -1750,6 +1752,52 @@ export class FamilyHubCard extends LitElement {
     if (!ok) return;
     sfx('untick');
     this._say(n ? `All off${keptSay}` : 'Lights off', 10_000, { label: 'Undo', run: () => { void this._call('light', 'turn_on', { entity_id: on }).then((ok2) => { if (ok2) this._say('Back on'); }); } });
+  }
+  /** (batch 30a, R-055) Every child's kept timer ends here, whichever page is open, at the second it is due (practice.ts says what each
+   *  kind does). A timer due while Home Assistant is away waits for it; a failed end is tried again in 30 s. */
+  private _endTimers(): void {
+    if (!this.hass || !this._config) return;
+    for (const k of this._config.kids ?? []) {
+      const slug = kidEntities(k).slug, p = keptTimer(slug), t = Date.now();
+      if (!p || t < p.end || ending.has(slug) || t < (retryAt.get(slug) ?? 0) || !houseUp()) continue;
+      ending.add(slug);
+      void this._endTimer(k, p).catch(() => undefined).finally(() => ending.delete(slug));
+    }
+  }
+  private async _endTimer(k: KidConfig, p: Practice): Promise<void> {
+    const h = this.hass!, e = kidEntities(k), late = Date.now() - p.end > LATE_MS;
+    // what his list says now: ticked on another screen meanwhile, a practice is not ticked again
+    let c: ParsedChore | undefined, read = true;
+    try { c = (await inTime(h.callWS<{ items: Chore[] }>({ type: 'todo/item/list', entity_id: e.chores }))).items.map(parseChore).find((x) => x.uid === p.uid); }
+    catch { read = false; }
+    const kind = p.wedge ? 'wedge' : p.song || c?.song ? 'song' : 'practice';
+    if (kind === 'practice' && !read) { retryAt.set(e.slug, Date.now() + 30_000); return; }
+    // stopped, or started afresh, while the list was being read: that timer is no longer this one
+    const still = keptTimer(e.slug); if (!still || still.uid !== p.uid || still.end !== p.end) return;
+    keepTimer(e.slug, null); retryAt.delete(e.slug);
+    let ticked = false;
+    if (kind === 'practice' && c && c.status !== 'completed') {
+      let saved = false;
+      try { await tickAndPay(h, e, c, false, () => { saved = true; }); }
+      catch { if (!saved) { keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); return; } }
+      ticked = true; markTicked(c.uid, false);
+    }
+    // a song's end is the music stopping: the pause is sent, and nothing is added to it
+    if (kind === 'song') this._tidySong(k, 0);
+    else if ((kind === 'wedge' || ticked) && !late) this._endSound(k);
+    const page = this.renderRoot.querySelector('fh-kid') as (HTMLElement & { kid?: KidConfig; timerEnded?: (x: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean }) => void }) | null;
+    if (page?.kid?.name === k.name && page.timerEnded) { page.timerEnded({ kind, uid: p.uid, mins: p.mins, ticked }); return; }
+    // his page is shut: the starter's line is the card's toast (spoken only where his cues are on, as on his page); the rest waits for his page
+    if (kind === 'wedge') { const m = c && c.status !== 'completed' ? 'Two minutes done. You’ve started: keep going!' : 'Two minutes done. Nice start.'; this._say(m); if (k.cues?.on) say(m); }
+    else if (kind === 'song') tell(e.slug, { msg: 'Time’s up! All done? Tick it off.', at: Date.now() });
+    else if (ticked) tell(e.slug, { msg: `Practice done – ${p.mins} minutes. Sounding good!`, at: Date.now(), ticked: true });
+  }
+  /** One sound of the "done" class at that child's own level, whichever page is open: Soft at most in wind-down and in quiet hours (where
+   *  "Silent in quiet hours" is on, none: `setMuted`), none with his Sounds Off. */
+  private _endSound(k: KidConfig): void {
+    const c = this._config, now = new Date(), base = SOUND_LEVEL[kidPrefs(k).sound] ?? 1;
+    const soft = windDown(k.bedtime, now) || isQuiet(now, c.quiet?.start ?? '20:00', c.quiet?.end ?? '06:30');
+    sfx('done', { level: soft ? Math.min(base, SOFT) : base });
   }
   /** A timed job tagged @song: play the tidy-up song on the child's speaker for that long, then fade it out. */
   private _tidySong(k: KidConfig, minutes: number): void {

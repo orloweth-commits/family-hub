@@ -10,6 +10,7 @@ import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_P
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
+import { tickAndPay } from './practice';
 import { picFor } from './kid';
 import { spark } from './sparks';
 import { icon } from './icons';
@@ -293,9 +294,8 @@ export class FhMorning extends LitElement {
     sfx(done ? 'untick' : 'tick');
     const slow = window.setTimeout(() => { el.setAttribute('aria-busy', 'true'); }, 250);
     try {
-      await inTime(this.hass.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: e.chores }));
-      this._pending.delete(c.uid);
-      if (c.pts) await inTime(this.hass.callService('script', 'fh_add_points', { kid: e.slug, points: (done ? -1 : 1) * c.pts, lifetime: true, jar: 0, grow: 0, reason: `${done ? 'un-ticked ' : ''}${c.summary}` }));
+      // (batch 30a) the same tick-and-pay as his page and the card (practice.ts): a family job adds its marble and a growing job its count here too
+      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); });
       if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
       try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
