@@ -20,6 +20,8 @@ const BLACK = COLOURS[0][0], WHITE = '#ffffff';
 const KEEP = 400;
 /** a kept picture every 25 marks, so one Undo replays 25 at most; never more than 16 kept pictures, the base included */
 const SNAP_EVERY = 25, KEPT_MAX = 16;
+/** (batch 21) "part-way through" has an end: three minutes after the page was last touched */
+const HOLD_MS = 3 * 60_000;
 
 interface Pic { title: string; url: string; id?: string }
 /** mirror: 1 (or true, as strokes from 0.38.50 say) mirrors left to right; 2 is the kaleidoscope, six turns and their mirrors */
@@ -81,6 +83,8 @@ export class FhDoodle extends LitElement {
     :host([low]:not([data-phone])) .gallery { grid-area: 1 / 2; }
     :host([low]:not([data-phone])) .brushes { grid-area: 2 / 1 / 3 / 3; width: auto !important; height: auto; grid-template-columns: repeat(auto-fill, 44px) !important; justify-content: space-between; padding: 10px 14px; }
     :host([low]:not([data-phone])) .brushes .lab { display: none; }
+    /* (batch 21) the low tool row ends well clear of the dock: at least 73 screen px (20 mm) above it on the wall, so a small palm on the pens never lands on the dock */
+    :host([low]:not([data-phone])) .brushes { margin-bottom: 50px; }
     :host([low]:not([data-phone])) .colours { order: 2; }
     :host([low]:not([data-phone])) .acts { order: 3; }
     :host([low][data-shape='tall']:not([data-phone])), :host([low][data-n3]:not([data-phone])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 1fr) auto auto; overflow-y: auto; }
@@ -111,6 +115,9 @@ export class FhDoodle extends LitElement {
     .size:disabled { opacity: .35; }
     .pad canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
     .pad canvas.bg, .pad canvas.lines { pointer-events: none; }
+    /* (batch 21) a drawing carried from the other layout: its own paper, whole and centred on the easel */
+    .pad[data-framed] { box-shadow: none; }
+    .pad[data-framed] canvas.bg { border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.12); }
     canvas.paint.pot { cursor: cell; }
     /* the mirror's middle line, and the kaleidoscope's six, faint, so a child sees where the copies meet */
     .mline { position: absolute; top: 12px; bottom: 12px; left: 50%; width: 0; border-left: 2px dashed rgba(120,120,120,.45); pointer-events: none; }
@@ -227,10 +234,26 @@ export class FhDoodle extends LitElement {
   private _askWho = false;
   private get _dark(): boolean { return paperOf(this._paper)[2]; }
   private _esc = (e: KeyboardEvent): void => { if (e.key !== 'Escape' || (!this._view && !this._askWho && !this._pickPage && !this._pickPaper && !this._stampTray)) return; e.stopPropagation(); this._view = ''; this._askWho = false; this._pickPage = false; this._pickPaper = false; this._stampTray = false; };
-  connectedCallback(): void { super.connectedCallback(); window.addEventListener('keydown', this._esc, true);
+  connectedCallback(): void { super.connectedCallback(); window.addEventListener('keydown', this._esc, true); this.addEventListener('pointerdown', this._touched, true);
     try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null'); if (Array.isArray(r) && r.length) this._recent = r.filter((x) => STAMPS.some((s) => s[0] === x)).slice(0, 7); } catch { /* */ }
     // on a dark panel (Glass in the dark, or Obsidian, the plain look: batch 5) the pad starts as the chalkboard (white paper is a third of the screen and glares), and the chalk is white to start
-    if ((glassDark() || plainLook()) && !this._strokes.length) { this._paper = 'chalk'; if (this._ink === BLACK) this._ink = WHITE; } }
+    if ((glassDark() || plainLook()) && !this._strokes.length && !this._base) { this._paper = 'chalk'; if (this._ink === BLACK) this._ink = WHITE; }
+    // (batch 21, R-087) back on the page: the drawing kept in memory is shown whole; one made in the other layout keeps its own paper (see `_fit`)
+    if (this.hasUpdated) { this._held = this._strokes.length > 0 || !!this._base; const wrap = this.renderRoot.querySelector<HTMLElement>('.pad'); if (wrap) this._ro?.observe(wrap); } }
+  /**
+   * (batch 21, R-087) A drawing is not lost when the page is left. The card makes this page once and keeps it while other pages show
+   * (`family-hub.ts`), so the drawing stays in memory as it is: the marks, the base picture, the paint layer with its see-through and the
+   * paper. Nothing is written to any store (a reload still loses it: batch 21b, held), and it is dropped at a new day (`stale`).
+   */
+  private _touchAt = 0;
+  private _touched = (): void => { this._touchAt = Date.now(); };
+  /** An unsaved drawing touched in the last three minutes: it holds going home, the screensaver and a reload until then, and nothing after. */
+  get holding(): boolean { return !this._blank && Date.now() - this._touchAt < HOLD_MS; }
+  /** A kept drawing last touched on another day is not handed to whoever opens Doodle next: the card makes the page afresh. */
+  get stale(): boolean { return !!this._touchAt && new Date(this._touchAt).toDateString() !== new Date().toDateString(); }
+  /** a drawing carried from the other layout (or another size of screen): its paper keeps its own size in pixels, shown whole and centred */
+  private _held = false;
+  private _framed = false;
   private _strokes: (Stroke | null)[] = [];
   private _cur: Stroke | null = null;
   private _ctx?: CanvasRenderingContext2D;
@@ -259,9 +282,12 @@ export class FhDoodle extends LitElement {
     if (ch.has('_pickPaper') && this._pickPaper) this.renderRoot.querySelectorAll<HTMLCanvasElement>('.paperpick canvas').forEach((c) => { const d = window.devicePixelRatio || 1; c.width = Math.round(c.clientWidth * d) || 240; c.height = Math.round(c.clientHeight * d) || 180; drawPaper(c.getContext('2d')!, c.width, c.height, c.dataset.paper!); });
   }
   private _previewed = false;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true);
-    // leaving Doodle: the base (part of the drawing) and the newest kept picture stay; the rest of the cache goes
-    // (batch 21 keeps the drawing when the page is left; today the page is built afresh on each visit)
+  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); window.removeEventListener('keydown', this._esc, true); this.removeEventListener('pointerdown', this._touched, true);
+    // (batch 21) leaving Doodle: Watch it stops on the drawing, a mark still under a finger ends, and what was open over the paper closes
+    if (this._replay) this._stopWatch(); else cancelAnimationFrame(this._replayRaf);
+    this._up();
+    this._pickPage = false; this._pickPaper = false; this._stampTray = false; this._askWho = false; this._askPin = false; this._tidy = false; this._view = '';
+    // the base (part of the drawing) and the newest kept picture stay; the rest of the cache goes
     const newest = Math.max(-1, ...this._snaps.keys()); for (const k of [...this._snaps.keys()]) if (k !== newest) this._drop(k);
     clearTimeout(this._bakeT); }
 
@@ -331,11 +357,18 @@ export class FhDoodle extends LitElement {
     while (this._kept > KEPT_MAX && this._snaps.size) this._drop(Math.min(...this._snaps.keys()));
   }
   /** The drawing ends (Stick it up): its base and kept pictures go with it. */
-  private _end(): void { clearTimeout(this._bakeT); this._bakeT = undefined; this._strokes = []; this._gone = 0; this._free(this._base); this._base = null; for (const k of [...this._snaps.keys()]) this._drop(k); }
+  private _end(): void { clearTimeout(this._bakeT); this._bakeT = undefined; this._strokes = []; this._gone = 0; this._free(this._base); this._base = null; for (const k of [...this._snaps.keys()]) this._drop(k);
+    // (batch 21) a new drawing's paper follows the page again
+    if (this._held) { this._held = false; const wrap = this.renderRoot.querySelector<HTMLElement>('.pad'); if (wrap) this._fit(wrap); } }
 
   private _fit(wrap: HTMLElement): void {
     const c = this._canvas!, dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
-    if (!w || !h || (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr))) return;
+    if (!w || !h) return;
+    // (batch 21) a kept drawing in a pad of another size (the other layout: 1,497 x 467 low, 1,184 x 575 ordinary at the wall) keeps its paper's
+    // size in pixels and is shown whole, scaled to fit and centred, never stretched or cut: its marks need no rescaling, and Undo and the pot work as before
+    if (this._held && (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr))) { this._place(w, h); return; }
+    this._held = false; if (this._framed) { this._framed = false; this._place(); }
+    if (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr)) return;
     const old = c.width ? this._ctx!.getImageData(0, 0, c.width, c.height) : null;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
     if (old) this._ctx!.putImageData(old, 0, 0);
@@ -346,6 +379,18 @@ export class FhDoodle extends LitElement {
     } catch { for (const k of [...this._snaps.keys()]) this._drop(k); }
     for (const l of [this._lines, this._bg]) if (l) { l.width = c.width; l.height = c.height; l.style.width = `${w}px`; l.style.height = `${h}px`; }
     this._drawBg(); this._drawLines();
+  }
+  /** The three layers of the paper at one box: scaled to fit (w, h) and centred, or back to filling the pad (no arguments). */
+  private _place(w?: number, h?: number): void {
+    const c = this._canvas!, dpr = window.devicePixelRatio || 1;
+    let box = { left: '', top: '', width: '', height: '' };
+    if (w && h && c.width && c.height) {
+      const k = Math.min((w * dpr) / c.width, (h * dpr) / c.height), cw = (c.width * k) / dpr, ch = (c.height * k) / dpr;
+      box = { left: `${(w - cw) / 2}px`, top: `${(h - ch) / 2}px`, width: `${cw}px`, height: `${ch}px` };
+      this._framed = true;
+    } else box = { left: '', top: '', width: `${c.width / dpr}px`, height: `${c.height / dpr}px` };
+    for (const l of [c, this._lines, this._bg]) if (l) Object.assign(l.style, box, { right: box.left ? 'auto' : '', bottom: box.top ? 'auto' : '' });
+    this.requestUpdate();
   }
   private _drawBg(): void { const b = this._bg; if (b?.width) drawPaper(b.getContext('2d')!, b.width, b.height, this._paper); }
   /** The colouring-in picture's outline, centred on its own layer above the paint (so colouring never covers the lines). */
@@ -665,7 +710,7 @@ export class FhDoodle extends LitElement {
       </section>
       <section class="glass easel ${this._stick ? 'stick' : ''}">
         <div class="colours" role="group" aria-label="Colours">${COLOURS.map(([c, name]) => html`<button class="ink tap" style="background:${c}" aria-label=${name} aria-pressed=${String(!this._erase && !this._stamp && this._ink === c)} @click=${() => { this._ink = c; this._erase = false; this._stamp = ''; if (!PENS.find((p) => p[0] === this._pen)![2]) this._pen = 'marker'; }}></button>`)}</div>
-        <div class="pad ${dark ? 'dark' : ''} ${this._paper !== 'paper' && this._paper !== 'chalk' ? 'busy' : ''}" style="background:${base}">
+        <div class="pad ${dark ? 'dark' : ''} ${this._paper !== 'paper' && this._paper !== 'chalk' ? 'busy' : ''}" ?data-framed=${this._framed} style="background:${this._framed ? 'transparent' : base}">
           <canvas class="bg" aria-hidden="true"></canvas>
           <canvas class="paint ${this._fill ? 'pot' : ''}" aria-label="Drawing paper: ${paperName}" @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up} @pointercancel=${this._up} @pointerleave=${this._up}></canvas>
           <canvas class="lines" aria-hidden="true"></canvas>

@@ -278,6 +278,124 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
 }
 // ---- end batch 20 ----
 
+// ---- batch 21 (0.38.82): a drawing is not lost when the page is left ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const alpha = async (page, x, y) => (await px(page, x, y))[3];
+  // a point drawn while the pad was at b, read where the pad is now (the header can change between, and move the pad a few px)
+  const kept = async (page, b, x, y) => { const n = await pad(page); return alpha(page, n.x + (x - b.x), n.y + (y - b.y)); };
+  const nav = async (page, id) => { await page.locator(`family-hub-card nav.dock [data-nav="${id}"]`).click(); await page.waitForTimeout(500); };
+  const leaveAndBack = async (page) => { await nav(page, 'calendar'); await nav(page, 'pencil'); await page.waitForTimeout(300); };
+  // the youngest's route: his page, then the planner, then Doodle (the first place after his page: the low layout)
+  const fromHim = async (page) => { await card(page, (c) => { c._kid = c._config.kids.findIndex((k) => k.mode === 'picture'); c._page = 'kid'; }); await page.waitForTimeout(400); await card(page, (c) => { c._page = 'planner'; }); await page.waitForTimeout(400); await nav(page, 'pencil'); await page.waitForTimeout(300); };
+  const count = (page) => D(page, (d) => (d._gone ?? 0) + d._strokes.filter(Boolean).length);
+  const dabAt = (b, i) => { const j = i - 2, col = j % 24, row = Math.floor(j / 24); return [b.x + b.w * (0.04 + col * 0.038), b.y + b.h * (0.2 + row * 0.036)]; };
+  const drawMany = async (page, b, n, { bar = true } = {}) => {
+    await D(page, (d) => { d._pen = 'marker'; d._ink = '#1d1d1f'; d._size = 6; });
+    for (let i = 1; i <= n; i++) {
+      if (i === 1 && bar) { await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.04, b.y + b.h * 0.07, b.x + b.w * 0.30, b.y + b.h * 0.07); await D(page, (d) => { d._size = 6; }); }
+      else { const [x, y] = dabAt(b, bar ? i : i + 1); for (let t = 0; t < 2; t++) { const n0 = await D(page, (d) => (d._gone ?? 0) + d._strokes.length); await page.mouse.click(x, y); if (await D(page, (d) => (d._gone ?? 0) + d._strokes.length) > n0) break; } }
+    }
+    await page.waitForTimeout(400);
+  };
+  const share = (page) => D(page, (d) => { const c = d._canvas, v = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < v.length; i += 4) if (v[i] > 0) n++; return Math.round(10000 * n / (v.length / 4)) / 100; });
+  const picAt = async (page, x, y) => { const b = await pad(page), k = Math.min(b.w / 400, b.h / 300) * 0.92; return [b.x + (b.w - 400 * k) / 2 + x * k, b.y + (b.h - 300 * k) / 2 + y * k]; };
+
+  const L1 = 'batch 21: one stroke, the dock\'s Planner, then Doodle: one stroke is in the list and the paper is not blank';
+  await step(L1, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page); const y = b.y + b.h * 0.4;
+    await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.2, y, b.x + b.w * 0.5, y); const was = await D(page, (d) => d._canvas.toDataURL()), inked = await share(page);
+    await leaveAndBack(page); const r = { page: await card(page, (c) => c._page), n: await count(page), inked, now: await share(page), same: await D(page, (d) => d._canvas.toDataURL()) === was, blank: await D(page, (d) => d._blank) };
+    ok(L1, r.page === 'doodle' && r.n === 1 && inked > 0.5 && r.same && r.blank === false, r); await shut(page); });
+
+  const L2 = 'batch 21: 405 marks (the first a bar), the dock\'s Planner, Doodle, Undo: the bar\'s pixel is unchanged and only the 405th has gone';
+  await step(L2, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await drawMany(page, b, 405); const bar = [b.x + b.w * 0.17, b.y + b.h * 0.07], before = await px(page, ...bar);
+    await leaveAndBack(page); await D(page, (d) => d._undoOne());
+    const r = { bar: await px(page, ...bar), before, last: await alpha(page, ...dabAt(b, 405)), prev: await alpha(page, ...dabAt(b, 404)), n: await count(page) };
+    ok(L2, r.bar.join() === before.join() && before[3] > 200 && r.last === 0 && r.prev > 200 && r.n === 404, r); await shut(page); });
+
+  const L4 = 'batch 21: opened from the youngest\'s page at the wall, the low tool row ends at least 73 screen px (20 mm) above the dock';
+  await step(L4, async () => { const page = await open('look=glass&page=planner'); await fromHim(page);
+    const r = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), d = c.shadowRoot.querySelector('fh-doodle'); return { low: d.hasAttribute('low'), tools: Math.round(d.shadowRoot.querySelector('.brushes').getBoundingClientRect().bottom), dock: Math.round(c.shadowRoot.querySelector('nav.dock').getBoundingClientRect().top) }; });
+    ok(L4, r.low && r.dock - r.tools >= 73, { ...r, gap: r.dock - r.tools }); await shut(page); });
+
+  const L5 = 'batch 21: after leaving and coming back, an untouched pixel of the paint layer is see-through, a rubbed patch shows the paper, and the stroke round it is still there';
+  await step(L5, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page); const y = b.y + b.h * 0.5;
+    await D(page, (d) => { d._size = 40; d._ink = '#e63946'; }); await line(page, b.x + b.w * 0.2, y, b.x + b.w * 0.6, y);
+    await D(page, (d) => { d._erase = true; d._size = 22; }); await line(page, b.x + b.w * 0.39, y - 30, b.x + b.w * 0.39, y + 30); await D(page, (d) => { d._erase = false; });
+    await leaveAndBack(page);
+    const r = { clear: await kept(page, b, b.x + b.w * 0.8, b.y + b.h * 0.2), rubbed: await kept(page, b, b.x + b.w * 0.39, y), stroke: await kept(page, b, b.x + b.w * 0.25, y) };
+    ok(L5, r.clear === 0 && r.rubbed === 0 && r.stroke === 255, r); await shut(page); });
+
+  const L5b = 'batch 21: on a colouring page, one tap of the pot fills the same share of the paper after leaving and coming back as before, within 1 %';
+  await step(L5b, async () => { const page = await open('look=glass&page=doodle');
+    await D(page, (d) => { d._choosePage('house'); d._fill = true; d._ink = '#e63946'; }); await page.waitForTimeout(200);
+    const at = await picAt(page, 30, 30); await page.mouse.click(...at); await page.waitForTimeout(150); const first = await share(page);
+    await D(page, (d) => d._undoOne()); await leaveAndBack(page); await D(page, (d) => { d._fill = true; });
+    await page.mouse.click(...at); await page.waitForTimeout(150); const again = await share(page);
+    ok(L5b, first > 5 && Math.abs(first - again) <= 1, { first, again }); await shut(page); });
+
+  const L5c = 'batch 21: 300 marks and five pot fills on the chalkboard: after leaving and coming back, see-through is see-through, a rubbed patch shows the paper, and the pot fills the same share within 1 %';
+  await step(L5c, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await D(page, (d) => d._choosePaper('chalk')); await page.waitForTimeout(200);
+    const L = b.x + b.w * 0.3, R = b.x + b.w * 0.6, T = b.y + b.h * 0.67, B = b.y + b.h * 0.77;
+    await D(page, (d) => { d._ink = '#ffffff'; d._size = 10; }); await line(page, L, T, R, T); await line(page, R, T, R, B); await line(page, R, B, L, B); await line(page, L, B, L, T);
+    await drawMany(page, b, 296, { bar: false });
+    for (const ink of ['#e63946', '#118ab2', '#06d6a0', '#ffd166', '#8338ec']) { await page.evaluate((ink) => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); d._fill = true; d._ink = ink; }, ink); await page.mouse.click((L + R) / 2, (T + B) / 2); await page.waitForTimeout(80); }
+    await D(page, (d) => { d._fill = false; d._erase = true; d._size = 22; }); await line(page, b.x + b.w * 0.04, b.y + b.h * 0.2 - 10, b.x + b.w * 0.04, b.y + b.h * 0.2 + 10); await D(page, (d) => { d._erase = false; });
+    const n0 = await count(page);
+    await page.evaluate(() => { document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle')._ink = '#ef476f'; }); await D(page, (d) => { d._fill = true; });
+    await page.mouse.click((L + R) / 2, (T + B) / 2); await page.waitForTimeout(100); const first = await share(page); await D(page, (d) => d._undoOne());
+    await leaveAndBack(page);
+    await page.evaluate(() => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); d._fill = true; d._ink = '#ef476f'; });
+    await page.mouse.click((L + R) / 2, (T + B) / 2); await page.waitForTimeout(100); const again = await share(page);
+    const r = { n0, paper: await D(page, (d) => d._paper), clear: await alpha(page, b.x + b.w * 0.97, b.y + b.h * 0.5), rubbed: await alpha(page, b.x + b.w * 0.04, b.y + b.h * 0.2), first, again };
+    ok(L5c, n0 >= 300 && r.paper === 'chalk' && r.clear === 0 && r.rubbed === 0 && first > 0.5 && Math.abs(first - again) <= 1, r); await shut(page); });
+
+  // carried between the two layouts: the paper keeps its own size and shape, shown whole; the tools are where the route's layout puts them
+  // (a page arrives with its cards rising for about half a second: let every running animation finish before the pens are measured)
+  const still = (page) => page.evaluate(() => { const walk = (r) => { r.getAnimations?.().forEach((a) => { try { a.finish(); } catch { /* endless */ } }); r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); }); }; walk(document); });
+  const pens = async (page) => { await page.waitForTimeout(300); await still(page); return page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle').shadowRoot.querySelectorAll('.pen')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })); };
+  const paper = (page) => D(page, (d) => { const c = d._canvas, r = c.getBoundingClientRect(), p = d.shadowRoot.querySelector('.pad').getBoundingClientRect(); return { cw: c.width, ch: c.height, shown: r.width / r.height, drawn: c.width / c.height, inside: r.left >= p.left - 1 && r.right <= p.right + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1 }; });
+  const dropAt = async (page, x, y) => { const before = await D(page, (d) => d._canvas.toDataURL()); const n0 = await count(page); await page.mouse.click(x, y); await page.waitForTimeout(100);
+    const c = await page.evaluate(([x, y]) => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'), cv = d._canvas, r = cv.getBoundingClientRect(), v = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let sx = 0, sy = 0, n = 0;
+      for (let i = 0; i < v.length; i += 4) if (v[i + 3] > 0 && v[i] > 200 && v[i + 1] < 120) { const k = i / 4; sx += k % cv.width; sy += Math.floor(k / cv.width); n++; }
+      return n ? Math.round(Math.hypot(r.x + (sx / n) * r.width / cv.width - x, r.y + (sy / n) * r.height / cv.height - y) * 10) / 10 : null; }, [x, y]);
+    await D(page, (d) => d._undoOne()); return { off: c, n: [n0, await count(page)], undone: await D(page, (d) => d._canvas.toDataURL()) === before }; };
+  for (const [way, there, back] of [['the ordinary layout to the low one', 'ord', 'low'], ['the low layout to the ordinary one', 'low', 'ord']]) {
+    const L6 = `batch 21: a drawing carried from ${way}: the route's layout is set with every pen where it puts them, the paper keeps its shape (within 2 %) whole on the easel, a dab lands under the finger (4 px), and one Undo takes only that dab`;
+    await step(L6, async () => {
+      const ref = await open('look=glass&page=planner'); if (back === 'low') await fromHim(ref); else { await nav(ref, 'pencil'); } const want = await pens(ref); await shut(ref);
+      const page = await open('look=glass&page=planner'); if (there === 'low') await fromHim(page); else await nav(page, 'pencil');
+      const b = await pad(page); await D(page, (d) => { d._size = 22; d._ink = '#1d1d1f'; }); await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.6, b.y + b.h * 0.6);
+      const was = await paper(page);
+      if (back === 'low') { await nav(page, 'calendar'); await fromHim(page); } else { await nav(page, 'calendar'); await nav(page, 'pencil'); await nav(page, 'calendar'); await nav(page, 'pencil'); }
+      const low = await D(page, (d) => d.hasAttribute('low')), now = await paper(page), got = await pens(page);
+      const moved = Math.max(0, ...got.map((p, i) => Math.hypot(p[0] - (want[i]?.[0] ?? 1e4), p[1] - (want[i]?.[1] ?? 1e4))));
+      const b2 = await pad(page); await D(page, (d) => { d._ink = '#e63946'; d._size = 10; d._pen = 'marker'; });
+      const dab = await dropAt(page, b2.x + b2.w * 0.8, b2.y + b2.h * 0.2);
+      const r = { low, want: back, pens: got.length, moved, was: { w: was.cw, h: was.ch }, now: { w: now.cw, h: now.ch, shown: Math.round(now.shown * 1000) / 1000, inside: now.inside }, dab };
+      ok(L6, low === (back === 'low') && got.length === want.length && moved <= 1 && Math.abs(now.shown / was.drawn - 1) <= 0.02 && now.inside && now.cw === was.cw && dab.off !== null && dab.off <= 4 && dab.n[1] === dab.n[0] && dab.undone, r);
+      await shut(page); }); }
+
+  const L8 = 'batch 21 (a guard on main): a kept drawing is dropped at a new day: drawn on Tuesday evening, Doodle opened on Wednesday morning is blank';
+  await step(L8, async () => { const page = await open('look=glass&page=doodle', { time: '19:50' }); const b = await pad(page); const y = b.y + b.h * 0.4;
+    await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.2, y, b.x + b.w * 0.5, y); await nav(page, 'calendar');
+    await page.clock.setSystemTime(new Date('2026-11-11T07:40:00+08:00')); await page.waitForTimeout(300); await nav(page, 'pencil');
+    const r = { n: await count(page), px: await kept(page, b, b.x + b.w * 0.35, y), blank: await D(page, (d) => d._blank) };
+    ok(L8, r.n === 0 && r.px === 0 && r.blank, r); await shut(page); });
+
+  const L10 = 'batch 21: left untouched, the panel goes home after three minutes (not 30 s), and Doodle opened again shows the drawing';
+  await step(L10, async () => { const page = await open('look=glass&page=doodle&home=30');
+    await card(page, (c) => { for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; c.hass = { ...c.hass }; }); await page.waitForTimeout(600); // the header settles once nothing plays
+    const b = await pad(page); const y = b.y + b.h * 0.4;
+    await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.2, y, b.x + b.w * 0.5, y); const was = await D(page, (d) => d._canvas.toDataURL()), inked = await share(page);
+    await ahead(page, '01:00'); const at60 = await card(page, (c) => c._page);
+    await ahead(page, '02:10'); const at190 = await card(page, (c) => c._page);
+    await nav(page, 'pencil'); const r = { at60, at190, n: await count(page), inked, same: await D(page, (d) => d._canvas.toDataURL()) === was };
+    ok(L10, at60 === 'doodle' && at190 === 'planner' && r.n === 1 && inked > 0.5 && r.same, r); await shut(page); });
+}
+// ---- end batch 21 ----
+
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

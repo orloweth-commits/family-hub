@@ -258,6 +258,26 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   ok('0.38.48: woken and up again, it opens on another picture', !!before && !!after && before !== after && await up(page) === 1, [before?.slice(-12), after?.slice(-12)]);
   await shut(page); }
 
+// ---- batch 21 (0.38.82): a drawing touched in the last three minutes is not covered; a drawing left goes home and comes back ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const DD = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'))`);
+  const still = (page) => card(page, (c) => { for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; c.hass = { ...c.hass }; });
+  const draw = async (page) => { await page.waitForTimeout(600); const b = await DD(page, (d) => { const r = d.shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }), y = b.y + b.h * 0.4;
+    await DD(page, (d) => { d._size = 22; }); await page.mouse.move(b.x + b.w * 0.2, y); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.w * (0.2 + 0.03 * i), y); await page.mouse.up(); return [b.x + b.w * 0.35, y]; };
+  const inked = (page, [x, y]) => page.evaluate(([x, y]) => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle')?.shadowRoot.querySelector('canvas.paint'); if (!c) return -1; const r = c.getBoundingClientRect(); return c.getContext('2d').getImageData(Math.round((x - r.x) * c.width / r.width), Math.round((y - r.y) * c.height / r.height), 1, 1).data[3]; }, [x, y]);
+  const A = 'batch 21: with the screensaver\'s wait at one minute, it does not cover a drawing touched 70 s ago, and comes once three minutes have passed (by 185 s)';
+  await step(A, async () => { const page = await open('page=doodle&idle=1&artn=3'); await still(page); await draw(page);
+    await ahead(page, '01:10'); const at70 = await up(page); await ahead(page, '01:55'); const at185 = await up(page);
+    ok(A, at70 === 0 && at185 === 1, { at70, at185 }); await shut(page); });
+  const B = 'batch 21: with the screensaver\'s wait at five minutes, a drawing left untouched goes home at three, the screensaver comes at five, and after a tap Doodle shows the drawing again';
+  await step(B, async () => { const page = await open('page=doodle&idle=5&home=30&artn=3'); await still(page); const at = await draw(page);
+    await ahead(page, '03:10'); const home = await card(page, (c) => c._page); await ahead(page, '02:00'); const art = await up(page);
+    await page.mouse.click(960, 540); await page.waitForTimeout(800); await page.locator('family-hub-card nav.dock [data-nav="pencil"]').click(); await page.waitForTimeout(800);
+    const r = { home, art, page: await card(page, (c) => c._page), ink: await inked(page, at) };
+    ok(B, home === 'planner' && art === 1 && r.page === 'doodle' && r.ink > 200, r); await shut(page); });
+}
+// ---- end batch 21 ----
+
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

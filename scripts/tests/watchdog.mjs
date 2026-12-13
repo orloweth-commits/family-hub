@@ -412,6 +412,18 @@ const sheetIs = (page) => R(page, () => document.querySelector('family-hub-card'
   ok('after that reload the page asks for Settings again, PIN first, once', asked.reason === 'Open Settings?' && asked.left === null && await sheetIs(page) !== 'settings', asked);
   await page.context().close(); }
 
+// ---- batch 21 (0.38.82): "part-way through" has an end ----
+{ const name = 'batch 21: a drawing touched 100 s ago holds the screensaver and a reload (the screensaver\'s test, which the quiet test reads); 185 s after the last touch the quiet test is true and the screensaver is up at its usual time';
+  try { const page = await open('page=doodle&idle=3&artn=3');
+    await R(page, () => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; c.hass = { ...c.hass }; }); await page.waitForTimeout(600);
+    const b = await R(page, () => { const r = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle').shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }), y = b.y + b.h * 0.4;
+    await page.mouse.move(b.x + b.w * 0.2, y); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.w * (0.2 + 0.03 * i), y); await page.mouse.up();
+    const read = () => R(page, () => { const c = document.querySelector('family-hub-card'); return { held: c._artBlocked(), quiet: c._watchHost.quiet(), art: c._art.on }; });
+    await run(page, 100_000, 20_000); const at100 = await read(); await run(page, 85_000, 17_000); const at185 = await read();
+    ok(name, at100.held && !at100.quiet && !at100.art && !at185.held && at185.quiet && at185.art, { at100, at185 }); await page.context().close();
+  } catch (e) { ok(name, false, String(e).slice(0, 200)); } }
+// ---- end batch 21 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n  ' + fails.join('\n  ') : ''}`);
 process.exit(fails.length ? 1 : 0);

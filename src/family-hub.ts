@@ -12,6 +12,7 @@ import './home';
 import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
+import type { FhDoodle } from './doodle';
 import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
 import { nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
@@ -65,6 +66,33 @@ const MED_WARM = 120;
 const HOME_AFTER_S = 30;
 /** ...but not while someone is part-way through something (Settings, a new event, Ask, a drawing): then the old three minutes */
 const MIDWAY_MS = 3 * 60_000;
+/**
+ * (batch 21, the plan's section 6 item 2) What holds the panel: one table, three columns. The three lists differ on purpose and are NOT
+ * one function: going home's short list is `_midWay` (it only stretches the plain wait to three minutes); the screensaver's long one is
+ * `_artBlocked`; a reload (the watchdog's quiet test, `_watchHost.quiet`) needs three untouched minutes of its own and then reads
+ * `_artBlocked`, so a reload is held by everything the screensaver is. Merged, More and a kitchen timer would hold the page three
+ * minutes, or the screensaver would cover a running timer. Nothing kept (a drawing left more than three minutes, a timer's end time)
+ * ever holds a reload. Batches 30b, 38 and W1 add rows here.
+ *
+ *   case                                         | going home 3 min | the screensaver | a reload
+ *   Settings, Add event, Ask, the wall's sheet   |       yes        |       yes       |   yes
+ *   House info (batch 18)                        |       yes        |       yes       |   yes
+ *   the card's PIN pad                           |       yes        |       yes       |   yes
+ *   a page's own PIN pad                         |        -         |       yes       |   yes
+ *   a half-written note                          |       yes        |       yes       |   yes
+ *   an unsaved drawing touched in the last 3 min |       yes        |       yes       |   yes   (FhDoodle.holding; batch 21)
+ *   any other open sheet (More, Medicine, ...)   |        -         |       yes       |   yes
+ *   a running kitchen timer                      |        -         |       yes       |   yes
+ *   the dinner call or All off counting down     |        -         |       yes       |   yes
+ *   the alarm                                    |        -         |       yes       |   yes
+ *   the school-morning hold                      |        -         |       yes       |   yes   (home is then the morning board)
+ *   typing in a box                              |        -         |       yes       |   yes
+ *   choosing music while it plays (10 min)       |        -         |       yes       |   yes
+ *   a call, a practice, the Style Studio painting|        -         |       yes       |   yes
+ *   music playing on a `music_home` speaker      |  home is Music   |        -        |    -
+ */
+/** (batch 21, R-087) Doodle is made once and kept while other pages show, so a drawing is not lost when the page is left (in memory only) */
+let keptDoodle: FhDoodle | null = null;
 /** the end of a dose's part of the day, in minutes: noon for a morning dose, 5 pm for an afternoon one, midnight for an evening one */
 const medPartEnd = (t: number): number => (t < 720 ? 720 : t < 1020 ? 1020 : 1440);
 /** (batch 24b) a dose's two helpers as Home Assistant has them: recorded today (when, by whom), or null. A helper never set reads as midnight with nobody's name: not a dose. */
@@ -85,7 +113,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.81';
+const VERSION = '0.38.82';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -657,8 +685,9 @@ export class FamilyHubCard extends LitElement {
     if (this._page === 'music' && Date.now() - this._musicAt < 10 * 60_000 && Object.values(this.hass?.states ?? {}).some((x) => x.entity_id.startsWith('media_player.') && x.state === 'playing')) return true;
     const f = this._focused();
     if (f && (f.matches('input, textarea, select') || f.isContentEditable)) return true;
-    const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: unknown; _studio?: boolean }) | null;
-    return !!(page?._calling || page?._practice || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin'));
+    const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: unknown; _studio?: boolean; holding?: boolean }) | null;
+    // (batch 21) an unsaved drawing touched in the last three minutes: not covered, nor reloaded
+    return !!(page?._calling || page?._practice || page?.holding || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin'));
   }
   /** A line or two for the artwork's clock: when to leave, what is next, the bins, the weather. Never the whole planner. */
   private _artLines(): string[] {
@@ -766,8 +795,16 @@ export class FamilyHubCard extends LitElement {
   private _midWay(): boolean {
     // (R-006) House info, the page made for a stranger reading slowly (an address read out to 000), keeps the three minutes too
     if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall', 'sitter'].includes(this._sheet)) return true;
-    const d = this._page === 'doodle' ? this.renderRoot.querySelector('fh-doodle') as unknown as { _blank?: boolean } | null : null;
-    return !!d && d._blank === false;
+    // (batch 21) an unsaved drawing touched in the last three minutes (it is kept when the page is left, so after them it holds nothing)
+    return this._page === 'doodle' && !!this.renderRoot.querySelector<FhDoodle>('fh-doodle')?.holding;
+  }
+  /** (batch 21, R-087) The Doodle page, kept while other pages show; made afresh on a new day. The route decides the layout, as before. */
+  private _doodle(c: FamilyHubConfig): FhDoodle {
+    if (keptDoodle?.stale) keptDoodle = null;
+    const d = keptDoodle ??= document.createElement('fh-doodle') as FhDoodle;
+    d.hass = this.hass; d.artists = (c.kids ?? []).map((k) => k.name); d.kids = c.kids ?? []; d.pin = String(c.parent_pin ?? '');
+    d.toggleAttribute('low', this._doodleLow);
+    return d;
   }
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
@@ -1843,7 +1880,7 @@ export class FamilyHubCard extends LitElement {
         .kids=${c.kids ?? []} .people=${c.people ?? []} .pin=${String(c.parent_pin ?? '')} .quiet=${c.quiet ?? {}} .sleepMinutes=${c.music_sleep_minutes ?? 30} .map=${c.music_map ?? []} .hide=${c.music_hide ?? []} .moments=${c.music_moments ?? []} .lock=${c.music_lock !== false} .views=${c.music_views ?? []} .callVolume=${c.call_volume ?? 70} .callLanguage=${c.call_language ?? 'en-AU'} .callVoice=${c.call_voice ?? ''} .theme=${this._theme}></fh-music>`;
       case 'notes': return html`<fh-notes .hass=${this.hass} .entity=${this._notesList} .people=${this._notesPeople()} .pin=${String(c.parent_pin ?? '')} .events=${this._soon} .notify=${this._notesNotify()} .draft=${this._notesDraft} @draft-taken=${() => { this._notesDraft = null; }}></fh-notes>`;
       case 'weather': return html`<fh-weather .hass=${this.hass} .entity=${c.weather ?? ''} .page=${c.weather_page ?? {}} .theme=${this._theme}></fh-weather>`;
-      case 'doodle': return html`<fh-doodle .hass=${this.hass} ?low=${this._doodleLow} .artists=${(c.kids ?? []).map((k) => k.name)} .kids=${c.kids ?? []} .pin=${String(c.parent_pin ?? '')}></fh-doodle>`;
+      case 'doodle': return html`${this._doodle(c)}`;
       case 'morning': return html`<fh-morning .hass=${this.hass} .kids=${c.kids ?? []} .dinner=${this._dinnerTonight} .events=${this._soon} .asks=${this._asksCfg()} .leaveBy=${c.morning?.leave_by ?? '08:15'} .rules=${c.bring_rules ?? []}
         .privateWords=${c.private ?? []} .uv=${this._wx.uv ?? 0} .warning=${this._warning()} .termLabel=${this._termLabel()} .travel=${c.morning?.travel ?? 15} @open-kid=${(e: CustomEvent<string>) => this._openKid(e.detail)}></fh-morning>`;
       default: break;
