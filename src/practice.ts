@@ -17,7 +17,7 @@ export interface Practice { uid: string; end: number; mins: number; /** "Start w
 export const practiceKey = (slug: string): string => `fh-practice-${slug}`;
 /** what the card has to tell his page the next time it opens (a timer that ended while it was shut) */
 export const toldKey = (slug: string): string => `fh-practice-told-${slug}`;
-export interface Told { msg: string; at: number; /** a practice the card ticked: his page looks again whether his day is done */ ticked?: boolean }
+export interface Told { msg: string; at: number; /** a practice the card ticked: his page looks again whether his day is done */ ticked?: boolean; /** a song job's: not told once that job is ticked */ uid?: string }
 /** An end found later than this (Home Assistant away across it, a screen opened long after) still ticks a practice, and asks for no sound. */
 export const LATE_MS = 60_000;
 /** The "Soft" level of a child's own Sounds (full 1, soft 0.35, off 0), and the most an end asks for in wind-down or quiet hours. */
@@ -51,5 +51,8 @@ export const tickAndPay = async (hass: Hass, e: { slug: string; chores: string }
 
 /** Timers being ended now, by child: one end at a time for each, across a card made afresh (module state, not the card's). */
 export const ending = new Set<string>();
+/** Jobs whose tick is on its way now, from his page, the board or the card: none of them sends a second one meanwhile (a tap on the job
+ *  in the second its timer ends would otherwise pay twice). */
+export const paying = new Set<string>();
 /** After a failed end, when to try again, by child (so a refused call is not sent every second). */
 export const retryAt = new Map<string, number>();

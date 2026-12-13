@@ -11,7 +11,7 @@ import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, ty
 import { spark } from './sparks';
 import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
-import { keepTimer, keptTimer, tell, told, tickAndPay, type Practice } from './practice';
+import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
@@ -940,7 +940,8 @@ export class FhKid extends LitElement {
   private _toggle(c: ParsedChore, viaPin = false, spentOk = false): void {
     if (!this.hass) return;
     if (!viaPin && this._dropped(c)) return;
-    if (this._busy.has(c.uid)) { this._nope(c.uid); return; }
+    // (batch 30a) the card may be ticking this very job as its timer ends: one tick, never two
+    if (this._busy.has(c.uid) || paying.has(c.uid)) { this._nope(c.uid); return; }
     // Home Assistant is not answering: the tick is not shown as done (it could not be kept), and he is told why
     if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away', SLOW_SAY); return; }
     const done = c.status === 'completed';
@@ -964,7 +965,7 @@ export class FhKid extends LitElement {
   }
 
   private async _doToggle(c: ParsedChore, done: boolean, ticks: Record<string, number>): Promise<void> {
-    this._busy.add(c.uid);
+    this._busy.add(c.uid); paying.add(c.uid);
     const rowOf = (): Element | null => this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`);
     const slow = window.setTimeout(() => { const r = rowOf(); r?.setAttribute('data-busy', ''); r?.setAttribute('aria-busy', 'true'); }, 250);
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
@@ -1008,7 +1009,7 @@ export class FhKid extends LitElement {
       // (the tick itself saved and only its points failed: he is not told it didn't work)
       const m = err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again';
       if (undone) this._failed('save', m); else this._say(m);
-    } finally { this._busy.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
+    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
   /** Is this part of his day finished, and not yet celebrated today? (Asked at the tick, so its spoken line can carry the end too.) */
@@ -1058,6 +1059,8 @@ export class FhKid extends LitElement {
   /** A timed job tagged @song plays music for as long as its timer runs: when the music stops, time is up. */
   private _song(minutes: number): void { this.dispatchEvent(new CustomEvent('song', { detail: { minutes }, bubbles: true, composed: true })); }
   private _stopPractice(): void {
+    // (batch 30a) a timer whose time is up is the card's to end (it may be waiting for Home Assistant): a tap on its 0:00 does not throw the practice away
+    if (this._practice && Date.now() >= this._practice.end) return;
     if (this._chores.find((x) => x.uid === this._practice?.uid)?.song) this._song(0);
     this._practice = null; keepTimer(this._e.slug, null);
   }
@@ -1071,6 +1074,7 @@ export class FhKid extends LitElement {
     const t = told(slug); if (!t) return;
     tell(slug, null);
     if (new Date(t.at).toDateString() !== new Date().toDateString()) return;
+    if (t.uid && this._chores.find((x) => x.uid === t.uid)?.status === 'completed') return;
     this._say(t.msg);
     if (t.ticked) this._maybeAllDone();
   }

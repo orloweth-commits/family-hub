@@ -10,7 +10,7 @@ import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_P
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
-import { tickAndPay } from './practice';
+import { paying, tickAndPay } from './practice';
 import { picFor } from './kid';
 import { spark } from './sparks';
 import { icon } from './icons';
@@ -262,7 +262,7 @@ export class FhMorning extends LitElement {
   private _unhold(kid: string, uid?: string): void { if (uid && this._just[kid]?.uid !== uid) return; clearTimeout(this._justT[kid]); const { [kid]: _gone, ...rest } = this._just; this._just = rest; }
   /** Ticks a child's morning job from the board (or, within a few seconds, takes the tick back), exactly as his own page does: the list in Home Assistant, then his points. */
   private async _tick(k: KidConfig, c: ParsedChore, ev: Event): Promise<void> {
-    if (!this.hass || this._busy.has(c.uid)) return;
+    if (!this.hass || this._busy.has(c.uid) || paying.has(c.uid)) return;
     const el = ev.currentTarget as HTMLElement, done = c.status === 'completed', j = this._just[k.name], pic = k.mode === 'picture';
     // (batch 14b, R-053) a picture-mode child hears on the board what his own page says to him, from the same lines in util.ts
     if (done && (!j || j.uid !== c.uid || Date.now() - j.at < DOUBLE_MS)) return;
@@ -283,7 +283,7 @@ export class FhMorning extends LitElement {
     // own: a parent takes it back from his page, where the same rule offers the PIN
     if (done && untickSpent(pointsNow(kidEntities(k).points, Number(this.hass.states[kidEntities(k).points]?.state) || 0), c.pts)) {
       const m = pic ? SPENT_SAY_PIC : SPENT_SAY; sfx('error'); this._msg = { ...this._msg, [k.name]: m }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); if (pic) say(m); return; }
-    this._busy.add(c.uid);
+    this._busy.add(c.uid); paying.add(c.uid);
     const to: Chore['status'] = done ? 'needs_action' : 'completed', e = kidEntities(k);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it
     const ha0 = Number(this.hass.states[e.points]?.state) || 0, before = pointsNow(e.points, ha0);
@@ -310,7 +310,7 @@ export class FhMorning extends LitElement {
       if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
       this._msg = { ...this._msg, [k.name]: err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
       window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000);
-    } finally { this._busy.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
+    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
   }
   protected updated(): void {
     const { done, total } = this._team(), ready = total > 0 && done === total;

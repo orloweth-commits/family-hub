@@ -381,6 +381,10 @@ await section('batch 30a (R-055): a timer ends wherever the panel is', async () 
     await run(p, '06:00'); const away = await ticks(p); await p.evaluate(() => window.__haDown(false)); await run(p, '01:00');
     const r = { away, ticks: await ticks(p), pays: await pays(p), dones: await dones(p) };
     line(true, 'Home Assistant away across the end and back: ticked once within a minute of its return, with no sound', r.away === 0 && r.ticks === 1 && r.pays === 1 && r.dones.length === 0, r); await p.context().close(); }
+  // 5b. (the break-it review) a tap on the 0:00 of a timer whose end waits for Home Assistant does not throw the practice away
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await run(p, '14:00'); await p.evaluate(() => window.__haDown(true)); await run(p, '02:00');
+    await p.locator('fh-kid .play.going').click().catch(() => {}); await p.waitForTimeout(300); await fresh(p); await p.evaluate(() => window.__haDown(false)); await run(p, '01:00');
+    const r = { ticks: await ticks(p), pays: await pays(p) }; line(true, 'review: a tap on 0:00 while Home Assistant is away, then back: the practice is still ticked and paid once', r.ticks === 1 && r.pays === 1, r); await p.context().close(); }
   // 6. two children's timers a minute apart: each ticks its own job, with its own sound
   { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '01:00');
     const tr = await item(p, 'todo.charlie_chores', 'Trumpet practice'); await seed(p, 'charlie', tr.uid, 10); await fresh(p); await run(p, '15:00');
