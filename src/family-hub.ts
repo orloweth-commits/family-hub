@@ -85,7 +85,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.81';
+const VERSION = '0.38.82';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -553,7 +553,7 @@ export class FamilyHubCard extends LitElement {
   /* ---------------- the watchdog (R1.3, watchdog.ts): what it is told about this card ---------------- */
   private _watchHost: WatchHost = {
     // nobody touching, and nothing that a reload would cut off: the same things that keep the screensaver away (a timer, typing, a call, a sheet, the PIN)
-    quiet: () => Date.now() - this._lastTouch >= QUIET_MS && !this._fingerDown && !this._artBlocked(),
+    quiet: () => Date.now() - this._lastTouch >= QUIET_MS && !this._fingerDown && !this._held('reload'),
     art: () => ({ on: this._art.on, night: this._art.on && this._isNight(), manual: this._nightManual }),
     hass: () => this.hass,
     log: () => this._config?.health?.log ?? this._config?.health?.use_log,
@@ -648,18 +648,8 @@ export class FamilyHubCard extends LitElement {
     const drop = this._dropped && (e as MouseEvent).detail > 0; if (drop) this._dropped = false;
     if (drop || this._wakeDown || Date.now() < this._swallowUntil) { e.stopImmediatePropagation(); e.preventDefault(); }
   };
-  /** True while the artwork must not come up (or must give way): something is counting, sounding, being asked or being typed. */
-  private _artBlocked(): boolean {
-    // a school morning, from the board's start to the window's end: the morning board stays in sight (the second review's cut, item 4; to the window's end since 0.38.30)
-    if (this._morningHold()) return true;
-    if (this._timerLeft() !== null || this._dinner || this._off || this._alarm || this._sheet || this._pinAsk) return true;
-    // someone choosing music is given longer, but only while something is actually playing
-    if (this._page === 'music' && Date.now() - this._musicAt < 10 * 60_000 && Object.values(this.hass?.states ?? {}).some((x) => x.entity_id.startsWith('media_player.') && x.state === 'playing')) return true;
-    const f = this._focused();
-    if (f && (f.matches('input, textarea, select') || f.isContentEditable)) return true;
-    const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: unknown; _studio?: boolean }) | null;
-    return !!(page?._calling || page?._practice || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin'));
-  }
+  /** True while the artwork must not come up (or must give way): the `art` column of `_holds` (batch 21). */
+  private _artBlocked(): boolean { return this._held('art'); }
   /** A line or two for the artwork's clock: when to leave, what is next, the bins, the weather. Never the whole planner. */
   private _artLines(): string[] {
     const c = this._config, now = this._now, t = now.getTime(), out: string[] = [];
@@ -763,12 +753,37 @@ export class FamilyHubCard extends LitElement {
     // the TV's sound through the lounge's Sonos is not music: the panel should not jump to Music every time the TV is on
     return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !isTvSound(x); });
   }
-  private _midWay(): boolean {
+  /**
+   * (batch 21, the plan's section 6 item 2) What holds the panel: one table, three columns, each case ticked for each.
+   * `home`: going home waits three minutes untouched (`_midWay`) rather than the plain wait. `art`: the screensaver does not come up, and gives
+   * way if it is up (`_artBlocked`). `reload`: the watchdog does not reload the page for a fault, the nightly fresh start or a new build (its
+   * quiet test, which also wants three untouched minutes). The columns differ on purpose and are not merged: were they one list, More and a
+   * kitchen timer would hold the page three minutes, or the screensaver would cover a running timer. Later batches add rows here (30b, 38, W1).
+   * Nothing kept ever holds a reload: a drawing left on another page, a timer's end time.
+   */
+  private _holds: readonly { what: string; home: boolean; art: boolean; reload: boolean; on: () => boolean }[] = [
+    // a school morning, from the board's start to the window's end: the morning board stays in sight (the second review's cut, item 4; to the window's end since 0.38.30)
+    { what: 'the school-morning hold', home: false, art: true, reload: true, on: () => this._morningHold() },
+    { what: 'a running kitchen timer', home: false, art: true, reload: true, on: () => this._timerLeft() !== null },
+    { what: 'the dinner call counting down', home: false, art: true, reload: true, on: () => !!this._dinner },
+    { what: 'All off counting down', home: false, art: true, reload: true, on: () => !!this._off },
+    { what: 'the alarm sounding', home: false, art: true, reload: true, on: () => !!this._alarm },
     // (R-006) House info, the page made for a stranger reading slowly (an address read out to 000), keeps the three minutes too
-    if (this._pinAsk || this._nt.text || ['settings', 'add', 'chat', 'wall', 'sitter'].includes(this._sheet)) return true;
-    const d = this._page === 'doodle' ? this.renderRoot.querySelector('fh-doodle') as unknown as { _blank?: boolean } | null : null;
-    return !!d && d._blank === false;
-  }
+    { what: 'Settings, Add event, Ask, the wall\'s hidden sheet, House info', home: true, art: true, reload: true, on: () => ['settings', 'add', 'chat', 'wall', 'sitter'].includes(this._sheet) },
+    { what: 'any other open sheet (More, Medicine, Looks…)', home: false, art: true, reload: true, on: () => !!this._sheet },
+    { what: 'the PIN pad', home: true, art: true, reload: true, on: () => !!this._pinAsk },
+    { what: 'a half-written note', home: true, art: false, reload: false, on: () => !!this._nt.text },
+    { what: 'typing in a box', home: false, art: true, reload: true, on: () => { const f = this._focused(); return !!f && (f.matches('input, textarea, select') || f.isContentEditable); } },
+    // someone choosing music is given longer, but only while something is actually playing
+    { what: 'choosing music while something plays (ten minutes)', home: false, art: true, reload: true, on: () => this._page === 'music' && Date.now() - this._musicAt < 10 * 60_000 && Object.values(this.hass?.states ?? {}).some((x) => x.entity_id.startsWith('media_player.') && x.state === 'playing') },
+    { what: 'a call, practice, the Style Studio painting, a pad on the page', home: false, art: true, reload: true, on: () => { const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: unknown; _studio?: boolean }) | null; return !!(page?._calling || page?._practice || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin')); } },
+    // (batch 21, R-087) "part-way through" has an end: an unsaved drawing holds for three minutes after the last touch, then nothing
+    // (a scribble walked away from must not hold back a new build for good; a reload after that loses it, as batch 21b holds)
+    // More › Night is asked for by a person, so a drawing does not cancel it (the drawing stays on the easel under it)
+    { what: 'an unsaved drawing touched in the last three minutes', home: true, art: true, reload: true, on: () => { const d = this._drawingShown(); return !!d && d._blank === false && Date.now() - this._lastTouch < MIDWAY_MS && !this._nightManual; } },
+  ];
+  private _held(col: 'home' | 'art' | 'reload'): boolean { return this._holds.some((h) => h[col] && h.on()); }
+  private _midWay(): boolean { return this._held('home'); }
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
     this._wiggle(now.getTime());
@@ -1041,6 +1056,10 @@ export class FamilyHubCard extends LitElement {
   private _spanWas = 7;
   /** Doodle was opened from the page of a child who cannot read: its colours and brushes run along the bottom edge, where he can reach */
   private _doodleLow = false;
+  /** (batch 21) the one Doodle easel, kept while the page is left, so an unsaved drawing is there on return */
+  private _doodle?: HTMLElement;
+  /** the kept easel's drawing, when Doodle is the page shown (a drawing left on another page holds nothing) */
+  private _drawingShown(): { _blank?: boolean } | null { return this._page === 'doodle' && this._doodle?.isConnected ? this._doodle as unknown as { _blank?: boolean } : null; }
   private _leftPicKid = 0; private _picHops = 9;
   private _refresh(): void {
     if (!this.hass || !this._config) return;
@@ -1843,7 +1862,15 @@ export class FamilyHubCard extends LitElement {
         .kids=${c.kids ?? []} .people=${c.people ?? []} .pin=${String(c.parent_pin ?? '')} .quiet=${c.quiet ?? {}} .sleepMinutes=${c.music_sleep_minutes ?? 30} .map=${c.music_map ?? []} .hide=${c.music_hide ?? []} .moments=${c.music_moments ?? []} .lock=${c.music_lock !== false} .views=${c.music_views ?? []} .callVolume=${c.call_volume ?? 70} .callLanguage=${c.call_language ?? 'en-AU'} .callVoice=${c.call_voice ?? ''} .theme=${this._theme}></fh-music>`;
       case 'notes': return html`<fh-notes .hass=${this.hass} .entity=${this._notesList} .people=${this._notesPeople()} .pin=${String(c.parent_pin ?? '')} .events=${this._soon} .notify=${this._notesNotify()} .draft=${this._notesDraft} @draft-taken=${() => { this._notesDraft = null; }}></fh-notes>`;
       case 'weather': return html`<fh-weather .hass=${this.hass} .entity=${c.weather ?? ''} .page=${c.weather_page ?? {}} .theme=${this._theme}></fh-weather>`;
-      case 'doodle': return html`<fh-doodle .hass=${this.hass} ?low=${this._doodleLow} .artists=${(c.kids ?? []).map((k) => k.name)} .kids=${c.kids ?? []} .pin=${String(c.parent_pin ?? '')}></fh-doodle>`;
+      case 'doodle': {
+        // (batch 21, R-087) one easel for the card's life: leaving Doodle (the dock, going home, the screensaver) takes it off the page,
+        // and coming back puts the same one back, drawing and paper and all. Kept in memory only, never written anywhere: a reload starts afresh
+        const d = (this._doodle ??= document.createElement('fh-doodle')) as HTMLElement & { hass?: Hass; artists: string[]; kids: KidConfig[]; pin: string; low: boolean };
+        d.hass = this.hass; d.artists = (c.kids ?? []).map((k) => k.name); d.kids = c.kids ?? []; d.pin = String(c.parent_pin ?? '');
+        // the route decides the layout, as before: a drawing kept from the other layout is shown whole (doodle.ts)
+        d.low = this._doodleLow;
+        return html`${d}`;
+      }
       case 'morning': return html`<fh-morning .hass=${this.hass} .kids=${c.kids ?? []} .dinner=${this._dinnerTonight} .events=${this._soon} .asks=${this._asksCfg()} .leaveBy=${c.morning?.leave_by ?? '08:15'} .rules=${c.bring_rules ?? []}
         .privateWords=${c.private ?? []} .uv=${this._wx.uv ?? 0} .warning=${this._warning()} .termLabel=${this._termLabel()} .travel=${c.morning?.travel ?? 15} @open-kid=${(e: CustomEvent<string>) => this._openKid(e.detail)}></fh-morning>`;
       default: break;
