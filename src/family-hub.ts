@@ -79,7 +79,7 @@ const MIDWAY_MS = 3 * 60_000;
  *   House info (batch 18)                        |       yes        |       yes       |   yes
  *   the card's PIN pad                           |       yes        |       yes       |   yes
  *   a page's own PIN pad                         |        -         |       yes       |   yes
- *   a half-written note                          |       yes        |       yes       |   yes
+ *   a half-written note                          |       yes        | while typing    | while typing
  *   an unsaved drawing touched in the last 3 min |       yes        |       yes       |   yes   (FhDoodle.holding; batch 21)
  *   any other open sheet (More, Medicine, ...)   |        -         |       yes       |   yes
  *   a running kitchen timer                      |        -         |       yes       |   yes
@@ -211,6 +211,9 @@ export class FamilyHubCard extends LitElement {
     // a child who cannot read yet gets Doodle's tools along the bottom. Since his page's dock is only his face and Home, "from his page" means Doodle is the first place he goes after Home, within two minutes of leaving it
     if (ch.has('_page')) { if (ch.get('_page') === 'kid' && this._config?.kids?.[this._kid]?.mode === 'picture') { this._leftPicKid = Date.now(); this._picHops = 0; } else this._picHops++; }
     if (ch.has('_page') && this._page === 'doodle') this._doodleLow = this._picHops <= 1 && Date.now() - this._leftPicKid < 120_000;
+    // (batch 21) arriving on Doodle: a kept drawing comes back; a page with nothing kept (blank, cleared or stuck up), or one last touched
+    // on another day, is made afresh, as every visit was before (its tools, paper and signature start again; never under a finger)
+    if (ch.has('_page') && this._page === 'doodle' && this._dd && (!this._dd.keeps || this._dd.stale)) { this._dd.drop(); this._dd = undefined; keptDoodle = null; }
     // remember what opened a sheet, so focus can go back to it when the sheet closes
     // (a sheet that opens after the PIN pad goes back to whatever opened the pad)
     // the PIN pad never opens over a sheet that did not ask for it
@@ -798,10 +801,13 @@ export class FamilyHubCard extends LitElement {
     // (batch 21) an unsaved drawing touched in the last three minutes (it is kept when the page is left, so after them it holds nothing)
     return this._page === 'doodle' && !!this.renderRoot.querySelector<FhDoodle>('fh-doodle')?.holding;
   }
-  /** (batch 21, R-087) The Doodle page, kept while other pages show; made afresh on a new day. The route decides the layout, as before. */
+  /** (batch 21, R-087) The Doodle page, kept while other pages show (and across the card being made afresh); made afresh on arriving with
+   *  nothing kept or on a new day (`willUpdate`). A second card on the page (Home Assistant's edit preview) keeps its own. The route decides the layout, as before. */
+  private _dd?: FhDoodle;
   private _doodle(c: FamilyHubConfig): FhDoodle {
-    if (keptDoodle?.stale) keptDoodle = null;
-    const d = keptDoodle ??= document.createElement('fh-doodle') as FhDoodle;
+    if (this._dd?.isConnected && !this.renderRoot.contains(this._dd)) this._dd = undefined;
+    this._dd ??= keptDoodle && !keptDoodle.isConnected && keptDoodle.keeps && !keptDoodle.stale ? keptDoodle : document.createElement('fh-doodle') as FhDoodle;
+    const d = keptDoodle = this._dd;
     d.hass = this.hass; d.artists = (c.kids ?? []).map((k) => k.name); d.kids = c.kids ?? []; d.pin = String(c.parent_pin ?? '');
     d.toggleAttribute('low', this._doodleLow);
     return d;

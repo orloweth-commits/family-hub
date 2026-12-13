@@ -374,7 +374,7 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
       const b2 = await pad(page); await D(page, (d) => { d._ink = '#e63946'; d._size = 10; d._pen = 'marker'; });
       const dab = await dropAt(page, b2.x + b2.w * 0.8, b2.y + b2.h * 0.2);
       const r = { low, want: back, pens: got.length, moved, was: { w: was.cw, h: was.ch }, now: { w: now.cw, h: now.ch, shown: Math.round(now.shown * 1000) / 1000, inside: now.inside }, dab };
-      ok(L6, low === (back === 'low') && got.length === want.length && moved <= 1 && Math.abs(now.shown / was.drawn - 1) <= 0.02 && now.inside && now.cw === was.cw && dab.off !== null && dab.off <= 4 && dab.n[1] === dab.n[0] && dab.undone, r);
+      ok(L6, low === (back === 'low') && got.length === want.length && moved <= 1 && Math.abs(now.shown / was.drawn - 1) <= 0.02 && now.inside && now.cw === was.cw && now.ch === was.ch && dab.off !== null && dab.off <= 4 && dab.n[1] === dab.n[0] && dab.undone, r);
       await shut(page); }); }
 
   const L8 = 'batch 21 (a guard on main): a kept drawing is dropped at a new day: drawn on Tuesday evening, Doodle opened on Wednesday morning is blank';
@@ -393,6 +393,40 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     await ahead(page, '02:10'); const at190 = await card(page, (c) => c._page);
     await nav(page, 'pencil'); const r = { at60, at190, n: await count(page), inked, same: await D(page, (d) => d._canvas.toDataURL()) === was };
     ok(L10, at60 === 'doodle' && at190 === 'planner' && r.n === 1 && inked > 0.5 && r.same, r); await shut(page); });
+
+  // (the break-it review) what was open is closed, a cleared paper is not kept, midnight under a finger, the fridge and the signature
+  const L11 = 'batch 21: left with Watch it running and the stamp tray open: back on Doodle nothing is open over the paper and the picture is whole, as it was';
+  await step(L11, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await drawMany(page, b, 30, { bar: false }); const was = await D(page, (d) => d._canvas.toDataURL());
+    await D(page, (d) => { d._watch(); d._stampTray = true; }); await page.waitForTimeout(150);
+    await nav(page, 'calendar'); await nav(page, 'pencil');
+    const r = await D(page, (d) => ({ replay: d._replay, open: d.shadowRoot.querySelectorAll('.view').length, same: d._canvas.toDataURL() }));
+    ok(L11, !r.replay && r.open === 0 && r.same === was, { replay: r.replay, open: r.open, same: r.same === was }); await shut(page); });
+
+  const L12 = 'batch 21 (a guard on main): a paper cleared and left keeps nothing: opened from the youngest\'s page it is a fresh page in the low layout (the paper fills the pad, the mirror off, Clear\'s Undo gone)';
+  await step(L12, async () => { const page = await open('look=glass&page=planner'); await nav(page, 'pencil'); const b = await pad(page);
+    await D(page, (d) => { d._size = 22; d._mirror = 1; }); await line(page, b.x + b.w * 0.1, b.y + b.h * 0.4, b.x + b.w * 0.3, b.y + b.h * 0.4); await D(page, (d) => d._clear());
+    await nav(page, 'calendar'); await fromHim(page);
+    const r = await D(page, (d) => { const c = d._canvas, p = d.shadowRoot.querySelector('.pad'); return { low: d.hasAttribute('low'), framed: p.hasAttribute('data-framed'), fills: c.width === Math.round(p.clientWidth * (devicePixelRatio || 1)), mirror: d._mirror, marks: d._strokes.length }; });
+    ok(L12, r.low && !r.framed && r.fills && !r.mirror && r.marks === 0, r); await shut(page); });
+
+  const L13 = 'batch 21 (a guard on main): a drawing made just before midnight is not taken away under the finger as the day changes; opened again after midnight it is gone';
+  await step(L13, async () => { const page = await open('look=glass&page=doodle', { time: '23:59' }); const b = await pad(page);
+    await D(page, (d) => { d._size = 22; }); await line(page, b.x + b.w * 0.2, b.y + b.h * 0.4, b.x + b.w * 0.5, b.y + b.h * 0.4);
+    await page.evaluate(() => { window.__dd = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); });
+    await page.clock.runFor(70_000); await page.waitForTimeout(300);
+    const on = await page.evaluate(() => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'); return { same: d === window.__dd, n: (d._gone ?? 0) + d._strokes.length, day: new Date().getDate() }; });
+    await nav(page, 'calendar'); await nav(page, 'pencil'); const after = await count(page);
+    ok(L13, on.day === 11 && on.same && on.n === 1 && after === 0, { on, after }); await shut(page); });
+
+  const L14 = 'batch 21: the drawing comes back, the fridge is read again on a later visit (a picture stuck up from another screen shows) and "Who drew it?" is asked again (those two halves are guards on main)';
+  await step(L14, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await D(page, (d) => { d._size = 22; d._artist = d.artists[0]; }); await line(page, b.x + b.w * 0.2, b.y + b.h * 0.4, b.x + b.w * 0.5, b.y + b.h * 0.4);
+    await nav(page, 'calendar');
+    await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('family-hub-fridge') ?? '[]'); l.unshift({ title: 'doodle-20261110-162500', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' }); localStorage.setItem('family-hub-fridge', JSON.stringify(l)); });
+    await nav(page, 'pencil'); await page.waitForTimeout(400);
+    const r = await D(page, (d) => ({ seen: d._pics.some((p) => p.title === 'doodle-20261110-162500'), artist: d._artist, n: (d._gone ?? 0) + d._strokes.length }));
+    ok(L14, r.seen && r.artist === '' && r.n === 1, r); await shut(page); });
 }
 // ---- end batch 21 ----
 
