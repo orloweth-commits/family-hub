@@ -258,6 +258,31 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   ok('0.38.48: woken and up again, it opens on another picture', !!before && !!after && before !== after && await up(page) === 1, [before?.slice(-12), after?.slice(-12)]);
   await shut(page); }
 
+// ---- batch 21 (0.38.82): a drawing touched in the last three minutes holds the screensaver, then nothing ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const draw = async (page) => { await page.clock.runFor(1500); await page.waitForTimeout(1000); // the page at rest first
+    const r = await card(page, (c) => { const x = c.shadowRoot.querySelector('fh-doodle').shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: x.x, y: x.y, w: x.width, h: x.height }; });
+    await page.mouse.move(r.x + r.w * 0.2, r.y + r.h * 0.3); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(r.x + r.w * (0.2 + i * 0.04), r.y + r.h * 0.3); await page.mouse.up(); };
+  const marks = (page) => card(page, (c) => { const d = c.shadowRoot.querySelector('fh-doodle'); return (d._gone ?? 0) + d._strokes.length; });
+  const S1 = 'batch 21: with the screensaver set to one minute, a drawing touched in the last three minutes is not covered (not at 1:10, not at 2:50), then it comes, and the drawing is there after';
+  await step(S1, async () => { const page = await open('page=doodle&idle=1&artn=3'); await draw(page);
+    await ahead(page, '01:10'); const a = await up(page); await ahead(page, '01:40'); const b = await up(page); await ahead(page, '00:20'); const c = await up(page);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(600); const r = { at110: a, at250: b, at310: c, page: await card(page, (c) => c._page), n: await marks(page) };
+    ok(S1, a === 0 && b === 0 && c === 1 && r.page === 'doodle' && r.n === 1, r); await shut(page); });
+  const S2 = 'batch 21: at the usual three minutes a drawing holds nothing: not up at 2:50, up by 3:05, and the drawing is there after (guard)';
+  await step(S2, async () => { const page = await open('page=doodle&idle=3&artn=3'); await draw(page);
+    await ahead(page, '02:50'); const a = await up(page); await ahead(page, '00:15'); const b = await up(page);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(600); const r = { at250: a, at305: b, page: await card(page, (c) => c._page), n: await marks(page) };
+    ok(S2, a === 0 && b === 1 && r.page === 'doodle' && r.n === 1, r); await shut(page); });
+  const S3 = 'batch 21: More › Night on Doodle with a drawing just made: the screensaver comes and stays (a person asked for it), and the drawing is there after';
+  await step(S3, async () => { const page = await open('page=doodle&idle=3&artn=3'); await draw(page);
+    await card(page, (c) => { c._sheet = 'more'; }); await page.clock.runFor(800); await page.waitForTimeout(600);
+    await page.locator('family-hub-card').getByRole('button', { name: /^Night/ }).first().click(); await ahead(page, '00:03'); const a = await up(page); await ahead(page, '00:10'); const b = await up(page);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(600); const r = { at3: a, at13: b, page: await card(page, (c) => c._page), n: await marks(page) };
+    ok(S3, a === 1 && b === 1 && r.page === 'doodle' && r.n === 1, r); await shut(page); });
+}
+// ---- end batch 21 ----
+
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

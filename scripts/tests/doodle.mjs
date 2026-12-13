@@ -278,6 +278,115 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
 }
 // ---- end batch 20 ----
 
+// ---- batch 21 (0.38.82): a drawing is not lost when the page is left ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const marks = (page) => D(page, (d) => (d._gone ?? 0) + d._strokes.length);
+  const alpha = async (page, x, y) => (await px(page, x, y))[3];
+  // a page arrives with a rise and its cards one after another: let it come to rest before anything is measured
+  const settle = async (page) => { await page.clock.runFor(1500); await page.waitForTimeout(1000); };
+  const navTo = async (page, nav) => { await page.locator(`family-hub-card nav.dock [data-nav="${nav}"]`).first().click(); await settle(page); };
+  const opened = async (qs) => { const page = await open(qs); await settle(page); return page; };
+  // leave Doodle by the dock's Home and come back by the dock's Doodle (no touch on the page)
+  const away = async (page) => { await navTo(page, 'home'); await navTo(page, 'pencil'); };
+  // Doodle opened from the youngest's page (picture mode): the low layout, as the card's route rule gives it
+  const viaKid = async (page) => { await card(page, (c) => { c._kid = (c._config.kids ?? []).findIndex((k) => k.mode === 'picture'); c._page = 'kid'; }); await page.clock.runFor(1500); await card(page, (c) => { c._page = 'doodle'; }); await settle(page); };
+  const share = (page) => D(page, (d) => { const c = d._canvas, x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i]) n++; return n / (x.length / 4); });
+  const pens = (page) => page.locator('family-hub-card fh-doodle .pen').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+  const dab = (b, i) => { const j = i - 2, col = j % 24, row = Math.floor(j / 24); return [b.x + b.w * (0.04 + col * 0.038), b.y + b.h * (0.2 + row * 0.036)]; }; // above the easel's foot (0.78)
+  const drawMany = async (page, b, n, rest = true) => {
+    await D(page, (d) => { d._pen = 'marker'; d._ink = d._dark ? '#ffffff' : '#1d1d1f'; d._size = 22; }); await line(page, b.x + b.w * 0.04, b.y + b.h * 0.07, b.x + b.w * 0.30, b.y + b.h * 0.07); await D(page, (d) => { d._size = 6; });
+    for (let i = 2; i <= n; i++) { const [x, y] = dab(b, i); for (let t = 0; t < 2; t++) { const n0 = await marks(page); await page.mouse.click(x, y); if (await marks(page) > n0) break; } }
+    if (rest) await page.waitForTimeout(400); };
+  const L1 = 'batch 21: one mark, then the dock\'s Home and the dock\'s Doodle: the mark is in the list, the paper is not blank, the layout unchanged';
+  await step(L1, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.4); await away(page);
+    const r = { n: await marks(page), ink: await share(page), low: await D(page, (d) => d.hasAttribute('low')) }; ok(L1, r.n === 1 && r.ink > 0.001 && !r.low, r); await shut(page); });
+  const L2 = 'batch 21: 405 marks, the first a bar; the dock\'s Home, Doodle, Undo: the bar\'s pixel is unchanged and only mark 405 has gone';
+  await step(L2, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page); await drawMany(page, b, 405);
+    const bar = [b.x + b.w * 0.17, b.y + b.h * 0.07], before = await px(page, ...bar); await away(page); await D(page, (d) => d._undoOne()); await page.waitForTimeout(200);
+    const r = { bar: (await px(page, ...bar)).join() === before.join(), n: await marks(page), last: await alpha(page, ...dab(b, 405)), prev: await alpha(page, ...dab(b, 404)) };
+    ok(L2, r.bar && before[3] > 0 && r.n === 404 && r.last === 0 && r.prev > 0, r); await shut(page); });
+  const L3 = 'batch 21: at the wall the low tool row ends at least 73 screen px (20 mm) above the dock';
+  await step(L3, async () => { const page = await opened('look=glass&page=planner'); await viaKid(page);
+    const br = await page.locator('family-hub-card fh-doodle .brushes').boundingBox(), dk = await page.locator('family-hub-card nav.dock').boundingBox(), gap = dk.y - (br.y + br.height);
+    ok(L3, await D(page, (d) => d.hasAttribute('low')) && gap >= 73, Math.round(gap)); await shut(page); });
+  const L4 = 'batch 21: after leaving and coming back, a painted pixel is still painted, an untouched one still see-through, and a rubbed patch shows the paper';
+  await step(L4, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    await D(page, (d) => { d._size = 28; d._ink = '#e63946'; }); await line(page, b.x + b.w * 0.2, b.y + b.h * 0.4, b.x + b.w * 0.6, b.y + b.h * 0.4);
+    await D(page, (d) => { d._erase = true; d._size = 28; }); await line(page, b.x + b.w * 0.4, b.y + b.h * 0.3, b.x + b.w * 0.4, b.y + b.h * 0.5); await D(page, (d) => { d._erase = false; });
+    await away(page);
+    const r = { painted: await alpha(page, b.x + b.w * 0.25, b.y + b.h * 0.4), clear: await alpha(page, b.x + b.w * 0.8, b.y + b.h * 0.6), rubbed: await alpha(page, b.x + b.w * 0.4, b.y + b.h * 0.4) };
+    ok(L4, r.painted > 0 && r.clear === 0 && r.rubbed === 0, r); await shut(page); });
+  const L5 = 'batch 21: on a colouring page one tap of the pot fills the same share of the paper after leaving and coming back as before, within 1 %';
+  await step(L5, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    await D(page, (d) => d._choosePage('house')); await page.waitForTimeout(200); await D(page, (d) => { d._fill = true; d._ink = '#2a9d8f'; });
+    const at = [b.x + b.w * 0.5, b.y + b.h * 0.08]; await page.mouse.click(...at); await page.waitForTimeout(150); const s0 = await share(page);
+    await D(page, (d) => d._undoOne()); await away(page); await D(page, (d) => { d._fill = true; d._ink = '#2a9d8f'; }); await page.mouse.click(...at); await page.waitForTimeout(150); const s1 = await share(page);
+    ok(L5, s0 > 0.02 && Math.abs(s1 - s0) <= 0.01, { before: +s0.toFixed(4), after: +s1.toFixed(4) }); await shut(page); });
+  const L6 = 'batch 21: 300 marks and five pot fills on a dark paper: the same picture, the same paper and one more pot tap fills the same share after coming back';
+  await step(L6, async () => { const page = await opened('look=glass&page=doodle'); await D(page, (d) => d._choosePaper('chalk')); await page.waitForTimeout(200); const b = await pad(page); await drawMany(page, b, 295);
+    await D(page, (d) => { d._fill = true; }); for (const [i, c] of [[0, '#e63946'], [1, '#2a9d8f'], [2, '#e9c46a'], [3, '#457b9d'], [4, '#f4a261']]) { await D(page, `(d) => { d._ink = '${c}'; }`); await page.mouse.click(b.x + b.w * (0.1 + i * 0.2), b.y + b.h * 0.12); }
+    await page.waitForTimeout(300); const at = [b.x + b.w * 0.97, b.y + b.h * 0.5]; await D(page, (d) => { d._ink = '#ffffff'; });
+    await page.mouse.click(...at); await page.waitForTimeout(150); const s0 = await share(page); await D(page, (d) => d._undoOne()); await page.waitForTimeout(200);
+    const was = await D(page, (d) => ({ url: d._canvas.toDataURL(), paper: d._paper, n: (d._gone ?? 0) + d._strokes.length }));
+    await away(page);
+    const now = await D(page, (d) => ({ url: d._canvas.toDataURL(), paper: d._paper, n: (d._gone ?? 0) + d._strokes.length }));
+    await D(page, (d) => { d._fill = true; d._ink = '#ffffff'; }); await page.mouse.click(...at); await page.waitForTimeout(150); const s1 = await share(page);
+    ok(L6, was.n === 300 && now.url === was.url && now.paper === 'chalk' && now.n === 300 && Math.abs(s1 - s0) <= 0.01, { n: [was.n, now.n], same: now.url === was.url, paper: now.paper, share: [+s0.toFixed(4), +s1.toFixed(4)] }); await shut(page); });
+  // the layout follows the route; a drawing carried from the other layout is shown whole, at its own shape, and draws and undoes as before
+  const carried = async (L, fromLow) => step(L, async () => {
+    const fresh = await opened('look=glass&page=planner'); if (!fromLow) await viaKid(fresh); else { await card(fresh, (c) => { c._page = 'doodle'; }); await settle(fresh); } const want = await pens(fresh); await shut(fresh);
+    const page = await opened('look=glass&page=planner'); if (fromLow) await viaKid(page); else { await card(page, (c) => { c._page = 'doodle'; }); await settle(page); }
+    let b = await pad(page); await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.6, b.y + b.h * 0.5);
+    const ratio = await D(page, (d) => d._canvas.width / d._canvas.height);
+    await navTo(page, 'home'); if (fromLow) { await navTo(page, 'pencil'); } else await viaKid(page);
+    b = await pad(page); const got = await pens(page), low = await D(page, (d) => d.hasAttribute('low'));
+    const penOff = Math.max(...got.map((p, i) => Math.hypot(p[0] - want[i][0], p[1] - want[i][1])));
+    const shown = b.w / b.h, ratioOff = Math.abs(shown / ratio - 1);
+    const fx = b.x + b.w * 0.3, fy = b.y + b.h * 0.75; await D(page, (d) => { d._size = 10; }); await line(page, fx, fy, fx + b.w * 0.2, fy);
+    const under = await alpha(page, fx + b.w * 0.1, fy), first = await alpha(page, b.x + b.w * 0.4, b.y + b.h * 0.4), n2 = await marks(page);
+    await D(page, (d) => d._undoOne()); await page.waitForTimeout(200);
+    const r = { low, penOff: +penOff.toFixed(1), ratioOff: +ratioOff.toFixed(3), under, n2, n1: await marks(page), gone: await alpha(page, fx + b.w * 0.1, fy), kept: await alpha(page, b.x + b.w * 0.4, b.y + b.h * 0.4) };
+    ok(L, low === !fromLow && penOff <= 1 && ratioOff <= 0.02 && under > 0 && first > 0 && n2 === 2 && r.n1 === 1 && r.gone === 0 && r.kept > 0, r); await shut(page); });
+  await carried('batch 21: drawn in the ordinary layout, left, opened from the youngest\'s page: the low layout, its own pens\' places, the paper\'s shape within 2 %, a new mark under the finger, one Undo takes only it', false);
+  await carried('batch 21: drawn in the low layout, left, opened from the dock: the ordinary layout, its own pens\' places, the paper\'s shape within 2 %, a new mark under the finger, one Undo takes only it', true);
+  const L9 = 'batch 21: left by going home (three minutes after the last touch) and opened again from the dock: the drawing is there';
+  await step(L9, async () => { const page = await opened('look=glass&page=doodle&home=30'); const b = await pad(page);
+    await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.4);
+    await page.clock.runFor(170_000); await page.waitForTimeout(200); const still = await card(page, (c) => c._page);
+    await page.clock.runFor(20_000); await page.waitForTimeout(300); const went = await card(page, (c) => c._page);
+    await navTo(page, 'pencil'); const r = { still, went, n: await marks(page), ink: await share(page) };
+    ok(L9, still === 'doodle' && went !== 'doodle' && r.n === 1 && r.ink > 0.001, r); await shut(page); });
+  const L10 = 'batch 21: a reload (as the nightly fresh start is) starts a fresh drawing: nothing is stored (guard)';
+  await step(L10, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.4); await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(400);
+    const r = { n: await marks(page), ink: await share(page), stored: await page.evaluate(() => Object.keys(localStorage).filter((k) => /doodle|draw/i.test(k) && !/recent|fridge/i.test(k))) };
+    ok(L10, r.n === 0 && r.ink === 0 && r.stored.length === 0, r); await shut(page); });
+  const L11 = 'batch 21: mark 401 still under a finger when the page changes (a second hand on the dock): back on the page the marks over 400 are baked (400 in the list, 1 in the base) and the first mark is still there';
+  await step(L11, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page); await drawMany(page, b, 400);
+    const [x, y] = dab(b, 401); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 6, y);
+    await card(page, (c) => { c._page = 'home'; }); await settle(page); await page.mouse.up(); await navTo(page, 'pencil'); await page.waitForTimeout(600);
+    const r = await D(page, (d) => ({ list: d._strokes.length, gone: d._gone ?? 0 })); r.bar = await alpha(page, b.x + b.w * 0.17, b.y + b.h * 0.07);
+    ok(L11, r.list === 400 && r.gone === 1 && r.bar > 0, r); await shut(page); });
+  const L12 = 'batch 21: back on the page nobody\'s face is chosen (the next child signs it), and with nothing drawn the easel is a fresh one (no eraser, no stamp)';
+  await step(L12, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    const who = await D(page, (d) => d.artists[0]); await page.locator('family-hub-card fh-doodle .artist').first().click();
+    await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.4); await away(page);
+    const one = await D(page, (d) => ({ artist: d._artist, n: (d._gone ?? 0) + d._strokes.length }));
+    await D(page, (d) => d._toFridge(true)); await page.waitForTimeout(600); await D(page, (d) => { d._erase = true; }); await away(page);
+    const two = await D(page, (d) => ({ artist: d._artist, erase: d._erase, stamp: d._stamp, n: (d._gone ?? 0) + d._strokes.length }));
+    ok(L12, !!who && one.artist === '' && one.n === 1 && two.artist === '' && !two.erase && !two.stamp && two.n === 0, { one, two }); await shut(page); });
+  const L13 = 'batch 21: a drawing left in the afternoon is there at 2:50 the next morning, and gone from 3 am (the panel\'s fresh start): not handed to the next day\'s child';
+  await step(L13, async () => { const page = await opened('look=glass&page=doodle'); const b = await pad(page);
+    await line(page, b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.4); await navTo(page, 'home');
+    // at night the screensaver is up: a key wakes the panel, as a child's first touch would, before the dock is tapped
+    const wake = async () => { await page.keyboard.press('Shift'); await settle(page); };
+    await page.clock.fastForward('10:30:00'); await wake(); await navTo(page, 'pencil'); const early = await marks(page); await navTo(page, 'home');
+    await page.clock.fastForward('00:20:00'); await wake(); await navTo(page, 'pencil'); const late = { n: await marks(page), ink: await share(page) };
+    ok(L13, early === 1 && late.n === 0 && late.ink === 0, { at250: early, at310: late }); await shut(page); });
+}
+// ---- end batch 21 ----
+
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

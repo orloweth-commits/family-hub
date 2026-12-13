@@ -412,6 +412,17 @@ const sheetIs = (page) => R(page, () => document.querySelector('family-hub-card'
   ok('after that reload the page asks for Settings again, PIN first, once', asked.reason === 'Open Settings?' && asked.left === null && await sheetIs(page) !== 'settings', asked);
   await page.context().close(); }
 
+// ---- batch 21 (0.38.82): the watchdog's quiet test and an unsaved drawing ----
+{ const W1 = 'batch 21: a drawing on the page: the watchdog\'s quiet test is false 170 s after the last touch and true at 185 s (part-way through has an end; guard)';
+  try { const page = await open('page=doodle&timer=0'); await page.clock.runFor(1500); await page.waitForTimeout(1000); // no kitchen timer: a running one holds a reload by design
+    const r0 = await R(page, () => { const x = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle').shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: x.x, y: x.y, w: x.width, h: x.height }; });
+    await page.mouse.move(r0.x + r0.w * 0.2, r0.y + r0.h * 0.3); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(r0.x + r0.w * (0.2 + i * 0.04), r0.y + r0.h * 0.3); await page.mouse.up();
+    const q = () => R(page, () => { const c = document.querySelector('family-hub-card'), d = c.shadowRoot.querySelector('fh-doodle'); return { quiet: c._watchHost.quiet(), blank: d._blank }; });
+    await run(page, 170_000, 10_000); const a = await q(); await run(page, 15_000, 5_000); const b = await q();
+    ok(W1, a.blank === false && a.quiet === false && b.quiet === true, { at170: a, at185: b }); await page.context().close();
+  } catch (e) { ok(W1, false, String(e).slice(0, 200)); } }
+// ---- end batch 21 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n  ' + fails.join('\n  ') : ''}`);
 process.exit(fails.length ? 1 : 0);

@@ -18,6 +18,8 @@ const ROOT = 'media-source://media_source/local/.';
 const BLACK = COLOURS[0][0], WHITE = '#ffffff';
 /** (0.38.81) Undo reaches back over the last 400 marks; what leaves that list is baked into the drawing's base picture */
 const KEEP = 400;
+/** (batch 21) the start of the panel's day: the last 3 am, as the nightly fresh start reloads the wall between 3 and 4 am */
+const dayStart = (t: number): number => { const d = new Date(t); d.setHours(3, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime(); };
 /** a kept picture every 25 marks, so one Undo replays 25 at most; never more than 16 kept pictures, the base included */
 const SNAP_EVERY = 25, KEPT_MAX = 16;
 
@@ -81,6 +83,8 @@ export class FhDoodle extends LitElement {
     :host([low]:not([data-phone])) .gallery { grid-area: 1 / 2; }
     :host([low]:not([data-phone])) .brushes { grid-area: 2 / 1 / 3 / 3; width: auto !important; height: auto; grid-template-columns: repeat(auto-fill, 44px) !important; justify-content: space-between; padding: 10px 14px; }
     :host([low]:not([data-phone])) .brushes .lab { display: none; }
+    /* (batch 21, R-087) the low tool row ends 20 mm above the dock (73 screen px at the wall), so a tap meant for a pen never lands on Home */
+    :host([low]:not([data-phone])) .brushes { margin-bottom: 50px; }
     :host([low]:not([data-phone])) .colours { order: 2; }
     :host([low]:not([data-phone])) .acts { order: 3; }
     :host([low][data-shape='tall']:not([data-phone])), :host([low][data-n3]:not([data-phone])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 1fr) auto auto; overflow-y: auto; }
@@ -187,9 +191,12 @@ export class FhDoodle extends LitElement {
     .view img { max-width: 92%; max-height: 92%; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: sheet var(--m-4, 400ms) cubic-bezier(.2,1.2,.3,1); }
   `];
 
-  static properties = { hass: { attribute: false }, artists: { attribute: false }, kids: { attribute: false }, pin: {}, _tidy: { state: true }, _askPin: { state: true }, _stamp: { state: true }, _artist: { state: true }, _ink: { state: true }, _pen: { state: true }, _size: { state: true }, _erase: { state: true }, _paper: { state: true }, _fill: { state: true }, _mirror: { state: true }, _picture: { state: true }, _pickPage: { state: true }, _pickPaper: { state: true }, _stampTray: { state: true }, _recent: { state: true }, _replay: { state: true },
+  static properties = { hass: { attribute: false }, artists: { attribute: false }, kids: { attribute: false }, pin: {}, low: { type: Boolean, reflect: true }, _tidy: { state: true }, _askPin: { state: true }, _stamp: { state: true }, _artist: { state: true }, _ink: { state: true }, _pen: { state: true }, _size: { state: true }, _erase: { state: true }, _paper: { state: true }, _fill: { state: true }, _mirror: { state: true }, _picture: { state: true }, _pickPage: { state: true }, _pickPaper: { state: true }, _stampTray: { state: true }, _recent: { state: true }, _replay: { state: true },
     _blank: { state: true }, _pics: { state: true }, _view: { state: true }, _msg: { state: true }, _stick: { state: true }, _askWho: { state: true } };
   hass?: Hass;
+  /** the low-reach layout (tools along the bottom): set by the card from the route that opened Doodle. A property, so a change
+   *  draws the easel again and its rail is fitted again (batch 21: the same easel comes back in either layout) */
+  low = false;
   private _ink = BLACK;
   private _pen: PenId = 'marker';
   private _size = 10;
@@ -229,8 +236,27 @@ export class FhDoodle extends LitElement {
   private _esc = (e: KeyboardEvent): void => { if (e.key !== 'Escape' || (!this._view && !this._askWho && !this._pickPage && !this._pickPaper && !this._stampTray)) return; e.stopPropagation(); this._view = ''; this._askWho = false; this._pickPage = false; this._pickPaper = false; this._stampTray = false; };
   connectedCallback(): void { super.connectedCallback(); window.addEventListener('keydown', this._esc, true);
     try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null'); if (Array.isArray(r) && r.length) this._recent = r.filter((x) => STAMPS.some((s) => s[0] === x)).slice(0, 7); } catch { /* */ }
+    // (batch 21, R-087) back on the page: the card keeps one easel, so the drawing and its paper are still here. What was open over it is not,
+    // and nobody's face is chosen: whoever comes next signs it. A drawing left over a night is a new day's blank paper (it is not handed on)
+    if (this.hasUpdated) {
+      if (this._drawing() && this._markAt < dayStart(Date.now())) this._forget();
+      this._view = ''; this._askWho = false; this._pickPage = false; this._pickPaper = false; this._stampTray = false; this._askPin = false; this._tidy = false; this._artist = '';
+      // with nothing drawn the easel is a fresh one, as each visit's was: the felt pen in black on plain paper, no eraser, stamp, pot, mirror or colouring page
+      if (!this._drawing()) { this._pen = 'marker'; this._erase = false; this._stamp = ''; this._fill = false; this._mirror = 0; this._size = 10; this._ink = BLACK; this._paper = 'paper'; if (this._picture) { this._picture = ''; this._drawLines(); } }
+      // a drawing is carried into whichever layout the route gives, and shown whole there (`_fit`)
+      else this._carried = true;
+      const wrap = this.renderRoot.querySelector<HTMLElement>('.pad'); if (wrap) this._ro?.observe(wrap);
+      if (this._strokes.length > KEEP && this._bakeT === undefined) this._bakeT = window.setTimeout(() => { this._bakeT = undefined; this._bake(); }, 60);
+      void this._loadFridge();
+    }
     // on a dark panel (Glass in the dark, or Obsidian, the plain look: batch 5) the pad starts as the chalkboard (white paper is a third of the screen and glares), and the chalk is white to start
-    if ((glassDark() || plainLook()) && !this._strokes.length) { this._paper = 'chalk'; if (this._ink === BLACK) this._ink = WHITE; } }
+    if ((glassDark() || plainLook()) && !this._drawing()) { this._paper = 'chalk'; if (this._ink === BLACK) this._ink = WHITE; } }
+  /** (batch 21) when the last mark was made: a drawing from before the morning's fresh start (3 am) is not kept for the next visit */
+  private _markAt = 0;
+  /** (batch 21) the drawing came back from another visit: while it lasts, a change of room shows it whole rather than resizing the paper */
+  private _carried = false;
+  /** (batch 21) Let a drawing go without sticking it up (it was left over a night). */
+  private _forget(): void { this._clear(); this._end(); this._strokes = []; this._blank = true; this._carried = false; this._picture = ''; this._drawLines(); }
   private _strokes: (Stroke | null)[] = [];
   private _cur: Stroke | null = null;
   private _ctx?: CanvasRenderingContext2D;
@@ -259,11 +285,14 @@ export class FhDoodle extends LitElement {
     if (ch.has('_pickPaper') && this._pickPaper) this.renderRoot.querySelectorAll<HTMLCanvasElement>('.paperpick canvas').forEach((c) => { const d = window.devicePixelRatio || 1; c.width = Math.round(c.clientWidth * d) || 240; c.height = Math.round(c.clientHeight * d) || 180; drawPaper(c.getContext('2d')!, c.width, c.height, c.dataset.paper!); });
   }
   private _previewed = false;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true);
-    // leaving Doodle: the base (part of the drawing) and the newest kept picture stay; the rest of the cache goes
-    // (batch 21 keeps the drawing when the page is left; today the page is built afresh on each visit)
+  disconnectedCallback(): void {
+    // (batch 21) leaving Doodle: a mark still under a finger ends here, and Watch it gives way to the whole drawing, so what comes back is the drawing
+    if (this._cur) this._up(); this._last = null;
+    if (this._replay) this._stopWatch();
+    super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._replayRaf); window.removeEventListener('keydown', this._esc, true);
+    // the base (part of the drawing) and the newest kept picture stay; the rest of the cache goes (the card keeps this easel: batch 21)
     const newest = Math.max(-1, ...this._snaps.keys()); for (const k of [...this._snaps.keys()]) if (k !== newest) this._drop(k);
-    clearTimeout(this._bakeT); }
+    clearTimeout(this._bakeT); this._bakeT = undefined; } // (batch 21) a bake cut short is asked for again on return
 
   /**
    * (0.38.81) Undo keeps the picture. Marks that leave the list of the last 400 are baked into the base, the paint layer alone
@@ -298,6 +327,7 @@ export class FhDoodle extends LitElement {
   private _bakeT?: number;
   /** After a mark is finished: keep a picture every 25 marks, and bake what has left the list of 400 when the panel is idle. */
   private _settle(): void {
+    this._markAt = Date.now();
     const n = this._gone + this._strokes.length, last = Math.max(this._gone, ...this._snaps.keys());
     // never while Watch it replays the paper (it is not the drawing then), and never mid-mark (a mark finished is what is kept)
     if (!this._replay && !this._cur && n - last >= SNAP_EVERY) { try { this._snaps.set(n, this._copy(this._canvas!)); } catch { /* no room: Undo replays further */ } }
@@ -331,22 +361,38 @@ export class FhDoodle extends LitElement {
     while (this._kept > KEPT_MAX && this._snaps.size) this._drop(Math.min(...this._snaps.keys()));
   }
   /** The drawing ends (Stick it up): its base and kept pictures go with it. */
-  private _end(): void { clearTimeout(this._bakeT); this._bakeT = undefined; this._strokes = []; this._gone = 0; this._free(this._base); this._base = null; for (const k of [...this._snaps.keys()]) this._drop(k); }
+  private _end(): void { this._carried = false; clearTimeout(this._bakeT); this._bakeT = undefined; this._strokes = []; this._gone = 0; this._free(this._base); this._base = null; for (const k of [...this._snaps.keys()]) this._drop(k); }
 
+  /** There is a drawing on the paper (Clear is a mark Undo takes back, so it counts; so does a colouring page chosen): it ends only at Stick it up. */
+  private _drawing(): boolean { return this._strokes.length > 0 || !!this._base || !!this._picture; }
   private _fit(wrap: HTMLElement): void {
     const c = this._canvas!, dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
-    if (!w || !h || (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr))) return;
+    if (!w || !h) return;
+    // (batch 21, R-087) a drawing carried back from another visit keeps its own paper: in a room of another shape (the other layout) it is
+    // shown whole, scaled to fit and centred, never stretched or cut; strokes, Undo and the pot stay in the canvas's own pixels. On the
+    // page it was begun on, the paper follows the room as before
+    if (c.width && this._carried && this._drawing()) { this._place(w, h); return; }
+    if (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr)) { this._place(w, h); return; }
     const old = c.width ? this._ctx!.getImageData(0, 0, c.width, c.height) : null;
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     if (old) this._ctx!.putImageData(old, 0, 0);
     // the kept pictures grow with the paper (from the top left, as the paint layer does) and never shrink, so a turn and back crops nothing
     try {
       if (this._base && (this._base.width < c.width || this._base.height < c.height)) { const b = this._base; this._base = this._copy(b, c.width, c.height); this._free(b); }
       for (const [k, s] of this._snaps) if (s.width < c.width || s.height < c.height) { this._snaps.set(k, this._copy(s, c.width, c.height)); this._free(s); }
     } catch { for (const k of [...this._snaps.keys()]) this._drop(k); }
-    for (const l of [this._lines, this._bg]) if (l) { l.width = c.width; l.height = c.height; l.style.width = `${w}px`; l.style.height = `${h}px`; }
+    for (const l of [this._lines, this._bg]) if (l) { l.width = c.width; l.height = c.height; }
+    this._place(w, h);
     this._drawBg(); this._drawLines();
   }
+  /** The paper's three layers, at the canvas's own shape, as large as the room allows and centred in it. */
+  private _place(w: number, h: number): void {
+    const c = this._canvas!, dpr = window.devicePixelRatio || 1, cw = c.width / dpr, ch = c.height / dpr, k = Math.min(w / cw, h / ch);
+    const sw = cw * k, sh = ch * k, at = { width: `${sw}px`, height: `${sh}px`, left: `${(w - sw) / 2}px`, top: `${(h - sh) / 2}px` };
+    for (const l of [c, this._lines, this._bg]) if (l) Object.assign(l.style, at);
+  }
+  /** The drawing has ended: the paper takes the room it is given again. */
+  private _refit(): void { const wrap = this.renderRoot.querySelector<HTMLElement>('.pad'); if (wrap && this._canvas) this._fit(wrap); }
   private _drawBg(): void { const b = this._bg; if (b?.width) drawPaper(b.getContext('2d')!, b.width, b.height, this._paper); }
   /** The colouring-in picture's outline, centred on its own layer above the paint (so colouring never covers the lines). */
   private _drawLines(): void {
@@ -523,7 +569,7 @@ export class FhDoodle extends LitElement {
   private _choosePage(id: string): void {
     this._pickPage = false;
     if (id === this._picture) return;
-    this._clear(); this._picture = id; this._drawLines();
+    this._clear(); this._picture = id; this._drawLines(); this._markAt = Date.now();
     if (id) { this._fill = true; this._erase = false; this._stamp = ''; if (this._ink === BLACK || this._ink === WHITE) this._ink = COLOURS[3][0]; this._say('Tap inside a shape to colour it in'); }
   }
   /** A new paper keeps the drawing; black chalk turns white on a dark one, and white back to black on a light one. */
@@ -598,7 +644,7 @@ export class FhDoodle extends LitElement {
       } catch { sfx('error'); this._say('The fridge is full – clear a few doodles'); return; }
     }
     sfx('stick'); this._say(shared ? 'Stuck on the fridge!' : 'Stuck on this panel’s fridge');
-    this._clear(); this._end(); this._picture = ''; this._drawLines();
+    this._clear(); this._end(); this._picture = ''; this._artist = ''; this._refit(); this._drawLines();
     this._loadFridge();
   }
 
