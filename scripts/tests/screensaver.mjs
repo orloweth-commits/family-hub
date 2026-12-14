@@ -283,6 +283,40 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
 }
 // ---- end batch 21 ----
 
+// ---- batch 30b (R-055, N4): a running timer holds the screensaver; what the panel raises on an untouched panel is seen ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const seed = (page, slug, mins, extra = {}) => page.evaluate(([s, m, x]) => localStorage.setItem(`fh-practice-${s}`, JSON.stringify({ uid: 'job-' + s, end: Date.now() + m * 60000, mins: m, ...x })), [slug, mins, extra]);
+  const sr = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot)`);
+  const week = (page) => card(page, (c) => { const w = c.shadowRoot.querySelector('.week'); return w ? { rest: w.hasAttribute('data-rest'), cols: w.style.gridTemplateColumns } : null; });
+  const S1 = 'batch 30b (fails on main): a practice timer running on a child\'s page, the panel left on the planner: no screensaver at 4 minutes; "Start with me" holds it too (screensaver set to one minute: not up at 1:30)';
+  await step(S1, async () => {
+    let page = await open('page=planner&idle=3&artn=3'); await seed(page, 'riley', 15); await ahead(page, '04:00'); const a = await up(page); await shut(page);
+    page = await open('page=planner&idle=1&artn=3'); await seed(page, 'charlie', 2, { wedge: true }); await ahead(page, '01:30'); const b = await up(page); await shut(page);
+    ok(S1, a === 0 && b === 0, { practiceAt4: a, starterAt130: b }); });
+  const S2 = 'batch 30b, N4 (fails on main): a toast raised 75 s after the last touch is seen at once (opacity 1)';
+  const S3 = 'batch 30b, N4 (a guard: true on main): the week keeps its rest mark and its columns before, during and after that toast';
+  await step(S2, async () => { const page = await open('page=planner&timer=0'); await ahead(page, '01:15');
+    const before = await week(page), idle = await card(page, (c) => c._idle);
+    await card(page, (c) => c._say('A line for the test')); await page.waitForTimeout(600); // the fade runs on the real clock (about 240 ms)
+    const op = await sr(page, (r) => { const t = r.querySelector('.toast'); return t ? Number(getComputedStyle(t).opacity) : -1; }), during = await week(page);
+    await ahead(page, '00:10'); const after = await week(page), still = await card(page, (c) => c._idle);
+    ok(S2, idle && op === 1, { idle, opacity: op });
+    ok(S3, idle && still && before?.rest && during?.rest && after?.rest && before.cols === during.cols && during.cols === after.cols, { before, during, after, idleAfter: still }); await shut(page); });
+  const S4 = 'batch 30b, N4 (a guard: true on main): with the screensaver at three minutes, a toast raised at 2:50 does not delay it (up by 3:05)';
+  await step(S4, async () => { const page = await open('page=planner&idle=3&artn=3'); await ahead(page, '02:50'); const a = await up(page);
+    await card(page, (c) => c._say('A line for the test')); await ahead(page, '00:15'); const b = await up(page);
+    ok(S4, a === 0 && b === 1, { at250: a, at305: b }); await shut(page); });
+  const S5 = 'batch 30b, N4 (fails on main): the kitchen timer chip\'s last-minute ring runs on an untouched planner';
+  await step(S5, async () => { const page = await open('page=planner'); await ahead(page, '05:30'); // the preview's timer has 6:12 to run: 42 s left
+    const r = await sr(page, (root) => { const h = root.querySelector('.cap.hot[data-kind="timer"]'); return { idle: !!root.querySelector('.fh.idle'), chip: !!h, play: h ? getComputedStyle(h).animationPlayState : '', anims: h ? h.getAnimations().map((a) => a.playState) : [] }; });
+    ok(S5, r.idle && r.chip && r.play === 'running' && r.anims.length > 0 && r.anims.every((x) => x === 'running'), r); await shut(page); });
+  const S6 = 'batch 30b, N4 (a guard: true on main): on a board untouched from 7:27 am the go line has finished its three hops by 7:30:10';
+  await step(S6, async () => { const page = await open('page=morning', { time: '07:27' }); await ahead(page, '03:00'); await page.waitForTimeout(3200); // three 900 ms hops, on the real clock
+    const r = await card(page, (c) => { const m = c.shadowRoot.querySelector('fh-morning'), g = m?.shadowRoot?.querySelector('.leave.go'); return { idle: !!c.shadowRoot.querySelector('.fh.idle'), go: !!g, words: g?.textContent?.trim() ?? '', anims: g ? g.getAnimations().map((a) => a.playState) : [] }; });
+    ok(S6, r.go && r.anims.every((x) => x === 'finished'), r); /* (the board is not marked idle: its own component is outside the card's pause either way) */ await shut(page); });
+}
+// ---- end batch 30b ----
+
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);
