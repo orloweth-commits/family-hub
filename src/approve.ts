@@ -88,7 +88,7 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
   const chores = Object.fromEntries((cfg.kids ?? []).map((k) => { const e = kidEntities(k); return [e.slug, e.chores]; }));
   return {
     alias: 'Family Hub: approve from a phone',
-    description: 'Hears Approve or Not yet from a parent’s phone (or the bell on the panel) for a reward a child has asked for, a job he says is done, or a chat he has asked for (Seen only marks it). Approve takes a reward’s points and writes the reward ledger, or ticks the job and gives its points; Not yet changes nothing. Either way the child’s page is told. Written by the card from its own settings: change them in Settings, People and safety.',
+    description: 'Hears Approve or Not yet from a parent’s phone (or the bell on the panel) for a reward a child has asked for, a job he says is done, or a chat he has asked for (Seen only marks it). Approve takes a reward’s points and writes the reward ledger, or ticks the job and gives its points; Not yet changes nothing. Either way the child’s page is told. Written by the card from its own settings: change them in Settings, Phones and alerts.',
     mode: 'queued', max: 10,
     triggers: [{ trigger: 'event', event_type: 'mobile_app_notification_action' }],
     conditions: [{ condition: 'template', value_template: "{{ trigger.event.data.action is defined and trigger.event.data.action is string and trigger.event.data.action is match('FH_(OK|NO)_a[a-z0-9]+$') }}" }],

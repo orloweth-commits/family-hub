@@ -16,14 +16,14 @@ import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers,
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig } from './types';
 import { getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
-import { isPin, isTime } from './validate';
+import { backlightOk, isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
 import { nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, syncNightly, type NightStatus } from './nightly';
 import { CameraWatch, cameraFault, threshold, type CamFault } from './presence';
 import { decodeLook } from './avatar';
 import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNote, history, medId, noPin, onePic, paneWanted, pinMark, resumeSoon, same, saveCard, setNote, StaleError, wantPane,
-  type Access, type Blocked, type Cfg, type ChoreForm, type Version } from './settings-store';
+  hm, type Access, type Blocked, type Cfg, type ChoreForm, type Version } from './settings-store';
 
 /* ------------------------------------------------------------------ *
  * Settings: the parents' page behind the cog on the house-info sheet.
@@ -318,6 +318,8 @@ export class FhSettings extends LitElement {
   private _ktab: 'about' | 'jobs' = 'about';
   /** Rewards: the child (by position) whose live list is being looked at while a drafted one waits; -1 shows the draft */
   private _rwLive = -1;
+  /** (batch 23, R-102) a reward just removed: its place keeps "Removed · Undo" for eight seconds, so a second tap on the bin removes nothing more */
+  private _rwGone: { kid: number; key: string; n: number; r: RewardConfig; until: number; h: number } | null = null;
   private _time: TimeAsk | null = null;
   private _kb = '';
   private _caps = true;
@@ -423,7 +425,7 @@ export class FhSettings extends LitElement {
       if (p.next !== p.again) return 'The two new PINs are not the same.';
       next.parent_pin = p.next;
     }
-    const errs = draftErrors(next); if (errs.length) { const e = errs.find((x) => x.pane === this._pane) ?? errs[0]; return e.pane === this._pane ? e.msg : `${e.msg} (Fix this under ${PANES.find((x) => x.id === e.pane)?.name ?? 'Advanced'}.)`; }
+    const errs = draftErrors(next, this.hass?.states, this.config); if (errs.length) { const e = errs.find((x) => x.pane === this._pane) ?? errs[0]; return e.pane === this._pane ? e.msg : `${e.msg} (Fix this under ${PANES.find((x) => x.id === e.pane)?.name ?? 'Advanced'}.)`; }
     return next;
   }
   /** The PIN section's own settings: the PIN, the minutes unlocked, the moving keys, the PIN for medicine and for Ask after bedtime. */
@@ -434,8 +436,17 @@ export class FhSettings extends LitElement {
    *  Current PIN is not asked for twice. */
   private _pinGate(from: Cfg, next: Cfg, typed = false): Promise<boolean> {
     const a = FhSettings._pinKeys(from), b = FhSettings._pinKeys(next), moved = a.map((x, i) => x !== b[i]);
-    if (!from.parent_pin || !moved.some(Boolean) || (typed && moved.every((m, i) => !m || i === 0))) return Promise.resolve(true);
-    return this._strict('Change the PIN settings?');
+    const pins = moved.some(Boolean) && !(typed && moved.every((m, i) => !m || i === 0));
+    if (!from.parent_pin || (!pins && !FhSettings._medsMoved(from, next))) return Promise.resolve(true);
+    return this._strict(!pins ? 'Change the daily medicines?' : FhSettings._medsMoved(from, next) ? 'Change the PIN settings and medicines?' : 'Change the PIN settings?');
+  }
+  /** (batch 23) A write that removes a daily medicine, or moves its time or changes whose it is, asks the strict pad too: the chip, the row
+   *  and the digest's line would otherwise go without a word to anybody. Retyping its name does not ask. */
+  private static _medsMoved(from: Cfg, next: Cfg): boolean {
+    // whose it is, by the child's place in the list: renaming a child rewrites the name on his medicine, and is not a change of child
+    const after = new Map((next.meds ?? []).map((m) => [m.id, m]));
+    const kid = (c: Cfg, who: string | undefined): string => { const i = (c.kids ?? []).findIndex((k) => k.name === who); return i < 0 ? `name:${who ?? ''}` : `kid:${i}`; };
+    return (from.meds ?? []).some((m) => { const n = after.get(m.id); return !n || hm(n.time) !== hm(m.time) || kid(next, n.who) !== kid(from, m.who); });
   }
   /** Asks the card for its strict pad over Settings: true once the right PIN is typed, false if the pad is cancelled. */
   private _strict(reason: string): Promise<boolean> {
@@ -463,6 +474,7 @@ export class FhSettings extends LitElement {
   }
   private _failed(e: unknown, tail: string): void {
     if (e instanceof StaleError) { this._access = { ...(this._access ?? { ok: true }), latest: e.latest }; this._err = 'This card was changed on another screen, so nothing was saved here.'; }
+    else if (e instanceof Error && /^Family Hub: /.test(e.message)) this._err = `That cannot be saved: ${e.message.replace(/^Family Hub: /, '')}. ${tail}`; // the card's own rules refused it (an earlier version made before them, say)
     else this._err = e instanceof SlowError ? `${SLOW_SAY} ${tail}` : `That did not save: Home Assistant did not answer. ${tail}`;
     sfx('error');
   }
@@ -564,7 +576,7 @@ export class FhSettings extends LitElement {
       const did = await syncDigest(mediaHass() ?? this.hass, cfg);
       this._dgHeld = haDigest(cfg);
       if (!quiet) this._say(did === 'made' ? `Set up. The first one comes at ${timeWords(cfg.digest?.time)}.` : did === 'updated' ? 'The evening digest has been updated.' : did === 'off' ? 'The evening digest is switched off.' : 'Choose a phone first.');
-    } catch { this._say(quiet ? 'Saved, but Home Assistant would not take the evening digest. Under People and safety, press “Set it up”.' : 'Home Assistant would not save the evening digest. It needs an administrator.', { bad: true }); }
+    } catch { this._say(quiet ? 'Saved, but Home Assistant would not take the evening digest. Under Phones and alerts, press “Set it up”.' : 'Home Assistant would not save the evening digest. It needs an administrator.', { bad: true }); }
     finally { this._dgBusy = ''; this._tick++; }
   }
   private async _digestNow(ent: string): Promise<void> {
@@ -586,7 +598,7 @@ export class FhSettings extends LitElement {
       const did = await syncApprove(mediaHass() ?? this.hass, cfg);
       this._apHeld = haApprove(cfg);
       if (!quiet) this._say(did === 'made' ? 'Set up. The next big reward a child asks for comes to the phone.' : did === 'updated' ? 'Approving from a phone has been updated.' : did === 'off' ? 'Approving from a phone is switched off.' : 'Choose a phone first.');
-    } catch { this._say(quiet ? 'Saved, but Home Assistant would not set up approving from a phone. Under People and safety, press “Set it up”.' : 'Home Assistant would not set it up. It needs an administrator.', { bad: true }); }
+    } catch { this._say(quiet ? 'Saved, but Home Assistant would not set up approving from a phone. Under Phones and alerts, press “Set it up”.' : 'Home Assistant would not set it up. It needs an administrator.', { bad: true }); }
     finally { this._apBusy = false; this._tick++; }
   }
   private _approveCard(svcs: string[]): TemplateResult {
@@ -598,6 +610,7 @@ export class FhSettings extends LitElement {
         <span class="shint">When a child asks for a reward that needs a parent, these phones get Approve and Not yet buttons. The wall’s PIN still works too.</span>
         <span class="label">Phones that are asked</span>
         <div class="spick" role="group" aria-label="Phones that are asked to approve">${[...new Set([...svcs, ...to])].map((id) => html`<button class="tap" data-ap=${id} aria-pressed=${String(to.includes(id))} @click=${() => setA((x) => { const l = x.notify ?? []; x.notify = l.includes(id) ? l.filter((n) => n !== id) : [...l, id]; })}><span class="sbox2" aria-hidden="true">${to.includes(id) ? icon('check', 16) : nothing}</span><span><b>${id.replace(/^notify\.(mobile_app_)?/, '').replace(/_/g, ' ')}</b><small>${svcs.includes(id) ? id : 'Not found in Home Assistant'}</small></span></button>`)}</div>
+        <span class="shint" data-ap-who>List only a parent’s own phone. Anyone who can unlock a listed phone can approve. ${to.length ? `${to.length} ${to.length === 1 ? 'phone is' : 'phones are'} listed.` : 'No phone is listed.'}</span>
         ${to.length ? this._row('Jobs that wait for a parent', 'Jobs worth this many points or more wait for a parent’s yes before they count.', this._step('Points from which a job waits for a parent', d.approve?.jobs_from ?? JOBS_FROM, (v) => setA((x) => { if (v === JOBS_FROM) delete x.jobs_from; else x.jobs_from = v; }), { min: 0, max: 100, step: 5, say: (v) => (v ? `${v} points and over` : 'No job waits') })) : nothing}
         ${this._dirty ? (to.length || saved ? html`<span class="shint" data-ap-state="unsaved">Save, and Home Assistant ${to.length ? 'is set up to hear the answer' : 'stops asking'}.</span>` : nothing)
           : !saved ? (ent && S[ent]?.state === 'on' ? this._stat('warn', 'No phone is chosen, but Home Assistant is still listening', '', html`<button class="pill tap" data-act="ap-sync" ?disabled=${this._apBusy} @click=${() => void this._approveSync(this.config)}>Switch it off</button>`) : nothing)
@@ -692,7 +705,7 @@ export class FhSettings extends LitElement {
   private _range(label: string, value: number, set: (v: number) => void): TemplateResult {
     return html`<span class="srange"><input type="range" min="0" max="100" step="5" aria-label=${label} aria-valuetext=${`${value} per cent`} .value=${String(value)} @input=${(e: Event) => { sfx('slide'); set(Number((e.target as HTMLInputElement).value)); }}><output>${value}%</output></span>`;
   }
-  private _del(label: string, run: () => void): TemplateResult { return html`<button class="sico tap bad" aria-label=${label} @click=${run}>${icon('bin', 20)}</button>`; }
+  private _del(label: string, run: (e?: Event) => void): TemplateResult { return html`<button class="sico tap bad" aria-label=${label} @click=${run}>${icon('bin', 20)}</button>`; }
   private _move(label: string, i: number, n: number, run: (to: number) => void): TemplateResult {
     return html`<button class="sico tap" aria-label=${`Move ${label} up`} ?disabled=${i === 0} @click=${() => run(i - 1)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="--s:20px"><path d="M6 15l6-6 6 6"></path></svg></button>
       <button class="sico tap" aria-label=${`Move ${label} down`} ?disabled=${i >= n - 1} @click=${() => run(i + 1)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="--s:20px"><path d="M6 9l6 6 6-6"></path></svg></button>`;
@@ -786,7 +799,7 @@ export class FhSettings extends LitElement {
   /** The job list of the child being edited. `only` keeps it to the morning routine, exactly what the Out the door board shows (the Mornings pane). */
   private _jobs(k: KidConfig, only?: 'am'): TemplateResult {
     const entity = kidEntities(this.config.kids?.[this._kid] ?? k).chores, raw = this._lists[entity], st = this.hass?.states[entity];
-    if (raw === 'fail') return html`<div class="snote ro" role="note"><span><b>${k.name}’s job list could not be read.</b> Home Assistant has ${st ? 'not answered for' : 'no to-do list called'} <code>${entity}</code>. ${st ? 'Try again in a moment.' : 'Make a to-do list with that name in Home Assistant (Settings, Devices and services, Helpers, To-do list), then come back.'}</span></div>`;
+    if (raw === 'fail') return html`<div class="snote ro" role="note"><span><b>${k.name}’s job list could not be read.</b> Home Assistant has ${st ? 'not answered for' : 'no to-do list called'} <code>${entity}</code>. ${st ? 'Try again in a moment.' : 'In Home Assistant: make a to-do list with that name (Settings, Devices and services, Helpers, To-do list), then come back.'}</span></div>`;
     if (!raw) return html`<span class="shint" role="status">Reading ${k.name}’s list…</span>`;
     const list = raw as Chore[], feats = Number(st?.attributes.supported_features ?? 0), canMove = (feats & 8) === 8, ro = this._ro, phone = getShape() === 'phone';
     const SLOTS: [ChoreForm['slot'], string][] = [['am', 'Morning'], ['after', 'After school'], ['bed', 'Bedtime'], ['any', 'Any time']], LANE: Record<string, string> = { routine: 'Routine', job: 'Job', grow: 'Practice' };
@@ -888,6 +901,9 @@ export class FhSettings extends LitElement {
     const hasDraft = !!k?.rewards_draft, draft = hasDraft && this._rwLive !== i, key = draft ? 'rewards_draft' : 'rewards';
     const list = k?.[key], set = (fn: (l: RewardConfig[]) => void): void => this._edit((x) => { const kk = x.kids![i]; kk[key] = kk[key] ?? clone(DEFAULTS); fn(kk[key]!); });
     const jar = d.jar ?? {};
+    // the row of a reward just removed: the words where the bin was, Undo at the start of the row, so a second tap on the bin lands on words
+    const g = this._rwGone, gone = g && g.kid === i && g.key === key && Date.now() < g.until && this._dirty ? g : null;
+    const goneRow = gone ? html`<div class="sitem" data-gone role="status" style=${`min-height:${gone.h}px`}><button class="pill tap" data-act="reward-undo" @click=${() => { set((l) => { l.splice(Math.min(gone.n, l.length), 0, gone.r); }); this._rwGone = null; }}>${icon('undo', 18)}Undo</button><span class="sgrow muted">Removed: ${gone.r.name || 'a reward'}</span></div>` : nothing;
     return html`<p class="sintro">Each child has his own list.</p>
       ${k ? html`${this._kidChips('Whose rewards')}
       ${hasDraft ? html`<div class="scard" data-card="rewards-draft"><h3>A drafted list is waiting <span class="muted">not live yet</span></h3>
@@ -897,21 +913,22 @@ export class FhSettings extends LitElement {
           <button class="pill tap" data-act="draft-drop" @click=${() => { this._edit((x) => { delete x.kids![i].rewards_draft; }); this._rwLive = -1; }}>Discard the draft</button></div>
       </div>` : nothing}
       <div class="scard" data-list=${draft ? 'draft' : 'live'}><h3>${k.name}’s ${draft ? 'drafted rewards' : 'rewards'} ${list ? nothing : html`<span class="muted">the two starter rewards, until you change them</span>`}</h3>
-        ${(list ?? DEFAULTS).map((r, n, all) => html`<div class="sitem" data-reward=${n}>
+        ${(list ?? DEFAULTS).map((r, n, all) => html`${gone?.n === n ? goneRow : nothing}<div class="sitem" data-reward=${n}>
           ${this._txt(`rw.${i}.${n}.icon`, `Picture for ${r.name || 'this reward'} (an emoji)`, r.icon ?? '', (v) => set((l) => { if (v) l[n].icon = v; else delete l[n].icon; }), { cls: 'pic', ph: '🎁', pic: true, max: 16 })}
           ${this._txt(`rw.${i}.${n}.name`, `Reward ${n + 1} name`, r.name, (v) => set((l) => { l[n].name = v; }), { cls: 'sgrow sfull2', ph: 'Name of the reward', bad: !r.name.trim() })}
           ${this._step(`Cost of ${r.name || 'this reward'}`, r.cost, (v) => set((l) => { l[n].cost = v; }), { max: 5000, step: 5, unit: 'pts' })}
           <span class="schips"><button class="tap" aria-pressed=${String(r.approve ?? r.cost >= 60)} aria-label=${`${r.name || 'This reward'} needs a parent’s PIN`} @click=${() => set((l) => { l[n].approve = !(l[n].approve ?? l[n].cost >= 60); })}><span class="sbox2" aria-hidden="true">${(r.approve ?? r.cost >= 60) ? icon('check', 16) : nothing}</span>Needs PIN</button>
             <button class="tap" data-act="weekly" aria-pressed=${String(!!r.weekly)} aria-label=${`${r.name || 'This reward'} can be had once a week`} @click=${() => set((l) => { if (l[n].weekly) delete l[n].weekly; else l[n].weekly = 1; })}><span class="sbox2" aria-hidden="true">${r.weekly ? icon('check', 16) : nothing}</span>${r.weekly && r.weekly > 1 ? `${r.weekly} a week` : 'Once a week'}</button></span>
           ${this._move(r.name || 'reward', n, all.length, (to) => set((l) => { const [x] = l.splice(n, 1); l.splice(to, 0, x); }))}
-          ${this._del(`Remove ${r.name || 'this reward'}`, () => set((l) => { l.splice(n, 1); }))}</div>`)}
+          ${this._del(`Remove ${r.name || 'this reward'}`, (e?: Event) => { const h = Math.round((e?.currentTarget as HTMLElement | null)?.closest('.sitem')?.getBoundingClientRect().height ?? 52); set((l) => { l.splice(n, 1); }); this._rwGone = { kid: i, key, n, r: clone(r), until: Date.now() + 8000, h }; window.setTimeout(() => this.requestUpdate(), 8050); })}</div>`)}
+        ${gone && gone.n >= (list ?? DEFAULTS).length ? goneRow : nothing}
         <div><button class="pill tap" data-act="reward-add" @click=${() => { const n = (list ?? DEFAULTS).length; set((l) => { l.push({ name: '', cost: 50 }); }); this._focusSoon(`rw.${i}.${n}.name`); }}>${icon('plus', 18)}Add a reward</button></div>
         <span class="shint">Ticked: asks for the PIN before it is spent. “Once a week”: then “Back Monday”. A reward named like “DJ” makes him tonight’s DJ on Music.</span>
       </div>` : nothing}
       <div class="scard"><h3>${icon('jar', 20)}Family jar <span class="muted">shared by everyone</span></h3>
         ${this._row('Marbles to fill the jar', 'Every family job a child ticks adds one marble.', this._step('Marbles to fill the jar', jar.target ?? 200, (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), target: v }; }), { min: 10, max: 5000, step: 10, unit: 'marbles' }))}
         ${this._row('What a full jar earns', '', this._txt('jar.reward', 'What a full jar earns', jar.reward ?? '', (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), reward: v }; if (!v) delete x.jar!.reward; }), { ph: 'e.g. Family movie night' }), true)}
-        ${this._row('End of term: points into the jar', termEnds(d).length ? (termRate(d) ? `At 4 pm on the last day of each term, every ${termRate(d)} unspent points become one marble. What is left over stays his.` : 'Off. Switch it on and, on the last day of each term, unspent points become marbles for everyone: points are for spending, not hoarding.') : 'Needs the school terms (Morning) to know the last day.', html`${this._sw('End of term: points into the jar', termRate(d) > 0, () => this._edit((x) => { const jr = { ...(x.jar ?? {}) } as Record<string, unknown>; if (jr.term_points) delete jr.term_points; else jr.term_points = 10; x.jar = jr as typeof x.jar; }))}${termRate(d) ? this._step('Points for one marble', termRate(d), (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), term_points: Math.max(1, v) } as typeof x.jar; }), { min: 5, max: 100, step: 5, unit: 'points' }) : nothing}`)}
+        ${this._row('End of term: points into the jar', termEnds(d).length ? (termRate(d) ? `At 4 pm on the last day of each term, every ${termRate(d)} unspent points become one marble. What is left over stays his.` : 'Off. Switch it on and, on the last day of each term, unspent points become marbles for everyone: points are for spending, not hoarding.') : 'Needs the school terms (Mornings) to know the last day.', html`${this._sw('End of term: points into the jar', termRate(d) > 0, () => this._edit((x) => { const jr = { ...(x.jar ?? {}) } as Record<string, unknown>; if (jr.term_points) delete jr.term_points; else jr.term_points = 10; x.jar = jr as typeof x.jar; }))}${termRate(d) ? this._step('Points for one marble', termRate(d), (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), term_points: Math.max(1, v) } as typeof x.jar; }), { min: 5, max: 100, step: 5, unit: 'points' }) : nothing}`)}
       </div>
       <div class="scard" data-card="studio"><h3>${icon('palette', 20)}Style studio <span class="muted">the same for every child</span></h3>
         ${this._row('Opens once the day’s jobs are done', d.studio_after_jobs === false ? 'Off: each child can open his studio any time (it still shuts for the night at wind-down).' : 'Until then the button shows a padlock and how many jobs are left. It shuts for the night at wind-down either way.', this._sw('Style studio opens once the day’s jobs are done', d.studio_after_jobs !== false, () => this._edit((x) => { if (x.studio_after_jobs === false) delete x.studio_after_jobs; else x.studio_after_jobs = false; })))}
@@ -980,7 +997,7 @@ export class FhSettings extends LitElement {
               ${isNew ? html`<span class="shint" role="note">New. After you save, it needs two helpers in Home Assistant before it can be recorded; Settings will offer to make them.</span>`
                 : miss.length ? html`<div class="snote" role="note"><span><b>Not ready yet.</b> Home Assistant needs ${miss.length === 2 ? 'two helpers' : 'one more helper'} for this medicine, or it cannot be recorded:</span>
                   ${miss.map((id) => html`<span><code>${id}</code> ${id.startsWith('input_datetime') ? '(a date and time helper)' : '(a text helper)'}</span>`)}
-                  <div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="med-helpers" ?data-busy=${this._busy === `mk:${m.id}`} ?disabled=${!!this._busy} @click=${() => void this._makeHelpers(m)}>Make ${miss.length === 2 ? 'them' : 'it'} now</button><span class="shint">Or make ${miss.length === 2 ? 'them' : 'it'} by hand: Settings, Devices and services, Helpers.</span></div></div>`
+                  <div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="med-helpers" ?data-busy=${this._busy === `mk:${m.id}`} ?disabled=${!!this._busy} @click=${() => void this._makeHelpers(m)}>Make ${miss.length === 2 ? 'them' : 'it'} now</button><span class="shint">Or make ${miss.length === 2 ? 'them' : 'it'} by hand. In Home Assistant: Settings, Devices and services, Helpers.</span></div></div>`
                 : html`<span class="shint">${icon('check', 16)} Ready: its helpers are in Home Assistant.</span>`}
             </div></div>`; })}
         ${meds.length ? nothing : html`<span class="shint">No daily medicines yet.</span>`}
@@ -1013,10 +1030,11 @@ export class FhSettings extends LitElement {
   }
 
   /** Pick things Home Assistant knows about, by their own names. */
-  private _picker(id: string, what: string, chosen: string[], domains: string[], set: (l: string[]) => void): TemplateResult {
+  private _picker(id: string, what: string, chosen: string[], domains: string[], set: (l: string[]) => void, keep: (e: string) => boolean = () => true): TemplateResult {
     const S = this.hass?.states ?? {}, E = this.hass?.entities ?? {}, A = this.hass?.areas ?? {}, q = this._find.trim().toLowerCase();
-    const all = Object.keys(S).filter((e) => domains.includes(e.split('.')[0]) && !E[e]?.hidden).map((e) => ({ id: e, name: this._name(e), area: A[E[e]?.area_id ?? '']?.name ?? '' }));
-    for (const e of chosen) if (!S[e]) all.push({ id: e, name: e, area: 'Not found in Home Assistant' });
+    const all = Object.keys(S).filter((e) => domains.includes(e.split('.')[0]) && !E[e]?.hidden && keep(e)).map((e) => ({ id: e, name: this._name(e), area: A[E[e]?.area_id ?? '']?.name ?? '' }));
+    // what is chosen always shows, so it can be seen and unticked, even where it is no longer offered (an input_number backlight from before batch 23)
+    for (const e of chosen) if (!S[e]) all.push({ id: e, name: e, area: 'Not found in Home Assistant' }); else if (!all.some((x) => x.id === e)) all.push({ id: e, name: this._name(e), area: A[E[e]?.area_id ?? '']?.name ?? '' });
     const on = (e: string): boolean => chosen.includes(e);
     const shown = all.filter((x) => !q || `${x.name} ${x.area} ${x.id} ${x.id.replace(/[._]/g, ' ')}`.toLowerCase().includes(q)).sort((a, b) => Number(on(b.id)) - Number(on(a.id)) || a.name.localeCompare(b.name));
     return html`<div class="sitem" style="border:0;padding:0"><span style="line-height:0;color:var(--ink2)">${icon('search', 22)}</span>${this._txt(`${id}.find`, `Search ${what}`, this._find, (v) => { this._find = v; }, { cls: 'sgrow', ph: `Search ${what}` })}<span class="stag" role="status">${chosen.length} chosen</span></div>
@@ -1113,7 +1131,7 @@ export class FhSettings extends LitElement {
       const f = await this.hass.callApi<{ flow_id: string }>('POST', 'config/config_entries/flow', { handler: 'local_todo', show_advanced_options: false });
       await this.hass.callApi('POST', `config/config_entries/flow/${f.flow_id}`, { todo_list_name: 'Family Hub art' });
       this._say('The picture list is made.'); window.setTimeout(() => void this._loadLib(), 1500);
-    } catch { this._say('Home Assistant would not make the list. Add a “Local to-do” list called “Family Hub art” under Settings, Devices & services.'); }
+    } catch { this._say('Home Assistant would not make the list. In Home Assistant: make a Local to-do list called “Family Hub art” (Settings, Devices and services, Helpers).'); }
     finally { this._libBusy = ''; }
   }
   private _pictures(part: 'screen' | 'art'): TemplateResult {
@@ -1164,7 +1182,7 @@ export class FhSettings extends LitElement {
       </div>
       <div class="scard"><h3>${icon('bulb', 20)}Screen brightness <span class="muted">optional</span></h3>
         <span class="shint">The light or number that sets this screen’s backlight, if there is one. The screen is never switched off.</span>
-        ${this._picker('backlight', 'lights and numbers', a.backlight ? [a.backlight] : [], ['light', 'number', 'input_number'], (l) => set((x) => { const pick = l.filter((e) => e !== a.backlight).pop(); if (pick) x.backlight = pick; else delete x.backlight; }))}
+        ${this._picker('backlight', 'lights and numbers', a.backlight ? [a.backlight] : [], ['light', 'number'], (l) => set((x) => { const pick = l.filter((e) => e !== a.backlight).pop(); if (pick) x.backlight = pick; else delete x.backlight; }), (e) => backlightOk(e, this._draft, true))}
         ${a.backlight ? html`${this._row('While the artwork shows', '', this._step('Brightness with the artwork', a.backlight_art ?? ART_DEFAULTS.dimArt, (v) => set((x) => { x.backlight_art = v; }), { min: 5, max: 100, step: 5, unit: '%' }))}
           ${this._row('At night', '', this._step('Brightness at night', a.backlight_night ?? ART_DEFAULTS.dimNight, (v) => set((x) => { x.backlight_night = v; }), { min: 1, max: 100, step: 1, unit: '%' }))}` : nothing}
       </div>`;

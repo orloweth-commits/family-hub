@@ -156,7 +156,7 @@ export const haDigest = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.re
   const cals = (cfg.calendars ?? []).map((c) => c.entity), backup = cfg.health?.backup;
   return {
     alias: 'Family Hub: evening digest',
-    description: `One message to a parent’s phone at ${timeWords(d.time)}: tomorrow’s events and leaving times, bins, medicine with no record today, rewards waiting, marbles added today, and anything the panel is unsure of. It only reads. Written by the card from its own settings: change them in Settings, People and safety.`,
+    description: `One message to a parent’s phone at ${timeWords(d.time)}: tomorrow’s events and leaving times, bins, medicine with no record today, rewards waiting, marbles added today, and anything the panel is unsure of. It only reads. Written by the card from its own settings: change them in Settings, Phones and alerts.`,
     mode: 'single',
     triggers: [{ trigger: 'time', at: `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}:00` }],
     conditions: [],

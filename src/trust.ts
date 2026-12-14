@@ -231,7 +231,7 @@ export const haTrust = (cfg: FamilyHubConfig, owedEntity = 'todo.rewards_owed', 
     const mins = Math.max(10, h.heartbeat_minutes ?? 20), to = h.notify ?? cfg.emergency?.notify?.[0];
     const stale = `(now().timestamp() - (state_attr(${q(h.heartbeat)}, 'timestamp') | float(0))) > ${mins * 60}`;
     if (to) out.automations.family_hub_panel_watch = {
-      alias: 'Family Hub: the wall panel has stopped', description: `Tells a parent once when the wall panel has not checked in for ${mins} minutes, between 6:30 am and 9 pm. Stays off until one screen is marked as the wall panel in Settings, House.`,
+      alias: 'Family Hub: the wall panel has stopped', description: `Tells a parent once when the wall panel has not checked in for ${mins} minutes, between 6:30 am and 9 pm. Stays off until one screen is marked as the wall panel in Settings, Screen.`,
       mode: 'single',
       triggers: [{ trigger: 'template', value_template: `{{ (state_attr(${q(h.heartbeat)}, 'timestamp') | float(0)) > 0 and ${stale} and (now().hour * 60 + now().minute) >= 390 and now().hour < 21 }}` }],
       conditions: [],

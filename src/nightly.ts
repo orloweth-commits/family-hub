@@ -134,7 +134,7 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): R
   ].join('\n');
   return {
     alias: 'Family Hub: nightly art',
-    description: 'Paints three new pictures for the Family Hub screensaver each night. Written by the panel (Settings, Pictures): change it there, not here.',
+    description: 'Paints three new pictures for the Family Hub screensaver each night. Written by the panel (Settings, Artwork): change it there, not here.',
     mode: 'single',
     triggers: [{ trigger: 'time', at: '02:00:00' }, { trigger: 'homeassistant', event: 'start' }],
     conditions: [],
