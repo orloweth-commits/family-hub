@@ -427,7 +427,7 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
   const L3b = 'batch 31 (the break-it review): at the iPad’s size (1180 x 820), a phone’s (390 x 844) and the wall in low mode, Doodle’s line overlaps no control';
   await step(L3b, async () => { const got = {};
     for (const [name, low, w, h] of [['iPad', false, 1180, 820], ['phone', false, 390, 844], ['low', true, 1920, 1080]]) { const page = await open('look=glass&page=doodle', { w, h });
-      if (low) { await D(page, (d) => { d.low = true; }); await page.waitForTimeout(400); if (!(await D(page, (d) => d.hasAttribute('low')))) got[name] = ['not in low mode']; }
+      if (low) { await card(page, (c) => { c._doodleLow = true; }); await D(page, (d) => { d.low = true; }); await page.waitForTimeout(400); if (!(await D(page, (d) => d.hasAttribute('low')))) got[name] = ['not in low mode']; }
       await page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true }).click(); await page.waitForTimeout(400);
       const a = await overlaps(page);
       await D(page, (d) => { if (d._fail) d._fail('down'); else d._say('Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.'); }); await page.waitForTimeout(400);

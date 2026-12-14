@@ -23475,7 +23475,7 @@ fh:`, t_ = (a) => {
     return { type: "custom:family-hub-card", family_name: "everyone", theme: "sea" };
   }
   connectedCallback() {
-    this.addEventListener("contextmenu", this._noMenu), super.connectedCallback(), this.addEventListener("click", this._swallow, !0), window.addEventListener("pointerup", this._wakeUp, !0), window.addEventListener("pointercancel", this._wakeUp, !0), this.addEventListener("click", this._tapMark, !0), this.addEventListener("click", this._tapSfx), Im("Inter", "Bricolage Grotesque");
+    this._lostWatch(), this.addEventListener("contextmenu", this._noMenu), super.connectedCallback(), this.addEventListener("click", this._swallow, !0), window.addEventListener("pointerup", this._wakeUp, !0), window.addEventListener("pointercancel", this._wakeUp, !0), this.addEventListener("click", this._tapMark, !0), this.addEventListener("click", this._tapSfx), Im("Inter", "Bricolage Grotesque");
     try {
       new URLSearchParams(location.search).get("fhpage") === "notes" && (this._page = "notes");
     } catch {
@@ -24655,7 +24655,7 @@ fh:`, t_ = (a) => {
     const t = new Set(this._lost.filter((i) => i.list && i.uid).map((i) => i.list));
     for (const [i, s] of this._lostSubs) t.has(i) || (s(), this._lostSubs.delete(i));
     const e = this.hass?.connection;
-    if (e)
+    if (!(!e || !this.isConnected))
       for (const i of t) this._lostSubs.has(i) || this._lostSubs.set(i, nl(e, i, (s, o) => {
         o === null && this._lostDrop((r) => r.list === i && !!r.uid && (() => {
           const n = s.find((l) => l?.uid === r.uid);

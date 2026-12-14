@@ -471,6 +471,7 @@ export class FamilyHubCard extends LitElement {
     e.preventDefault();
   };
   connectedCallback(): void {
+    this._lostWatch(); // (batch 31) kept failures' lists, followed again
     this.addEventListener('contextmenu', this._noMenu);
     super.connectedCallback();
     this.addEventListener('click', this._swallow, true); window.addEventListener('pointerup', this._wakeUp, true); window.addEventListener('pointercancel', this._wakeUp, true);
@@ -1676,7 +1677,7 @@ export class FamilyHubCard extends LitElement {
   private _lostWatch(): void {
     const lists = new Set(this._lost.filter((l) => l.list && l.uid).map((l) => l.list!));
     for (const [id, un] of this._lostSubs) if (!lists.has(id)) { un(); this._lostSubs.delete(id); }
-    const conn = this.hass?.connection; if (!conn) return;
+    const conn = this.hass?.connection; if (!conn || !this.isConnected) return; // (a page handing on as the card itself goes: followed again when it is back)
     for (const id of lists) if (!this._lostSubs.has(id)) this._lostSubs.set(id, followList<{ uid?: string; status?: string }>(conn, id, (items, at) => {
       if (at !== null) return; // a kept copy is no proof either way
       this._lostDrop((l) => l.list === id && !!l.uid && (() => { const it = items.find((x) => x?.uid === l.uid); return !it || it.status === l.want; })()); }));
