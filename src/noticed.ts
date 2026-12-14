@@ -25,6 +25,8 @@ export const NOTE_FOLD = 'A parent noticed:';
 const HELD = new Set<string>();
 export const noteHeld = (id: string): boolean => HELD.has(id);
 export const releaseNotes = (): void => { HELD.clear(); };
+/** (batch 33) an answer given on this screen (the bell) is held the same way: the parent who gave it is still standing here. */
+export const holdNote = (id: string): void => { HELD.add(id); };
 /* What this screen has already spoken, once for each note (rule 6): kept across the child's page being made afresh. */
 const SAID = new Set<string>();
 export const noteSaidHere = (id: string): boolean => { if (SAID.has(id)) return true; SAID.add(id); return false; };

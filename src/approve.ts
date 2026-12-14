@@ -55,7 +55,7 @@ export const askParse = (description: string | null | undefined): { ask: Ask; ve
 
 /** (batch 33, R-029) A parent's answer, as his page keeps it: the ask, what was said, and its line on the list. */
 export interface Answer { ask: Ask; v: Verdict; uid?: string }
-const TOLD_KEY = 'fh-answers-told', TOLD_DAYS = 3;
+const TOLD_KEY = 'fh-answers-told', TOLD_DAYS = 30;
 /** The sound, the burst and the spoken line of an answer come once on each screen: true when this screen has had them already (and marks it). */
 const TOLD = new Set<string>();
 export const answerToldHere = (id: string): boolean => {

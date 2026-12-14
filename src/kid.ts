@@ -9,7 +9,7 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
@@ -17,7 +17,9 @@ import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
-import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type Answer, type Ask } from './approve';
+import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type Answer, type Ask, type Verdict } from './approve';
+/** a line of the asks list, as Home Assistant gives it */
+type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
@@ -436,7 +438,10 @@ export class FhKid extends LitElement {
     .noteline { margin: 2px 0 0; max-width: 100%; font-size: var(--fs-2); line-height: 1.25; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; z-index: 1; }
     .notecard [data-act='note-thanks'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
     /* (batch 33, R-029) a parent's answer is a card of the same kind: its own button, and on the youngest's page a read-again button, both 72 px and low */
-    .notecard [data-act='answer-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
+    .notecard [data-act='answer-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); } .notecard [data-act='answer-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
+    .pic .pnotyet { position: absolute; top: 6px; left: 8px; font-size: var(--fs-d1); line-height: 1; pointer-events: none; }
+    .job .t .njline { display: block; margin-top: 2px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: normal; line-height: 1.2; }
+    button.noteline.tap { border: 0; background: none; color: inherit; cursor: pointer; } .owedline.tap { width: 100%; border: 0; text-align: left; cursor: pointer; }
     :host([data-pic]) .round[data-act='answer-read'] { width: 72px; height: 72px; flex-shrink: 0; }
     .rw .n .notyetline { display: block; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: normal; line-height: 1.2; }
     :host([data-phone]) .notecard { transform: none; padding: 28px 22px 20px; }
@@ -625,54 +630,81 @@ export class FhKid extends LitElement {
    *  then (a yes) one quiet line to the end of the next day. The line stays on the list, so every screen draws them from it. */
   private _answers: Answer[] = [];
   private _askedPast = new Set<string>();
-  /** Reads the asks list: his open asks stay on his page; his answers stay as cards (and quiet lines) until their time is over. */
+  /** Reads the asks list once (the page's first look, and after a write); the list is also followed live (`_followAsks`). */
   private async _loadAsks(): Promise<void> {
-    const id = this.asks?.list ?? 'todo.family_hub_asks', slug = this._e.slug, name = this.kid.name;
+    const id = this.asks?.list ?? 'todo.family_hub_asks', name = this.kid.name;
     if (!this._askOn) { this._asked = []; this._answers = []; return; }
     try {
-      const res = await this.hass!.callWS<{ items: { uid?: string; summary: string; status: string; description?: string | null }[] }>({ type: 'todo/item/list', entity_id: id });
+      const res = await this.hass!.callWS<{ items: AskItem[] }>({ type: 'todo/item/list', entity_id: id });
       if (name !== this.kid.name) return;
-      const open: Ask[] = [], got: Answer[] = [], old = foldUntil(), today = startOfDay(new Date()).getTime();
-      for (const i of res.items) {
-        const p = askParse(i.description); if (!p || p.ask.kid !== slug) continue;
-        if (!p.verdict && i.status === 'needs_action') { open.push(p.ask); continue; }
-        if (!p.verdict) continue;
-        // a yes seen before yesterday has had its quiet line; a "Not yet" seen before today has had its row: the line is taken off the list
-        const seen = p.ask.seen, gone = !!seen && (p.verdict === 'ok' ? seen < old : seen < today);
-        if (gone) { if (i.uid) this.hass!.callService('todo', 'remove_item', { item: i.uid }, { entity_id: id }).catch(() => undefined); continue; }
-        // (a "Not yet" he has asked past on this screen is not brought back by a list read before its removal landed)
-        if (this._askedPast.has(p.ask.id)) continue;
-        // (a press on this screen not yet read back from the list keeps its mark)
-        const mine = this._answers.find((a) => a.ask.id === p.ask.id);
-        got.push({ ask: mine?.ask.seen && !seen ? { ...p.ask, seen: mine.ask.seen } : p.ask, v: p.verdict, uid: i.uid });
-      }
-      this._asked = open; this._answers = got.sort((a, b) => a.ask.t - b.ask.t);
+      this._takeAsks(res.items);
     } catch (e) { console.warn('Family Hub: asks not read', e); }
+  }
+  /** His open asks stay on his page; his answers stay as cards (and quiet lines) until their time is over. A "Not yet" or a yes that could
+   *  not be done is over once the same thing is asked again (here, on the morning board or by a parent's tick) or the job is ticked. */
+  private _takeAsks(items: AskItem[], live = true): void {
+    const id = this.asks?.list ?? 'todo.family_hub_asks', slug = this._e.slug;
+    const open: Ask[] = [], got: Answer[] = [], all: Ask[] = [], old = foldUntil(), today = startOfDay(new Date()).getTime();
+    // (a kept copy, read while Home Assistant is away, removes nothing)
+    const drop = (uid?: string): void => { if (uid && live) this.hass!.callService('todo', 'remove_item', { item: uid }, { entity_id: id }).catch(() => undefined); };
+    const mineOf = items.map((i) => ({ i, p: askParse(i.description) })).filter((x) => !!x.p && x.p.ask.kid === slug) as { i: AskItem; p: { ask: Ask; verdict?: Verdict } }[];
+    for (const { p } of mineOf) all.push(p.ask);
+    const later = (a: Ask): boolean => all.some((x) => x.id !== a.id && x.k === a.k && x.t > a.t && (a.k === 'job' ? x.uid === a.uid : x.name === a.name));
+    for (const { i, p } of mineOf) {
+      if (!p.verdict && i.status === 'needs_action') { open.push(p.ask); continue; }
+      if (!p.verdict) continue;
+      // a yes seen before yesterday has had its quiet line; a "Not yet" seen before today has had its row; a "Not yet" asked past is done
+      const seen = p.ask.seen, refused = p.verdict !== 'ok';
+      const past = refused && (this._askedPast.has(p.ask.id) || later(p.ask) || (p.ask.k === 'job' && this._chores.some((c) => c.uid === p.ask.uid && c.status === 'completed')));
+      if (past || (!!seen && (refused ? seen < today : seen < old))) { drop(i.uid); continue; }
+      // (a press on this screen not yet read back from the list keeps its mark)
+      const mine = this._answers.find((a) => a.ask.id === p.ask.id);
+      got.push({ ask: mine?.ask.seen && !seen ? { ...p.ask, seen: mine.ask.seen } : p.ask, v: p.verdict, uid: i.uid });
+    }
+    this._asked = open; this._answers = got.sort((a, b) => a.ask.t - b.ask.t);
+  }
+  /** (batch 33's review) the asks list is followed live: a "Got it" pressed on another screen changes only a line's text, which moves no state */
+  private _asksSub?: () => void; private _asksSubFor = ''; private _asksGen = 0;
+  private _followAsks(): void {
+    const id = this.asks?.list ?? 'todo.family_hub_asks', key = this._askOn && this.hass?.connection ? `${this.kid.name}|${id}` : '';
+    if (key === this._asksSubFor) return;
+    this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = key;
+    if (!key) return;
+    const gen = ++this._asksGen, name = this.kid.name;
+    this._asksSub = followList<AskItem>(this.hass!.connection!, id, (items, at) => { if (gen === this._asksGen && name === this.kid?.name) this._takeAsks(items, at === null); });
   }
   /** What the answer says, on its card (and, for a yes, on its quiet line). */
   private _answerWords(a: Answer): string {
     const { ask, v } = a, u = this._picMode ? 'stars' : 'points';
     if (ask.k === 'chat') return 'A parent has seen your note.';
     if (v === 'ok') return `A parent said yes: ${ask.name}.`;
-    if (ask.k === 'job') return v === 'no' ? `Not yet for ${ask.name}. Have another go, then tick it again.` : `${ask.name} could not be ticked. Ask a parent.`;
+    // (a yes Home Assistant could not do for a job: the job had gone from his list, or was already ticked: said as it is)
+    if (ask.k === 'job') return v === 'no' ? `Not yet for ${ask.name}. Have another go, then tick it again.` : this._chores.some((c) => c.uid === ask.uid && c.status === 'completed') ? `${ask.name} is already ticked.` : `${ask.name} is not on your list any more.`;
     return v === 'no' ? `Not yet for ${ask.name}. Your ${u} are safe.` : `Not enough ${u} for ${ask.name} now. Nothing was spent.`;
   }
   /** The answer that opens as a card now, if any: after any note, never on a parent's own screen, none in the school morning's window, one card a visit. */
   private _cardAnswer(): Answer | undefined {
     if (this._noteDone || this.morning || ownDevice() || this._cardNote()) return undefined;
-    return this._answers.find((a) => !a.ask.seen);
+    // (batch 33's review) not over something he is in the middle of: a spend or ask in a row, a running timer, the jar, the days sheet, a pad, a feeling
+    if (this._spend || this._practice || this._jarOpen || this._days || this._pinAsk || this._feel) return undefined;
+    // (batch 16's rule) not on the screen that gave it (a parent at the bell), until that screen has gone home or locked
+    for (const a of this._answers) if (noteHeld(a.ask.id)) this._heldVisit.add(a.ask.id);
+    return this._answers.find((a) => !a.ask.seen && !this._heldVisit.has(a.ask.id));
   }
   /** The quiet line: the newest yes he has seen (to the end of the next day), or, in the morning window, a yes that waits. A "Not yet" never folds. */
   private _foldAnswer(): Answer | undefined {
     const yes = this._answers.filter((a) => a.v === 'ok' && a.ask.k !== 'chat'), old = foldUntil();
     const seen = yes.filter((a) => a.ask.seen && a.ask.seen >= old).sort((a, b) => (b.ask.seen ?? 0) - (a.ask.seen ?? 0))[0];
-    return this.morning ? [...yes].reverse().find((a) => !a.ask.seen) ?? seen : seen;
+    return this.morning ? [...yes].reverse().find((a) => !a.ask.seen && !noteHeld(a.ask.id)) ?? seen : seen;
   }
   /** A reward a parent has said "Not yet" to, until he asks again (its row carries it). */
   private _notYet(name: string): boolean { return this._answers.some((a) => a.ask.k === 'reward' && a.v === 'no' && a.ask.name === name); }
+  /** A job a parent has said "Not yet" to, still unticked and not asked again: its row keeps the words. */
+  private _jobNotYet(c: ParsedChore): boolean { return c.status !== 'completed' && !this._jobAsked(c) && this._answers.some((a) => a.ask.k === 'job' && a.v === 'no' && a.ask.uid === c.uid); }
   /** The card came up on this screen: the sound, the burst and the spoken line come once for each answer here (kept by its id). */
   private _answerUp(a: Answer): void {
-    if (answerToldHere(a.ask.id)) return;
+    // (batch 33's review) a card drawn on a screen no one can see is not counted as told
+    if (document.visibilityState === 'hidden' || answerToldHere(a.ask.id)) return;
     const { ask, v } = a;
     if (v === 'ok' && ask.k === 'reward') {
       const r = (this.kid.rewards ?? DEFAULT_REWARDS).find((x) => x.name === ask.name);
@@ -682,19 +714,25 @@ export class FhKid extends LitElement {
       if (this._picMode) say(`Yes! ${ask.name}!`);
       return;
     }
-    if (v === 'ok' && ask.k === 'job') { if (!this._wind) this._jump++; this._sound(this._wind ? 'tick' : 'coin'); if (ask.uid) { const t = lsGet<Record<string, number>>('fh-ticks', {}); t[ask.uid] = Date.now(); lsSet('fh-ticks', t); } }
+    // (batch 33's review) no one-tap undo is opened by showing a yes: a parent ticked that job, perhaps hours ago, so taking it back needs the PIN
+    if (v === 'ok' && ask.k === 'job') { if (!this._wind) this._jump++; this._sound(this._wind ? 'tick' : 'coin'); }
     else if (v === 'ok') this._sound('tap');
     // a "Not yet" (or a yes that could not be done) comes with no sound and no burst
     if (this._picMode) say(this._answerWords(a));
   }
   /** His press on the card's own button: it does not come back, here or on any screen (the line is marked seen in its own text). */
-  private _answerSeen(a: Answer): void {
+  private async _answerSeen(a: Answer): Promise<void> {
     this._noteDone = true; const at = Date.now(), id = this.asks?.list ?? 'todo.family_hub_asks';
-    this._answers = this._answers.map((x) => x.ask.id === a.ask.id ? { ...x, ask: { ...x.ask, seen: at } } : x);
-    if (a.uid) this.hass!.callService('todo', 'update_item', { item: a.uid, description: `${a.v} ${JSON.stringify({ ...a.ask, seen: at })}` }, { entity_id: id }).catch(() => undefined);
+    const mark = (seen?: number): void => { this._answers = this._answers.map((x) => x.ask.id === a.ask.id ? { ...x, ask: { ...x.ask, seen } } : x); };
+    mark(at);
     if (this._picMode) say('Got it!');
+    if (!a.uid) return;
+    // (batch 33's review) a press that did not save is said, and the card comes back on his next visit (it was not seen anywhere else)
+    try { await inTime(this.hass!.callService('todo', 'update_item', { item: a.uid, description: `${a.v} ${JSON.stringify({ ...a.ask, seen: at })}` }, { entity_id: id })); }
+    catch (err) { mark(undefined); this._failed(err instanceof SlowError ? 'slow' : 'save'); }
   }
-  /** He asks again (or ticks the job again): the "Not yet" it answered is done with, here and on the list. */
+  /** He asks again (or ticks the job again): the "Not yet" it answered is done with, here and on the list. A removal that fails is tried
+   *  again by the next read of the list (a later ask of the same thing ends it). */
   private _clearNotYet(match: (x: Ask) => boolean): void {
     const id = this.asks?.list ?? 'todo.family_hub_asks', gone = this._answers.filter((a) => a.v !== 'ok' && match(a.ask));
     if (!gone.length) return;
@@ -710,7 +748,8 @@ export class FhKid extends LitElement {
         <p class="t-title nwords" data-words>${words}</p>
         <div class="nfoot">
           ${this._picMode ? html`<button class="round tap" data-act="answer-read" style="font-size:var(--fs-4)" aria-label="Read it again" @click=${(e: Event) => say(words, e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}
-          <button class="pill tap primary ${this._picMode ? 'pwb' : ''}" data-act="answer-ok" @click=${() => this._answerSeen(a)}>${this._picMode ? pw('👍', 'Got it') : 'Got it'}</button></div>
+          <button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="answer-later" @click=${() => this._noteLater(true)}>${this._picMode ? pw('⏳', 'Later') : 'Later'}</button>
+          <button class="pill tap primary ${this._picMode ? 'pwb' : ''}" data-act="answer-ok" @click=${() => { void this._answerSeen(a); }}>${this._picMode ? pw('👍', 'Got it') : 'Got it'}</button></div>
       </div></div>`;
   }
   /** Sends one reward to the parents' phones. Nothing is spent until one of them says yes. */
@@ -773,11 +812,13 @@ export class FhKid extends LitElement {
     super.connectedCallback();
     const root = this.getRootNode(); this._card = root instanceof ShadowRoot ? root.host : null; // (batch 31) where a lost failure is handed
     this._tick = window.setInterval(() => { this._now = new Date(); this._syncPractice(); }, 1000);
+    document.addEventListener('visibilitychange', this._seenAgain); // (batch 33's review) an answer's card drawn while hidden is told once the screen is seen
     // (batch 13) a parent's unlock opens the youngest's "Show all"; the page's size moves his Now card to stay under the reach line
     this._unlockOff = onUnlock(() => this.requestUpdate());
     if (typeof ResizeObserver !== 'undefined') { this._reachRo = new ResizeObserver(() => this._fitReach()); this._reachRo.observe(this); }
   }
   private _unlockOff?: () => void;
+  private _seenAgain = (): void => { if (document.visibilityState === 'visible') this.requestUpdate(); };
   private _lapseT?: number;
   private _showAllByParent = false;
   private _nudgeT?: number;
@@ -785,7 +826,7 @@ export class FhKid extends LitElement {
   disconnectedCallback(): void {
     // (batch 31) a failure he has not put right outlives the page: the card keeps it until it is pressed
     if (this.kid) this._handOn(this.kid); showLine(this, this._put, '');
-    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); }
+    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = ''; document.removeEventListener('visibilitychange', this._seenAgain); }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -850,6 +891,7 @@ export class FhKid extends LitElement {
     }
     if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
+    this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
     { const l = this.notes ? this.hass.states[this.notes] : undefined, key = `${this.kid.name}|${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._notesSeen) { this._notesSeen = key; void this._loadNotes(); } }
     if (!this._drawn && !this._drawWait) { this._drawWait = true; const go = (): void => { this._drawWait = false; this._drawn = true; };
@@ -871,6 +913,8 @@ export class FhKid extends LitElement {
       // (batch 31, the break-it review) the dock turned this page to another child: the last child's failures go to the card (his jobs are
       // still the ones read), and his line is not left on the new child's page
       this._handOn(ch.get('kid') as KidConfig); showLine(this, this._put, '');
+      // (batch 33's review) the last child's answers, asks and notes are not drawn for a moment on this child's page
+      this._answers = []; this._asked = []; this._notes = []; this._noteDone = false; this._heldVisit.clear();
     } }
   /** Pointer-down on a job: the tile answers now (data-just), whatever the click does a moment later. */
   private _press(e: Event): void { const el = e.currentTarget as HTMLElement; el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
@@ -1035,6 +1079,7 @@ export class FhKid extends LitElement {
 
   private async _doToggle(c: ParsedChore, done: boolean, ticks: Record<string, number>): Promise<void> {
     this._busy.add(c.uid); paying.add(c.uid);
+    if (!done) this._clearNotYet((x) => x.k === 'job' && x.uid === c.uid); // (batch 33's review) ticked after all (a parent's PIN, his list): its "Not yet" is done with
     const rowOf = (): Element | null => this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`);
     const slow = window.setTimeout(() => { const r = rowOf(); r?.setAttribute('data-busy', ''); r?.setAttribute('aria-busy', 'true'); }, 250);
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
@@ -1171,6 +1216,8 @@ export class FhKid extends LitElement {
   private _rewardTap(r: RewardConfig): void {
     if (Date.now() - this._heldAt < 600) return; // a second tap straight after "Yes" is not a choice
     const have = this._have();
+    // (batch 33's review) on the youngest's page a row that carries a parent's "Not yet" says it first, in the same one line
+    const say = (m: string, by?: Element): void => sayLine(this._picMode && this._notYet(r.name) ? `A parent said not yet. Your stars are safe. ${m}` : m, by);
     if (this._capped(r)) {
       // a limit is a rule of the game, said kindly: nothing red, and when it comes back
       const m = `You’ve had ${r.name} this week. It comes back on ${backDay(this._now)}.`;
@@ -1219,6 +1266,7 @@ export class FhKid extends LitElement {
       this.hass!.callService('todo', 'add_item', { item: `${this.kid.name}: ${r.name}`, description: `${new Date().toLocaleDateString('en-AU')} · ${r.cost} pts${needs && !this.pin ? ' · needs a parent OK' : ''}` }, { entity_id: this.owed }).catch(() => undefined);
     }
     if (r.weekly) { noteSpend(this._e.slug, r.name); this._spentN++; }
+    this._clearNotYet((x) => x.k === 'reward' && x.name === r.name); // (batch 33's review) bought after all: the "Not yet" and its card are done with
     this._confetti++; this._jump++; this._sound('unlock');
     // a DJ reward hands tonight's jukebox to this child (the Music page reads this)
     if (r.dj ?? /\bdj\b|dinner music/i.test(r.name)) lsSet('fh-dj', { kid: this.kid.name, day: new Date().toDateString() });
@@ -1344,7 +1392,9 @@ export class FhKid extends LitElement {
         ${this._drawn ? renderAvatar(look, { size: 186, jump: this._jump, label: `${this.kid.name}’s avatar`, age: this.kid.age, ring: slotVar(this.kid.colour) }) : html`<span class="avph"></span>`}</button>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;max-width:100%;z-index:1"><h1 class="name" style="--nl:${Math.max(1, this.kid.name.length)}">${this.kid.name}</h1></div>
       ${fold && !(this._picMode && this._cardNote()) ? html`<p class="noteline muted" data-noteline=${fold.id}>${NOTE_FOLD} ${fold.text}</p>` : nothing}
-      ${(() => { const a = this._foldAnswer(); return a && !this._cardAnswer() ? html`<p class="noteline muted" data-answerline=${a.ask.id}>${this._answerWords(a)}</p>` : nothing; })()}
+      ${(() => { const a = this._foldAnswer(); if (!a || this._cardAnswer()) return nothing; const w = this._answerWords(a);
+        // (batch 33's review) on the youngest's page the quiet line is a picture with its words, and a tap says them
+        return this._picMode ? html`<button class="noteline tap pwb" data-answerline=${a.ask.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw('🎉', w)}</button>` : html`<p class="noteline muted" data-answerline=${a.ask.id}>${w}</p>`; })()}
       ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 ${this._picMode ? 'My look' : 'Studio'} opens ${this.studioWait ? 'after tomorrow’s jobs' : 'in the morning'}</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
       ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
@@ -1574,7 +1624,7 @@ export class FhKid extends LitElement {
       <button class="tap hit" aria-pressed=${String(d)}>
         <span class="box check">${d ? tickSvg(big ? 26 : 18) : nothing}</span>
         ${this.kid.mode === 'mixed' && !this.kid.older ? html`<span style="font-size:${big ? 40 : 28}px" aria-hidden="true">${picFor(c)}</span>` : nothing}
-        <span class="t content">${c.summary}</span></button>
+        <span class="t content">${c.summary}${this._jobNotYet(c) ? html`<span class="njline" data-notyet>Not yet for ${c.summary}. Have another go, then tick it again.</span>` : nothing}</span></button>
       ${d ? nothing : p ? html`<button class="play tap going" ?data-wedge=${!!p.wedge} aria-label="Stop the timer, ${Math.max(1, Math.round(left / 60000))} minutes left" @click=${(e: Event) => { e.stopPropagation(); this._stopPractice(); }}>${lookArt(getLook(), 'timer', { frac: left / (p.mins * 60_000), size: big ? 56 : 36 })}<span>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</span></button>`
         : (c.lane === 'grow' || c.song) && c.minutes ? html`<button class="play tap" aria-label="Start ${c.minutes} minute timer" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startPractice(c); }}>▶ ${c.minutes} min</button>`
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
@@ -1594,7 +1644,7 @@ export class FhKid extends LitElement {
     return html`<button class="pic tap ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${size}" data-uid=${c.uid} aria-pressed=${String(d)} ?data-holding=${this._jh === c.uid}
       @pointerdown=${jh ? jh.down : this._press} @pointerup=${jh ? jh.up : nothing} @pointerleave=${jh ? jh.up : nothing} @pointercancel=${jh ? jh.up : nothing} @contextmenu=${jh ? (e: Event) => e.preventDefault() : nothing}
       @click=${() => { if (this._jhSkip === c.uid) { this._jhSkip = ''; return; } this._toggle(c); }}>
-      <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>
+      <span class="e" aria-hidden="true">${picFor(c)}</span><span class="pt">${c.summary}</span>${this._jobNotYet(c) ? html`<span class="pnotyet" data-notyet aria-label="Not yet for ${c.summary}. Have another go, then tick it again.">🔁</span>` : nothing}
       ${c.pts && size !== 'small' && !this._wind ? html`<span class="stars" role="img" aria-label=${worthWords(c.pts, this._star)}>${worthStars(c.pts, this._star, size === 'big' ? 26 : 20)}</span>` : nothing}${!d && this._jobAsked(c) ? html`<span class="tick" data-asked role="status" aria-label="Asked a parent">⏳</span>`
         // (the second review's cut, item 8) the large hollow circle his card on the morning board has: what to press to say "done". The whole card is still the button
         : html`<span class="tick" ?data-off=${!d} aria-hidden="true">${d ? tickSvg(size === 'small' ? 22 : 28) : nothing}</span>`}</button>`;
@@ -1613,7 +1663,13 @@ export class FhKid extends LitElement {
         <span>${Math.floor(have / st) || !again ? `${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved` : '0 stars · saving again'}</span></span></div>`
       // (batch 17, R-036) a child who has earned before and has nothing now is saving again, not starting
       : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
-    return html`${purse}${this._owed.length ? html`<div class="owedline" data-owed role="status"><span aria-hidden="true">🎁</span><span>Yours. A parent will sort it out: ${this._owed.join(', ')}</span></div>` : nothing}${this._asked.some((a) => a.k === 'reward') ? html`<div class="owedline" data-asks role="status"><span aria-hidden="true">⏳</span><span>Waiting for a parent: ${this._asked.filter((a) => a.k === 'reward').map((a) => a.name).join(', ')}</span></div>` : nothing}${list.map((r, i) => {
+    return html`${purse}${(() => {
+      // (batch 33's review) on the youngest's page each of these lines is a picture with its words, and a tap says them
+      const line = (attr: 'owed' | 'asks', pic: string, words: string): TemplateResult => this._picMode
+        ? html`<button class="owedline tap pwb" ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} @click=${(e: Event) => say(`${words}.`, e.currentTarget as Element)}>${pw(pic, words)}</button>`
+        : html`<div class="owedline" ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} role="status"><span aria-hidden="true">${pic}</span><span>${words}</span></div>`;
+      const asked = this._asked.filter((a) => a.k === 'reward').map((a) => a.name);
+      return html`${this._owed.length ? line('owed', '🎁', `Yours. A parent will sort it out: ${this._owed.join(', ')}`) : nothing}${asked.length ? line('asks', '⏳', `Waiting for a parent: ${asked.join(', ')}`) : nothing}`; })()}${list.map((r, i) => {
         const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
         const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
         const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);

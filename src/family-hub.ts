@@ -42,7 +42,7 @@ import { cueBlock, cueLines, haCues, ownRoom, warmCuesOnce } from './cues';
 import { haTerm } from './term';
 import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
-import { NOTE_MAX, NOTICED, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
+import { NOTE_MAX, NOTICED, holdNote, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
 import { answerAsk, approveOn, askList, askPhones, askParse, askReady, haApprove, openAsks, type Ask } from './approve';
 import { BEAT_MS, USE_FLUSH_MS, UseLog, agoWords, calHealth, calWarning, haTrust, isWall, restoreCalls, snapParse, snapText, snapshotOf, useTotals, type HaTrust } from './trust';
 import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num, slotVar, type CalEvent, type CalendarConfig, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type PersonConfig } from './types';
@@ -317,7 +317,7 @@ export class FamilyHubCard extends LitElement {
   private async _answer(a: Ask, yes: boolean): Promise<void> {
     if (!this.hass || this._waitBusy) return;
     this._waitBusy = a.id; this.requestUpdate();
-    try { await inTime(answerAsk(this.hass, a.id, yes)); this._waiting = this._waiting.filter((x) => x.id !== a.id); this._say(a.k === 'chat' ? `Seen: ${a.who}.` : `${yes ? 'Approved' : 'Not yet'}: ${a.who}, ${a.name}.`); if (!this._waiting.length) this._sheet = ''; }
+    try { await inTime(answerAsk(this.hass, a.id, yes)); holdNote(a.id); /* (batch 33) his card waits until this screen has gone home or locked */ this._waiting = this._waiting.filter((x) => x.id !== a.id); this._say(a.k === 'chat' ? `Seen: ${a.who}.` : `${yes ? 'Approved' : 'Not yet'}: ${a.who}, ${a.name}.`); if (!this._waiting.length) this._sheet = ''; }
     catch (err) { this._say(err instanceof SlowError ? SLOW_SAY : 'Home Assistant did not take that. It needs an administrator’s screen.'); }
     finally { this._waitBusy = ''; this.requestUpdate(); }
   }
