@@ -10,6 +10,7 @@ import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_P
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
+import { paying, tickAndPay } from './practice';
 import { picFor } from './kid';
 import { spark } from './sparks';
 import { icon } from './icons';
@@ -261,7 +262,7 @@ export class FhMorning extends LitElement {
   private _unhold(kid: string, uid?: string): void { if (uid && this._just[kid]?.uid !== uid) return; clearTimeout(this._justT[kid]); const { [kid]: _gone, ...rest } = this._just; this._just = rest; }
   /** Ticks a child's morning job from the board (or, within a few seconds, takes the tick back), exactly as his own page does: the list in Home Assistant, then his points. */
   private async _tick(k: KidConfig, c: ParsedChore, ev: Event): Promise<void> {
-    if (!this.hass || this._busy.has(c.uid)) return;
+    if (!this.hass || this._busy.has(c.uid) || paying.has(c.uid)) return;
     const el = ev.currentTarget as HTMLElement, done = c.status === 'completed', j = this._just[k.name], pic = k.mode === 'picture';
     // (batch 14b, R-053) a picture-mode child hears on the board what his own page says to him, from the same lines in util.ts
     if (done && (!j || j.uid !== c.uid || Date.now() - j.at < DOUBLE_MS)) return;
@@ -282,7 +283,7 @@ export class FhMorning extends LitElement {
     // own: a parent takes it back from his page, where the same rule offers the PIN
     if (done && untickSpent(pointsNow(kidEntities(k).points, Number(this.hass.states[kidEntities(k).points]?.state) || 0), c.pts)) {
       const m = pic ? SPENT_SAY_PIC : SPENT_SAY; sfx('error'); this._msg = { ...this._msg, [k.name]: m }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); if (pic) say(m); return; }
-    this._busy.add(c.uid);
+    this._busy.add(c.uid); paying.add(c.uid);
     const to: Chore['status'] = done ? 'needs_action' : 'completed', e = kidEntities(k);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it
     const ha0 = Number(this.hass.states[e.points]?.state) || 0, before = pointsNow(e.points, ha0);
@@ -293,9 +294,8 @@ export class FhMorning extends LitElement {
     sfx(done ? 'untick' : 'tick');
     const slow = window.setTimeout(() => { el.setAttribute('aria-busy', 'true'); }, 250);
     try {
-      await inTime(this.hass.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: e.chores }));
-      this._pending.delete(c.uid);
-      if (c.pts) await inTime(this.hass.callService('script', 'fh_add_points', { kid: e.slug, points: (done ? -1 : 1) * c.pts, lifetime: true, jar: 0, grow: 0, reason: `${done ? 'un-ticked ' : ''}${c.summary}` }));
+      // (batch 30a) the same tick-and-pay as his page and the card (practice.ts): a family job adds its marble and a growing job its count here too
+      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); });
       if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
       try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
@@ -310,7 +310,7 @@ export class FhMorning extends LitElement {
       if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
       this._msg = { ...this._msg, [k.name]: err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
       window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000);
-    } finally { this._busy.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
+    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
   }
   protected updated(): void {
     const { done, total } = this._team(), ready = total > 0 && done === total;

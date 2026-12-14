@@ -11,6 +11,7 @@ import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, ty
 import { spark } from './sparks';
 import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
+import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
@@ -695,7 +696,8 @@ export class FhKid extends LitElement {
   }
   private _needsAdult(name: string): boolean { const r = (this.kid.rewards ?? DEFAULT_REWARDS).find((x) => x.name === name); return !r || (r.approve ?? r.cost >= 60); }
   private _msg = '';
-  private _practice: { uid: string; end: number; mins: number; /** "Start with me": two minutes to get going; it ticks nothing */ wedge?: boolean } | null = null;
+  /** his running timer, as kept under his name (batch 30a: the card ends it; this page starts it, stops it and draws it) */
+  private _practice: Practice | null = null;
   private _now = new Date();
   private _feel = '';
   private _tab: 'rewards' | 'week' = 'rewards';
@@ -711,7 +713,7 @@ export class FhKid extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this._tick = window.setInterval(() => { this._now = new Date(); this._checkPractice(); }, 1000);
+    this._tick = window.setInterval(() => { this._now = new Date(); this._syncPractice(); }, 1000);
     // (batch 13) a parent's unlock opens the youngest's "Show all"; the page's size moves his Now card to stay under the reach line
     this._unlockOff = onUnlock(() => this.requestUpdate());
     if (typeof ResizeObserver !== 'undefined') { this._reachRo = new ResizeObserver(() => this._fitReach()); this._reachRo.observe(this); }
@@ -780,7 +782,7 @@ export class FhKid extends LitElement {
       const gen = ++this._subGen, list = e.chores;
       // followed live; while Home Assistant is away his jobs stay as they were last read (house.ts)
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
-      this._practice = lsGet(`fh-practice-${e.slug}`, null);
+      this._practice = keptTimer(e.slug);
     }
     if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
@@ -888,11 +890,6 @@ export class FhKid extends LitElement {
     if (this._picMode && kidRest()) return;
     this._pinAsk = { reason: m, run: again, strict: true, kid: this._picMode, quiet: true };
   }
-  private _award(c: ParsedChore, sign: 1 | -1): Promise<unknown> {
-    const data: Record<string, unknown> = { kid: this._e.slug, points: sign * c.pts, lifetime: true, jar: c.lane === 'job' ? sign : 0, grow: c.lane === 'grow' ? sign : 0, reason: `${sign > 0 ? '' : 'un-ticked '}${c.summary}` };
-    if (!c.pts && c.lane !== 'job' && c.lane !== 'grow') return Promise.resolve();
-    return this.hass!.callService('script', 'fh_add_points', data);
-  }
 
   /** (batch 12, R-052) one tap, one job: a press on the Now place while it is held or not yet listening is taken and dropped (no sound, no answer: the card's touch still blooms). */
   private _dropped(c: ParsedChore): boolean {
@@ -943,7 +940,8 @@ export class FhKid extends LitElement {
   private _toggle(c: ParsedChore, viaPin = false, spentOk = false): void {
     if (!this.hass) return;
     if (!viaPin && this._dropped(c)) return;
-    if (this._busy.has(c.uid)) { this._nope(c.uid); return; }
+    // (batch 30a) the card may be ticking this very job as its timer ends: one tick, never two
+    if (this._busy.has(c.uid) || paying.has(c.uid)) { this._nope(c.uid); return; }
     // Home Assistant is not answering: the tick is not shown as done (it could not be kept), and he is told why
     if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away', SLOW_SAY); return; }
     const done = c.status === 'completed';
@@ -967,7 +965,7 @@ export class FhKid extends LitElement {
   }
 
   private async _doToggle(c: ParsedChore, done: boolean, ticks: Record<string, number>): Promise<void> {
-    this._busy.add(c.uid);
+    this._busy.add(c.uid); paying.add(c.uid);
     const rowOf = (): Element | null => this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`);
     const slow = window.setTimeout(() => { const r = rowOf(); r?.setAttribute('data-busy', ''); r?.setAttribute('aria-busy', 'true'); }, 250);
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
@@ -988,9 +986,8 @@ export class FhKid extends LitElement {
       if (c.lane === 'job') this._flyMarble(row); }
     this._sound(done ? 'untick' : hush ? 'tick' : c.lane === 'job' ? 'coin' : 'tick');
     try {
-      await inTime(this.hass!.callService('todo', 'update_item', { item: c.uid, status: to }, { entity_id: this._e.chores }));
-      this._pending.delete(c.uid); // saved: from here the list from Home Assistant is the truth for this job
-      await inTime(this._award(c, done ? -1 : 1));
+      // (batch 30a) one tick-and-pay for his page, the morning board and the card (practice.ts); once the list has it, Home Assistant's list is the truth for this job
+      await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); });
       if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
@@ -1012,7 +1009,7 @@ export class FhKid extends LitElement {
       // (the tick itself saved and only its points failed: he is not told it didn't work)
       const m = err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again';
       if (undone) this._failed('save', m); else this._say(m);
-    } finally { this._busy.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
+    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
   /** Is this part of his day finished, and not yet celebrated today? (Asked at the tick, so its spoken line can carry the end too.) */
@@ -1044,8 +1041,8 @@ export class FhKid extends LitElement {
 
   /* ---------------- practice timer ---------------- */
   private _startPractice(c: ParsedChore): void {
-    this._practice = { uid: c.uid, end: Date.now() + c.minutes * 60_000, mins: c.minutes };
-    lsSet(`fh-practice-${this._e.slug}`, this._practice);
+    this._practice = { uid: c.uid, end: Date.now() + c.minutes * 60_000, mins: c.minutes, ...(c.song ? { song: true } : {}) };
+    keepTimer(this._e.slug, this._practice);
     this._sound('tap');
     this._say(c.song ? `${c.minutes} minutes of music. Go!` : `${c.minutes} minutes on the clock. You’ve got this.`);
     if (c.song) this._song(c.minutes);
@@ -1054,7 +1051,7 @@ export class FhKid extends LitElement {
    *  A child whose spoken cues are on hears it start and end, on the screen he is standing at. */
   private _startWedge(c: ParsedChore): void {
     this._practice = { uid: c.uid, end: Date.now() + WEDGE_MIN * 60_000, mins: WEDGE_MIN, wedge: true };
-    lsSet(`fh-practice-${this._e.slug}`, this._practice);
+    keepTimer(this._e.slug, this._practice);
     this._sound('tap');
     const m = `Two minutes. Let’s start: ${c.summary}.`;
     this._say(m); if (this.kid.cues?.on) say(m);
@@ -1062,17 +1059,38 @@ export class FhKid extends LitElement {
   /** A timed job tagged @song plays music for as long as its timer runs: when the music stops, time is up. */
   private _song(minutes: number): void { this.dispatchEvent(new CustomEvent('song', { detail: { minutes }, bubbles: true, composed: true })); }
   private _stopPractice(): void {
+    // (batch 30a) a timer whose time is up is the card's to end (it may be waiting for Home Assistant): a tap on its 0:00 does not throw the practice away
+    if (this._practice && Date.now() >= this._practice.end) return;
     if (this._chores.find((x) => x.uid === this._practice?.uid)?.song) this._song(0);
-    this._practice = null; lsSet(`fh-practice-${this._e.slug}`, null);
+    this._practice = null; keepTimer(this._e.slug, null);
   }
-  private _checkPractice(): void {
-    const p = this._practice;
-    if (!p || Date.now() < p.end) return;
-    const c = this._chores.find((x) => x.uid === p.uid);
-    this._stopPractice();
-    if (p.wedge) { this._sound('done'); const m = c && c.status !== 'completed' ? 'Two minutes done. You’ve started: keep going!' : 'Two minutes done. Nice start.'; this._say(m); if (this.kid.cues?.on) say(m); return; }
-    if (c?.song) this._say('Time’s up! All done? Tick it off.');
-    else if (c && c.status !== 'completed') { this._doToggle(c, false, lsGet('fh-ticks', {})); this._say(`Practice done – ${p.mins} minutes. Sounding good!`); }
+  /** (batch 30a, R-055) Each second: the timer drawn is the one kept under his name (the card ends timers, on any page, and clears it), and
+   *  what the card had to tell him while his page was shut is told now that it is open (the same day only). The page ends nothing itself. */
+  private _syncPractice(): void {
+    if (!this.kid) return;
+    const slug = this._e.slug, p = keptTimer(slug), q = this._practice;
+    if ((p?.uid ?? '') !== (q?.uid ?? '') || (p?.end ?? 0) !== (q?.end ?? 0)) this._practice = p;
+    if (!this._chores.length || this._noList) return;
+    const t = told(slug); if (!t) return;
+    tell(slug, null);
+    if (new Date(t.at).toDateString() !== new Date().toDateString()) return;
+    if (t.uid && this._chores.find((x) => x.uid === t.uid)?.status === 'completed') return;
+    this._say(t.msg);
+    if (t.ticked) this._maybeAllDone();
+  }
+  /** (batch 30a, R-055) The card has ended one of his timers while this page shows him: it has already ticked and paid a practice and
+   *  asked for the sound; the page says so in its own words (his cues speak the starter's line, as before). */
+  timerEnded(e: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean }): void {
+    this._practice = null;
+    const c = this._chores.find((x) => x.uid === e.uid);
+    if (e.kind === 'wedge') { const m = c && c.status !== 'completed' ? 'Two minutes done. You’ve started: keep going!' : 'Two minutes done. Nice start.'; this._say(m); if (this.kid.cues?.on) say(m); return; }
+    if (e.kind === 'song') { this._say('Time’s up! All done? Tick it off.'); return; }
+    if (!e.ticked) return;
+    this._chores = this._chores.map((x) => x.uid === e.uid ? { ...x, status: 'completed' } : x);
+    const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(e.uid)}"]`);
+    if (row) { spark('tick', row.querySelector('.check') ?? row); const w = (c?.summary ?? '').toLowerCase(); if (/trumpet|clarinet|piano|practice|music/.test(w)) spark('tada', row, { variant: /clarinet/.test(w) ? 'clarinet' : undefined }); }
+    this._say(`Practice done – ${e.mins} minutes. Sounding good!`);
+    this._maybeAllDone();
   }
 
   /* ---------------- rewards ---------------- */

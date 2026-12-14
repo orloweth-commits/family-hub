@@ -345,4 +345,81 @@ await section('batch 15 (R-050): a tick the youngest made is taken back after si
   await p.close();
 });
 
+// ---- batch 30a (R-055): a practice timer ends wherever the panel is
+await section('batch 30a (R-055): a timer ends wherever the panel is', async () => {
+  const W = 1920, H = 1080, C = () => document.querySelector('family-hub-card');
+  const item = (p, list, name) => p.evaluate(async ([l, n]) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: l })).items.find((i) => i.summary.startsWith(n)) ?? null, [list, name]);
+  const ticks = async (p, list = 'todo.riley_chores') => ((await calls(p)).match(new RegExp(`todo\\.update_item ${list.replace('.', '\\.')} [^\\n]*"status":"completed"`, 'g')) ?? []).length;
+  const pays = async (p, kid = 'riley') => ((await calls(p)).match(new RegExp(`script\\.fh_add_points [^\\n]*"kid":"${kid}"`, 'g')) ?? []).length;
+  const dones = (p) => p.evaluate(() => (window.__fhSounds ?? []).filter((l) => l.s === 'done' && l.level > 0).map((l) => l.level));
+  const fresh = (p) => p.evaluate(() => { window.__calls = []; if (window.__fhSounds) window.__fhSounds.length = 0; });
+  const kept = (p, slug = 'riley') => p.evaluate((s) => localStorage.getItem(`fh-practice-${s}`), slug);
+  const seed = (p, slug, uid, mins, extra = {}) => p.evaluate(([s, u, m, x]) => localStorage.setItem(`fh-practice-${s}`, JSON.stringify({ uid: u, end: Date.now() + m * 60000, mins: m, ...x })), [slug, uid, mins, extra]);
+  const grow = (p) => p.evaluate(() => Number(document.querySelector('family-hub-card').hass.states['input_number.riley_grow'].state));
+  const start = async (p, re = /Start 15 minute timer/) => { const b = p.getByRole('button', { name: re }); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(300); };
+  const run = async (p, t) => { await p.clock.runFor(t); await p.waitForTimeout(400); };
+  const line = (fails, words, good, seen) => console.log(`batch 30a (R-055) (${fails ? 'fails on main' : 'a guard: true on main'}): ${words}:`, ok(good), JSON.stringify(seen));
+
+  // 1. a 15-minute timer started on his page and the panel left: at 16 minutes ticked once, grown once, one done-class sound, the store cleared
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); const g0 = await grow(p); await start(p); await HOME(p); await fresh(p);
+    await run(p, '16:00'); const it = await item(p, 'todo.riley_chores', 'Clarinet practice'), r = { status: it?.status, grow: (await grow(p)) - g0, ticks: await ticks(p), pays: await pays(p), dones: await dones(p), kept: await kept(p) };
+    line(true, 'a 15-minute timer, the panel left: at 16 minutes the job is ticked, the growing count went up once and one done-class sound was asked for', r.status === 'completed' && r.grow === 1 && r.ticks === 1 && r.pays === 1 && r.dones.length === 1 && r.kept === 'null', r); await p.context().close(); }
+  // 2. a reload at minute 5
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '05:00');
+    await p.reload(); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(700); await HOME(p); /* the address opens his page again */ await fresh(p); await run(p, '11:00');
+    const r = { ticks: await ticks(p), pays: await pays(p) }; line(true, 'a reload at minute 5: one tick and one points call at the end', r.ticks === 1 && r.pays === 1, r); await p.context().close(); }
+  // 3. the card made afresh at minute 10
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '10:00'); await fresh(p);
+    await p.evaluate(() => window.__remake()); await p.waitForTimeout(500); await run(p, '06:00');
+    const r = { ticks: await ticks(p), pays: await pays(p) }; line(true, 'the card made afresh at minute 10: one tick and one points call at the end', r.ticks === 1 && r.pays === 1, r); await p.context().close(); }
+  // 4. his own page open at the end
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await fresh(p); await run(p, '15:02');
+    const r = { ticks: await ticks(p), pays: await pays(p), msg: await p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?._msg ?? '') };
+    line(false, 'his own page open at the end: one tick and one points call, and the page says so', r.ticks === 1 && r.pays === 1 && /^Practice done – 15 minutes/.test(r.msg), r); await p.context().close(); }
+  // 5. Home Assistant away across the end, back at minute 20: ticked once within a minute, and no sound (more than a minute late)
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '14:00'); await p.evaluate(() => window.__haDown(true)); await fresh(p);
+    await run(p, '06:00'); const away = await ticks(p); await p.evaluate(() => window.__haDown(false)); await run(p, '01:00');
+    const r = { away, ticks: await ticks(p), pays: await pays(p), dones: await dones(p) };
+    line(true, 'Home Assistant away across the end and back: ticked once within a minute of its return, with no sound', r.away === 0 && r.ticks === 1 && r.pays === 1 && r.dones.length === 0, r); await p.context().close(); }
+  // 5b. (the break-it review) a tap on the 0:00 of a timer whose end waits for Home Assistant does not throw the practice away
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await run(p, '14:00'); await p.evaluate(() => window.__haDown(true)); await run(p, '02:00');
+    await p.locator('fh-kid .play.going').click().catch(() => {}); await p.waitForTimeout(300); await fresh(p); await p.evaluate(() => window.__haDown(false)); await run(p, '01:00');
+    const r = { ticks: await ticks(p), pays: await pays(p) }; line(true, 'review: a tap on 0:00 while Home Assistant is away, then back: the practice is still ticked and paid once', r.ticks === 1 && r.pays === 1, r); await p.context().close(); }
+  // 6. two children's timers a minute apart: each ticks its own job, with its own sound
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '01:00');
+    const tr = await item(p, 'todo.charlie_chores', 'Trumpet practice'); await seed(p, 'charlie', tr.uid, 10); await fresh(p); await run(p, '15:00');
+    const r = { riley: await ticks(p), charlie: await ticks(p, 'todo.charlie_chores'), payR: await pays(p), payC: await pays(p, 'charlie'), dones: await dones(p) };
+    line(true, 'two children’s timers a minute apart: each ticks its own job and pays once, each with its own sound', r.riley === 1 && r.charlie === 1 && r.payR === 1 && r.payC === 1 && r.dones.length === 2, r); await p.context().close(); }
+  // 7. ticked on another screen at minute 10: no call at the end, and the timer is gone
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); await start(p); await HOME(p); await run(p, '10:00');
+    const it = await item(p, 'todo.riley_chores', 'Clarinet practice'); await p.evaluate((u) => document.querySelector('family-hub-card').hass.callService('todo', 'update_item', { item: u, status: 'completed' }, { entity_id: 'todo.riley_chores' }), it.uid); await fresh(p); await run(p, '06:00');
+    const r = { ticks: await ticks(p), pays: await pays(p), kept: await kept(p) }; line(true, 'ticked on another screen at minute 10: no call at the end, and the kept timer is cleared', r.ticks === 0 && r.pays === 0 && r.kept === 'null', r); await p.context().close(); }
+  // 8. "Start with me" on a 10-point job, the panel left: at 2 min 3 s nothing ticked or paid; one done-class sound; its line as the card's toast; cleared
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&nownext=1&timer=0');
+    const now = async () => (await p.locator('fh-kid .job.row.now .t.content').innerText().catch(() => '')).trim();
+    for (const n of ['Homework', 'Brush teeth']) if ((await now()).startsWith(n)) { const it = await item(p, 'todo.riley_chores', n); await p.evaluate((u) => document.querySelector('family-hub-card').hass.callService('todo', 'update_item', { item: u, status: 'completed' }, { entity_id: 'todo.riley_chores' }), it.uid); await p.waitForTimeout(500); }
+    const job = await item(p, 'todo.riley_chores', await now()), pts = Number(/\+(\d+)/.exec(job?.description ?? '')?.[1] ?? 0);
+    await p.locator('fh-kid [data-act="wedge"]').click(); await p.waitForTimeout(300); await HOME(p); await fresh(p); await run(p, '02:03'); // (its toast stands 4.5 s from the end at 2:00)
+    const r = { job: job?.summary, pts, calls: ((await calls(p)).match(/todo\.update_item|fh_add_points/g) ?? []).length, dones: await dones(p), toast: await toastOf(p, 'family-hub-card'), kept: await kept(p) };
+    line(false, '“Start with me” on a 10-point job, the panel left: at 2 min 3 s no tick and no points call', pts === 10 && r.calls === 0, r);
+    line(true, '“Start with me”, the panel left: at 2 min 3 s one done-class sound, its line as the toast, and the kept timer cleared', r.dones.length === 1 && /Two minutes done\. You’ve started: keep going!/.test(r.toast) && r.kept === 'null', r); await p.context().close(); }
+  // 9. a song job's end with his page shut: the pause is sent; no tick
+  { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0');
+    await p.evaluate(async () => { const h = document.querySelector('family-hub-card').hass; await h.callService('todo', 'add_item', { item: 'Tidy up 5 min' }, { entity_id: 'todo.riley_chores' }); });
+    const it = await item(p, 'todo.riley_chores', 'Tidy up'); await p.evaluate((u) => document.querySelector('family-hub-card').hass.callService('todo', 'update_item', { item: u, description: '@job @song' }, { entity_id: 'todo.riley_chores' }), it.uid);
+    await HOME(p); await seed(p, 'riley', it.uid, 5, { song: true }); await fresh(p); await run(p, '05:10');
+    const c = await calls(p), r = { pause: /media_player\.media_pause media_player\.rileys_homepod/.test(c), ticks: await ticks(p), pays: await pays(p), dones: await dones(p) };
+    line(true, 'a song job’s end with his page shut: the pause is sent', r.pause, r);
+    line(false, 'a song job’s end with his page shut: no tick, no points call and no sound', r.ticks === 0 && r.pays === 0 && r.dones.length === 0, r); await p.context().close(); }
+  // 10 to 13. the end's sound at his own level, from a page that is not his
+  const ends = async (qs, time, prefs) => { const p = await openAt(W, H, qs, time); if (prefs) await p.evaluate((x) => localStorage.setItem('family-hub-kid-riley', JSON.stringify(x)), prefs);
+    const it = await item(p, 'todo.riley_chores', 'Clarinet practice'); await seed(p, 'riley', it.uid, 1); await fresh(p); await run(p, '01:20');
+    const r = { ticks: await ticks(p), dones: await dones(p) }; await p.context().close(); return r; };
+  { const r = await ends('look=glass&page=planner&timer=0', '20:10'); line(true, 'at 8:10 pm the end ticks and its sound is asked for at the Soft level', r.ticks === 1 && r.dones.length === 1 && Math.abs(r.dones[0] - 0.35) < 0.01, r); }
+  { const r = await ends('look=glass&page=planner&timer=0&quietmute=1', '20:10'); line(true, 'at 8:10 pm with “Silent in quiet hours” on: the end ticks, and no sound', r.ticks === 1 && r.dones.length === 0, r); }
+  { const r = await ends('look=glass&page=planner&timer=0', '16:20', { sound: 'off' }); line(true, 'his Sounds Off, from the planner: the end ticks, and no sound', r.ticks === 1 && r.dones.length === 0, r); }
+  { const r = await ends('look=glass&page=kid&kid=1&timer=0', '16:20', { sound: 'off' }); line(true, 'his Sounds Off, from a brother’s page: the end ticks, and no sound', r.ticks === 1 && r.dones.length === 0, r); }
+});
+// ---- end batch 30a ----
+
 await finish();
