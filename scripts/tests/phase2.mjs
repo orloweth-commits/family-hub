@@ -726,7 +726,9 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   // 4. the Studio: a save that failed, its sentence; still shown 4 s after it appears (running clock); said in the youngest's Studio only
   for (const [kid, who] of [[2, 'youngest'], [0, 'eldest']]) await step(`the Studio, ${who}`, async () => {
     const page = await open(`look=glass&page=kid&kid=${kid}&studio=1`); await refuse(page, 'input_text', 'set_value'); await forget(page);
-    await K(page).locator('fh-studio button.primary').filter({ hasText: /Save my look|Done/ }).first().click(); await page.waitForTimeout(400);
+    await K(page).locator('fh-studio button.primary').filter({ hasText: /Save my look|Done/ }).first().click();
+    // (a busy machine: wait for the line itself, then time it from there)
+    await K(page).locator('fh-studio .toast:not([data-closing])').waitFor({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
     const m = await studioLine(page), h = await heard(page);
     await page.clock.runFor(4000); const m4 = await studioLine(page);
     ok(`31 (R-135): the ${who}’s Studio: a look that did not save shows “That didn’t save. Try again.”, still shown 4 s after it appears${kid === 2 ? ', and his voice is handed “That didn’t work. Try again, or ask a parent.”' : ', and the voice is handed nothing'}`,
