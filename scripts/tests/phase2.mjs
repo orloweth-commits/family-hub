@@ -79,7 +79,7 @@ for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=
 // 2b. the second review's cut, items 8 and 9: every child's two buttons in one order (his week, then rewards); the youngest's job card
 // has the morning board's large hollow circle, filled with a tick once done (Home Ground's Now card keeps its own "I did it!" alone);
 // on a phone "Start with me" sits under the job's words, not over them
-for (const [kid, want] of [[0, ['📅 My week', 'Rewards']], [1, ['📅 My week', 'Rewards']], [2, ['Coming up', 'My stars']]]) { // (batch 33: the gift gave its room to his number) const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
+for (const [kid, want] of [[0, ['📅 My week', 'Rewards']], [1, ['📅 My week', 'Rewards']], [2, ['Coming up', 'My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`); // (batch 33: the gift gave its room to his number)
   // (batch 41) the youngest's two are pictures with their words under them: the words are read
   // (batch 33) the Rewards tab now carries his number ("Rewards · 120"): the order is read without it
   const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim().replace(/ · \d+$/, '')));
