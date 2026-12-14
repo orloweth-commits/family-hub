@@ -79,7 +79,7 @@ for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=
 // 2b. the second review's cut, items 8 and 9: every child's two buttons in one order (his week, then rewards); the youngest's job card
 // has the morning board's large hollow circle, filled with a tick once done (Home Ground's Now card keeps its own "I did it!" alone);
 // on a phone "Start with me" sits under the job's words, not over them
-for (const [kid, want] of [[0, ['📅 My week', '🎁 Rewards']], [1, ['📅 My week', '🎁 Rewards']], [2, ['Coming up', 'My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
+for (const [kid, want] of [[0, ['📅 My week', 'Rewards']], [1, ['📅 My week', 'Rewards']], [2, ['Coming up', 'My stars']]]) { // (batch 33: the gift gave its room to his number) const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
   // (batch 41) the youngest's two are pictures with their words under them: the words are read
   // (batch 33) the Rewards tab now carries his number ("Rewards · 120"): the order is read without it
   const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim().replace(/ · \d+$/, '')));
@@ -863,7 +863,7 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   let page = await open('look=glass&page=kid&kid=0&nownext=1'); await setPts(page, 0, 120); await page.waitForTimeout(400); out.reader = await tabs(page); await page.context().close();
   page = await open('look=glass&page=kid&kid=2&nownext=1'); const star = await K(page).evaluate((k) => k.kid.star ?? 10); await setPts(page, 2, 12 * star); await page.waitForTimeout(400); out.youngest = await tabs(page); await page.context().close();
   ok('33: with 120 points the tab reads “Rewards · 120”; on the youngest’s page with 12 stars, “My stars · 12”; the tabs in the same order as before',
-    out.reader.length === 2 && /^📅 My week$/.test(out.reader[0]) && /Rewards · 120$/.test(out.reader[1]) && out.youngest.length === 2 && out.youngest[0] === 'Coming up' && out.youngest[1] === 'My stars · 12', out); }
+    out.reader.length === 2 && /^📅 My week$/.test(out.reader[0]) && out.reader[1] === 'Rewards · 120' && out.youngest.length === 2 && out.youngest[0] === 'Coming up' && out.youngest[1] === 'My stars · 12', out); }
 // ---- end batch 33 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');

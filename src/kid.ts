@@ -1639,8 +1639,9 @@ export class FhKid extends LitElement {
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
     // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
     const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
-    // (batch 33) the Rewards tab carries his number: points, or stars on the youngest's page
-    const have = this._have(), rw = this._picMode ? tab('rewards', `My stars · ${Math.floor(have / this._star)}`, starSvg(true, 24), 'My stars') : tab('rewards', `${older ? 'Rewards' : '🎁 Rewards'} · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
+    // (batch 33) the Rewards tab carries his number: points, or stars on the youngest's page. On a reading child's tab the number takes the gift's
+    // place: "🎁 Rewards · 120" left the words a pixel from the tab's edge at the wall's size
+    const have = this._have(), rw = this._picMode ? tab('rewards', `My stars · ${Math.floor(have / this._star)}`, starSvg(true, 24), 'My stars') : tab('rewards', `Rewards · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
     return html`<section class="glass card tabcard" aria-label=${t === 'rewards' ? 'Rewards' : 'Week'}>
       <div class="tabs">${wk}${rw}</div>
       <div class="tabbody scrolly" @scroll=${scrollCue}>${t === 'rewards' ? this._rewards() : this._weekBody()}</div></section>`;

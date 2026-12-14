@@ -11673,7 +11673,7 @@ const sp = 15, Ng = (a) => {
   _tabs() {
     const t = !!this.kid.older, i = this.oneAtATime && !this._tabPicked && this._block().todo.length > 0 || t && !this._tabPicked ? "week" : this._tab, s = (l, h, p, c = h) => d`<button class="tab tap ${p ? "pwb" : ""}" data-tab=${l} aria-pressed=${String(i === l)} @click=${() => {
       this._tab = l, this._tabPicked = !0, this._sound("tap"), this._picMode && Q(c);
-    }}>${p ? Ot(p, h) : h}</button>`, o = this._have(), r = this._picMode ? s("rewards", `My stars · ${Math.floor(o / this._star)}`, Ma(!0, 24), "My stars") : s("rewards", `${t ? "Rewards" : "🎁 Rewards"} · ${o}`), n = this._picMode ? s("week", "Coming up", a5(this._now)) : s("week", t ? "My week" : "📅 My week");
+    }}>${p ? Ot(p, h) : h}</button>`, o = this._have(), r = this._picMode ? s("rewards", `My stars · ${Math.floor(o / this._star)}`, Ma(!0, 24), "My stars") : s("rewards", `Rewards · ${o}`), n = this._picMode ? s("week", "Coming up", a5(this._now)) : s("week", t ? "My week" : "📅 My week");
     return d`<section class="glass card tabcard" aria-label=${i === "rewards" ? "Rewards" : "Week"}>
       <div class="tabs">${n}${r}</div>
       <div class="tabbody scrolly" @scroll=${Bt}>${i === "rewards" ? this._rewards() : this._weekBody()}</div></section>`;

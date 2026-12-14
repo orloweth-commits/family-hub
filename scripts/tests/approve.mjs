@@ -377,7 +377,7 @@ else {
       n === 1 && inRow.includes('A parent said not yet. Your points are safe.') && await K(page).locator('[data-answerline]').count() === 0 && await card(page).count() === 0, { n, inRow, fold: await fold(page) });
     await big.click(); await page.waitForTimeout(200); await K(page).locator('[data-act="ask-send"]').click(); await page.waitForTimeout(700);
     const t2 = await allText(page), l = await list(page, ASKS);
-    ok('33 (R-029): after he asks again, “not yet” is nowhere (the page or the list), and no page text says “tomorrow”',
+    ok('33 (R-029) guard: after he asks again, “not yet” is nowhere (the page or the list), and no page text says “tomorrow”',
       !/not yet/i.test(t2) && !/tomorrow/i.test(t2) && !l.some((x) => /^no /.test(x.description ?? '')) && l.filter((x) => x.status === 'needs_action').length === 1, { t2: t2.match(/.{0,30}(not yet|tomorrow).{0,30}/gi), l });
     await page.context().close(); }
 
