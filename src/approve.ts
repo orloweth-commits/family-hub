@@ -9,7 +9,8 @@ import { kidEntities } from './types';
  *                       with two buttons, Approve and Not yet
  *   a parent answers    Home Assistant hears the button, and for Approve takes the points and writes
  *                       the reward ledger itself (no screen has to be on); the line is marked answered
- *   the child is told   his page shows the answer the next time it is looked at, and clears the line
+ *   the child is told   his page shows the answer as a card until he presses its button (batch 33); a yes then stays as one
+ *                       quiet line to the end of the next day, and the line is cleared after that
  *
  * The answering is one automation, built by `haApprove()` from the card's
  * own configuration (as the digest's is), so no household's names are in
@@ -33,7 +34,7 @@ export const ASK_LIST = 'todo.family_hub_asks';
 export const ASK_PREFIX = 'ask ';
 export type Verdict = 'ok' | 'no' | 'short';
 /** One request. `id` always starts with a letter, so Home Assistant never reads it as a number. */
-export interface Ask { v: 1; id: string; k: 'reward' | 'job' | 'chat'; kid: string; who: string; name: string; /** a reward's cost, or the points a job earns (for the words only: Home Assistant reads a job's points from the job itself) */ cost: number; t: number; /** a job: its list and its id there */ list?: string; uid?: string }
+export interface Ask { v: 1; id: string; k: 'reward' | 'job' | 'chat'; kid: string; who: string; name: string; /** a reward's cost, or the points a job earns (for the words only: Home Assistant reads a job's points from the job itself) */ cost: number; t: number; /** a job: its list and its id there */ list?: string; uid?: string; /** (batch 33) when his page's card was pressed: the answer has been seen */ seen?: number }
 
 const NOTIFY = /^notify\.[a-z0-9_]+$/;
 export const askList = (cfg: FamilyHubConfig | undefined): string => cfg?.approve?.list ?? ASK_LIST;
@@ -50,6 +51,22 @@ export const askParse = (description: string | null | undefined): { ask: Ask; ve
   const m = /^(ask|ok|no|short) (\{.*\})\s*$/s.exec(String(description ?? ''));
   if (!m) return null;
   try { const a = JSON.parse(m[2]) as Ask; return a && a.v === 1 && typeof a.id === 'string' && typeof a.kid === 'string' ? { ask: a, ...(m[1] === 'ask' ? {} : { verdict: m[1] as Verdict }) } : null; } catch { return null; }
+};
+
+/** (batch 33, R-029) A parent's answer, as his page keeps it: the ask, what was said, and its line on the list. */
+export interface Answer { ask: Ask; v: Verdict; uid?: string }
+const TOLD_KEY = 'fh-answers-told', TOLD_DAYS = 30;
+/** The sound, the burst and the spoken line of an answer come once on each screen: true when this screen has had them already (and marks it). */
+const TOLD = new Set<string>();
+export const answerToldHere = (id: string): boolean => {
+  // (kept in memory too: a screen whose storage is blocked must not replay them on every redraw)
+  if (TOLD.has(id)) return true; TOLD.add(id);
+  try {
+    const now = Date.now(), m = JSON.parse(localStorage.getItem(TOLD_KEY) || '{}') as Record<string, number>;
+    if (m[id]) return true;
+    for (const k of Object.keys(m)) if (now - m[k] > TOLD_DAYS * 864e5) delete m[k];
+    m[id] = now; localStorage.setItem(TOLD_KEY, JSON.stringify(m)); return false;
+  } catch { return false; }
 };
 
 /** The child asks: one line on the list, then a notice to each phone with Approve and Not yet. Resolves to how many phones took it. */

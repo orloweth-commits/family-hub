@@ -429,6 +429,12 @@ const WALK = (k, [st, base]) => { const c = document.querySelector('family-hub-c
   if (st === 'open jar') k._jarOpen = true;
   if (st.startsWith('face ')) k._feel = st.slice(5);
   if (st === 'note') k._notes = [{ id: 'n41', text: 'A note from a parent, well done.' }];
+  // (batch 33, R-029) a parent's answer: its card, with his read-again button and its own
+  const A41 = (v, seen, name = 'Choose Friday dinner') => [{ ask: { v: 1, id: 'a41', k: 'reward', kid: 'max', who: 'Max', name, cost: 80, t: 1, ...(seen ? { seen: Date.now() } : {}) }, v }];
+  k._answers = st === 'answer' ? A41('ok', false) : st === 'answer folded' ? A41('ok', true) : st === 'not yet' ? A41('no', true) : [];
+  if (st === 'answer') k._noteDone = false;
+  if (st === 'not yet' || st === 'owed and asked') { k._tab = 'rewards'; k._tabPicked = true; }
+  k._owed = st === 'owed and asked' ? ['Choose Friday dinner'] : []; k._asked = st === 'owed and asked' ? [{ v: 1, id: 'a42', k: 'reward', kid: 'max', who: 'Max', name: 'Pick a story', cost: 20, t: 1 }] : [];
   if (st === 'parent’s list') { k._visit = true; k._showAll = true; k._showAllByParent = true; }
   // (batch 31, the break-it review) a failure's line on his page (shown, not said again here): the longest of his new ones
   if (st === 'a failure shown') k._say('That saved, but the stars may not have. Ask a parent.');
@@ -450,7 +456,7 @@ const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button')
 const EMOJI = /[\p{Extended_Pictographic}️]/u;
 const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']],
   ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
-  ['note', '2026-11-10T16:20'], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20']];
+  ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20']];
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
   for (const [st, time, pre, base] of STATES41) {
     const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });

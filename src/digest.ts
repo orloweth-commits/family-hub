@@ -130,7 +130,7 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
   );
   T.push(
     `{%- set ow = (owed[${j(owedEntity)}]['items'] | map(attribute='summary') | list) if (owed is defined and owed is mapping and ${j(owedEntity)} in owed) else [] -%}`,
-    `{%- if ow -%}${say(`'Rewards waiting: ' ~ (ow[:${MAX_OWED}] | join('; ')) ~ ((' (+' ~ ((ow | count) - ${MAX_OWED}) ~ ' more)') if (ow | count) > ${MAX_OWED} else '') ~ '.'`)}{%- endif -%}`
+    `{%- if ow -%}${say(`'Rewards to hand over: ' ~ (ow[:${MAX_OWED}] | join('; ')) ~ ((' (+' ~ ((ow | count) - ${MAX_OWED}) ~ ' more)') if (ow | count) > ${MAX_OWED} else '') ~ '.'`)}{%- endif -%}`
   );
   // what a child has asked a phone for and nobody has answered (approve.ts): the notice may have been missed
   if (approveOn(cfg)) T.push(

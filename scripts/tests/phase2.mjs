@@ -79,9 +79,10 @@ for (const kid of [0, 1, 2]) { const page = await open(`look=glass&page=kid&kid=
 // 2b. the second review's cut, items 8 and 9: every child's two buttons in one order (his week, then rewards); the youngest's job card
 // has the morning board's large hollow circle, filled with a tick once done (Home Ground's Now card keeps its own "I did it!" alone);
 // on a phone "Start with me" sits under the job's words, not over them
-for (const [kid, want] of [[0, ['📅 My week', '🎁 Rewards']], [1, ['📅 My week', '🎁 Rewards']], [2, ['Coming up', 'My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`);
+for (const [kid, want] of [[0, ['📅 My week', 'Rewards']], [1, ['📅 My week', 'Rewards']], [2, ['Coming up', 'My stars']]]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1`); // (batch 33: the gift gave its room to his number)
   // (batch 41) the youngest's two are pictures with their words under them: the words are read
-  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim()));
+  // (batch 33) the Rewards tab now carries his number ("Rewards · 120"): the order is read without it
+  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim().replace(/ · \d+$/, '')));
   ok(`child ${kid}: the two buttons read his week, then rewards`, JSON.stringify(tabs) === JSON.stringify(want), tabs);
   await page.context().close(); }
 for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const page = await open(`look=${look}&page=kid&kid=2&unlock=5`);
@@ -116,7 +117,7 @@ for (const kid of [0, 1]) { const page = await open(`look=glass&page=kid&kid=${k
 
 // 3. older mode: a plainer page, his week first, a private "Ask for a chat"
 { let page = await open('look=glass&page=kid&kid=0&nownext=1&older=1');
-  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
+  const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => [b.textContent.trim().replace(/ · \d+$/, ''), b.getAttribute('aria-pressed')]));
   ok('older: My week is the first tab and the one that is open', JSON.stringify(tabs) === JSON.stringify([['My week', 'true'], ['Rewards', 'false']]), tabs);
   ok('older: no feelings faces; a private "Ask for a chat" instead', (await K(page).locator('.feel').count()) === 0 && (await K(page).locator('.feelcard[data-private]').count()) === 1 && /Nothing shows on the wall/.test(await K(page).locator('.feelcard').innerText()));
   await K(page).getByRole('button', { name: /Show all/ }).click(); await page.waitForTimeout(300);
@@ -852,6 +853,18 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('31 (R-091): a tap on a showing toast on a child’s page removes it', was === 1 && (await K(page).locator('.says .toast').count()) === 0, was);
     await page.context().close(); }); }
 // ---- end batch 31 ----
+
+// ---- batch 33 (R-029, R-036): the Rewards tab carries his number ----
+{ const setPts = (page, kid, n) => page.evaluate(async ([i, v]) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); await c.hass.callService('input_number', 'set_value', { value: v }, { entity_id: k._e.points }); await c.updateComplete; await k.updateComplete; }, [kid, n]);
+  // (the page draws a new number on its next frame: wait for a tab that holds a number, not a fixed time)
+  const tabs = async (page) => { await page.waitForFunction(() => /· \d+/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.shadowRoot.querySelector('.tab[data-tab="rewards"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600);
+    return K(page).locator('.tab').evaluateAll((l) => l.map((b) => (b.querySelector('.pww') ?? b).textContent.trim())); };
+  const out = {};
+  let page = await open('look=glass&page=kid&kid=0&nownext=1'); await setPts(page, 0, 120); await page.waitForTimeout(400); out.reader = await tabs(page); await page.context().close();
+  page = await open('look=glass&page=kid&kid=2&nownext=1'); const star = await K(page).evaluate((k) => k.kid.star ?? 10); await setPts(page, 2, 12 * star); await page.waitForTimeout(400); out.youngest = await tabs(page); await page.context().close();
+  ok('33: with 120 points the tab reads “Rewards · 120”; on the youngest’s page with 12 stars, “My stars · 12”; the tabs in the same order as before',
+    out.reader.length === 2 && /^📅 My week$/.test(out.reader[0]) && out.reader[1] === 'Rewards · 120' && out.youngest.length === 2 && out.youngest[0] === 'Coming up' && out.youngest[1] === 'My stars · 12', out); }
+// ---- end batch 33 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
