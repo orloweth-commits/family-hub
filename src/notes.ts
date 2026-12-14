@@ -296,7 +296,7 @@ export class FhNotes extends LitElement {
 
   render(): TemplateResult {
     const [msg, msgOut] = linger(this, 'msg', this._msg);
-    if (this._missing) return html`<section class="glass nempty"><span class="nbig" aria-hidden="true">📝</span><h2 class="t-head">Notes needs its list</h2><span class="muted">Add a Local To-do list called “Family notes” in Home Assistant (Settings, Devices and services), or set <code>notes.list</code> in the card.</span></section>`;
+    if (this._missing) return html`<section class="glass nempty"><span class="nbig" aria-hidden="true">📝</span><h2 class="t-head">Notes needs its list</h2><span class="muted">In Home Assistant: add a Local To-do list called “Family notes” (Settings, Devices and services), or set <code>notes.list</code> in the card.</span></section>`;
     const all = this._notes ?? [], open = all.filter((n) => !n.done), done = all.filter((n) => n.done);
     const order = [...open].sort((a, b) => Number(b.pin) - Number(a.pin) || (a.remind && b.remind ? a.remind.localeCompare(b.remind) : Number(!!b.remind) - Number(!!a.remind)) || b.at - a.at);
     const list = this._showDone ? done.sort((a, b) => b.at - a.at) : order;

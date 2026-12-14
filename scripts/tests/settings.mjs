@@ -159,7 +159,8 @@ page = await open('look=glass&sheet=settings&pane=medicines');
 { const w = await S(page).evaluate((e) => { const pane = e.shadowRoot; return `${pane.textContent} ${[...pane.querySelectorAll('[aria-label],[title],[placeholder]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''} ${x.getAttribute('placeholder') ?? ''}`).join(' ')}`; });
   ok('batch 24: Settings\' Medicines section says "Medicine", never "medication", in its words or its controls\' names', /Medicine sheet/.test(w) && !/medication/i.test(w), (w.match(/.{0,30}medication.{0,30}/i) ?? [''])[0] || 'clean'); }
 await S(page).getByLabel('Medicine 1 name').fill('Morning tablet'); await dial(page, S(page).locator('[data-med="0"] .stime'), 1, 3);
-await save(page);
+// (batch 23) moving a daily medicine's time, or removing one, asks the strict pad: the right PIN, then it saves
+await save(page); ok('batch 23: moving a medicine’s time asks the PIN', await page.locator('fh-pin').count() === 1); await pin(page, '1234');
 ok('medicine name and time saved', await cfg(page, '(c) => JSON.stringify(c.meds[0])') === '{"id":"riley_am","who":"Riley","label":"Morning tablet","time":"07:45"}', await cfg(page, '(c) => JSON.stringify(c.meds[0])'));
 await S(page).locator('[data-act="med-add"]').click(); await page.waitForTimeout(200); await page.keyboard.type('Evening tablet');
 await S(page).locator('[data-med="2"]').getByRole('button', { name: 'Max' }).click();
@@ -169,7 +170,7 @@ await save(page);
   const t = await S(page).locator('[data-med="2"]').innerText(); ok('it lists the helpers to make, by name', t.includes(`input_datetime.fh_med_${m.id}`) && t.includes(`input_text.fh_med_${m.id}_by`) && /Not ready yet/.test(t));
   await S(page).locator('[data-med="2"] [data-act="med-helpers"]').click(); await page.waitForTimeout(500);
   ok('“Make them now” makes both helpers', (await page.evaluate(() => window.__calls.filter((c) => /\/create/.test(c)).join(' | '))) === `ws.input_datetime/create fh_med_${m.id} | ws.input_text/create fh_med_${m.id}_by` && /Ready/.test(await S(page).locator('[data-med="2"]').innerText())); }
-await S(page).getByRole('button', { name: 'Remove Evening tablet' }).click(); await S(page).getByLabel('medicine name 1').fill('Antihistamine'); await save(page);
+await S(page).getByRole('button', { name: 'Remove Evening tablet' }).click(); await S(page).getByLabel('medicine name 1').fill('Antihistamine'); await save(page); await pin(page, '1234');
 ok('medicine removed; “something else” list saved', await cfg(page, '(c) => c.meds.length + c.med_extras.join()') === '2Antihistamine,Ibuprofen');
 await S(page).getByLabel('Medicine 2 name').fill(''); await save(page);
 ok('a medicine with no name is not saved', /needs a name/.test(await state(page)) && await cfg(page, '(c) => c.meds[1].label') === 'Morning dose');
@@ -614,6 +615,151 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   ok('a save that adds a private word rewrites the nightly artwork’s automation, the word in it', posted === 1 && Array.isArray(body) && body.includes('tuxedo'), { posted, priv: body, state: await state(page) });
   ok('the nightly artwork switched off stays off after that save (guard)', await page.evaluate(() => document.querySelector('family-hub-card').hass.states['automation.family_hub_nightly_art'].state) === 'off' && await page.evaluate(() => !(window.__calls ?? []).some((c) => /automation\.turn_on/.test(c))));
   await page.close(); }
+
+// ---- batch 23: Settings cannot write over points or the jar (R-099), the card's own checks and ranges (R-129), directions that name a
+// real section (R-136), a removed reward keeps its place (R-102 in part), who may approve (R-019's sentence), and a Medicines save asks.
+// Its own browser context, so earlier sections' versions and marks are not in its storage
+{ const cctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+  const openC = async (qs, time = '16:20') => { const page = await cctx.newPage(); page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(500); return page; };
+  const fold = (t) => t.replace(/[‘’]/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const section = async (name, run) => { try { await run(); } catch (e) { ok(name, false, String(e).split('\n')[0]); } };
+  // the card's own helpers, as the preview's configuration names them (each child's, the jar, the voice's count, the medicines')
+  const OWN = `(c) => { const s = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_'); const out = ['input_number.family_jar', c.voice?.count ?? 'input_number.fh_voice_chars'];
+    for (const k of c.kids ?? []) { const x = s(k.id ?? k.name); out.push(k.points ?? 'input_number.' + x + '_points', 'input_number.' + x + '_lifetime_points', 'input_number.' + x + '_streak', 'input_number.' + x + '_grow'); }
+    for (const m of c.meds ?? []) out.push('input_datetime.fh_med_' + m.id, 'input_text.fh_med_' + m.id + '_by'); return out; }`;
+
+  // R-099: the picker under Screen brightness
+  await section('the backlight picker offers lights and numbers only, none of the panel’s own helpers (a child’s, the jar, the voice count, a medicine’s)', async () => {
+    const page = await openC('look=glass&unlock=5&sheet=settings&pane=screen');
+    const own = await cfg(page, OWN), picks = await S(page).locator('[role="group"][aria-label="lights and numbers"] button[data-e]').evaluateAll((l) => l.map((b) => b.dataset.e));
+    const bad = picks.filter((e) => own.includes(e) || !/^(light|number)\./.test(e));
+    ok('the backlight picker offers lights and numbers only, none of the panel’s own helpers (a child’s, the jar, the voice count, a medicine’s)', picks.length > 0 && picks.some((e) => e.startsWith('light.')) && bad.length === 0, { offered: picks.length, first: picks.slice(0, 6), bad: bad.slice(0, 8) });
+    await page.close(); });
+  await section('a draft whose backlight is a child’s points helper is refused with a message, and the card refuses it too', async () => {
+    const page = await openC('look=glass&unlock=5&sheet=settings&pane=screen');
+    const pts = (await cfg(page, OWN))[2], was = await cfg(page, '(c) => c.art?.backlight ?? null');
+    await page.evaluate((id) => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings'); s._edit((x) => { x.art = { ...(x.art ?? {}), backlight: id }; }); }, pts);
+    await page.waitForTimeout(200); await save(page);
+    const said = await state(page), now = await cfg(page, '(c) => c.art?.backlight ?? null'), dash = await saves(page);
+    const card = await page.evaluate((id) => { const el = document.createElement('family-hub-card'), c = structuredClone(document.querySelector('family-hub-card')._config); c.art = { ...(c.art ?? {}), backlight: id }; try { el.setConfig(c); return 'taken'; } catch (e) { return String(e.message); } }, pts);
+    ok('a draft whose backlight is a child’s points helper is refused with a message, and the card refuses it too', now === was && /backlight/.test(said) && /backlight/.test(card) && card !== 'taken', { said, card, now, saves: dash });
+    await page.close(); });
+
+  // R-129: the card's configError takes Settings' own checks and the ranges (the logic tester's 29: the thirtieth is not spelt out)
+  const WRONG = [
+    ['a reward costing -50', (c) => { c.kids[0].rewards = [{ name: 'Movie night', cost: -50 }]; }], ['a reward costing “fifty”', (c) => { c.kids[0].rewards = [{ name: 'Movie night', cost: 'fifty' }]; }],
+    ['a jar target of 0', (c) => { c.jar = { ...(c.jar ?? {}), target: 0 }; }], ['a jar target of -10', (c) => { c.jar = { ...(c.jar ?? {}), target: -10 }; }], ['a jar target of “lots”', (c) => { c.jar = { ...(c.jar ?? {}), target: 'lots' }; }],
+    ['term_points -5', (c) => { c.jar = { ...(c.jar ?? {}), term_points: -5 }; }], ['star 0', (c) => { c.kids[0].star = 0; }], ['star -5', (c) => { c.kids[0].star = -5; }],
+    ['a morning that ends before it starts', (c) => { c.morning = { start: '08:00', end: '07:00' }; }], ['a morning that starts at 25:00', (c) => { c.morning = { start: '25:00', end: '08:45' }; }],
+    ['a leaving time after the window', (c) => { c.morning = { start: '06:30', end: '08:45', leave_by: '09:30' }; }],
+    ['idle_seconds -5', (c) => { c.idle_seconds = -5; }], ['idle_seconds “abc”', (c) => { c.idle_seconds = 'abc'; }], ['idle_seconds 1', (c) => { c.idle_seconds = 1; }],
+    ['music_home_seconds 0', (c) => { c.music_home_seconds = 0; }], ['music_home naming a light', (c) => { c.music_home = ['light.kitchen']; }],
+    ['a term that ends before it starts', (c) => { c.school_terms = [['2027-04-02', '2027-01-27']]; }], ['a term written 3/12/2026', (c) => { c.school_terms = [['3/12/2026', '2026-12-18']]; }],
+    ['bins day 9', (c) => { c.bins = { ...(c.bins ?? {}), day: 9 }; }], ['a medicine at 25:99', (c) => { c.meds = [{ id: 'a_dose', label: 'A dose', time: '25:99' }]; }],
+    ['a bedtime of “late”', (c) => { c.kids[0].bedtime = 'late'; }], ['two children with one name', (c) => { c.kids[1].name = c.kids[0].name; }],
+    ['quiet hours “soon”', (c) => { c.quiet = { ...(c.quiet ?? {}), start: 'soon' }; }], ['pin_minutes 2.5', (c) => { c.pin_minutes = 2.5; }], ['pin_minutes NaN', (c) => { c.pin_minutes = NaN; }],
+    ['weekly 0.5', (c) => { c.kids[0].rewards = [{ name: 'Screen time', cost: 30, weekly: 0.5 }]; }],
+    ['a calendar that does not exist', (c) => { c.calendars = [...(c.calendars ?? []), { entity: 'calendar.nowhere', colour: 1 }]; }], ['a list that does not exist', (c) => { c.reminders = 'todo.nowhere'; }], ['a weather entity that does not exist', (c) => { c.weather = 'weather.nowhere'; }]];
+  const ENTITY = new Set(['a calendar that does not exist', 'a list that does not exist', 'a weather entity that does not exist']);
+  const ACCEPTED = [['idle_seconds 0', (c) => { c.idle_seconds = 0; }], ['idle_seconds 10', (c) => { c.idle_seconds = 10; }], ['idle_seconds 600', (c) => { c.idle_seconds = 600; }],
+    ['music_home_seconds 5', (c) => { c.music_home_seconds = 5; }], ['music_home_seconds 600', (c) => { c.music_home_seconds = 600; }], ['star 1', (c) => { c.kids[0].star = 1; }], ['the preview’s own configuration', () => {}]];
+  // each row: Settings' save check (what Save runs first: the draft, with Home Assistant's states) and the card's own (setConfig); the three
+  // rows about Home Assistant's entities are Settings' only (the card never refuses for an entity that is slow to appear)
+  const judge = (page, rows) => page.evaluate((rows) => { const card = document.querySelector('family-hub-card'), s = card.shadowRoot.querySelector('fh-settings');
+    return rows.map(([name, f]) => { const c = structuredClone(card._config); (0, eval)(`(${f})`)(c); const keep = s._draft; s._draft = c; const set = s._next(); s._draft = keep;
+      let cardSaid = 'taken'; try { document.createElement('family-hub-card').setConfig(c); } catch (e) { cardSaid = String(e.message); }
+      return { name, settings: typeof set === 'string' ? set : 'taken', card: cardSaid }; }); }, rows.map(([n, f]) => [n, String(f)]));
+  await section('every wrong value in the table is refused by Settings’ save, and by the card itself except the three missing entities (29 rows)', async () => {
+    const page = await openC('look=glass&unlock=5&sheet=settings&pane=advanced');
+    const got = await judge(page, WRONG), missed = got.filter((r) => r.settings === 'taken' || (!ENTITY.has(r.name) && r.card === 'taken'));
+    ok('every wrong value in the table is refused by Settings’ save, and by the card itself except the three missing entities (29 rows)', got.length === 29 && missed.length === 0, missed.length ? missed : `${got.length} refused`);
+    const ends = await judge(page, ACCEPTED), refused = ends.filter((r) => r.settings !== 'taken' || r.card !== 'taken');
+    ok('each range’s two ends and the preview’s own configuration are accepted by both (guard)', ends.length === 7 && refused.length === 0, refused.length ? refused : 'all taken');
+    await page.close(); });
+
+  // R-136: every direction a person can read names one of the thirteen sections, or its sentence begins "In Home Assistant:". A rule over the
+  // source's strings (comments left out), not a search for a few words
+  await section('every direction to a Settings section names a real one, or begins “In Home Assistant:”; a direction to press a control finds it in that section', async () => {
+    const SECTIONS = ['Children', 'Rewards', 'Mornings', 'Medicines', 'Household', 'Screen', 'Sound and music', 'Artwork', 'Phones and alerts', 'House info', 'PIN', 'Health', 'Advanced'];
+    const SRC = path.join(ROOT, 'src'), bad = [], presses = [];
+    const stem = (w) => w.toLowerCase().replace(/s$/, '');
+    for (const f of fs.readdirSync(SRC).filter((x) => x.endsWith('.ts'))) {
+      fs.readFileSync(path.join(SRC, f), 'utf8').split('\n').forEach((raw, i) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(raw)) return;
+        const line = raw.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/\s.*$/, '').replace(/\bwhat: '[^']*'/g, '');
+        const where = `${f}:${i + 1}`, inHa = (at) => { const before = line.slice(0, at), cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf('>'), before.lastIndexOf("'"), before.lastIndexOf('`')); return /^\s*In Home Assistant:/.test(before.slice(cut + 1)) || /In Home Assistant:[^.]*$/.test(before.slice(cut + 1)); };
+        const named = (at) => SECTIONS.find((s) => line.startsWith(s, at) && !/[A-Za-z]/.test(line[at + s.length] ?? ''));
+        for (const m of line.matchAll(/Settings, (?=[A-Z])|\b[Uu]nder (?=[A-Z])/g)) { const at = m.index + m[0].length, s = named(at);
+          if (!s && !inHa(m.index)) bad.push(`${where} “${line.slice(m.index, at + 24)}”`);
+          const p = /^[^.]*?, press “([^”]+)”/.exec(line.slice(at)); if (s && p) presses.push({ where, section: s, control: p[1] }); }
+        for (const m of line.matchAll(/ \(([A-Z][a-z]+(?: [a-z]+)*)\)/g)) { const w = m[1].split(' ')[0];
+          if (SECTIONS.some((s) => stem(s.split(' ')[0]) === stem(w)) && !SECTIONS.includes(m[1])) bad.push(`${where} “(${m[1]})”`); }
+      });
+    }
+    // the controls those directions name, in their sections: the preview set up so each is drawn (the digest's and approvals' phones chosen
+    // with nothing yet in Home Assistant, the nightly artwork's automation there, the eldest's cues switched on with nothing in Home Assistant)
+    const PANE = { Artwork: 'pictures', 'Phones and alerts': 'people', Children: 'children' }, missing = [];
+    for (const pr of presses) {
+      const page = await openC(`look=glass&painted=1&cues=1&digest=1&approve=1&unlock=5&sheet=settings&pane=${PANE[pr.section] ?? 'advanced'}`);
+      await page.evaluate(() => { const c = document.querySelector('family-hub-card'), id = 'automation.family_hub_nightly_art'; c.hass.states[id] = { entity_id: id, state: 'on', attributes: { friendly_name: 'Family Hub: nightly art' } }; c.hass = { ...c.hass }; });
+      await page.waitForTimeout(600);
+      const words = await S(page).locator('.sbody button, main button, button').evaluateAll((l) => l.map((b) => b.textContent.trim()));
+      if (!words.includes(pr.control)) missing.push(`${pr.where}: “${pr.control}” not in ${pr.section}`);
+      await page.close(); }
+    ok('every direction to a Settings section names a real one, or begins “In Home Assistant:”; a direction to press a control finds it in that section', bad.length === 0 && missing.length === 0 && presses.length >= 3, bad.length || missing.length ? { bad, missing } : `${presses.length} controls found`);
+  });
+
+  // R-102, one part: a removed reward leaves "Removed" with an Undo in its place for eight seconds, so a double tap on a bin removes one
+  await section('a double tap on a reward’s bin removes one reward: “Removed” and Undo stand in its place for 8 s, and Undo puts it back', async () => {
+    const page = await openC('look=glass&unlock=5&sheet=settings&pane=rewards');
+    const names = () => S(page).locator('.scard[data-list] [data-reward] input[data-f$=".name"]').evaluateAll((l) => l.map((i) => i.value));
+    const before = await names(), bin = await S(page).locator('.scard[data-list] [data-reward="0"] button.bad').boundingBox();
+    await page.mouse.click(bin.x + bin.width / 2, bin.y + bin.height / 2); await page.waitForTimeout(120); await page.mouse.click(bin.x + bin.width / 2, bin.y + bin.height / 2); await page.waitForTimeout(250);
+    const after = await names(), row = fold(await S(page).locator('[data-gone]').innerText().catch(() => ''));
+    await page.clock.runFor(4000); const at4 = await S(page).locator('[data-gone]').count();
+    await page.clock.runFor(4200); await page.waitForTimeout(150); const at8 = await S(page).locator('[data-gone]').count();
+    ok('a double tap on a reward’s bin removes one reward: “Removed” and Undo stand in its place, still there at 4 s and gone after 8 s', after.length === before.length - 1 && after[0] === before[1] && /^Undo Removed: /.test(row) && row.includes(before[0]) && at4 === 1 && at8 === 0, { before, after, row, at4, at8 });
+    const p2 = await openC('look=glass&unlock=5&sheet=settings&pane=rewards'); const n2 = () => S(p2).locator('.scard[data-list] [data-reward] input[data-f$=".name"]').evaluateAll((l) => l.map((i) => i.value));
+    const b2 = await n2(); await S(p2).locator('.scard[data-list] [data-reward="1"] button.bad').click(); await p2.waitForTimeout(200); await S(p2).locator('[data-act="reward-undo"]').click(); await p2.waitForTimeout(200);
+    ok('Undo puts the removed reward back in its own place', JSON.stringify(await n2()) === JSON.stringify(b2), { before: b2, after: await n2() });
+    await page.close(); await p2.close(); });
+
+  // R-019's sentence: under the phones that approve, who may approve and how many phones are listed
+  await section('under the approving phones: “List only a parent’s own phone…” and how many are listed', async () => {
+    const page = await openC('look=glass&unlock=5&sheet=settings&pane=people');
+    const one = fold(await S(page).locator('[data-card="approve"] [data-ap-who]').innerText().catch(() => ''));
+    await S(page).locator('[data-card="approve"] [data-ap]').evaluateAll((l) => l.find((b) => b.getAttribute('aria-pressed') === 'false')?.click()); await page.waitForTimeout(250);
+    const two = fold(await S(page).locator('[data-card="approve"] [data-ap-who]').innerText().catch(() => '')), n = (await cfg(page, '(c) => c.approve?.notify?.length ?? 0'));
+    ok('under the approving phones: “List only a parent’s own phone. Anyone who can unlock a listed phone can approve.” and how many are listed', one === `List only a parent's own phone. Anyone who can unlock a listed phone can approve. ${n ? `${n} ${n === 1 ? 'phone is' : 'phones are'} listed.` : 'No phone is listed.'}` && two.endsWith(`${n + 1} ${n + 1 === 1 ? 'phone is' : 'phones are'} listed.`), { one, two, n });
+    await page.close(); });
+
+  // a Medicines save asks even when unlocked: removing a daily medicine, moving its time or changing whose it is shows the strict pad
+  await section('a Medicines save asks even when unlocked', async () => {
+    const viaCog = async () => { const page = await openC('look=glass&unlock=5');
+      await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
+    const lockOpen = (page) => page.evaluate(() => /^Unlocked for parents/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('header [data-act="lock"]')?.getAttribute('aria-label') ?? ''));
+    const seen = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
+    const saveC = async (page) => { const b = S(page).locator('.sft [data-act="save"]'); if (await b.isEnabled()) { await b.click(); await page.waitForTimeout(450); } };
+    const meds = (page) => cfg(page, '(c) => JSON.stringify(c.meds)');
+    const rows = [];
+    for (const [name, change, asks] of [
+      ['the daily medicine removed', async (page) => { await S(page).locator('[data-med="0"] button.bad').first().click(); }, true],
+      ['its time moved', async (page) => { await dial(page, S(page).locator('[data-med="0"] .stime').first(), 1, 0); }, true],
+      ['its child changed', async (page) => { await S(page).locator('[data-med="0"] .schips button[aria-pressed="false"]').first().click(); }, true],
+      ['its name retyped (guard)', async (page) => { await S(page).locator('[data-med="0"] input').first().fill('Morning tablet'); }, false]]) {
+      const page = await viaCog(), open = await lockOpen(page); await go(page, 'medicines');
+      const was = await meds(page); await change(page); await page.waitForTimeout(200); await saveC(page);
+      const pads = await seen(page), same = await meds(page) === was, head = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-pin')?.shadowRoot.querySelector('h2')?.textContent.trim() ?? '');
+      let after = null; if (pads) { await pin(page, '1234'); await page.waitForTimeout(300); after = await meds(page) !== was; }
+      rows.push({ name, open, pads, same, head, after, ok: open && (asks ? pads === 1 && same && after === true && head === 'Change the daily medicines?' : pads === 0 && !same) });
+      await page.close(); }
+    ok('a Medicines save asks even when unlocked: removed, its time moved or its child changed each show one visible pad (“Change the daily medicines?”), nothing changed until the PIN', rows.slice(0, 3).every((r) => r.ok), rows.slice(0, 3));
+    ok('a medicine’s name retyped and saved shows no pad (guard)', rows[3].ok, rows[3]);
+  });
+  await cctx.close(); }
+// ---- end batch 23 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');

@@ -1,4 +1,4 @@
-import type { FamilyHubConfig } from './types';
+import { kidEntities, type FamilyHubConfig } from './types';
 
 /* ------------------------------------------------------------------ *
  * The rules a card configuration must pass. The card applies them when
@@ -13,8 +13,99 @@ export const TIME_RE = /^\d{1,2}:\d{2}(:\d{2})?$/;
 export const isTime = (t: unknown): boolean => { if (!TIME_RE.test(String(t ?? ''))) return false; const [h, m] = String(t).split(':').map(Number); return h < 24 && m < 60; };
 export const isPin = (p: unknown): boolean => /^\d{4,8}$/.test(String(p ?? ''));
 
-/** The first thing wrong with a configuration, in words for the person who wrote it, or null when the card accepts it. */
-export const configError = (config: FamilyHubConfig | null | undefined): string | null => {
+const hmOf = (t: string): number => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Every helper the card itself reads or writes: each child's, the family jar, the voice's count and texts, the medicines' and the panel's message.
+ *  None of them may be handed to the card as something else to drive (the screen's backlight wrote its brightness into the jar: R-099). */
+export const ownHelpers = (config: FamilyHubConfig | null | undefined): Set<string> => {
+  const out = new Set<string>(['input_number.family_jar', 'input_number.fh_voice_chars', 'input_text.fh_voice_id', 'input_text.fh_voice_files', 'input_text.fh_panel_message']);
+  for (const k of config?.kids ?? []) if (k?.name || k?.id) { const e = kidEntities(k); for (const id of [e.points, e.lifetime, e.streak, e.grow, e.avatar, e.week, e.goal]) out.add(id); }
+  const v = (config as { voice?: { count?: string; sync?: { voice?: string; files?: string } } } | null | undefined)?.voice;
+  for (const id of [v?.count, v?.sync?.voice, v?.sync?.files]) if (id) out.add(id);
+  for (const m of config?.meds ?? []) if (m?.id) { out.add(`input_datetime.fh_med_${m.id}`); out.add(`input_text.fh_med_${m.id}_by`); }
+  return out;
+};
+/** What may set the screen's backlight: a light or a number entity, and never one of the card's own helpers. */
+export const backlightOk = (id: string, config: FamilyHubConfig | null | undefined): boolean => /^(light|number)\.[a-z0-9_]+$/.test(id) && !ownHelpers(config).has(id) && !/^number\.fh_/.test(id);
+
+/** The first thing wrong with a configuration, in words for the person who wrote it, or null when the card accepts it.
+ *  With `states` (Settings passes Home Assistant's), the calendars, lists and weather it names must also be there; the card itself never
+ *  refuses for that, so a list that is slow to appear after a restart cannot blank the panel. */
+export const configError = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>): string | null => {
+  const p = configProblem(config, states);
+  return p ? `Family Hub: ${p.msg}` : null;
+};
+/** The same, with the section of Settings that holds the setting (a pane's id), so Settings can send the parent there. */
+export const configProblem = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>): { pane: string; msg: string } | null => {
+  const base = cardRules(config);
+  if (base) return { pane: PANE_OF.find(([re]) => re.test(base))?.[1] ?? 'advanced', msg: base.replace(/^Family Hub: /, '') };
+  const c = config!;
+  // (batch 23, R-129) Settings' own checks and the ranges, for a configuration written by hand too
+  const names = new Set<string>();
+  for (const k of c.kids ?? []) {
+    const n = String(k.name).trim().toLowerCase();
+    if (names.has(n)) return { pane: 'children', msg: `two children are called ${k.name}; each needs a different name` };
+    names.add(n);
+    if (k.bedtime !== undefined && !isTime(k.bedtime)) return { pane: 'children', msg: `${k.name}’s bedtime should be a time like "19:30"` };
+    if (k.leave_by !== undefined && !isTime(k.leave_by)) return { pane: 'morning', msg: `${k.name}’s leave_by should be a time like "07:50"` };
+    if (k.star !== undefined && !(num(k.star) && k.star >= 1)) return { pane: 'children', msg: `star for ${k.name} should be a number of points, 1 or more` };
+    for (const r of [...(k.rewards ?? []), ...(k.rewards_draft ?? [])]) {
+      if (!String(r?.name ?? '').trim()) return { pane: 'rewards', msg: `every reward of ${k.name}’s needs a name` };
+      if (!(num(r.cost) && r.cost >= 0)) return { pane: 'rewards', msg: `the cost of “${r.name}” should be a number of points, 0 or more` };
+      if (r.weekly !== undefined && !Number.isInteger(r.weekly)) return { pane: 'rewards', msg: `weekly on “${r.name}” should be a whole number of times a week` };
+    }
+  }
+  const jar = c.jar;
+  if (jar?.target !== undefined && !(num(jar.target) && jar.target >= 1)) return { pane: 'rewards', msg: 'jar.target should be a number of marbles, 1 or more' };
+  if (jar?.term_points !== undefined && !(num(jar.term_points) && jar.term_points >= 0)) return { pane: 'rewards', msg: 'jar.term_points should be a number of points, 0 or more (0 = off)' };
+  const m = c.morning ?? {};
+  for (const [k, t] of [['start', m.start], ['end', m.end], ['leave_by', m.leave_by]] as const) if (t !== undefined && !isTime(t)) return { pane: 'morning', msg: `morning.${k} should be a time like "06:30"` };
+  const ms = hmOf(m.start ?? '06:30'), me = hmOf(m.end ?? '08:45');
+  if (me <= ms) return { pane: 'morning', msg: 'the morning board has to end after it starts' };
+  for (const [who, t] of [['the morning board', m.leave_by], ...(c.kids ?? []).map((k) => [k.name, k.leave_by])] as [string, string | undefined][]) if (t !== undefined && hmOf(t) > me) return { pane: 'morning', msg: `${who === 'the morning board' ? 'the morning board’s' : `${who}’s`} leaving time is after the morning board ends` };
+  for (const t of c.school_terms ?? []) {
+    const [a, b] = Array.isArray(t) ? t : [];
+    if (!DAY_RE.test(String(a ?? '')) || !DAY_RE.test(String(b ?? ''))) return { pane: 'morning', msg: 'each school term should be two dates like ["2027-01-27", "2027-04-02"]' };
+    if (String(a) > String(b)) return { pane: 'morning', msg: `the term from ${a} ends before it starts` };
+  }
+  if (c.idle_seconds !== undefined && !(num(c.idle_seconds) && (c.idle_seconds === 0 || (c.idle_seconds >= 10 && c.idle_seconds <= 600)))) return { pane: 'advanced', msg: 'idle_seconds should be 0 (never) or a number of seconds from 10 to 600' };
+  if (c.music_home_seconds !== undefined && !(num(c.music_home_seconds) && c.music_home_seconds >= 5 && c.music_home_seconds <= 600)) return { pane: 'music', msg: 'music_home_seconds should be a number of seconds from 5 to 600' };
+  if (c.music_home !== undefined && !(Array.isArray(c.music_home) && c.music_home.every((x) => /^media_player\.[a-z0-9_]+$/.test(String(x))))) return { pane: 'music', msg: 'music_home should be a list of speakers, e.g. [media_player.kitchen]' };
+  if (c.bins && !(Number.isInteger(c.bins.day) && c.bins.day >= 0 && c.bins.day <= 6)) return { pane: 'house', msg: 'bins.day should be the night they go out, 0 (Sunday) to 6' };
+  const ids = new Set<string>();
+  for (const d of c.meds ?? []) {
+    if (!isTime(d.time)) return { pane: 'medicines', msg: `the time of “${d.label || d.id}” should be a real time like "06:30"` };
+    if (!String(d.label ?? '').trim()) return { pane: 'medicines', msg: 'every medicine needs a label' };
+    if (!/^[a-z0-9_]+$/.test(d.id)) return { pane: 'medicines', msg: `the id of “${d.label}” should be lower-case letters, figures and _` };
+    if (ids.has(d.id)) return { pane: 'medicines', msg: 'two medicines share an id' };
+    ids.add(d.id);
+  }
+  const q = c.quiet as { start?: string; end?: string } | undefined;
+  for (const t of [q?.start, q?.end]) if (t !== undefined && !isTime(t)) return { pane: 'house', msg: 'quiet hours need times like "20:00"' };
+  const n = c.night;
+  if (n && (!isTime(n.start) || !isTime(n.end))) return { pane: 'house', msg: 'night start and end need real times like "21:00"' };
+  if (n && hmOf(n.start) === hmOf(n.end)) return { pane: 'house', msg: 'the night screen cannot start and end at the same time' };
+  for (const mo of c.music_moments ?? []) if (!String(mo?.name ?? '').trim() || (!String(mo.find ?? '').trim() && !String(mo.uri ?? '').trim())) return { pane: 'music', msg: 'every music moment needs a name and something to play' };
+  for (const p of (c as { babysitter?: { contacts?: { name?: string; phone?: string }[] } }).babysitter?.contacts ?? []) if (!String(p?.name ?? '').trim() || !String(p?.phone ?? '').trim()) return { pane: 'info', msg: 'every contact needs a name and a number' };
+  const art = (c as { art?: { presence?: string; presence_entity?: string; backlight?: string } }).art;
+  if (art?.presence === 'sensor' && !art.presence_entity) return { pane: 'screen', msg: 'art.presence is sensor, so art.presence_entity needs a sensor' };
+  if (art?.backlight !== undefined && !backlightOk(art.backlight, c)) return { pane: 'screen', msg: `art.backlight should be a light or a number that sets the screen’s brightness, not ${ownHelpers(c).has(art.backlight) ? 'one of the panel’s own helpers' : art.backlight}` };
+  // what Home Assistant has: only when Settings passes its states (a save), never as the card starts
+  if (states && Object.keys(states).length) {
+    const gone = (id: string | undefined): boolean => !!id && !(id in states);
+    for (const cal of c.calendars ?? []) if (gone(cal.entity)) return { pane: 'advanced', msg: `there is no calendar ${cal.entity} in Home Assistant` };
+    for (const k of c.kids ?? []) if (gone(k.chores)) return { pane: 'children', msg: `there is no list ${k.chores} in Home Assistant` };
+    for (const id of [c.reminders, c.groceries]) if (gone(id)) return { pane: 'house', msg: `there is no list ${id} in Home Assistant` };
+    if (gone(c.weather)) return { pane: 'advanced', msg: `there is no weather ${c.weather} in Home Assistant` };
+  }
+  return null;
+};
+/** Which section of Settings a message from the card's own first rules belongs to. */
+const PANE_OF: [RegExp, string][] = [[/kid|ask_minutes|weekly/, 'children'], [/meds|medicine/i, 'medicines'], [/night|sounds|keep_on/, 'house'], [/pin_|parent_pin/, 'pin'], [/art\./, 'screen'], [/voice|cues/, 'music'], [/digest|approve/, 'people'], [/calendar|only on|hide on/, 'advanced']];
+
+/** The card's first rules, as they were before batch 23 (messages written for the person editing the YAML). */
+const cardRules = (config: FamilyHubConfig | null | undefined): string | null => {
   if (!config) return 'Family Hub: missing configuration';
   for (const k of config.kids ?? []) {
     if (!k.name) return 'Family Hub: every kid needs a name';
@@ -32,7 +123,7 @@ export const configError = (config: FamilyHubConfig | null | undefined): string 
   const wait = (config as { all_off_wait?: unknown }).all_off_wait;
   if (wait !== undefined && !(typeof wait === 'number' && Number.isFinite(wait) && wait >= 0 && wait <= 30)) return 'Family Hub: all_off_wait should be a number of seconds, 0 to 30';
   if (config.pin_shuffle !== undefined && typeof config.pin_shuffle !== 'boolean') return 'Family Hub: pin_shuffle should be true or false';
-  if (config.pin_minutes !== undefined && (typeof config.pin_minutes !== 'number' || config.pin_minutes < 0 || config.pin_minutes > 60)) return 'Family Hub: pin_minutes should be a number of minutes from 0 to 60';
+  if (config.pin_minutes !== undefined && !(Number.isInteger(config.pin_minutes) && config.pin_minutes >= 0 && config.pin_minutes <= 60)) return 'Family Hub: pin_minutes should be a whole number of minutes from 0 to 60';
   if (config.studio_after_jobs !== undefined && typeof config.studio_after_jobs !== 'boolean') return 'Family Hub: studio_after_jobs should be true or false';
   if (config.parent_pin !== undefined && !isPin(config.parent_pin)) return 'Family Hub: parent_pin should be 4–8 digits (put it in quotes)';
   if (config.sounds !== undefined && config.sounds !== true && config.sounds !== false && config.sounds !== 'quiet') return 'Family Hub: sounds should be true, false or quiet';
