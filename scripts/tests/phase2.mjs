@@ -659,7 +659,7 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   const forget = (page) => page.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; window.__said = []; });
   // one service refused, as Home Assistant would refuse it; everything else goes through
   const refuse = (page, dom, svc) => page.evaluate(async ([dom, svc]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
-    c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('refused')) : real.call(h, d, s, data, t) }; await c.updateComplete; await new Promise((r) => setTimeout(r, 50)); }, [dom, svc]);
+    window.__realHass = h; c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('refused')) : real.call(h, d, s, data, t) }; await c.updateComplete; await new Promise((r) => setTimeout(r, 50)); }, [dom, svc]);
   const setPts = (page, id, v) => page.evaluate(async ([id, v]) => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { entity_id: id, value: v }); await c.updateComplete; }, [id, v]);
   const readerJob = (page) => K(page).locator('.job.row[data-uid]').filter({ hasNot: page.locator('.done') }).first();
 
@@ -743,6 +743,15 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     const still = fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
     { const r = await C(page).locator('.toasts .toast').first().boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } await page.waitForTimeout(500);
     ok('31 (R-135, R-091): it is still there 30 s later, and a tap on it closes it', still === fold(SHOW.tick) && (await C(page).locator('.toasts .toast').count()) === 0, still);
+    await page.context().close(); });
+
+  // a failed tick that is put right meanwhile (here through Home Assistant, as another screen would) is not handed on: its words would be untrue
+  await step('put right meanwhile', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); const row = readerJob(page), uid = await row.getAttribute('data-uid');
+    await refuse(page, 'todo', 'update_item'); await row.locator('.hit').first().click(); await page.waitForTimeout(500);
+    await page.evaluate(async (uid) => { await window.__realHass.callService('todo', 'update_item', { item: uid, status: 'completed' }, { entity_id: 'todo.riley_chores' }); }, uid); await page.waitForTimeout(600);
+    await page.clock.runFor(31000); await page.waitForTimeout(600);
+    const gone = (await C(page).locator('fh-kid').count()) === 0, t = await C(page).locator('.toasts .toast').count();
+    ok('31 (R-135, a guard): a failed tick put right meanwhile (the list now has it ticked) is not handed to the card when the page goes', gone && t === 0, { gone, t });
     await page.context().close(); });
 
   // 6. a tap on a child's toast closes it

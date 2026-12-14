@@ -728,7 +728,9 @@ export class FhKid extends LitElement {
   private _reachRo?: ResizeObserver;
   disconnectedCallback(): void {
     // (batch 31) a failure he has not put right outlives the page: the card keeps it until it is pressed
-    if (this._lost) this._card?.dispatchEvent(new CustomEvent('fh-lost', { detail: this._lost.m })); this._lost = null;
+    // (one put right meanwhile, on this screen or another, as the list now reads, is not handed on: its words would no longer be true)
+    const lost = this._lost, now = lost?.uid ? this._chores.find((x) => x.uid === lost.uid) : undefined;
+    if (lost && !(now && now.status === lost.want)) this._card?.dispatchEvent(new CustomEvent('fh-lost', { detail: lost.m })); this._lost = null;
     super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); }
 
   private get _e() { return kidEntities(this.kid); }
@@ -1015,7 +1017,7 @@ export class FhKid extends LitElement {
       if (undone) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
       // (batch 31) a tick that did not save says it is not ticked; an untick says it did not save. The tick itself saved and only its
       // points failed: the line is shown, not said, and it does not outlive the page
-      if (undone) this._failed(done ? 'save' : 'tick', c.uid); else this._failed('save', undefined, false);
+      if (undone) this._failed(done ? 'save' : 'tick', { uid: c.uid, want: to }); else this._failed('save', undefined, false);
     } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
@@ -1215,17 +1217,17 @@ export class FhKid extends LitElement {
 
   /** (batch 31, R-135) Something failed: its key's sentence on his line, and on a picture-mode page one spoken line that ends on what he
    *  can do (batch 14a; never spoken on a reader's page). A failure where something he did was lost (a tick, a save, a send) outlives the
-   *  page: when the page goes, the card keeps it until it is pressed. `uid`: the job a failed tick was for (a later tick of it that saves
-   *  takes the failure back). */
-  private _failed(k: FailKey, uid?: string, speak = true): void {
+   *  page: when the page goes, the card keeps it until it is pressed. `job`: the job a failed tick or un-tick was for, and the state it
+   *  was asked for (a later tick of it that saves, or the list reading that state when the page goes, takes the failure back). */
+  private _failed(k: FailKey, job?: { uid: string; want: Chore['status'] }, speak = true): void {
     const m = failLine(this, this._put, k, this._picMode, speak);
-    if (speak && k !== 'away' && k !== 'spend') this._lost = { k, m, uid };
+    if (speak && k !== 'away' && k !== 'spend') this._lost = { k, m, ...job };
   }
   /** (batch 31) his line, on the card's reading time: the page holds no timer of its own for it */
   private _say(m: string): void { showLine(this, this._put, m); }
   private _put = (m: string): void => { this._msg = m; };
   /** (batch 31) the failure he has not put right, handed to the card when the page goes */
-  private _lost: { k: FailKey; m: string; uid?: string } | null = null;
+  private _lost: { k: FailKey; m: string; uid?: string; want?: Chore['status'] } | null = null;
   private _card: Element | null = null;
 
   /** The little picture of something to unlock: the drawn avatar wearing it, or (a painted character) the thing's own picture. */

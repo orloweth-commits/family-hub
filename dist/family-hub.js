@@ -10713,7 +10713,8 @@ const Jh = 15, Mg = (a) => {
     }, 1e3), this._unlockOff = qg(() => this.requestUpdate()), typeof ResizeObserver < "u" && (this._reachRo = new ResizeObserver(() => this._fitReach()), this._reachRo.observe(this));
   }
   disconnectedCallback() {
-    this._lost && this._card?.dispatchEvent(new CustomEvent("fh-lost", { detail: this._lost.m })), this._lost = null, super.disconnectedCallback(), this._unlockOff?.(), this._unlockOff = void 0, this._reachRo?.disconnect(), this._reachRo = void 0, clearTimeout(this._lapseT), clearTimeout(this._nudgeT), this._unsub?.(), this._unsub = void 0, this._subFor = "", clearInterval(this._tick), clearTimeout(this._jarShut), clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "", this._saidAll = "", this._visit = !1, this._uhStop(), clearTimeout(this._jhT), clearTimeout(this._visitT), this._jh = "", this._noteDone = !1, this._heldVisit.clear();
+    const t = this._lost, e = t?.uid ? this._chores.find((i) => i.uid === t.uid) : void 0;
+    t && !(e && e.status === t.want) && this._card?.dispatchEvent(new CustomEvent("fh-lost", { detail: t.m })), this._lost = null, super.disconnectedCallback(), this._unlockOff?.(), this._unlockOff = void 0, this._reachRo?.disconnect(), this._reachRo = void 0, clearTimeout(this._lapseT), clearTimeout(this._nudgeT), this._unsub?.(), this._unsub = void 0, this._subFor = "", clearInterval(this._tick), clearTimeout(this._jarShut), clearTimeout(this._holdT), this._hold = null, this._gate = null, this._doneAfterHold = "", this._saidAll = "", this._visit = !1, this._uhStop(), clearTimeout(this._jhT), clearTimeout(this._visitT), this._jh = "", this._noteDone = !1, this._heldVisit.clear();
   }
   get _e() {
     return G(this.kid);
@@ -11006,7 +11007,7 @@ const Jh = 15, Mg = (a) => {
     } catch (c) {
       console.warn("Family Hub: chore update failed", c);
       const f = this._pending.delete(t.uid);
-      f && (this._chores = this._chores.map((u) => u.uid === t.uid ? { ...u, status: t.status } : u), this._letGo(t.uid)), f ? this._failed(e ? "save" : "tick", t.uid) : this._failed("save", void 0, !1);
+      f && (this._chores = this._chores.map((u) => u.uid === t.uid ? { ...u, status: t.status } : u), this._letGo(t.uid)), f ? this._failed(e ? "save" : "tick", { uid: t.uid, want: r }) : this._failed("save", void 0, !1);
     } finally {
       this._busy.delete(t.uid), pa.delete(t.uid), clearTimeout(o);
       const c = s();
@@ -11207,11 +11208,11 @@ const Jh = 15, Mg = (a) => {
   }
   /** (batch 31, R-135) Something failed: its key's sentence on his line, and on a picture-mode page one spoken line that ends on what he
    *  can do (batch 14a; never spoken on a reader's page). A failure where something he did was lost (a tick, a save, a send) outlives the
-   *  page: when the page goes, the card keeps it until it is pressed. `uid`: the job a failed tick was for (a later tick of it that saves
-   *  takes the failure back). */
+   *  page: when the page goes, the card keeps it until it is pressed. `job`: the job a failed tick or un-tick was for, and the state it
+   *  was asked for (a later tick of it that saves, or the list reading that state when the page goes, takes the failure back). */
   _failed(t, e, i = !0) {
     const s = Su(this, this._put, t, this._picMode, i);
-    i && t !== "away" && t !== "spend" && (this._lost = { k: t, m: s, uid: e });
+    i && t !== "away" && t !== "spend" && (this._lost = { k: t, m: s, ...e });
   }
   /** (batch 31) his line, on the card's reading time: the page holds no timer of its own for it */
   _say(t) {
