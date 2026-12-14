@@ -646,6 +646,112 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('37 (R-032, a guard on main, which has no line): 9:05 pm (the night words): the family jobs’ line is not on the page', await line(page).count() === 0 && /Night time\./.test(await words(page)));
     await page.context().close(); }); }
 // ---- end batch 37 ----
+// ---- batch 31 (R-135, R-091 one part): "That did not happen", said one way where children read it ----
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`31: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  // words are compared after folding the typographic apostrophe and the no-break space (section 4)
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const SHOW = { save: 'That didn’t save. Try again.', tick: 'That tick didn’t save, so it is not ticked.', spend: 'That didn’t go through. No points were spent.', spendPic: 'That didn’t go through. No stars were spent.', send: 'That didn’t send. Try again, or ask a parent.' };
+  const SAID = { save: 'That didn’t work. Try again, or ask a parent.', spend: 'That didn’t work. Your stars are safe. Ask a parent.', send: 'That didn’t send. Ask a parent.' };
+  const kidLine = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
+  const studioLine = async (page) => fold(await K(page).locator('fh-studio .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
+  // the kept voice log (batch 14a): what was handed to the voice, not what was heard. Emptied before each failure
+  const heard = (page) => page.evaluate(() => (window.__fhSaid ?? []).filter((l) => l.path !== 'repeat').map((l) => l.text));
+  const forget = (page) => page.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; window.__said = []; });
+  // one service refused, as Home Assistant would refuse it; everything else goes through
+  const refuse = (page, dom, svc) => page.evaluate(async ([dom, svc]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
+    c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('refused')) : real.call(h, d, s, data, t) }; await c.updateComplete; await new Promise((r) => setTimeout(r, 50)); }, [dom, svc]);
+  const setPts = (page, id, v) => page.evaluate(async ([id, v]) => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { entity_id: id, value: v }); await c.updateComplete; }, [id, v]);
+  const readerJob = (page) => K(page).locator('.job.row[data-uid]').filter({ hasNot: page.locator('.done') }).first();
+
+  // 1. one timer: a 15-word line on a child's page, on a running clock, in its own browser context
+  await step('the reading time', async () => { const page = await open('look=glass&page=kid&kid=0');
+    const line = 'Your jobs are all ticked for today, so the rest of the afternoon is yours to enjoy.';
+    await page.evaluate((m) => { document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._say(m); }, line); await page.waitForTimeout(100);
+    await page.clock.runFor(6500); const at65 = await kidLine(page);
+    ok('31 (R-135): on a running clock a 15-word line is still on a child’s page 6.5 s after it is shown', at65 === fold(line), at65);
+    await page.clock.runFor(800); await page.waitForTimeout(400);
+    ok('31 (R-135, a guard): it has gone by 7.3 s (the card’s 450 ms a word)', (await K(page).locator('.says .toast').count()) === 0);
+    await page.context().close(); });
+
+  // 2. the search line: no page's _say holds a timer of its own; the shared floor is 4,500 or more
+  await step('the search', async () => { const src = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
+    const own = ['kid.ts', 'doodle.ts', 'studio.ts'].map((f) => { const m = /\n\s*(?:private\s+)?_say\s*\([^)]*\)[^{]*\{([^\n]*)/.exec(src(f)); return [f, m ? /setTimeout/.test(m[1]) : 'no _say']; });
+    const floor = Number(/export const READ_FLOOR_MS\s*=\s*([\d_]+)/.exec(src('util.ts'))?.[1]?.replace(/_/g, '') ?? 0);
+    ok('31 (R-135): no _say in kid.ts, doodle.ts or studio.ts holds a setTimeout, and the shared helper’s floor is 4,500 ms or more', own.every(([, t]) => t === false) && floor >= 4500, { own, floor }); });
+
+  // 3. each failure on a child's page: its sentence shown; the youngest hears batch 14a's line; a reader's page hands the voice nothing
+  await step('a tick, reader', async () => { const page = await open('look=glass&page=kid&kid=0'); await refuse(page, 'todo', 'update_item'); await forget(page);
+    await readerJob(page).locator('.hit').first().click(); await page.waitForTimeout(500);
+    const m = await kidLine(page), h = await heard(page);
+    ok('31 (R-135): the eldest’s tick that did not save shows “That tick didn’t save, so it is not ticked.” and hands the voice nothing', m === fold(SHOW.tick) && h.length === 0, { m, h });
+    await page.context().close(); });
+  await step('a tick, youngest', async () => { const page = await open('look=glass&page=kid&kid=2'); await refuse(page, 'todo', 'update_item'); await forget(page);
+    await K(page).locator('.pic.big').first().click(); await page.waitForTimeout(600);
+    const m = await kidLine(page), h = await heard(page);
+    ok('31 (R-135): the youngest’s tick that did not save shows the tick’s sentence and his voice is handed “That didn’t work. Try again, or ask a parent.”', m === fold(SHOW.tick) && h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.save), { m, h });
+    await page.context().close(); });
+  await step('a save, reader', async () => { const page = await open('look=glass&page=kid&kid=0'); const row = readerJob(page), uid = await row.getAttribute('data-uid');
+    await row.locator('.hit').first().click(); await page.waitForTimeout(400); await page.clock.runFor(2600);
+    await refuse(page, 'todo', 'update_item'); await forget(page);
+    await K(page).locator(`.job.row[data-uid="${uid}"] .hit`).first().click(); await page.waitForTimeout(500);
+    const m = await kidLine(page), h = await heard(page);
+    ok('31 (R-135): the eldest’s un-tick that did not save shows “That didn’t save. Try again.” and hands the voice nothing', m === fold(SHOW.save) && h.length === 0, { m, h });
+    await page.context().close(); });
+  await step('a spend, reader', async () => { const page = await open('look=glass&page=kid&kid=0'); await tab(page, 'rewards');
+    await K(page).locator('.rw').filter({ hasText: 'Extra screen time' }).first().click(); await page.waitForTimeout(250);
+    await refuse(page, 'script', 'fh_add_points'); await forget(page);
+    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(500);
+    const m = await kidLine(page), h = await heard(page);
+    ok('31 (R-135): the eldest’s spend that did not go through shows “That didn’t go through. No points were spent.” and hands the voice nothing', m === fold(SHOW.spend) && h.length === 0, { m, h });
+    await page.context().close(); });
+  await step('a spend, youngest', async () => { const page = await open('look=glass&page=kid&kid=2');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 2 ? { ...k, rewards: [{ name: 'Sticker', cost: 20 }] } : k) }); await c.updateComplete; });
+    await setPts(page, 'input_number.max_points', 100); await tab(page, 'rewards');
+    await K(page).locator('.rw').filter({ hasText: 'Sticker' }).first().click(); await page.waitForTimeout(250);
+    await refuse(page, 'script', 'fh_add_points'); await forget(page);
+    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(600);
+    const m = await kidLine(page), h = await heard(page);
+    ok('31 (R-135): the youngest’s spend that did not go through shows “That didn’t go through. No stars were spent.” and his voice is handed “That didn’t work. Your stars are safe. Ask a parent.”', m === fold(SHOW.spendPic) && h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.spend), { m, h });
+    await page.context().close(); });
+  for (const [kid, who, pts] of [[0, 'eldest', 'input_number.riley_points'], [2, 'youngest', 'input_number.max_points']]) await step(`a send, ${who}`, async () => {
+    const page = await open(`look=glass&page=kid&kid=${kid}&approve=1&shuffle=0`); await setPts(page, pts, 300); await tab(page, 'rewards');
+    await K(page).locator('.rw').filter({ hasText: 'Pick the family movie' }).first().click(); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__todoFail = 'todo.family_hub_asks'; }); await forget(page);
+    await K(page).locator('.rw.ask[data-ask] [data-act="ask-send"]').click(); await page.waitForTimeout(600);
+    const m = await kidLine(page), h = await heard(page);
+    ok(`31 (R-135): the ${who}’s ask that did not send shows “That didn’t send. Try again, or ask a parent.”${kid === 2 ? ' and his voice is handed “That didn’t send. Ask a parent.”' : ' and hands the voice nothing'}`,
+      m === fold(SHOW.send) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.send) : h.length === 0), { m, h });
+    await page.context().close(); });
+
+  // 4. the Studio: a save that failed, its sentence; still shown 4 s after it appears (running clock); said in the youngest's Studio only
+  for (const [kid, who] of [[2, 'youngest'], [0, 'eldest']]) await step(`the Studio, ${who}`, async () => {
+    const page = await open(`look=glass&page=kid&kid=${kid}&studio=1`); await refuse(page, 'input_text', 'set_value'); await forget(page);
+    await K(page).locator('fh-studio button.primary').filter({ hasText: /Save my look|Done/ }).first().click(); await page.waitForTimeout(400);
+    const m = await studioLine(page), h = await heard(page);
+    await page.clock.runFor(4000); const m4 = await studioLine(page);
+    ok(`31 (R-135): the ${who}’s Studio: a look that did not save shows “That didn’t save. Try again.”, still shown 4 s after it appears${kid === 2 ? ', and his voice is handed “That didn’t work. Try again, or ask a parent.”' : ', and the voice is handed nothing'}`,
+      m === fold(SHOW.save) && m4 === fold(SHOW.save) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.save) : h.length === 0), { m, m4, h });
+    await page.context().close(); });
+
+  // 5. a failure where something was lost outlives the page: the panel gone home, the card keeps it until it is pressed
+  await step('outlives the page', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); await refuse(page, 'todo', 'update_item');
+    await readerJob(page).locator('.hit').first().click(); await page.waitForTimeout(500);
+    await page.clock.runFor(31000); await page.waitForTimeout(600);
+    const gone = (await C(page).locator('fh-kid').count()) === 0, t = fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
+    ok('31 (R-135): a failed tick, the panel gone home (31 s): the planner shows the card’s own message “That tick didn’t save, so it is not ticked.”', gone && t === fold(SHOW.tick), { gone, t });
+    await page.clock.runFor(30000); await page.waitForTimeout(300);
+    const still = fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
+    { const r = await C(page).locator('.toasts .toast').first().boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } await page.waitForTimeout(500);
+    ok('31 (R-135, R-091): it is still there 30 s later, and a tap on it closes it', still === fold(SHOW.tick) && (await C(page).locator('.toasts .toast').count()) === 0, still);
+    await page.context().close(); });
+
+  // 6. a tap on a child's toast closes it
+  await step('a tap closes', async () => { const page = await open('look=glass&page=kid&kid=0');
+    await page.evaluate(() => { document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._say('A line to close.'); }); await page.waitForTimeout(300);
+    const was = await K(page).locator('.says .toast').count(), r = await K(page).locator('.says .toast').boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(450);
+    ok('31 (R-091): a tap on a showing toast on a child’s page removes it', was === 1 && (await K(page).locator('.says .toast').count()) === 0, was);
+    await page.context().close(); }); }
+// ---- end batch 31 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

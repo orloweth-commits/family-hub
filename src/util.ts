@@ -257,6 +257,34 @@ export const FAIL_SAY = {
 /** Speak a failure on a picture-mode child's page (and his Studio); nothing on a reader's. While Home Assistant is away a save or a
  *  send says so; a spend keeps its own line, which says his stars are safe. */
 export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say(kind !== 'spend' && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
+/** (batch 31, R-135) The card's reading time for a line of words, on every page: 450 ms a word, never under 4.5 seconds. */
+export const READ_FLOOR_MS = 4500;
+export const READ_WORD_MS = 450;
+export const readMs = (m: string): number => Math.max(READ_FLOOR_MS, m.trim().split(/\s+/).length * READ_WORD_MS);
+const lineTimers = new WeakMap<object, number>();
+/** (batch 31) A page's one line of words, on the card's reading time: `put` shows it now and clears it when it has been read
+ *  ('' clears it at once). The pages hold no timer of their own for it. */
+export const showLine = (host: object, put: (m: string) => void, m: string, ms = readMs(m)): void => {
+  window.clearTimeout(lineTimers.get(host)); lineTimers.delete(host); put(m);
+  if (m) lineTimers.set(host, window.setTimeout(() => { lineTimers.delete(host); put(''); }, ms));
+};
+/** (batch 31, R-135) What a failure shows, on a child's page, in his Studio and in Doodle: a key, never the page's own sentence.
+ *  Each says what did not happen and what to do. Spoken (picture mode only) as FAIL_SAY above: a tick is said as a save. */
+export const FAIL_SHOW = {
+  save: 'That didn’t save. Try again.',
+  tick: 'That tick didn’t save, so it is not ticked.',
+  spend: 'That didn’t go through. No points were spent.',
+  send: 'That didn’t send. Try again, or ask a parent.',
+} as const;
+/** `away`: Home Assistant is not answering, so nothing was tried; it shows the card's own words for that (house.ts). */
+export type FailKey = keyof typeof FAIL_SHOW | 'away';
+export const failShown = (k: FailKey, picMode = false): string => k === 'away' ? SLOW_SAY : k === 'spend' && picMode ? 'That didn’t go through. No stars were spent.' : FAIL_SHOW[k];
+/** Show a failure on a page's line (and, `speak` unless false, say it on a picture-mode page). Returns the sentence shown. */
+export const failLine = (host: object, put: (m: string) => void, k: FailKey, picMode: boolean, speak = true): string => {
+  const m = failShown(k, picMode); showLine(host, put, m);
+  if (speak) sayFailed(k === 'tick' ? 'save' : k, picMode);
+  return m;
+};
 /** (batch 14b, R-053) What a picture-mode child hears when one of his jobs is ticked, on his own page and on the morning board alike.
  *  The end of his block is joined to the tick's line: two lines handed together cut each other off before a word was heard.
  *  Wind-down keeps calm: no star there. */

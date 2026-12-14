@@ -220,7 +220,8 @@ await page.close();
 // the painter fails: he is told, nothing is saved
 page = await open('painted=1&page=kid&kid=1&studio=1&paint=200'); await page.evaluate(() => { window.__paintFail = true; });
 await page.locator('fh-studio .tile', { hasText: 'Party hat' }).first().click(); await page.locator('fh-studio [data-act="paint"]').click(); await page.waitForTimeout(150); await page.clock.runFor(1000); await page.waitForTimeout(700);
-ok('a painter that fails says so', /couldn’t finish/.test(await page.locator('fh-studio .toast').innerText().catch(() => '')));
+{ const t = (await page.locator('fh-studio .toast').innerText().catch(() => '')).trim(); // (batch 31) the Studio's failures say the save key's sentence
+  ok('a painter that fails says so: “That didn’t save. Try again.” (batch 31), not its old words', t === 'That didn’t save. Try again.' && !/couldn’t finish/.test(t), t); }
 ok('and nothing is saved', (await calls(page, 'input_text.set_value input_text.charlie_avatar')).length === 0);
 await page.close();
 // no painter set up: the studio says so and paints nothing

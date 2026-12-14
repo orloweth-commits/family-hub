@@ -49,7 +49,7 @@ import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num,
 import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
-import { afterBedtime, bedtimeFor, changed, FitController, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { afterBedtime, bedtimeFor, changed, FitController, readMs, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
@@ -90,7 +90,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.85';
+const VERSION = '0.38.86';
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -1440,6 +1440,7 @@ export class FamilyHubCard extends LitElement {
     const note = (e: Event): void => { const el = (e.composedPath() as EventTarget[]).find((n): n is Element => n instanceof Element && n.matches('button, [role=button], [role=switch]')); if (el && (el.getRootNode() as ShadowRoot).host === this) { this._pressEl = el; this._pressAt = Date.now(); } };
     for (const t of ['pointerdown', 'keydown', 'click']) this.renderRoot.addEventListener(t, note, true);
     // a child asked for a parent from their page: remembered until this page is closed, shown on the shared pages only
+    this.addEventListener('fh-lost', (e) => { const m = String((e as CustomEvent<string>).detail ?? ''); if (m) this._keep(m); }); // (batch 31) a child's page that went
     this.addEventListener('fh-kid-wants-chat', (e) => { const name = String((e as CustomEvent<{ name?: string }>).detail?.name ?? '').trim(); if (name && !this._wantsChat.includes(name)) this._wantsChat = [...this._wantsChat, name]; });
   }
   /** children who tapped "Chat with a parent" this session and have not been answered yet */
@@ -1652,12 +1653,18 @@ export class FamilyHubCard extends LitElement {
   }
 
   // ---------- actions ----------
-  /** Toasts stay long enough for a slow reader: at least 4.5 s, longer for longer messages, and at least 5 s when they carry an action. */
-  private _say(msg: string, ms = Math.max(4500, msg.split(/\s+/).length * 450), act: { label: string; run: () => void } | null = null): void {
+  /** Toasts stay long enough for a slow reader: the card's reading time (readMs: at least 4.5 s, longer for longer messages), and at
+   *  least 5 s when they carry an action. When one goes, a kept failure (below) shows again. */
+  private _say(msg: string, ms = readMs(msg), act: { label: string; run: () => void } | null = null): void {
     this._toast = msg; this._toastAct = act;
     clearTimeout(this._toastTimer);
-    this._toastTimer = window.setTimeout(() => { this._toast = ''; this._toastAct = null; }, act ? Math.max(5000, ms) : ms);
+    this._toastTimer = window.setTimeout(() => { this._toast = this._lostMsg; this._toastAct = null; }, act ? Math.max(5000, ms) : ms);
   }
+  /** (batch 31, R-135) a failure handed on by a page that has gone (a tick, a save or a send that was lost): it stays until it is pressed */
+  private _lostMsg = '';
+  private _keep(m: string): void { this._lostMsg = m; clearTimeout(this._toastTimer); this._toast = m; this._toastAct = null; }
+  /** (batch 31, R-091) a tap on a toast closes it; under one that is closed, a kept failure shows again until it is pressed too */
+  private _toastOff(): void { clearTimeout(this._toastTimer); if (this._toast === this._lostMsg) this._lostMsg = ''; this._toast = this._lostMsg; this._toastAct = null; }
   /** What this screen should wear: the choice itself, or for Auto the sun and, where there is a reading, the room's light. */
   private _dkWant(): boolean {
     if (this._dkMode !== 'auto') return this._dkMode === 'dark';
@@ -1911,7 +1918,7 @@ export class FamilyHubCard extends LitElement {
         ${this._sheetView(sheet, sheetOut)}
         ${this._dinner ? this._dinnerView() : nothing}
         ${this._off ? this._offView() : nothing}
-        <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${() => { const a = this._toastAct; this._toast = ''; this._toastAct = null; clearTimeout(this._toastTimer); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
+        <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut} @click=${(e: Event) => { if (!(e.target as Element).closest?.('button')) this._toastOff(); }}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${() => { const a = this._toastAct; this._toastOff(); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
         ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}

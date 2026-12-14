@@ -2,7 +2,7 @@ import { LitElement, html, css, svg, nothing, unsafeCSS, type TemplateResult } f
 import { styles } from './styles';
 import { LookController, plainLook } from './looks';
 import { glassDark } from './dark';
-import { FitController, linger, sfx } from './util';
+import { FitController, linger, sfx, showLine } from './util';
 import { icon } from './icons';
 import { kidEntities, slotVar, type Hass, type KidConfig } from './types';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
@@ -121,6 +121,8 @@ export class FhDoodle extends LitElement {
     .kline { position: absolute; top: 50%; left: 50%; width: 220%; height: 0; border-top: 2px dashed rgba(120,120,120,.32); pointer-events: none; transform-origin: 0 0; }
     .pad.dark .mline { border-left-color: rgba(255,255,255,.35); }
     .pad.dark .kline { border-top-color: rgba(255,255,255,.26); }
+    /* (batch 31, R-091) the line sits on the paper's foot, clear of every control; a tap on it closes it */
+    :host(:not([data-phone])) .pad > .toast { bottom: 14px; max-width: min(92%, 720px); }
     .watching { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--chip-strong, rgba(0,0,0,.6)); color: var(--ink); padding: 6px 16px; border-radius: 999px; font-weight: var(--w-bold, 700); font-size: var(--fs-2); pointer-events: none; }
     .acts .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .pagebox, .paperbox, .stampbox { width: min(900px, 94%); max-height: 92%; overflow: auto; border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
@@ -264,9 +266,10 @@ export class FhDoodle extends LitElement {
   private _ro?: ResizeObserver;
   private _last: { x: number; y: number } | null = null;
   private _hue = 0;
-  private _t?: number;
-
-  private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, 2400); }
+  /** (batch 31, R-135) the page's line, on the card's reading time: Doodle holds no timer of its own for it. It has no child, no picture
+   *  mode and no voice, so nothing it shows is said */
+  private _say(m: string): void { showLine(this, this._put, m); }
+  private _put = (m: string): void => { this._msg = m; };
 
   firstUpdated(): void {
     this._canvas = this.renderRoot.querySelector('canvas.paint') as HTMLCanvasElement;
@@ -641,7 +644,7 @@ export class FhDoodle extends LitElement {
         const list: Pic[] = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');
         list.unshift({ title: `doodle-${stamp}${this._artist ? `-${this._artist.toLowerCase()}` : ''}`, url });
         localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(0, 8)));
-      } catch { sfx('error'); this._say('The fridge is full – clear a few doodles'); return; }
+      } catch { sfx('error'); this._say('The fridge is full. Clear a few doodles first.'); return; }
     }
     sfx('stick'); this._say(shared ? 'Stuck on the fridge!' : 'Stuck on this panel’s fridge');
     this._clear(); this._end(); this._picture = ''; this._artist = ''; this._refit(); this._drawLines();
@@ -718,6 +721,7 @@ export class FhDoodle extends LitElement {
           ${m === 1 ? html`<i class="mline" aria-hidden="true"></i>` : m === 2 ? [0, 30, 60, 90, 120, 150].map((a) => html`<i class="kline" aria-hidden="true" style="transform:rotate(${a}deg) translateX(-50%)"></i>`) : nothing}
           ${this._blank && !this._picture ? html`<div class="hint">${m === 2 ? 'Draw anywhere: it spins round six times' : 'Draw something brilliant'}</div>` : nothing}
           ${this._replay ? html`<div class="watching" aria-live="polite">Watch it…</div>` : nothing}
+          ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut} @click=${() => this._say('')}>${msg}</div>` : nothing}
         </div>
         <div class="acts">
           <button class="pill tap tool" @click=${() => this._undoOne()}>${icon('left', 20)}Undo</button>
@@ -759,8 +763,7 @@ export class FhDoodle extends LitElement {
         <h2 class="t-head">Who drew it?</h2>
         <div class="whofaces">${this.artists.map((a) => html`<button class="artist tap" @click=${() => { this._artist = a; void this._toFridge(true); }}>${this._face(a)}<span>${a}</span></button>`)}</div>
         <div style="display:flex;gap:10px;justify-content:center"><button class="pill tap" style="height:52px;padding:0 20px" @click=${() => { this._askWho = false; }}>Not yet</button><button class="pill tap" style="height:52px;padding:0 20px" @click=${() => void this._toFridge(true)}>No name</button></div></section></div>` : nothing}
-      ${this._view ? html`<button class="view" aria-label="Close" @click=${() => { this._view = ''; }}><img src=${this._view} alt="Doodle"></button>` : nothing}
-      ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut}>${msg}</div>` : nothing}`;
+      ${this._view ? html`<button class="view" aria-label="Close" @click=${() => { this._view = ''; }}><img src=${this._view} alt="Doodle"></button>` : nothing}`;
   }
 }
 if (!customElements.get('fh-doodle')) customElements.define('fh-doodle', FhDoodle);
