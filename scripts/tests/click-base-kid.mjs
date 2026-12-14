@@ -434,13 +434,15 @@ await section('batch 30b (R-055): a timer you can see from the planner', async (
   // 1. started on his page, the panel left: 31 s after the start, the planner's header holds his countdown and his face
   { const p = await openAt(W, H, 'look=glass&page=kid&kid=0&timer=0'); const b = p.getByRole('button', { name: /Start 15 minute timer/ }); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(300);
     await HOME(p); await run(p, '00:31'); const c = await chips(p), pr = c.find((x) => x.kind === 'practice');
-    line(true, '31 s after the start, on the planner, a header chip holds the countdown and the child’s face', !!pr && /^14:[23]\d$/.test(pr.text) && pr.face > 0 && /^Riley’s practice, 14 minutes \d+ seconds left\. Open Riley’s page$/.test(pr.label), { page: await p.evaluate(() => document.querySelector('family-hub-card')._page), chips: c }); await p.context().close(); }
+    const pg = await p.evaluate(() => document.querySelector('family-hub-card')._page);
+    line(true, '31 s after the start, on the planner, a header chip holds the countdown and the child’s face', pg === 'planner' && !!pr && /^14:[23]\d$/.test(pr.text) && pr.face > 0 && /^Riley’s practice, 14 minutes \d+ seconds left\. Open Riley’s page$/.test(pr.label), { page: pg, chips: c }); await p.context().close(); }
   // 2. two running: the chip shows the sooner
   { const p = await openAt(W, H, 'look=glass&page=planner&timer=0'); await seed(p, 'riley', 15); await seed(p, 'charlie', 10); await run(p, '00:05'); const c = await chips(p), pr = c.filter((x) => x.kind === 'practice');
     line(true, 'two timers running: one chip, and it shows the sooner', pr.length === 1 && pr[0].slug === 'charlie' && /^9:5\d$/.test(pr[0].text), c); await p.context().close(); }
   // 3. the kitchen timer running and the amber medicine chip showing: those two, and no practice chip (the two-chip rule)
   { const p = await openAt(W, H, 'look=glass&page=groceries', '06:40'); await seed(p, 'riley', 15); await run(p, '00:05'); const c = await chips(p);
-    line(false, 'with the kitchen timer running and the amber medicine chip showing, the header holds those two chips and no practice chip', c.length === 2 && c[0].kind === 'timer' && c[1].kind === 'med' && c[1].warm, c); await p.context().close(); }
+    const running = await p.evaluate(() => document.querySelector('family-hub-card')._timers?.().length ?? 0); // the control (on main it reads 0: there is no such list)
+    line(false, 'with the kitchen timer running and the amber medicine chip showing, the header holds those two chips and no practice chip', c.length === 2 && c[0].kind === 'timer' && c[1].kind === 'med' && c[1].warm && !c.some((x) => x.kind === 'practice'), { running, c }); await p.context().close(); }
   // 4. a practice timer and the kitchen timer both running: the kitchen chip carries its word ("Kitchen 5:04"), the practice chip beside it
   { const p = await openAt(W, H, 'look=glass&page=groceries'); await seed(p, 'riley', 15);
     // the preview's timer has 6:12 to run: the clock stopped at 5:04.7 left, then run half a second (5:04.2)
@@ -450,7 +452,15 @@ await section('batch 30b (R-055): a timer you can see from the planner', async (
     line(true, 'a practice timer and the kitchen timer both running: the kitchen timer’s chip reads “Kitchen 5:04”, and the practice chip shows beside it', !!t && /^Kitchen ?5:04$/.test(t.text) && c.some((x) => x.kind === 'practice'), c); await p.context().close(); }
   // 5. "Start with me" takes no chip
   { const p = await openAt(W, H, 'look=glass&page=planner&timer=0'); await seed(p, 'riley', 2, { wedge: true }); await run(p, '00:05'); const c = await chips(p);
-    line(false, '“Start with me” running: no practice chip', !c.some((x) => x.kind === 'practice'), c); await p.context().close(); }
+    await seed(p, 'charlie', 10); await run(p, '00:02'); const ctl = (await chips(p)).filter((x) => x.kind === 'practice').map((x) => x.slug); // the control: a practice timer beside it has its chip
+    line(false, '“Start with me” running: no practice chip', !c.some((x) => x.kind === 'practice'), { c, control: ctl }); await p.context().close(); }
+  // 6. (the review) at its end the chip goes within two seconds (no 0:00 left standing)
+  { const p = await openAt(W, H, 'look=glass&page=planner&timer=0'); await seed(p, 'riley', 1); await run(p, '00:20'); const a = (await chips(p)).some((x) => x.kind === 'practice');
+    await run(p, '00:42'); const b = await chips(p);
+    line(true, 'review: a chip at 0:40 left, and gone within two seconds of the end', a && !b.some((x) => x.kind === 'practice'), { before: a, after: b }); await p.context().close(); }
+  // 7. (the review) a timer started at 11:55 pm that ends after midnight has its chip before midnight
+  { const p = await openAt(W, H, 'look=glass&page=planner&timer=0', '23:55'); await seed(p, 'riley', 15); await run(p, '00:05'); const c = await chips(p);
+    line(true, 'review: a timer that ends after midnight shows its chip before midnight', c.some((x) => x.kind === 'practice'), c); await p.context().close(); }
 });
 // ---- end batch 30b ----
 

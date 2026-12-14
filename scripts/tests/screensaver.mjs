@@ -286,19 +286,25 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
 // ---- batch 30b (R-055, N4): a running timer holds the screensaver; what the panel raises on an untouched panel is seen ----
 { const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
   const seed = (page, slug, mins, extra = {}) => page.evaluate(([s, m, x]) => localStorage.setItem(`fh-practice-${s}`, JSON.stringify({ uid: 'job-' + s, end: Date.now() + m * 60000, mins: m, ...x })), [slug, mins, extra]);
+  // untouched for over a minute, and the card marked idle (its tick reads the time since the last touch; under load a jump can land
+  // before it has looked): the set-up, not the line
+  const rest = async (page) => { await ahead(page, '01:15'); await page.clock.runFor(16_000); await page.waitForFunction(() => document.querySelector('family-hub-card')._idle === true, null, { timeout: 5000 }).catch(() => {}); };
   const sr = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot)`);
   const week = (page) => card(page, (c) => { const w = c.shadowRoot.querySelector('.week'); return w ? { rest: w.hasAttribute('data-rest'), cols: w.style.gridTemplateColumns } : null; });
   const S1 = 'batch 30b (fails on main): a practice timer running on a child\'s page, the panel left on the planner: no screensaver at 4 minutes; "Start with me" holds it too (screensaver set to one minute: not up at 1:30)';
   await step(S1, async () => {
     let page = await open('page=planner&idle=3&artn=3'); await seed(page, 'riley', 15); await ahead(page, '04:00'); const a = await up(page); await shut(page);
-    page = await open('page=planner&idle=1&artn=3'); await seed(page, 'charlie', 2, { wedge: true }); await ahead(page, '01:30'); const b = await up(page); await shut(page);
-    ok(S1, a === 0 && b === 0, { practiceAt4: a, starterAt130: b }); });
+    page = await open('page=planner&idle=1&artn=3'); await seed(page, 'charlie', 2, { wedge: true }); await ahead(page, '01:30'); const b = await up(page); await ahead(page, '01:00'); const c = await up(page); await shut(page);
+    ok(S1, a === 0 && b === 0 && c === 1, { practiceAt4: a, starterAt130: b, upAt230AfterItsEnd: c }); });
   const S2 = 'batch 30b, N4 (fails on main): a toast raised 75 s after the last touch is seen at once (opacity 1)';
   const S3 = 'batch 30b, N4 (a guard: true on main): the week keeps its rest mark and its columns before, during and after that toast';
-  await step(S2, async () => { const page = await open('page=planner&timer=0'); await ahead(page, '01:15');
+  await step(S2, async () => { const page = await open('page=planner&timer=0'); await rest(page);
     const before = await week(page), idle = await card(page, (c) => c._idle);
-    await card(page, (c) => c._say('A line for the test')); await page.waitForTimeout(600); // the fade runs on the real clock (about 240 ms)
-    const op = await sr(page, (r) => { const t = r.querySelector('.toast'); return t ? Number(getComputedStyle(t).opacity) : -1; }), during = await week(page);
+    await card(page, (c) => c._say('A line for the test'));
+    // the fade is 240 ms, but its frames come with the page's own clock: looked at for up to 2 s of real time (paused, it stays at 0)
+    const opa = () => sr(page, (r) => { const t = r.querySelector('.toast'); return t ? Number(getComputedStyle(t).opacity) : -1; });
+    let op = await opa(); const t0 = Date.now(); while (op !== 1 && Date.now() - t0 < 2000) { await page.waitForTimeout(100); op = await opa(); }
+    const during = await week(page);
     await ahead(page, '00:10'); const after = await week(page), still = await card(page, (c) => c._idle);
     ok(S2, idle && op === 1, { idle, opacity: op });
     ok(S3, idle && still && before?.rest && during?.rest && after?.rest && before.cols === during.cols && during.cols === after.cols, { before, during, after, idleAfter: still }); await shut(page); });
@@ -310,10 +316,23 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   await step(S5, async () => { const page = await open('page=planner'); await ahead(page, '05:30'); // the preview's timer has 6:12 to run: 42 s left
     const r = await sr(page, (root) => { const h = root.querySelector('.cap.hot[data-kind="timer"]'); return { idle: !!root.querySelector('.fh.idle'), chip: !!h, play: h ? getComputedStyle(h).animationPlayState : '', anims: h ? h.getAnimations().map((a) => a.playState) : [] }; });
     ok(S5, r.idle && r.chip && r.play === 'running' && r.anims.length > 0 && r.anims.every((x) => x === 'running'), r); await shut(page); });
-  const S6 = 'batch 30b, N4 (a guard: true on main): on a board untouched from 7:27 am the go line has finished its three hops by 7:30:10';
-  await step(S6, async () => { const page = await open('page=morning', { time: '07:27' }); await ahead(page, '03:00'); await page.waitForTimeout(3200); // three 900 ms hops, on the real clock
-    const r = await card(page, (c) => { const m = c.shadowRoot.querySelector('fh-morning'), g = m?.shadowRoot?.querySelector('.leave.go'); return { idle: !!c.shadowRoot.querySelector('.fh.idle'), go: !!g, words: g?.textContent?.trim() ?? '', anims: g ? g.getAnimations().map((a) => a.playState) : [] }; });
-    ok(S6, r.go && r.anims.every((x) => x === 'finished'), r); /* (the board is not marked idle: its own component is outside the card's pause either way) */ await shut(page); });
+  const S6 = 'batch 30b, N4 (a guard: true on main): on a board untouched from 7:27 am the go line hops at 7:30 and has finished its three hops by 7:30:10';
+  await step(S6, async () => { const page = await open('page=morning', { time: '07:27' }); await page.clock.fastForward('03:00');
+    const read = () => card(page, (c) => { const m = c.shadowRoot.querySelector('fh-morning'), g = m?.shadowRoot?.querySelector('.leave.go'); return { go: !!g, words: g?.textContent?.trim() ?? '', anims: g ? g.getAnimations().map((a) => a.playState) : [] }; });
+    let first = await read(); for (let i = 0; i < 20 && !first.go; i++) { await page.waitForTimeout(50); first = await read(); }
+    await page.waitForTimeout(6500); const r = await read(); // three hops (--m-5 each), on the real clock: by 7:30:10
+    ok(S6, first.go && first.anims.includes('running') && r.go && r.anims.every((x) => x === 'finished'), { first, after: r }); /* (the board is its own component, outside the card's pause either way) */ await shut(page); });
+  const S7 = 'batch 30b (the review): More › Night with a practice timer running: the screensaver comes and stays (a person asked for it)';
+  await step(S7, async () => { const page = await open('page=planner&idle=3&artn=3'); await seed(page, 'riley', 15);
+    await card(page, (c) => { c._sheet = 'more'; }); await page.clock.runFor(800); await page.waitForTimeout(600);
+    await page.locator('family-hub-card').getByRole('button', { name: /^Night/ }).first().click(); await ahead(page, '00:03'); const a = await up(page); await ahead(page, '00:10'); const b = await up(page);
+    ok(S7, a === 1 && b === 1, { at3: a, at13: b }); await shut(page); });
+  const S8 = 'batch 30b, N4 (the review): the alarm\'s glow runs on an untouched panel';
+  await step(S8, async () => { const page = await open('page=planner&timer=0'); await rest(page);
+    await card(page, (c) => { c._alarm = Date.now(); }); await page.waitForTimeout(400); // set directly: no sound is asked for
+    const r = await sr(page, (root) => { const a = root.querySelector('.alarm'); return { idle: !!root.querySelector('.fh.idle'), alarm: !!a, anims: a ? a.getAnimations().map((x) => x.playState) : [] }; });
+    await card(page, (c) => { c._alarm = 0; });
+    ok(S8, r.idle && r.alarm && r.anims.length > 0 && r.anims.every((x) => x === 'running'), r); await shut(page); });
 }
 // ---- end batch 30b ----
 

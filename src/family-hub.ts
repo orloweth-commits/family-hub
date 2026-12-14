@@ -781,13 +781,15 @@ export class FamilyHubCard extends LitElement {
     { what: 'typing in a box', home: false, art: true, reload: true, on: () => { const f = this._focused(); return !!f && (f.matches('input, textarea, select') || f.isContentEditable); } },
     // someone choosing music is given longer, but only while something is actually playing
     { what: 'choosing music while something plays (ten minutes)', home: false, art: true, reload: true, on: () => this._page === 'music' && Date.now() - this._musicAt < 10 * 60_000 && Object.values(this.hass?.states ?? {}).some((x) => x.entity_id.startsWith('media_player.') && x.state === 'playing') },
-    { what: 'a call, practice, the Style Studio painting, a pad on the page', home: false, art: true, reload: true, on: () => { const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: unknown; _studio?: boolean }) | null; return !!(page?._calling || page?._practice || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin')); } },
+    // (batch 30b's review) an open page's practice holds to a minute past its end, not for as long as Home Assistant stays away to end it
+    { what: 'a call, practice, the Style Studio painting, a pad on the page', home: false, art: true, reload: true, on: () => { const page = this.renderRoot.querySelector('fh-music, fh-kid, fh-doodle') as (HTMLElement & { _calling?: boolean; _practice?: Practice | null; _studio?: boolean }) | null; return !!(page?._calling || (page?._practice && page._practice.end > Date.now() - LATE_MS) || page?.shadowRoot?.querySelector('fh-studio [aria-busy="true"], fh-pin')); } },
     // (batch 21, R-087) "part-way through" has an end: an unsaved drawing holds for three minutes after the last touch, then nothing
     // (a scribble walked away from must not hold back a new build for good; a reload after that loses it, as batch 21b holds)
     // More › Night is asked for by a person, so a drawing does not cancel it (the drawing stays on the easel under it)
     // (batch 30b, R-055) a child's timer running (practice, "Start with me" or a song job's), on any page: its end is news, so the
-    // screensaver waits for it. Going home is not held (the chip goes with the header), and a reload is not: what is kept is only an end time
-    { what: 'a child\'s timer running', home: false, art: true, reload: false, on: () => this._timers(true).length > 0 },
+    // screensaver waits for it, and for its end (a minute at most past it, while Home Assistant is away). Going home is not held (the chip
+    // goes with the header), and a reload is not: what is kept is only an end time. More › Night is asked for by a person: it is not cancelled
+    { what: 'a child\'s timer running', home: false, art: true, reload: false, on: () => !this._nightManual && this._timers(true, LATE_MS).length > 0 },
     { what: 'an unsaved drawing touched in the last three minutes', home: true, art: true, reload: true, on: () => { const d = this._drawingShown(); return !!d && d._blank === false && Date.now() - this._lastTouch < MIDWAY_MS && !this._nightManual; } },
   ];
   private _held(col: 'home' | 'art' | 'reload'): boolean { return this._holds.some((h) => h[col] && h.on()); }
@@ -810,7 +812,7 @@ export class FamilyHubCard extends LitElement {
     }
     // second-by-second only while something is counting down; otherwise every 15 s
     // (batch 30b) a practice chip counts down each second too, where it can show (his own page draws its own countdown)
-    if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0 || (this._page !== 'kid' && this._timers().length > 0)) this._now = now;
+    if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0 || (this._page !== 'kid' && (this._pShown || this._timers().length > 0))) this._now = now;
     const idleFor = Date.now() - this._lastTouch;
     const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
     this._endTimers();
@@ -1969,14 +1971,16 @@ export class FamilyHubCard extends LitElement {
    * (bins after 4 pm, a dose not recorded, a message, a dose given, the music). A Bureau warning has no chip of its own: it takes the weather chip.
    */
   private _capsule(): TemplateResult {
+    this._pShown = false;
     const line = this._houseLine(); if (line) return line;
     const c = this._config, chips: [number, TemplateResult][] = [];
     const left = this._timerLeft();
     // the planner already shows the timer in its side card, so only repeat it there in the last minute
-    // (batch 30b) where a practice chip can show, the kitchen timer's chip carries its word ("Kitchen 5:04")
-    if (left !== null && (this._page !== 'planner' || left < 60000)) chips.push([1, this._timerChip(left, true)]);
-    // (batch 30b, R-055) a running practice timer: below the leaving clock, the kitchen timer and the amber medicine chip (rank 2)
-    { const pc = this._practiceChip(); if (pc) chips.push([2.2, pc]); }
+    const tc = left !== null && (this._page !== 'planner' || left < 60000) ? this._timerChip(left) : null;
+    if (tc) chips.push([1, tc]);
+    // (batch 30b, R-055) a running practice timer: below the leaving clock, the kitchen timer, a chat asked for and a medicine chip (rank 2:
+    // amber, or due within the hour), above the holiday, the next event and the rest
+    const pc = this._practiceChip(); if (pc) chips.push([2.2, pc]);
     const msg = panelMsg(this.hass);
     if (msg && !msg.alarm) chips.push([4, html`<span class="cap" data-kind="msg" data-p="4"><span class="ell">${msg.t}</span></span>`]);
     {
@@ -2014,7 +2018,11 @@ export class FamilyHubCard extends LitElement {
     // a school morning's leaving clock comes first and is never one of the two: the timer and a dose keep their places beside it (0.38.49)
     { const hc = this._page !== 'planner' || getShape() === 'phone' ? this._holChip() : null; if (hc) chips.push([2.6, hc]); }
     const go = this._leaveChip();
-    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1])}</div>`;
+    const top = chips.sort((x, y) => x[0] - y[0]).slice(0, 2);
+    // (batch 30b) beside a practice chip the kitchen timer's chip carries its word ("Kitchen 5:04"): two countdowns, told apart. Not on a
+    // phone, whose header has no room to spare
+    const word = !!tc && !!pc && top.some((x) => x[1] === pc) && getShape() !== 'phone';
+    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${top.map((x) => (word && x[1] === tc ? this._timerChip(left!, true) : x[1]))}</div>`;
   }
   /** The kitchen timer's chip: red and breathing in its last minute. */
   private _timerChip(left: number, word = false): TemplateResult {
@@ -2023,23 +2031,26 @@ export class FamilyHubCard extends LitElement {
     return html`<button class="cap tap ${hot ? 'hot' : ''}" style=${hot ? LIVE : ''} data-kind="timer" data-p="1" aria-label="Kitchen timer, ${mm} minutes ${ss} seconds left" @click=${() => { this._sheet = 'timer'; }}>${art('stopwatch', 24)}${word ? html`<span>Kitchen</span>` : nothing}<b>${mm}:${String(ss).padStart(2, '0')}</b></button>`;
   }
   /** (batch 30b, R-055) The children's timers running now, the soonest first: practice timers only, or (`all`) "Start with me" and a song
-   *  job's too. One a child; one from another day, or past its end (being ended), is not running. */
-  private _timers(all = false): { k: KidConfig; p: Practice }[] {
-    const t = Date.now(), today = new Date(t).toDateString();
+   *  job's too. One a child. `grace`: a timer up to that long past its end (waiting for Home Assistant to end it) still counts. A timer past
+   *  that is not running, so nothing kept holds for good (one left from yesterday is long past its end). */
+  private _timers(all = false, grace = 0): { k: KidConfig; p: Practice }[] {
+    const t = Date.now();
     return (this._config?.kids ?? []).map((k) => ({ k, p: keptTimer(kidEntities(k).slug) }))
-      .filter((x): x is { k: KidConfig; p: Practice } => !!x.p && x.p.end > t && new Date(x.p.end).toDateString() === today && (all || (!x.p.wedge && !x.p.song)))
+      .filter((x): x is { k: KidConfig; p: Practice } => !!x.p && x.p.end > t - grace && (all || (!x.p.wedge && !x.p.song)))
       .sort((a, b) => a.p.end - b.p.end);
   }
+  /** the practice chip was drawn on the last render: the tick keeps the header counting until it has gone (no "0:00" left standing) */
+  private _pShown = false;
   /** (batch 30b, R-055) A running practice timer's chip: the child's face and his countdown (the sooner of two). It takes a rank, below the
    *  leaving clock, the kitchen timer and the amber medicine chip, and gives way when two higher chips show (the two-chip rule): his own
    *  page still draws it. "Start with me" takes none: two minutes, and its end is heard and shown. A tap opens his page. */
   private _practiceChip(): TemplateResult | null {
-    const x = this._timers()[0]; if (!x) return null;
+    const x = this._timers()[0]; this._pShown = !!x; if (!x) return null;
     const { k, p } = x, left = Math.max(0, p.end - Date.now()), mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
     const slug = kidEntities(k).slug, raw = this.hass?.states[kidEntities(k).avatar]?.state, look = raw || k.look ? decodeLook(raw, k.look ? decodeLook(k.look) : {}) : null;
     const i = (this._config.kids ?? []).indexOf(k);
     return html`<button class="cap tap" data-kind="practice" data-p="2" data-slug=${slug} aria-label=${`${k.name}’s practice, ${mm} minute${mm === 1 ? '' : 's'} ${ss} second${ss === 1 ? '' : 's'} left. Open ${k.name}’s page`} @click=${() => { sfx('nav'); this._kid = i; this._page = 'kid'; }}>
-      <span aria-hidden="true" style="width:32px;height:32px;margin-left:-8px;flex-shrink:0;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:var(--w-heavy, 800);background:${slotVar(k.colour)}">${look ? renderAvatar(look, { size: 32, crop: 'head', still: true, label: k.name, age: k.age, ring: slotVar(k.colour) }) : k.name.slice(0, 1)}</span><b>${mm}:${String(ss).padStart(2, '0')}</b></button>`;
+      <span aria-hidden="true" style="width:32px;height:32px;margin-left:-8px;flex-shrink:0;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:var(--w-heavy, 800);background:${look ? slotVar(k.colour) : 'transparent'}">${look ? renderAvatar(look, { size: 32, crop: 'head', still: true, label: k.name, age: k.age, ring: slotVar(k.colour) }) : this._chip(k.name, k.colour)}</span><b aria-hidden="true">${mm}:${String(ss).padStart(2, '0')}</b></button>`;
   }
   /** The warnings sensor (weather.ts finds it as the Weather page does); looked for again at most once a minute while there is none. */
   private _warnIdV = ''; private _warnIdAt = 0; private _warnIdFor?: object;
@@ -2431,7 +2442,7 @@ export class FamilyHubCard extends LitElement {
   }
 
   private _alarmView(): TemplateResult {
-    return html`<button class="alarm" @click=${() => { this._alarm = 0; void this._call('input_text', 'set_value', { entity_id: 'input_text.fh_panel_message', value: '' }); }}>
+    return html`<button class="alarm" style=${LIVE} @click=${() => { this._alarm = 0; void this._call('input_text', 'set_value', { entity_id: 'input_text.fh_panel_message', value: '' }); }}>
       <span style="line-height:0">${icon('timer', 96)}</span><span class="display" style="font-size:var(--fs-d3);font-weight:var(--w-heavy, 800);text-align:center;padding:0 40px">${panelMsg(this.hass)?.t || 'Timer’s done!'}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Tap to stop</span></button>`;
   }
 
