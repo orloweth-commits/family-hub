@@ -15,7 +15,8 @@ export const isPin = (p: unknown): boolean => /^\d{4,8}$/.test(String(p ?? ''));
 
 const hmOf = (t: string): number => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** A day as YYYY-MM-DD; a date the YAML editor stored as a full ISO time (an unquoted date) keeps its first ten characters */
+const DAY_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/;
 /** Every helper the card itself reads or writes: each child's, the family jar, the voice's count and texts, the medicines' and the panel's message.
  *  None of them may be handed to the card as something else to drive (the screen's backlight wrote its brightness into the jar: R-099). */
 export const ownHelpers = (config: FamilyHubConfig | null | undefined): Set<string> => {
@@ -26,18 +27,19 @@ export const ownHelpers = (config: FamilyHubConfig | null | undefined): Set<stri
   for (const m of config?.meds ?? []) if (m?.id) { out.add(`input_datetime.fh_med_${m.id}`); out.add(`input_text.fh_med_${m.id}_by`); }
   return out;
 };
-/** What may set the screen's backlight: a light or a number entity, and never one of the card's own helpers. */
-export const backlightOk = (id: string, config: FamilyHubConfig | null | undefined): boolean => /^(light|number)\.[a-z0-9_]+$/.test(id) && !ownHelpers(config).has(id) && !/^number\.fh_/.test(id);
+/** What may set the screen's backlight: never one of the card's own helpers. Settings offers lights and number entities only (`pick`);
+ *  the card still drives an input_number a family made for it, so one already in a configuration is not refused. */
+export const backlightOk = (id: string, config: FamilyHubConfig | null | undefined, pick = false): boolean => (pick ? /^(light|number)\.[a-z0-9_]+$/ : /^(light|number|input_number)\.[a-z0-9_]+$/).test(id) && !ownHelpers(config).has(id);
 
 /** The first thing wrong with a configuration, in words for the person who wrote it, or null when the card accepts it.
  *  With `states` (Settings passes Home Assistant's), the calendars, lists and weather it names must also be there; the card itself never
  *  refuses for that, so a list that is slow to appear after a restart cannot blank the panel. */
-export const configError = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>): string | null => {
-  const p = configProblem(config, states);
+export const configError = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>, was?: FamilyHubConfig | null): string | null => {
+  const p = configProblem(config, states, was);
   return p ? `Family Hub: ${p.msg}` : null;
 };
 /** The same, with the section of Settings that holds the setting (a pane's id), so Settings can send the parent there. */
-export const configProblem = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>): { pane: string; msg: string } | null => {
+export const configProblem = (config: FamilyHubConfig | null | undefined, states?: Record<string, unknown>, was?: FamilyHubConfig | null): { pane: string; msg: string } | null => {
   const base = cardRules(config);
   if (base) return { pane: PANE_OF.find(([re]) => re.test(base))?.[1] ?? 'advanced', msg: base.replace(/^Family Hub: /, '') };
   const c = config!;
@@ -63,11 +65,12 @@ export const configProblem = (config: FamilyHubConfig | null | undefined, states
   for (const [k, t] of [['start', m.start], ['end', m.end], ['leave_by', m.leave_by]] as const) if (t !== undefined && !isTime(t)) return { pane: 'morning', msg: `morning.${k} should be a time like "06:30"` };
   const ms = hmOf(m.start ?? '06:30'), me = hmOf(m.end ?? '08:45');
   if (me <= ms) return { pane: 'morning', msg: 'the morning board has to end after it starts' };
-  for (const [who, t] of [['the morning board', m.leave_by], ...(c.kids ?? []).map((k) => [k.name, k.leave_by])] as [string, string | undefined][]) if (t !== undefined && hmOf(t) > me) return { pane: 'morning', msg: `${who === 'the morning board' ? 'the morning board’s' : `${who}’s`} leaving time is after the morning board ends` };
+  // a child's own leaving time is checked against the board's end only where the configuration sets that end (it is used away from the board too)
+  for (const [who, t] of [['the morning board', m.leave_by], ...(m.end !== undefined ? (c.kids ?? []).map((k) => [k.name, k.leave_by]) : [])] as [string, string | undefined][]) if (t !== undefined && hmOf(t) > me) return { pane: 'morning', msg: `${who === 'the morning board' ? 'the morning board’s' : `${who}’s`} leaving time is after the morning board ends` };
   for (const t of c.school_terms ?? []) {
     const [a, b] = Array.isArray(t) ? t : [];
     if (!DAY_RE.test(String(a ?? '')) || !DAY_RE.test(String(b ?? ''))) return { pane: 'morning', msg: 'each school term should be two dates like ["2027-01-27", "2027-04-02"]' };
-    if (String(a) > String(b)) return { pane: 'morning', msg: `the term from ${a} ends before it starts` };
+    if (String(a).slice(0, 10) > String(b).slice(0, 10)) return { pane: 'morning', msg: `the term from ${a} ends before it starts` };
   }
   if (c.idle_seconds !== undefined && !(num(c.idle_seconds) && (c.idle_seconds === 0 || (c.idle_seconds >= 10 && c.idle_seconds <= 600)))) return { pane: 'advanced', msg: 'idle_seconds should be 0 (never) or a number of seconds from 10 to 600' };
   if (c.music_home_seconds !== undefined && !(num(c.music_home_seconds) && c.music_home_seconds >= 5 && c.music_home_seconds <= 600)) return { pane: 'music', msg: 'music_home_seconds should be a number of seconds from 5 to 600' };
@@ -92,8 +95,11 @@ export const configProblem = (config: FamilyHubConfig | null | undefined, states
   if (art?.presence === 'sensor' && !art.presence_entity) return { pane: 'screen', msg: 'art.presence is sensor, so art.presence_entity needs a sensor' };
   if (art?.backlight !== undefined && !backlightOk(art.backlight, c)) return { pane: 'screen', msg: `art.backlight should be a light or a number that sets the screen’s brightness, not ${ownHelpers(c).has(art.backlight) ? 'one of the panel’s own helpers' : art.backlight}` };
   // what Home Assistant has: only when Settings passes its states (a save), never as the card starts
+  // only for what this save names anew: one the configuration already named (a calendar since removed) is changed in the YAML, not in
+  // Settings, so it must not stop every other save
   if (states && Object.keys(states).length) {
-    const gone = (id: string | undefined): boolean => !!id && !(id in states);
+    const before = new Set<string>([...(was?.calendars ?? []).map((x) => x.entity), ...(was?.kids ?? []).map((k) => k.chores ?? ''), was?.reminders ?? '', was?.groceries ?? '', was?.weather ?? ''].filter(Boolean));
+    const gone = (id: string | undefined): boolean => !!id && !(id in states) && !before.has(id);
     for (const cal of c.calendars ?? []) if (gone(cal.entity)) return { pane: 'advanced', msg: `there is no calendar ${cal.entity} in Home Assistant` };
     for (const k of c.kids ?? []) if (gone(k.chores)) return { pane: 'children', msg: `there is no list ${k.chores} in Home Assistant` };
     for (const id of [c.reminders, c.groceries]) if (gone(id)) return { pane: 'house', msg: `there is no list ${id} in Home Assistant` };
@@ -102,7 +108,9 @@ export const configProblem = (config: FamilyHubConfig | null | undefined, states
   return null;
 };
 /** Which section of Settings a message from the card's own first rules belongs to. */
-const PANE_OF: [RegExp, string][] = [[/kid|ask_minutes|weekly/, 'children'], [/meds|medicine/i, 'medicines'], [/night|sounds|keep_on/, 'house'], [/pin_|parent_pin/, 'pin'], [/art\./, 'screen'], [/voice|cues/, 'music'], [/digest|approve/, 'people'], [/calendar|only on|hide on/, 'advanced']];
+const PANE_OF: [RegExp, string][] = [[/^Family Hub: art\.(painter|list|cost|cap|looks_per_day|interval_minutes)\b/, 'pictures'], [/^Family Hub: art\b/, 'screen'], [/^Family Hub: weekly on/, 'rewards'],
+  [/^Family Hub: studio_after_jobs/, 'rewards'], [/^Family Hub: (every kid|ask for|ask_minutes)/, 'children'], [/^Family Hub: (every medicine|meds)/, 'medicines'], [/^Family Hub: (night|sounds|keep_on|all_off_wait)/, 'house'],
+  [/^Family Hub: wall_exit/, 'screen'], [/^Family Hub: (pin_|parent_pin)/, 'pin'], [/^Family Hub: (voice|cues)/, 'music'], [/^Family Hub: (digest|approve)/, 'people'], [/’s cues/, 'children']];
 
 /** The card's first rules, as they were before batch 23 (messages written for the person editing the YAML). */
 const cardRules = (config: FamilyHubConfig | null | undefined): string | null => {

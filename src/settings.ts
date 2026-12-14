@@ -319,7 +319,7 @@ export class FhSettings extends LitElement {
   /** Rewards: the child (by position) whose live list is being looked at while a drafted one waits; -1 shows the draft */
   private _rwLive = -1;
   /** (batch 23, R-102) a reward just removed: its place keeps "Removed · Undo" for eight seconds, so a second tap on the bin removes nothing more */
-  private _rwGone: { kid: number; key: string; n: number; r: RewardConfig; until: number } | null = null;
+  private _rwGone: { kid: number; key: string; n: number; r: RewardConfig; until: number; h: number } | null = null;
   private _time: TimeAsk | null = null;
   private _kb = '';
   private _caps = true;
@@ -425,7 +425,7 @@ export class FhSettings extends LitElement {
       if (p.next !== p.again) return 'The two new PINs are not the same.';
       next.parent_pin = p.next;
     }
-    const errs = draftErrors(next, this.hass?.states); if (errs.length) { const e = errs.find((x) => x.pane === this._pane) ?? errs[0]; return e.pane === this._pane ? e.msg : `${e.msg} (Fix this under ${PANES.find((x) => x.id === e.pane)?.name ?? 'Advanced'}.)`; }
+    const errs = draftErrors(next, this.hass?.states, this.config); if (errs.length) { const e = errs.find((x) => x.pane === this._pane) ?? errs[0]; return e.pane === this._pane ? e.msg : `${e.msg} (Fix this under ${PANES.find((x) => x.id === e.pane)?.name ?? 'Advanced'}.)`; }
     return next;
   }
   /** The PIN section's own settings: the PIN, the minutes unlocked, the moving keys, the PIN for medicine and for Ask after bedtime. */
@@ -438,13 +438,15 @@ export class FhSettings extends LitElement {
     const a = FhSettings._pinKeys(from), b = FhSettings._pinKeys(next), moved = a.map((x, i) => x !== b[i]);
     const pins = moved.some(Boolean) && !(typed && moved.every((m, i) => !m || i === 0));
     if (!from.parent_pin || (!pins && !FhSettings._medsMoved(from, next))) return Promise.resolve(true);
-    return this._strict(pins ? 'Change the PIN settings?' : 'Change the daily medicines?');
+    return this._strict(!pins ? 'Change the daily medicines?' : FhSettings._medsMoved(from, next) ? 'Change the PIN settings and medicines?' : 'Change the PIN settings?');
   }
   /** (batch 23) A write that removes a daily medicine, or moves its time or changes whose it is, asks the strict pad too: the chip, the row
    *  and the digest's line would otherwise go without a word to anybody. Retyping its name does not ask. */
   private static _medsMoved(from: Cfg, next: Cfg): boolean {
+    // whose it is, by the child's place in the list: renaming a child rewrites the name on his medicine, and is not a change of child
     const after = new Map((next.meds ?? []).map((m) => [m.id, m]));
-    return (from.meds ?? []).some((m) => { const n = after.get(m.id); return !n || hm(n.time) !== hm(m.time) || (n.who ?? '') !== (m.who ?? ''); });
+    const kid = (c: Cfg, who: string | undefined): string => { const i = (c.kids ?? []).findIndex((k) => k.name === who); return i < 0 ? `name:${who ?? ''}` : `kid:${i}`; };
+    return (from.meds ?? []).some((m) => { const n = after.get(m.id); return !n || hm(n.time) !== hm(m.time) || kid(next, n.who) !== kid(from, m.who); });
   }
   /** Asks the card for its strict pad over Settings: true once the right PIN is typed, false if the pad is cancelled. */
   private _strict(reason: string): Promise<boolean> {
@@ -472,6 +474,7 @@ export class FhSettings extends LitElement {
   }
   private _failed(e: unknown, tail: string): void {
     if (e instanceof StaleError) { this._access = { ...(this._access ?? { ok: true }), latest: e.latest }; this._err = 'This card was changed on another screen, so nothing was saved here.'; }
+    else if (e instanceof Error && /^Family Hub: /.test(e.message)) this._err = `That cannot be saved: ${e.message.replace(/^Family Hub: /, '')}. ${tail}`; // the card's own rules refused it (an earlier version made before them, say)
     else this._err = e instanceof SlowError ? `${SLOW_SAY} ${tail}` : `That did not save: Home Assistant did not answer. ${tail}`;
     sfx('error');
   }
@@ -702,7 +705,7 @@ export class FhSettings extends LitElement {
   private _range(label: string, value: number, set: (v: number) => void): TemplateResult {
     return html`<span class="srange"><input type="range" min="0" max="100" step="5" aria-label=${label} aria-valuetext=${`${value} per cent`} .value=${String(value)} @input=${(e: Event) => { sfx('slide'); set(Number((e.target as HTMLInputElement).value)); }}><output>${value}%</output></span>`;
   }
-  private _del(label: string, run: () => void): TemplateResult { return html`<button class="sico tap bad" aria-label=${label} @click=${run}>${icon('bin', 20)}</button>`; }
+  private _del(label: string, run: (e?: Event) => void): TemplateResult { return html`<button class="sico tap bad" aria-label=${label} @click=${run}>${icon('bin', 20)}</button>`; }
   private _move(label: string, i: number, n: number, run: (to: number) => void): TemplateResult {
     return html`<button class="sico tap" aria-label=${`Move ${label} up`} ?disabled=${i === 0} @click=${() => run(i - 1)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="--s:20px"><path d="M6 15l6-6 6 6"></path></svg></button>
       <button class="sico tap" aria-label=${`Move ${label} down`} ?disabled=${i >= n - 1} @click=${() => run(i + 1)}><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="--s:20px"><path d="M6 9l6 6 6-6"></path></svg></button>`;
@@ -899,8 +902,8 @@ export class FhSettings extends LitElement {
     const list = k?.[key], set = (fn: (l: RewardConfig[]) => void): void => this._edit((x) => { const kk = x.kids![i]; kk[key] = kk[key] ?? clone(DEFAULTS); fn(kk[key]!); });
     const jar = d.jar ?? {};
     // the row of a reward just removed: the words where the bin was, Undo at the start of the row, so a second tap on the bin lands on words
-    const g = this._rwGone, gone = g && g.kid === i && g.key === key && Date.now() < g.until ? g : null;
-    const goneRow = gone ? html`<div class="sitem" data-gone role="status"><button class="pill tap" data-act="reward-undo" @click=${() => { set((l) => { l.splice(Math.min(gone.n, l.length), 0, gone.r); }); this._rwGone = null; }}>${icon('undo', 18)}Undo</button><span class="sgrow muted">Removed: ${gone.r.name || 'a reward'}</span></div>` : nothing;
+    const g = this._rwGone, gone = g && g.kid === i && g.key === key && Date.now() < g.until && this._dirty ? g : null;
+    const goneRow = gone ? html`<div class="sitem" data-gone role="status" style=${`min-height:${gone.h}px`}><button class="pill tap" data-act="reward-undo" @click=${() => { set((l) => { l.splice(Math.min(gone.n, l.length), 0, gone.r); }); this._rwGone = null; }}>${icon('undo', 18)}Undo</button><span class="sgrow muted">Removed: ${gone.r.name || 'a reward'}</span></div>` : nothing;
     return html`<p class="sintro">Each child has his own list.</p>
       ${k ? html`${this._kidChips('Whose rewards')}
       ${hasDraft ? html`<div class="scard" data-card="rewards-draft"><h3>A drafted list is waiting <span class="muted">not live yet</span></h3>
@@ -917,7 +920,7 @@ export class FhSettings extends LitElement {
           <span class="schips"><button class="tap" aria-pressed=${String(r.approve ?? r.cost >= 60)} aria-label=${`${r.name || 'This reward'} needs a parent’s PIN`} @click=${() => set((l) => { l[n].approve = !(l[n].approve ?? l[n].cost >= 60); })}><span class="sbox2" aria-hidden="true">${(r.approve ?? r.cost >= 60) ? icon('check', 16) : nothing}</span>Needs PIN</button>
             <button class="tap" data-act="weekly" aria-pressed=${String(!!r.weekly)} aria-label=${`${r.name || 'This reward'} can be had once a week`} @click=${() => set((l) => { if (l[n].weekly) delete l[n].weekly; else l[n].weekly = 1; })}><span class="sbox2" aria-hidden="true">${r.weekly ? icon('check', 16) : nothing}</span>${r.weekly && r.weekly > 1 ? `${r.weekly} a week` : 'Once a week'}</button></span>
           ${this._move(r.name || 'reward', n, all.length, (to) => set((l) => { const [x] = l.splice(n, 1); l.splice(to, 0, x); }))}
-          ${this._del(`Remove ${r.name || 'this reward'}`, () => { set((l) => { l.splice(n, 1); }); this._rwGone = { kid: i, key, n, r: clone(r), until: Date.now() + 8000 }; window.setTimeout(() => this.requestUpdate(), 8050); })}</div>`)}
+          ${this._del(`Remove ${r.name || 'this reward'}`, (e?: Event) => { const h = Math.round((e?.currentTarget as HTMLElement | null)?.closest('.sitem')?.getBoundingClientRect().height ?? 52); set((l) => { l.splice(n, 1); }); this._rwGone = { kid: i, key, n, r: clone(r), until: Date.now() + 8000, h }; window.setTimeout(() => this.requestUpdate(), 8050); })}</div>`)}
         ${gone && gone.n >= (list ?? DEFAULTS).length ? goneRow : nothing}
         <div><button class="pill tap" data-act="reward-add" @click=${() => { const n = (list ?? DEFAULTS).length; set((l) => { l.push({ name: '', cost: 50 }); }); this._focusSoon(`rw.${i}.${n}.name`); }}>${icon('plus', 18)}Add a reward</button></div>
         <span class="shint">Ticked: asks for the PIN before it is spent. “Once a week”: then “Back Monday”. A reward named like “DJ” makes him tonight’s DJ on Music.</span>
@@ -1030,7 +1033,8 @@ export class FhSettings extends LitElement {
   private _picker(id: string, what: string, chosen: string[], domains: string[], set: (l: string[]) => void, keep: (e: string) => boolean = () => true): TemplateResult {
     const S = this.hass?.states ?? {}, E = this.hass?.entities ?? {}, A = this.hass?.areas ?? {}, q = this._find.trim().toLowerCase();
     const all = Object.keys(S).filter((e) => domains.includes(e.split('.')[0]) && !E[e]?.hidden && keep(e)).map((e) => ({ id: e, name: this._name(e), area: A[E[e]?.area_id ?? '']?.name ?? '' }));
-    for (const e of chosen) if (!S[e]) all.push({ id: e, name: e, area: 'Not found in Home Assistant' });
+    // what is chosen always shows, so it can be seen and unticked, even where it is no longer offered (an input_number backlight from before batch 23)
+    for (const e of chosen) if (!S[e]) all.push({ id: e, name: e, area: 'Not found in Home Assistant' }); else if (!all.some((x) => x.id === e)) all.push({ id: e, name: this._name(e), area: A[E[e]?.area_id ?? '']?.name ?? '' });
     const on = (e: string): boolean => chosen.includes(e);
     const shown = all.filter((x) => !q || `${x.name} ${x.area} ${x.id} ${x.id.replace(/[._]/g, ' ')}`.toLowerCase().includes(q)).sort((a, b) => Number(on(b.id)) - Number(on(a.id)) || a.name.localeCompare(b.name));
     return html`<div class="sitem" style="border:0;padding:0"><span style="line-height:0;color:var(--ink2)">${icon('search', 22)}</span>${this._txt(`${id}.find`, `Search ${what}`, this._find, (v) => { this._find = v; }, { cls: 'sgrow', ph: `Search ${what}` })}<span class="stag" role="status">${chosen.length} chosen</span></div>
@@ -1178,7 +1182,7 @@ export class FhSettings extends LitElement {
       </div>
       <div class="scard"><h3>${icon('bulb', 20)}Screen brightness <span class="muted">optional</span></h3>
         <span class="shint">The light or number that sets this screen’s backlight, if there is one. The screen is never switched off.</span>
-        ${this._picker('backlight', 'lights and numbers', a.backlight ? [a.backlight] : [], ['light', 'number'], (l) => set((x) => { const pick = l.filter((e) => e !== a.backlight).pop(); if (pick) x.backlight = pick; else delete x.backlight; }), (e) => backlightOk(e, this._draft))}
+        ${this._picker('backlight', 'lights and numbers', a.backlight ? [a.backlight] : [], ['light', 'number'], (l) => set((x) => { const pick = l.filter((e) => e !== a.backlight).pop(); if (pick) x.backlight = pick; else delete x.backlight; }), (e) => backlightOk(e, this._draft, true))}
         ${a.backlight ? html`${this._row('While the artwork shows', '', this._step('Brightness with the artwork', a.backlight_art ?? ART_DEFAULTS.dimArt, (v) => set((x) => { x.backlight_art = v; }), { min: 5, max: 100, step: 5, unit: '%' }))}
           ${this._row('At night', '', this._step('Brightness at night', a.backlight_night ?? ART_DEFAULTS.dimNight, (v) => set((x) => { x.backlight_night = v; }), { min: 1, max: 100, step: 1, unit: '%' }))}` : nothing}
       </div>`;

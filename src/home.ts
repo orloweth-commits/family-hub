@@ -333,7 +333,7 @@ export class FhHome extends LitElement {
               ${r.ents.map((e) => this._dev(e, r.name, r, g))}
             </div>`; })}</div>`)}
         </div>` : html`<div class="none"><span style="color:var(--accent)">${icon('home', 44)}</span><b>No rooms to show yet</b>
-          <span>In Home Assistant, give your lights, switches and other devices an area (Settings, then Areas). Each area with a device in it appears here as a room.</span></div>`}
+          <span>In Home Assistant: give your lights, switches and other devices an area (Settings, Areas). Each area with a device in it appears here as a room.</span></div>`}
       </section>
       <div class="side">
         <section class="glass card" aria-label="Scenes">

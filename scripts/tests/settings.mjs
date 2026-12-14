@@ -663,7 +663,12 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     ['a calendar that does not exist', (c) => { c.calendars = [...(c.calendars ?? []), { entity: 'calendar.nowhere', colour: 1 }]; }], ['a list that does not exist', (c) => { c.reminders = 'todo.nowhere'; }], ['a weather entity that does not exist', (c) => { c.weather = 'weather.nowhere'; }]];
   const ENTITY = new Set(['a calendar that does not exist', 'a list that does not exist', 'a weather entity that does not exist']);
   const ACCEPTED = [['idle_seconds 0', (c) => { c.idle_seconds = 0; }], ['idle_seconds 10', (c) => { c.idle_seconds = 10; }], ['idle_seconds 600', (c) => { c.idle_seconds = 600; }],
-    ['music_home_seconds 5', (c) => { c.music_home_seconds = 5; }], ['music_home_seconds 600', (c) => { c.music_home_seconds = 600; }], ['star 1', (c) => { c.kids[0].star = 1; }], ['the preview’s own configuration', () => {}]];
+    ['music_home_seconds 5', (c) => { c.music_home_seconds = 5; }], ['music_home_seconds 600', (c) => { c.music_home_seconds = 600; }], ['star 1', (c) => { c.kids[0].star = 1; }], ['the preview’s own configuration', () => {}],
+    // values a hand-written configuration holds today, which must not start blanking the panel
+    ['a backlight that is a number the family made (not the panel’s own)', (c) => { c.art = { ...(c.art ?? {}), backlight: 'input_number.wall_brightness' }; }],
+    ['a child leaving at 08:50 where no morning end is written', (c) => { delete c.morning; c.kids[0].leave_by = '08:50'; }],
+    ['a night written with seconds', (c) => { c.night = { start: '21:00:00', end: '06:30:00' }; }], ['a term stored as full ISO times (an unquoted date in the YAML editor)', (c) => { c.school_terms = [['2027-01-27T00:00:00.000Z', '2027-04-02T00:00:00.000Z']]; }],
+    ['a moment with only a uri', (c) => { c.music_moments = [{ name: 'Dinner', uri: 'library://playlist/1' }]; }], ['a jar with only term_points', (c) => { c.jar = { term_points: 50 }; }]];
   // each row: Settings' save check (what Save runs first: the draft, with Home Assistant's states) and the card's own (setConfig); the three
   // rows about Home Assistant's entities are Settings' only (the card never refuses for an entity that is slow to appear)
   const judge = (page, rows) => page.evaluate((rows) => { const card = document.querySelector('family-hub-card'), s = card.shadowRoot.querySelector('fh-settings');
@@ -675,7 +680,11 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     const got = await judge(page, WRONG), missed = got.filter((r) => r.settings === 'taken' || (!ENTITY.has(r.name) && r.card === 'taken'));
     ok('every wrong value in the table is refused by Settings’ save, and by the card itself except the three missing entities (29 rows)', got.length === 29 && missed.length === 0, missed.length ? missed : `${got.length} refused`);
     const ends = await judge(page, ACCEPTED), refused = ends.filter((r) => r.settings !== 'taken' || r.card !== 'taken');
-    ok('each range’s two ends and the preview’s own configuration are accepted by both (guard)', ends.length === 7 && refused.length === 0, refused.length ? refused : 'all taken');
+    ok('each range’s two ends, the preview’s own configuration and six hand-written values are accepted by both (guard)', ends.length === 13 && refused.length === 0, refused.length ? refused : 'all taken');
+    // a calendar the saved configuration already names, since removed from Home Assistant, is the YAML's to change: it stops no other save
+    const other = await page.evaluate(() => { const card = document.querySelector('family-hub-card'), s = card.shadowRoot.querySelector('fh-settings'), c = structuredClone(card._config);
+      c.calendars = [...(c.calendars ?? []), { entity: 'calendar.gone', colour: 1 }]; card.setConfig(c); s.config = card._config; const d = structuredClone(c); d.kids[0].bedtime = '19:30'; const keep = s._draft; s._draft = d; const r = s._next(); s._draft = keep; return typeof r === 'string' ? r : 'taken'; });
+    ok('a calendar already in the saved configuration but gone from Home Assistant does not stop another save (guard)', other === 'taken', other);
     await page.close(); });
 
   // R-136: every direction a person can read names one of the thirteen sections, or its sentence begins "In Home Assistant:". A rule over the
@@ -684,17 +693,18 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     const SECTIONS = ['Children', 'Rewards', 'Mornings', 'Medicines', 'Household', 'Screen', 'Sound and music', 'Artwork', 'Phones and alerts', 'House info', 'PIN', 'Health', 'Advanced'];
     const SRC = path.join(ROOT, 'src'), bad = [], presses = [];
     const stem = (w) => w.toLowerCase().replace(/s$/, '');
-    for (const f of fs.readdirSync(SRC).filter((x) => x.endsWith('.ts'))) {
-      fs.readFileSync(path.join(SRC, f), 'utf8').split('\n').forEach((raw, i) => {
+    const RETIRED = ['House', 'Pictures', 'Music', 'People and safety', 'Morning', 'This screen', 'Devices'];
+    for (const f of fs.readdirSync(SRC, { recursive: true }).filter((x) => String(x).endsWith('.ts'))) {
+      fs.readFileSync(path.join(SRC, String(f)), 'utf8').split('\n').forEach((raw, i) => {
         if (/^\s*(\/\/|\*|\/\*)/.test(raw)) return;
         const line = raw.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/\s.*$/, '').replace(/\bwhat: '[^']*'/g, '');
         const where = `${f}:${i + 1}`, inHa = (at) => { const before = line.slice(0, at), cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf('>'), before.lastIndexOf("'"), before.lastIndexOf('`')); return /^\s*In Home Assistant:/.test(before.slice(cut + 1)) || /In Home Assistant:[^.]*$/.test(before.slice(cut + 1)); };
         const named = (at) => SECTIONS.find((s) => line.startsWith(s, at) && !/[A-Za-z]/.test(line[at + s.length] ?? ''));
-        for (const m of line.matchAll(/Settings, (?=[A-Z])|\b[Uu]nder (?=[A-Z])/g)) { const at = m.index + m[0].length, s = named(at);
+        for (const m of line.matchAll(/Settings(?:, | → | -> )(?:then )?(?=[A-Z])|\b[Uu]nder (?=[A-Z])/g)) { const at = m.index + m[0].length, s = named(at);
           if (!s && !inHa(m.index)) bad.push(`${where} “${line.slice(m.index, at + 24)}”`);
           const p = /^[^.]*?, press “([^”]+)”/.exec(line.slice(at)); if (s && p) presses.push({ where, section: s, control: p[1] }); }
         for (const m of line.matchAll(/ \(([A-Z][a-z]+(?: [a-z]+)*)\)/g)) { const w = m[1].split(' ')[0];
-          if (SECTIONS.some((s) => stem(s.split(' ')[0]) === stem(w)) && !SECTIONS.includes(m[1])) bad.push(`${where} “(${m[1]})”`); }
+          if ((SECTIONS.some((s) => stem(s.split(' ')[0]) === stem(w)) || RETIRED.includes(m[1])) && !SECTIONS.includes(m[1])) bad.push(`${where} “(${m[1]})”`); }
       });
     }
     // the controls those directions name, in their sections: the preview set up so each is drawn (the digest's and approvals' phones chosen
@@ -723,6 +733,8 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     const p2 = await openC('look=glass&unlock=5&sheet=settings&pane=rewards'); const n2 = () => S(p2).locator('.scard[data-list] [data-reward] input[data-f$=".name"]').evaluateAll((l) => l.map((i) => i.value));
     const b2 = await n2(); await S(p2).locator('.scard[data-list] [data-reward="1"] button.bad').click(); await p2.waitForTimeout(200); await S(p2).locator('[data-act="reward-undo"]').click(); await p2.waitForTimeout(200);
     ok('Undo puts the removed reward back in its own place', JSON.stringify(await n2()) === JSON.stringify(b2), { before: b2, after: await n2() });
+    await S(p2).locator('.scard[data-list] [data-reward="1"] button.bad').click(); await p2.waitForTimeout(200); await S(p2).locator('.sft [data-act="discard"]').click(); await p2.waitForTimeout(250);
+    ok('Discard puts the reward back and takes the “Removed” row away, so its Undo cannot add it twice', JSON.stringify(await n2()) === JSON.stringify(b2) && await S(p2).locator('[data-gone]').count() === 0, { after: await n2(), rows: await S(p2).locator('[data-gone]').count() });
     await page.close(); await p2.close(); });
 
   // R-019's sentence: under the phones that approve, who may approve and how many phones are listed
@@ -748,7 +760,8 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
       ['the daily medicine removed', async (page) => { await S(page).locator('[data-med="0"] button.bad').first().click(); }, true],
       ['its time moved', async (page) => { await dial(page, S(page).locator('[data-med="0"] .stime').first(), 1, 0); }, true],
       ['its child changed', async (page) => { await S(page).locator('[data-med="0"] .schips button[aria-pressed="false"]').first().click(); }, true],
-      ['its name retyped (guard)', async (page) => { await S(page).locator('[data-med="0"] input').first().fill('Morning tablet'); }, false]]) {
+      ['its name retyped (guard)', async (page) => { await S(page).locator('[data-med="0"] input').first().fill('Morning tablet'); }, false],
+      ['its child renamed in Children (guard)', async (page) => { await go(page, 'children'); await S(page).locator('[data-f="kid.0.name"]').fill('Rory'); await page.waitForTimeout(150); await go(page, 'medicines'); }, false]]) {
       const page = await viaCog(), open = await lockOpen(page); await go(page, 'medicines');
       const was = await meds(page); await change(page); await page.waitForTimeout(200); await saveC(page);
       const pads = await seen(page), same = await meds(page) === was, head = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-pin')?.shadowRoot.querySelector('h2')?.textContent.trim() ?? '');
@@ -757,6 +770,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
       await page.close(); }
     ok('a Medicines save asks even when unlocked: removed, its time moved or its child changed each show one visible pad (“Change the daily medicines?”), nothing changed until the PIN', rows.slice(0, 3).every((r) => r.ok), rows.slice(0, 3));
     ok('a medicine’s name retyped and saved shows no pad (guard)', rows[3].ok, rows[3]);
+    ok('a child renamed (his medicine follows him) shows no medicine pad (guard)', rows[4].ok, rows[4]);
   });
   await cctx.close(); }
 // ---- end batch 23 ----

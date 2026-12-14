@@ -135,7 +135,7 @@ export const setNote = (n: Note | null): void => { note = n; };
 
 export const hm = (s: string | undefined): number => { const [h, m] = String(s ?? '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 /** Everything wrong with a draft, each with the pane it belongs to. Empty when it can be saved. */
-export const draftErrors = (c: Cfg, states?: Record<string, unknown>): { pane: string; msg: string }[] => {
+export const draftErrors = (c: Cfg, states?: Record<string, unknown>, was?: Cfg | null): { pane: string; msg: string }[] => {
   const out: { pane: string; msg: string }[] = [], add = (p: string, msg: string): void => { out.push({ pane: p, msg }); };
   const names = new Set<string>();
   (c.kids ?? []).forEach((k, i) => {
@@ -169,7 +169,7 @@ export const draftErrors = (c: Cfg, states?: Record<string, unknown>): { pane: s
   (c.music_moments ?? []).forEach((mo) => { if (!(mo.name ?? '').trim()) add('music', 'Every moment needs a name.'); else if (!(mo.find ?? '').trim() && !(mo.uri ?? '').trim()) add('music', `“${mo.name}” needs something to play.`); });
   for (const p of c.babysitter?.contacts ?? []) if (!(p.name ?? '').trim() || !(p.phone ?? '').trim()) add('info', 'Every contact needs a name and a number.');
   // (batch 23) then the card's own rules and ranges, which a configuration written by hand meets too, sent to the section that holds the setting
-  const base = out.length ? null : configProblem(c, states); if (base) add(base.pane, `${base.msg[0].toUpperCase()}${base.msg.slice(1)}.`);
+  const base = out.length ? null : configProblem(c, states, was); if (base) add(base.pane, `${/^[a-z]+[._]/.test(base.msg) ? base.msg : base.msg[0].toUpperCase() + base.msg.slice(1)}.`);
   return out;
 };
 
