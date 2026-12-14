@@ -386,6 +386,75 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     ok(L13, early === 1 && late.n === 0 && late.ink === 0, { at250: early, at310: late }); await shut(page); });
 }
 // ---- end batch 21 ----
+// ---- batch 31 (R-135, R-091 one part): Doodle's line on the card's timer, closed by a tap, clear of the controls ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const toast = (page) => page.locator('family-hub-card fh-doodle .toast:not([data-closing])');
+  const shown = async (page) => fold(await toast(page).innerText({ timeout: 1500 }).catch(() => ''));
+  // the toast's box against every control's box on the page (the paper is not a control)
+  const overlaps = (page) => D(page, (d) => { const t = d.shadowRoot.querySelector('.toast')?.getBoundingClientRect(); if (!t) return ['no toast'];
+    return [...d.shadowRoot.querySelectorAll('button, [role=button], input, select, a[href]')].map((b) => [b.getAttribute('aria-label') || b.textContent.trim().slice(0, 24), b.getBoundingClientRect()])
+      .filter(([, b]) => b.width && b.height && !(b.right <= t.left || b.left >= t.right || b.bottom <= t.top || b.top >= t.bottom)).map(([n]) => n); });
+  // a tap at a button's middle (a finger, not a script's click), on the page's clock, stood still from just before it
+  const tapAt = async (page, loc) => { const r = await loc.boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+  const still = async (page) => { const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 500); };
+  const L1 = 'batch 31 (R-135): Doodle, on the page’s clock: the Mirror’s line, from a tap, is still shown 4 s after the tap and gone by 4.8 s (the card’s floor, 4.5 s)';
+  await step(L1, async () => { const page = await open('look=glass&page=doodle'); await still(page);
+    await tapAt(page, page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true })); await page.waitForTimeout(200);
+    const m0 = await shown(page); await page.clock.runFor(4000); const m4 = await shown(page);
+    await page.clock.runFor(800); await page.waitForTimeout(200); const n48 = await page.locator('family-hub-card fh-doodle .toast').count();
+    ok(L1, m0 === 'Mirror: draw on one side.' && m4 === m0 && n48 === 0, { m0, m4, n48 });
+    await shut(page); });
+  const L2 = 'batch 31 (R-091): a tap on Doodle’s showing line removes it';
+  await step(L2, async () => { const page = await open('look=glass&page=doodle');
+    await page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true }).click(); await page.waitForTimeout(300);
+    const was = await toast(page).count();
+    // a tap at the line's middle, where a finger would land (the paper is under it)
+    const r = await toast(page).boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(450);
+    ok(L2, was === 1 && (await page.locator('family-hub-card fh-doodle .toast').count()) === 0, was);
+    await shut(page); });
+  // the wall's size, every look of section 1: a short line (the Mirror's) and the longest Doodle has (a parent's take-down that failed)
+  const L3 = 'batch 31 (R-091): at the wall’s size Doodle’s line overlaps no control (five looks, a short line and the longest)';
+  await step(L3, async () => { const got = {};
+    for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) { const page = await open(`look=${look}&page=doodle`);
+      await page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true }).click(); await page.waitForTimeout(400);
+      const a = await overlaps(page);
+      await D(page, (d) => { if (d._fail) d._fail('down'); else d._say('Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.'); }); await page.waitForTimeout(400);
+      const b = await overlaps(page); if (a.length || b.length) got[look] = [...a, ...b];
+      await shut(page); }
+    ok(L3, Object.keys(got).length === 0, got); });
+  // (the break-it review) the iPad's size, a phone's and the wall in low mode: the same, a short line and the longest
+  const L3b = 'batch 31 (the break-it review): at the iPad’s size (1180 x 820), a phone’s (390 x 844) and the wall in low mode, Doodle’s line overlaps no control';
+  await step(L3b, async () => { const got = {};
+    for (const [name, low, w, h] of [['iPad', false, 1180, 820], ['phone', false, 390, 844], ['low', true, 1920, 1080]]) { const page = await open('look=glass&page=doodle', { w, h });
+      if (low) { await card(page, (c) => { c._doodleLow = true; }); await D(page, (d) => { d.low = true; }); await page.waitForTimeout(400); if (!(await D(page, (d) => d.hasAttribute('low')))) got[name] = ['not in low mode']; }
+      await page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true }).click(); await page.waitForTimeout(400);
+      const a = await overlaps(page);
+      await D(page, (d) => { if (d._fail) d._fail('down'); else d._say('Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.'); }); await page.waitForTimeout(400);
+      const b = await overlaps(page); if (a.length || b.length) got[name] = [...a, ...b];
+      await shut(page); }
+    ok(L3b, Object.keys(got).length === 0, got); });
+  // a picture that cannot go up anywhere (Home Assistant refuses it and this panel's own fridge is full): its words, and nothing is said
+  const L4 = 'batch 31 (R-135, the break-it review): Doodle: a picture that could not go up says the `full` key’s sentence, “The fridge is full. Clear a few doodles first.”, and the voice is handed nothing';
+  await step(L4, async () => { const page = await open('look=glass&page=doodle'); const b = await pad(page);
+    await line(page, b.x + b.w * 0.3, b.y + b.h * 0.3, b.x + b.w * 0.6, b.y + b.h * 0.5);
+    await card(page, (c) => { const h = c.hass; c.hass = { ...h, fetchWithAuth: async () => ({ ok: false }) }; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'family-hub-fridge') throw new Error('full'); return set.call(this, k, v); }; if (window.__fhSaid) window.__fhSaid.length = 0; });
+    await page.waitForTimeout(200);
+    const who = page.locator('family-hub-card fh-doodle .artists button').first(); if (await who.count()) await who.click();
+    await page.getByRole('button', { name: 'Stick it up on the fridge', exact: true }).click(); await page.waitForTimeout(800);
+    const m = await shown(page), h = await page.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text));
+    ok(L4, m === fold('The fridge is full. Clear a few doodles first.') && h.length === 0, { m, h });
+    await shut(page); });
+  // (the break-it review) a double tap on the line: the first tap closes it, and the second does not fall through to the paper under it
+  const L5 = 'batch 31 (the break-it review; a guard, on main a tap never closed the line): a double tap on Doodle’s line closes it and draws nothing on the paper under it';
+  await step(L5, async () => { const page = await open('look=glass&page=doodle');
+    await page.getByRole('button', { name: 'Mirror: draw on one side, it appears on both', exact: true }).click(); await page.waitForTimeout(400);
+    const r = await toast(page).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    await page.mouse.click(x, y); await page.waitForTimeout(120); await page.mouse.click(x, y); await page.waitForTimeout(500);
+    const st = await D(page, (d) => ({ blank: d._blank, strokes: d._strokes.length }));
+    ok(L5, st.blank === true && st.strokes === 0, st);
+    await shut(page); }); }
+// ---- end batch 31 ----
 
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);

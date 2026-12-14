@@ -3,7 +3,7 @@ import { styles } from './styles';
 import { LookController } from './looks';
 import { icon } from './icons';
 import { avatarCss, applyItem, decodeLook, encodeLook, isUnlocked, isWorn, levelInfo, nextUnlock, prevThreshold, renderAvatar, type Category, type Item, type Look } from './avatar';
-import { FitController, linger, say, sayFailed, scrollCue, sfx } from './util';
+import { FitController, linger, say, scrollCue, sfx, showLine, failLine, toastShut, inTime, SlowError } from './util';
 import { confetti, fxCss } from './fx';
 import { kidEntities, num, slotVar, type Hass, type KidConfig } from './types';
 import { catalogueOf, itemEmoji, lookFile, lookKey, lookPrompt, wardrobeLook } from './wardrobe';
@@ -152,7 +152,6 @@ export class FhStudio extends LitElement {
   private _msg = '';
   private _jump = 0;
   private _confetti = 0;
-  private _t?: number;
 
   /** the card's `art` option */
   art: ArtConfig = {};
@@ -192,21 +191,29 @@ export class FhStudio extends LitElement {
   private async _wear(): Promise<void> {
     const look = this.d, file = this._file, hass = this.hass, id = kidEntities(this.kid).avatar;
     if (!hass || this._wet) return;
-    if (!hass.states[id]) { this._say(`Create ${id} in Home Assistant to save looks`); return; }
-    const put = async (): Promise<boolean> => { try { await hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook({ ...look, img: file }) }); return true; } catch { this._say('Couldn’t save – try again'); sayFailed('save', this._picMode); return false; } };
+    if (!hass.states[id]) { this._noHelper(id); return; }
+    const put = async (): Promise<boolean> => { try { await inTime(hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook({ ...look, img: file }) })); this._kept(); return true; } catch (e) { this._failed(e); return false; } };
     if (!this._files?.has(file) && file !== this._base.img) {
-      if (this._cannot) { sfx('locked'); this._say(this._cannot); return; }
+      if (this._cannot) { sfx('locked'); this._say(this._cannot.trim()); return; }
       this._wet = file; this._tickN = 0; sfx('tap');
       if (this._picMode) say('Painting your new look. It takes a little while.');
       this._wetT = window.setInterval(() => { this._tickN++; }, 1000);
       try { await paintLook(hass, this.kid, look, this.art); }
-      catch (e) { console.warn('Family Hub: the look could not be painted', e); this._say('The painter couldn’t finish that one. Try again in a minute.'); sayFailed('save', this._picMode); return; }
+      catch (e) { console.warn('Family Hub: the look could not be painted', e); this._failed(); return; }
       finally { clearInterval(this._wetT); this._wet = ''; void this._loadPainted(true); }
       this._files = new Set([...(this._files ?? []), file]);
     }
     if (await put()) { this._draft = undefined; this._confetti++; this._jump++; sfx('coin'); }
   }
-  private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, 2200); }
+  /** (batch 31) his line in the Studio, on the card's reading time: the Studio holds no timer of its own for it */
+  private _say(m: string): void { showLine(this, this._put, m); }
+  private _put = (m: string): void => { this._msg = m; };
+  /** (batch 31, R-135) his look did not save: the save key's sentence, said in picture mode; his page keeps it for the card when it goes */
+  private _failed(e?: unknown): void { const m = failLine(this, this._put, e instanceof SlowError ? 'slow' : 'save', this._picMode); this.dispatchEvent(new CustomEvent('fh-lost', { detail: m })); }
+  /** (batch 31, the break-it review) no helper to keep his look in: the setup key's sentence for him; the helper's name for a parent, in the console */
+  private _noHelper(id: string): void { console.warn(`Family Hub: create ${id} in Home Assistant to save looks`); failLine(this, this._put, 'setup', this._picMode); }
+  /** a save that went: nothing left to hand on */
+  private _kept(): void { this.dispatchEvent(new CustomEvent('fh-lost', { detail: '' })); }
 
   private get _picMode(): boolean { return this.kid.mode === 'picture'; }
   /** The fade under a list that scrolls down, and (the youngest's single row on a wall panel) which ends of the row have more. */
@@ -251,7 +258,7 @@ export class FhStudio extends LitElement {
     const v = this._goal === it[0] ? '' : it[0];
     this.hass.callService('input_text', 'set_value', { entity_id: id, value: v });
     sfx('coin');
-    this._say(v ? `Saving for ${it[1]} ♥` : 'Goal cleared');
+    this._say(v ? `♥ Saving for ${it[1]}.` : 'Goal cleared.');
   }
 
   private _random(): void {
@@ -269,9 +276,10 @@ export class FhStudio extends LitElement {
   private async _save(): Promise<void> {
     const id = kidEntities(this.kid).avatar;
     if (this.hass?.states[id]) {
-      try { await this.hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook(this.d) }); }
-      catch { this._say('Couldn’t save – try again'); sayFailed('save', this._picMode); return; }
-    } else { this._say(`Create ${id} in Home Assistant to save looks`); return; }
+      try { await inTime(this.hass.callService('input_text', 'set_value', { entity_id: id, value: encodeLook(this.d) })); }
+      catch (e) { this._failed(e); return; }
+      this._kept();
+    } else { this._noHelper(id); return; }
     this._confetti++;
     setTimeout(() => this.dispatchEvent(new CustomEvent('close')), 900);
   }
@@ -331,7 +339,7 @@ export class FhStudio extends LitElement {
         </div>${this._picMode ? html`<button class="tap rowgo back" aria-label="Go back along the row" @click=${() => this._along(-1)}>${icon('left', 30)}</button><button class="tap rowgo fwd" aria-label="More to choose" @click=${() => this._along(1)}>${icon('right', 30)}</button>` : nothing}</div>
       </section>
       ${this._confetti ? confetti(this._confetti) : nothing}
-      ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut}>${msg}</div>` : nothing}
+      ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}
     </div>`;
   }
 }

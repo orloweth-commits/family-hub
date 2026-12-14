@@ -9,7 +9,7 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, SLOW_SAY, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, sayFailed, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, type FAIL_SAY, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp } from './house';
 import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
@@ -666,10 +666,11 @@ export class FhKid extends LitElement {
     this._asking = true; this._asked = [...this._asked, ask];
     try {
       const n = await inTime(sendAsk(this.hass, this.asks!, ask, have));
+      this._lost.delete('send');
       this._sound('tap');
       const m = n ? `Asked! A parent will answer on their phone.` : `It is on the list, but no phone took the message. Find a parent.`;
       if (this._picMode) say(n ? `${r.name}. I have asked a parent.` : 'Find a parent.'); this._say(m);
-    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed('send', err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
+    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed(err instanceof SlowError ? 'slow' : 'send', { id: 'send' }); }
     finally { this._asking = false; }
   }
   /** A job worth enough points waits for a parent (approve.jobs_from, 15 unless set): ticking it asks; the tick and the points come with the yes. */
@@ -681,10 +682,11 @@ export class FhKid extends LitElement {
     this._asking = true; this._asked = [...this._asked, ask];
     try {
       const n = await inTime(sendAsk(this.hass, this.asks!, ask));
+      this._lost.delete('send');
       this._sound('tap');
       const m = n ? `Asked a parent to check: ${c.summary}.` : 'It is on the list, but no phone took the message. Find a parent.';
       if (this._picMode) say(askedSay(c.summary, !!n)); this._say(m);
-    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed('send', err instanceof SlowError ? SLOW_SAY : 'That did not send. Try again, or find a parent.'); }
+    } catch (err) { this._asked = this._asked.filter((a) => a.id !== ask.id); this._failed(err instanceof SlowError ? 'slow' : 'send', { id: 'send' }); }
     finally { this._asking = false; }
   }
   /** A parent standing there ticks a waiting job with the PIN: the ask is taken off the list and the tick goes through as usual. */
@@ -713,6 +715,7 @@ export class FhKid extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    const root = this.getRootNode(); this._card = root instanceof ShadowRoot ? root.host : null; // (batch 31) where a lost failure is handed
     this._tick = window.setInterval(() => { this._now = new Date(); this._syncPractice(); }, 1000);
     // (batch 13) a parent's unlock opens the youngest's "Show all"; the page's size moves his Now card to stay under the reach line
     this._unlockOff = onUnlock(() => this.requestUpdate());
@@ -723,7 +726,10 @@ export class FhKid extends LitElement {
   private _showAllByParent = false;
   private _nudgeT?: number;
   private _reachRo?: ResizeObserver;
-  disconnectedCallback(): void { super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); }
+  disconnectedCallback(): void {
+    // (batch 31) a failure he has not put right outlives the page: the card keeps it until it is pressed
+    if (this.kid) this._handOn(this.kid); showLine(this, this._put, '');
+    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -802,7 +808,12 @@ export class FhKid extends LitElement {
     // list opened from "See what I did" closes once there are jobs to do again
     if (this.kid && this._picMode && this._showAll && this.oneAtATime && !parentUnlocked() && !this._visit && (this._showAllByParent || this._block().todo.length)) { this._showAll = false; this._showAllByParent = false; }
     if (this._visit && !this._showAll) this._visit = false;
-    if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) this._drawn = false; }
+    if (ch.has('kid') && ch.get('kid') && (ch.get('kid') as KidConfig).name !== this.kid?.name) {
+      this._drawn = false;
+      // (batch 31, the break-it review) the dock turned this page to another child: the last child's failures go to the card (his jobs are
+      // still the ones read), and his line is not left on the new child's page
+      this._handOn(ch.get('kid') as KidConfig); showLine(this, this._put, '');
+    } }
   /** Pointer-down on a job: the tile answers now (data-just), whatever the click does a moment later. */
   private _press(e: Event): void { const el = e.currentTarget as HTMLElement; el.setAttribute('data-just', ''); window.setTimeout(() => el.removeAttribute('data-just'), 700); }
   private _nope(uid: string): void { const el = this.renderRoot.querySelector(`[data-uid="${CSS.escape(uid)}"]`); if (!el) return; el.removeAttribute('data-nope'); void (el as HTMLElement).offsetWidth; el.setAttribute('data-nope', ''); window.setTimeout(() => el.removeAttribute('data-nope'), 450); }
@@ -943,7 +954,7 @@ export class FhKid extends LitElement {
     // (batch 30a) the card may be ticking this very job as its timer ends: one tick, never two
     if (this._busy.has(c.uid) || paying.has(c.uid)) { this._nope(c.uid); return; }
     // Home Assistant is not answering: the tick is not shown as done (it could not be kept), and he is told why
-    if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away', SLOW_SAY); return; }
+    if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away'); return; }
     const done = c.status === 'completed';
     const ticks = lsGet<Record<string, number>>('fh-ticks', {});
     if (done && Date.now() - (ticks[c.uid] ?? 0) < 2000) { this._nope(c.uid); return; } // double-tap guard: a fresh tick can't be undone by the same flurry, but the tap still gets an answer
@@ -989,6 +1000,7 @@ export class FhKid extends LitElement {
       // (batch 30a) one tick-and-pay for his page, the morning board and the card (practice.ts); once the list has it, Home Assistant's list is the truth for this job
       await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); });
       if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
+      this._lost.delete(c.uid); // (batch 31) put right: nothing to hand on
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
       if (!hush) this._jump++;
@@ -1006,9 +1018,10 @@ export class FhKid extends LitElement {
       // only this job goes back to how it was: the others ticked meanwhile keep their ticks
       const undone = this._pending.delete(c.uid);
       if (undone) { this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: c.status } : x); this._letGo(c.uid); }
-      // (the tick itself saved and only its points failed: he is not told it didn't work)
-      const m = err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again';
-      if (undone) this._failed('save', m); else this._say(m);
+      // (batch 31) a tick that did not save says it is not ticked; an untick says it did not save; one given up (it may still land)
+      // claims neither. The tick itself saved and only its points failed: its own line, which does not invite a second tick, said in
+      // picture mode; it does not outlive the page (nothing he can put right)
+      if (undone) this._failed(err instanceof SlowError ? 'slow' : done ? 'save' : 'tick', { id: c.uid, uid: c.uid, want: to }); else this._failed('points');
     } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }
 
@@ -1143,7 +1156,7 @@ export class FhKid extends LitElement {
       { const ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0);
         await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }));
         pointsAdded(this._e.points, ha0, was - r.cost); } // (batch 16) a take-back straight after a spend reads the spent balance
-    } catch (err) { this._failed('spend', err instanceof SlowError ? SLOW_SAY : 'That did not go through, so no points were spent. Try again in a moment.'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
+    } catch (err) { this._failed(err instanceof SlowError ? 'slow' : 'spend'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
     if (this.owed && this.hass!.states[this.owed]) {
       this.hass!.callService('todo', 'add_item', { item: `${this.kid.name}: ${r.name}`, description: `${new Date().toLocaleDateString('en-AU')} · ${r.cost} pts${needs && !this.pin ? ' · needs a parent OK' : ''}` }, { entity_id: this.owed }).catch(() => undefined);
     }
@@ -1206,11 +1219,32 @@ export class FhKid extends LitElement {
       </div></div>`;
   }
 
-  private _msgTimer?: number;
-  /** Something failed: the printed words as before, and on a picture-mode page one spoken line that ends on what he can do
-   *  (batch 14a; never spoken on a reader's page). While Home Assistant is away a save or a send says so; a spend keeps its own. */
-  private _failed(kind: keyof typeof FAIL_SAY, m: string): void { this._say(m); sayFailed(kind, this._picMode); }
-  private _say(m: string): void { this._msg = m; clearTimeout(this._msgTimer); this._msgTimer = window.setTimeout(() => { this._msg = ''; }, 2800); }
+  /** (batch 31, R-135) Something failed: its key's sentence on his line, and on a picture-mode page one spoken line that ends on what he
+   *  can do (batch 14a; never spoken on a reader's page). A failure where something he did was lost (a tick, a save, a send) outlives the
+   *  page: when the page goes, the card keeps it until it is pressed. `job`: the job a failed tick or un-tick was for, and the state it
+   *  was asked for (a later tick of it that saves, or the list reading that state when the page goes, takes the failure back). */
+  private _failed(k: FailKey, keep?: { id: string; uid?: string; want?: Chore['status'] }): void {
+    const m = failLine(this, this._put, k, this._picMode);
+    if (keep) this._lost.set(keep.id, { ...keep, m });
+  }
+  /** (batch 31) his line, on the card's reading time: the page holds no timer of its own for it */
+  private _say(m: string): void { showLine(this, this._put, m); }
+  private _put = (m: string): void => { this._msg = m; };
+  /** (batch 31) the failures he has not put right, one for each thing (a job by its uid, 'send', 'look' for the Studio's), handed to
+   *  the card when the page goes or the dock turns it to another child. A later save of the same thing takes its own back, no other */
+  private _lost = new Map<string, { id: string; m: string; uid?: string; want?: Chore['status'] }>();
+  private _card: Element | null = null;
+  /** One put right meanwhile, on this screen or another, as the list now reads, is not handed on: its words would no longer be true.
+   *  `k`: the child they were his (the page may already show another) */
+  private _handOn(k: KidConfig): void {
+    const list = kidEntities(k).chores;
+    for (const l of this._lost.values()) {
+      const now = l.uid ? this._chores.find((x) => x.uid === l.uid) : undefined;
+      if (now && now.status === l.want) continue;
+      this._card?.dispatchEvent(new CustomEvent('fh-lost', { detail: { kid: k.name, list, ...l } }));
+    }
+    this._lost.clear();
+  }
 
   /** The little picture of something to unlock: the drawn avatar wearing it, or (a painted character) the thing's own picture. */
   private _itemPic(look: Look, u: Unlock, size: number, crop: 'head' | 'full'): TemplateResult {
@@ -1222,7 +1256,7 @@ export class FhKid extends LitElement {
   render(): TemplateResult | typeof nothing {
     if (!this.kid || !this.hass) return nothing;
     const [msg, msgOut] = linger(this, 'msg', this._msg);
-    if (this._studio) return html`<fh-studio .hass=${this.hass} .kid=${this.kid} .art=${this.art} .look=${this._look} .life=${this._life} .grow=${this._grow} @close=${() => { this._studio = false; this._jump++; }}></fh-studio>`;
+    if (this._studio) return html`<fh-studio .hass=${this.hass} .kid=${this.kid} .art=${this.art} .look=${this._look} .life=${this._life} .grow=${this._grow} @close=${() => { this._studio = false; this._jump++; }} @fh-lost=${(e: CustomEvent<string>) => { if (e.detail) this._lost.set('look', { id: 'look', m: e.detail }); else this._lost.delete('look'); }}></fh-studio>`;
     const e = this._e, h = this.hass;
     const missing = !h.states[e.points] || !h.states[e.chores], note = this._cardNote();
     return html`<div style="display:contents;--kid:${slotVar(this.kid.colour)}">
@@ -1237,7 +1271,7 @@ export class FhKid extends LitElement {
       ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : nothing}
       ${this._days ? this._daysSheet() : nothing}
       ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
-      <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut}>${msg}</div>` : nothing}</div>
+      <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}</div>
     </div>`;
   }
 
