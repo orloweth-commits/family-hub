@@ -650,8 +650,10 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
 { const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`31: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
   // words are compared after folding the typographic apostrophe and the no-break space (section 4)
   const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-  const SHOW = { save: 'That didn’t save. Try again.', tick: 'That tick didn’t save, so it is not ticked.', spend: 'That didn’t go through. No points were spent.', spendPic: 'That didn’t go through. No stars were spent.', send: 'That didn’t send. Try again, or ask a parent.' };
-  const SAID = { save: 'That didn’t work. Try again, or ask a parent.', spend: 'That didn’t work. Your stars are safe. Ask a parent.', send: 'That didn’t send. Ask a parent.' };
+  const SHOW = { save: 'That didn’t save. Try again.', tick: 'That tick didn’t save, so it is not ticked.', spend: 'That didn’t go through. No points were spent.', spendPic: 'That didn’t go through. No stars were spent.', send: 'That didn’t send. Try again, or ask a parent.',
+    slow: 'Not sure that went through. Look again in a minute.', points: 'That saved, but the points may not have. Ask a parent.', pointsPic: 'That saved, but the stars may not have. Ask a parent.', setup: 'Looks can’t be saved here yet. Ask a parent.' };
+  const SAID = { save: 'That didn’t work. Try again, or ask a parent.', spend: 'That didn’t work. Your stars are safe. Ask a parent.', send: 'That didn’t send. Ask a parent.',
+    slow: 'I’m not sure that worked. Ask a parent.', points: 'That worked, but your stars may not have. Ask a parent.', setup: 'I can’t keep your look yet. Ask a parent.' };
   const kidLine = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
   const studioLine = async (page) => fold(await K(page).locator('fh-studio .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
   // the kept voice log (batch 14a): what was handed to the voice, not what was heard. Emptied before each failure
@@ -662,14 +664,28 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     window.__realHass = h; c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('refused')) : real.call(h, d, s, data, t) }; await c.updateComplete; await new Promise((r) => setTimeout(r, 50)); }, [dom, svc]);
   const setPts = (page, id, v) => page.evaluate(async ([id, v]) => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { entity_id: id, value: v }); await c.updateComplete; }, [id, v]);
   const readerJob = (page) => K(page).locator('.job.row[data-uid]').filter({ hasNot: page.locator('.done') }).first();
+  // (the break-it review) one service that never answers, as a call Home Assistant has not answered after 12 s
+  const hang = (page, dom, svc) => page.evaluate(async ([dom, svc]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
+    window.__realHass = h; c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? new Promise(() => {}) : real.call(h, d, s, data, t) }; await c.updateComplete; await new Promise((r) => setTimeout(r, 50)); }, [dom, svc]);
+  const mend = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); if (window.__realHass) c.hass = window.__realHass; await c.updateComplete; });
+  // the card's own toast (the kept failures show there), and a tap at its middle
+  const cardToast = async (page) => fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
+  const tapCardToast = async (page) => { const r = await C(page).locator('.toasts .toast').first().boundingBox({ timeout: 2000 }).catch(() => null); if (r) await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(600); };
+  const goHome = async (page) => { await page.clock.runFor(31000); await page.waitForTimeout(600); };
 
-  // 1. one timer: a 15-word line on a child's page, on a running clock, in its own browser context
+  // 1. one timer: a 15-word line on a child's page, from a tap, timed on the page's own clock (stood still from just before the tap), in its
+  //    own browser context. The line: a reward had this week, its name six words: "You’ve had … this week. It comes back on Monday."
   await step('the reading time', async () => { const page = await open('look=glass&page=kid&kid=0');
-    const line = 'Your jobs are all ticked for today, so the rest of the afternoon is yours to enjoy.';
-    await page.evaluate((m) => { document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._say(m); }, line); await page.waitForTimeout(100);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 0 ? { ...k, rewards: [{ name: 'Pick the film on Friday night', cost: 50, weekly: 1 }] } : k) }); await c.updateComplete; });
+    await tab(page, 'rewards'); const row = K(page).locator('.rw', { hasText: 'Pick the film' });
+    await row.click(); await page.waitForTimeout(300); await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(1500);
+    await K(page).locator('.says .toast').click().catch(() => {}); await page.waitForTimeout(900);
+    const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 1000);
+    { const r = await row.boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } await page.waitForTimeout(200);
+    const said = await kidLine(page), n = said.split(' ').length;
     await page.clock.runFor(6500); const at65 = await kidLine(page);
-    ok('31 (R-135): on a running clock a 15-word line is still on a child’s page 6.5 s after it is shown', at65 === fold(line), at65);
-    await page.clock.runFor(800); await page.waitForTimeout(400);
+    ok('31 (R-135): on the page’s clock, a 15-word line from a tap is still on a child’s page 6.5 s after the tap', n === 15 && /comes back on/.test(said) && at65 === said, { n, said, at65 });
+    await page.clock.runFor(800); await page.waitForTimeout(200);
     ok('31 (R-135, a guard): it has gone by 7.3 s (the card’s 450 ms a word)', (await K(page).locator('.says .toast').count()) === 0);
     await page.context().close(); });
 
@@ -677,7 +693,14 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   await step('the search', async () => { const src = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
     const own = ['kid.ts', 'doodle.ts', 'studio.ts'].map((f) => { const m = /\n\s*(?:private\s+)?_say\s*\([^)]*\)[^{]*\{([^\n]*)/.exec(src(f)); return [f, m ? /setTimeout/.test(m[1]) : 'no _say']; });
     const floor = Number(/export const READ_FLOOR_MS\s*=\s*([\d_]+)/.exec(src('util.ts'))?.[1]?.replace(/_/g, '') ?? 0);
-    ok('31 (R-135): no _say in kid.ts, doodle.ts or studio.ts holds a setTimeout, and the shared helper’s floor is 4,500 ms or more', own.every(([, t]) => t === false) && floor >= 4500, { own, floor }); });
+    ok('31 (R-135): no _say in kid.ts, doodle.ts or studio.ts holds a setTimeout, and the shared helper’s floor is 4,500 ms or more', own.every(([, t]) => t === false) && floor >= 4500, { own, floor });
+    // (the break-it review) a failure is a key: no line handed to _say in the three files is a failure's own words or names a helper; and
+    // every line Doodle and the Studio hand to _say is a sentence (it ends . ! or ?)
+    const said = (f) => src(f).split('\n').filter((l) => /this\._say\(/.test(l) && !/private _say/.test(l));
+    const free = ['kid.ts', 'doodle.ts', 'studio.ts'].flatMap((f) => said(f).filter((l) => /_say\([^;]*(?:didn’t|did not|couldn’t|could not|Couldn’t|Create |input_text|SLOW_SAY)/.test(l)).map((l) => `${f}: ${l.trim().slice(0, 90)}`));
+    const lits = (l) => [...l.slice(l.indexOf('_say(')).matchAll(/'([^']*)'|`((?:[^`$]|\$\{[^}]*\})*)`/g)].map((m) => m[1] ?? m[2]).filter((t) => t !== '');
+    const open = ['doodle.ts', 'studio.ts'].flatMap((f) => said(f).flatMap((l) => lits(l)).filter((t) => !/[.!?]$/.test(t.trim())).map((t) => `${f}: ${t}`));
+    ok('31 (R-135, the break-it review): no line handed to _say on a child’s page, in the Studio or in Doodle is a failure’s own words or a helper’s name, and every line of Doodle’s and the Studio’s is a sentence', free.length === 0 && open.length === 0, { free, open }); });
 
   // 3. each failure on a child's page: its sentence shown; the youngest hears batch 14a's line; a reader's page hands the voice nothing
   await step('a tick, reader', async () => { const page = await open('look=glass&page=kid&kid=0'); await refuse(page, 'todo', 'update_item'); await forget(page);
@@ -739,21 +762,87 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
   await step('outlives the page', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); await refuse(page, 'todo', 'update_item');
     await readerJob(page).locator('.hit').first().click(); await page.waitForTimeout(500);
     await page.clock.runFor(31000); await page.waitForTimeout(600);
-    const gone = (await C(page).locator('fh-kid').count()) === 0, t = fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
-    ok('31 (R-135): a failed tick, the panel gone home (31 s): the planner shows the card’s own message “That tick didn’t save, so it is not ticked.”', gone && t === fold(SHOW.tick), { gone, t });
+    const gone = (await C(page).locator('fh-kid').count()) === 0, t = await cardToast(page);
+    ok('31 (R-135): a failed tick, the panel gone home (31 s): the planner shows the card’s own message, naming whose it was: “Riley: That tick didn’t save, so it is not ticked.”', gone && t === fold(`Riley: ${SHOW.tick}`), { gone, t });
     await page.clock.runFor(30000); await page.waitForTimeout(300);
-    const still = fold(await C(page).locator('.toasts .toast:not([data-closing]) span').first().innerText({ timeout: 1500 }).catch(() => ''));
-    { const r = await C(page).locator('.toasts .toast').first().boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } await page.waitForTimeout(500);
-    ok('31 (R-135, R-091): it is still there 30 s later, and a tap on it closes it', still === fold(SHOW.tick) && (await C(page).locator('.toasts .toast').count()) === 0, still);
+    const still = await cardToast(page);
+    await tapCardToast(page);
+    ok('31 (R-135, R-091): it is still there 30 s later, and a tap on it closes it', still === fold(`Riley: ${SHOW.tick}`) && (await C(page).locator('.toasts .toast').count()) === 0, still);
     await page.context().close(); });
 
   // a failed tick that is put right meanwhile (here through Home Assistant, as another screen would) is not handed on: its words would be untrue
   await step('put right meanwhile', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); const row = readerJob(page), uid = await row.getAttribute('data-uid');
     await refuse(page, 'todo', 'update_item'); await row.locator('.hit').first().click(); await page.waitForTimeout(500);
+    const was = await kidLine(page);
     await page.evaluate(async (uid) => { await window.__realHass.callService('todo', 'update_item', { item: uid, status: 'completed' }, { entity_id: 'todo.riley_chores' }); }, uid); await page.waitForTimeout(600);
     await page.clock.runFor(31000); await page.waitForTimeout(600);
     const gone = (await C(page).locator('fh-kid').count()) === 0, t = await C(page).locator('.toasts .toast').count();
-    ok('31 (R-135, a guard): a failed tick put right meanwhile (the list now has it ticked) is not handed to the card when the page goes', gone && t === 0, { gone, t });
+    ok('31 (R-135): a failed tick (its line shown) put right meanwhile (the list now has it ticked) is not handed to the card when the page goes', was === fold(SHOW.tick) && gone && t === 0, { was, gone, t });
+    await page.context().close(); });
+
+  // 7. (the break-it review) a call given up after 12 s may still land: the line claims no outcome (not "No points were spent"), and the
+  //    youngest hears a line that claims none either
+  for (const [kid, who] of [[0, 'eldest'], [2, 'youngest']]) await step(`a spend given up, ${who}`, async () => { const page = await open(`look=glass&page=kid&kid=${kid}`);
+    if (kid === 2) { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 2 ? { ...k, rewards: [{ name: 'Sticker', cost: 20 }] } : k) }); await c.updateComplete; }); await setPts(page, 'input_number.max_points', 100); }
+    await tab(page, 'rewards'); await K(page).locator('.rw').filter({ hasText: kid === 2 ? 'Sticker' : 'Extra screen time' }).first().click(); await page.waitForTimeout(250);
+    await hang(page, 'script', 'fh_add_points'); await forget(page);
+    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(300); await page.clock.runFor(12500); await page.waitForTimeout(400);
+    const m = await kidLine(page), h = await heard(page);
+    ok(`31 (the break-it review): the ${who}’s spend Home Assistant has not answered in 12 s shows “${SHOW.slow}” (it may still land)${kid === 2 ? ` and his voice is handed “${SAID.slow}”` : ' and hands the voice nothing'}`,
+      m === fold(SHOW.slow) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.slow) : h.length === 0), { m, h });
+    await page.context().close(); });
+  // 8. (the break-it review) a tick that saved whose points did not: its own line, which does not ask for a second tick, said to the youngest
+  for (const [kid, who] of [[0, 'eldest'], [2, 'youngest']]) await step(`points only, ${who}`, async () => { const page = await open(`look=glass&page=kid&kid=${kid}`);
+    await refuse(page, 'script', 'fh_add_points'); await forget(page);
+    if (kid === 2) await K(page).locator('.pic.big').first().click(); else await K(page).locator('.job.row[data-uid]:not(.done)', { hasText: 'Unpack the dishwasher' }).locator('.hit').first().click(); // (a job worth points)
+    await page.waitForTimeout(700);
+    const m = await kidLine(page), h = await heard(page);
+    ok(`31 (the break-it review): the ${who}’s tick that saved without its points shows “${kid === 2 ? SHOW.pointsPic : SHOW.points}”${kid === 2 ? ` and his voice is handed “${SAID.points}”` : ' and hands the voice nothing'}`,
+      m === fold(kid === 2 ? SHOW.pointsPic : SHOW.points) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.points) : h.length === 0), { m, h });
+    await page.context().close(); });
+  // 9. (the break-it review) the Studio with no helper for his look: the setup key's sentence, no helper's name; the youngest hears its line
+  for (const [kid, who, id] of [[0, 'eldest', 'input_text.riley_avatar'], [2, 'youngest', 'input_text.max_avatar']]) await step(`the Studio, no helper, ${who}`, async () => {
+    const page = await open(`look=glass&page=kid&kid=${kid}&studio=1`);
+    await page.evaluate(async (id) => { const c = document.querySelector('family-hub-card'), h = c.hass, states = { ...h.states }; delete states[id]; c.hass = { ...h, states }; await c.updateComplete; }, id); await forget(page);
+    await K(page).locator('fh-studio button.primary').filter({ hasText: /Save my look|Done/ }).first().click(); await page.waitForTimeout(500);
+    const m = await studioLine(page), h = await heard(page);
+    ok(`31 (the break-it review): the ${who}’s Studio with no helper for his look shows “${SHOW.setup}”, no helper’s name${kid === 2 ? `, and his voice is handed “${SAID.setup}”` : ', and hands the voice nothing'}`,
+      m === fold(SHOW.setup) && !/input_text|_avatar/.test(m) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.setup) : h.length === 0), { m, h });
+    await page.context().close(); });
+  // 10. (the break-it review) a Studio save that goes through takes back the Studio's own failure, never a failed tick's
+  await step('a Studio save after a failed tick', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); await refuse(page, 'todo', 'update_item');
+    await readerJob(page).locator('.hit').first().click(); await page.waitForTimeout(500); const was = await kidLine(page); await mend(page);
+    await page.evaluate(async () => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._studio = true; await k.updateComplete; }); await page.waitForTimeout(500);
+    await K(page).locator('fh-studio button.primary').filter({ hasText: /Save my look|Done/ }).first().click(); await page.waitForTimeout(1500);
+    const saved = (await calls(page, 'input_text.set_value input_text.riley_avatar')).length;
+    await goHome(page); const t = await cardToast(page);
+    ok('31 (the break-it review): a failed tick, then a Studio save that went through, then home: the planner still shows “Riley: That tick didn’t save, so it is not ticked.”', was === fold(SHOW.tick) && saved >= 1 && t === fold(`Riley: ${SHOW.tick}`), { was, saved, t });
+    await page.context().close(); });
+  // 11. (the break-it review) two failed ticks: both are kept, one under the other, each until it is pressed
+  await step('two kept', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); await refuse(page, 'todo', 'update_item');
+    const jobs = K(page).locator('.job.row[data-uid]:not(.done)'), n = await jobs.count();
+    await jobs.nth(0).locator('.hit').first().click(); await page.waitForTimeout(700); await jobs.nth(1).locator('.hit').first().click(); await page.waitForTimeout(700);
+    await goHome(page); const a = await cardToast(page); await tapCardToast(page); const b = await cardToast(page); await tapCardToast(page);
+    const left = await C(page).locator('.toasts .toast').count();
+    ok('31 (the break-it review): two failed ticks, then home: the planner keeps both (a tap shows the second, a second tap closes it)', n >= 2 && a === fold(`Riley: ${SHOW.tick}`) && b === a && left === 0, { n, a, b, left });
+    await page.context().close(); });
+  // 12. (the break-it review) a kept failure goes once the job is ticked after all (here through Home Assistant, as the board or a phone would)
+  await step('kept, then ticked', async () => { const page = await open('look=glass&page=kid&kid=0&home=30'); const row = readerJob(page), uid = await row.getAttribute('data-uid');
+    await refuse(page, 'todo', 'update_item'); await row.locator('.hit').first().click(); await page.waitForTimeout(500);
+    await goHome(page); const a = await cardToast(page);
+    await page.evaluate(async (uid) => { await window.__realHass.callService('todo', 'update_item', { item: uid, status: 'completed' }, { entity_id: 'todo.riley_chores' }); }, uid); await page.waitForTimeout(800);
+    const left = await C(page).locator('.toasts .toast').count();
+    ok('31 (the break-it review): a kept “That tick didn’t save” leaves the planner once the job is ticked elsewhere (its words would no longer be true)', a === fold(`Riley: ${SHOW.tick}`) && left === 0, { a, left });
+    await page.context().close(); });
+  // 13. (the break-it review) the page turned to another child (the dock, a practice timer): the last child's line is not left on it, his
+  //     failure is not shown over a sibling's page, and it is on the planner when the panel goes back there
+  await step('another child', async () => { const page = await open('look=glass&page=kid&kid=0'); await refuse(page, 'todo', 'update_item');
+    await readerJob(page).locator('.hit').first().click(); await page.waitForTimeout(500); const was = await kidLine(page);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._kid = 1; await c.updateComplete; }); await page.waitForTimeout(500);
+    const name = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.kid?.name), there = await K(page).locator('.says .toast').count(), over = await C(page).locator('.toasts .toast').count();
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; await c.updateComplete; }); await page.waitForTimeout(600);
+    const t = await cardToast(page);
+    ok('31 (the break-it review): Riley’s failed tick, the page turned to Charlie: no line on Charlie’s page, nothing over it, and the planner then shows “Riley: That tick didn’t save, so it is not ticked.”', was === fold(SHOW.tick) && name === 'Charlie' && there === 0 && over === 0 && t === fold(`Riley: ${SHOW.tick}`), { was, name, there, over, t });
     await page.context().close(); });
 
   // 6. a tap on a child's toast closes it

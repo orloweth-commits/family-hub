@@ -253,10 +253,15 @@ export const FAIL_SAY = {
   save: 'That didn’t work. Try again, or ask a parent.',
   spend: 'That didn’t work. Your stars are safe. Ask a parent.',
   send: 'That didn’t send. Ask a parent.',
+  // (batch 31, the break-it review) a call given up may still land: said without an outcome; a tick that saved without its stars;
+  // a Studio with nowhere to keep his look
+  slow: 'I’m not sure that worked. Ask a parent.',
+  points: 'That worked, but your stars may not have. Ask a parent.',
+  setup: 'I can’t keep your look yet. Ask a parent.',
 } as const;
 /** Speak a failure on a picture-mode child's page (and his Studio); nothing on a reader's. While Home Assistant is away a save or a
- *  send says so; a spend keeps its own line, which says his stars are safe. */
-export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say(kind !== 'spend' && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
+ *  send says so; the others keep their own lines (a spend says his stars are safe; a call given up claims nothing). */
+export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say((kind === 'save' || kind === 'send') && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
 /** (batch 31, R-135) The card's reading time for a line of words, on every page: 450 ms a word, never under 4.5 seconds. */
 export const READ_FLOOR_MS = 4500;
 export const READ_WORD_MS = 450;
@@ -269,21 +274,44 @@ export const showLine = (host: object, put: (m: string) => void, m: string, ms =
   if (m) lineTimers.set(host, window.setTimeout(() => { lineTimers.delete(host); put(''); }, ms));
 };
 /** (batch 31, R-135) What a failure shows, on a child's page, in his Studio and in Doodle: a key, never the page's own sentence.
- *  Each says what did not happen and what to do. Spoken (picture mode only) as FAIL_SAY above: a tick is said as a save. */
+ *  Each says what did not happen and what to do. Spoken (picture mode only) as FAIL_SAY above: a tick is said as a save.
+ *  The break-it review's keys: `slow`, a call given up after SLOW_MS, which may still land, so it claims no outcome and does not invite
+ *  a second spend; `points`, a tick that saved whose points may not have, which does not invite a second tick; `setup`, the Studio with
+ *  no helper to keep a look in (the helper's name is for a parent, in the console, never on a child's screen); `full` and `down`,
+ *  Doodle's own two (its fridge on this panel is full; a parent's take-down that Home Assistant refused), never spoken. */
 export const FAIL_SHOW = {
   save: 'That didn’t save. Try again.',
   tick: 'That tick didn’t save, so it is not ticked.',
   spend: 'That didn’t go through. No points were spent.',
   send: 'That didn’t send. Try again, or ask a parent.',
+  slow: 'Not sure that went through. Look again in a minute.',
+  points: 'That saved, but the points may not have. Ask a parent.',
+  setup: 'Looks can’t be saved here yet. Ask a parent.',
+  full: 'The fridge is full. Clear a few doodles first.',
+  down: 'Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.',
 } as const;
+/** In picture mode his points are stars. */
+const FAIL_SHOW_PIC: Partial<Record<keyof typeof FAIL_SHOW, string>> = {
+  spend: 'That didn’t go through. No stars were spent.',
+  points: 'That saved, but the stars may not have. Ask a parent.',
+};
 /** `away`: Home Assistant is not answering, so nothing was tried; it shows the card's own words for that (house.ts). */
 export type FailKey = keyof typeof FAIL_SHOW | 'away';
-export const failShown = (k: FailKey, picMode = false): string => k === 'away' ? SLOW_SAY : k === 'spend' && picMode ? 'That didn’t go through. No stars were spent.' : FAIL_SHOW[k];
+export const failShown = (k: FailKey, picMode = false): string => k === 'away' ? SLOW_SAY : (picMode && FAIL_SHOW_PIC[k]) || FAIL_SHOW[k];
 /** Show a failure on a page's line (and, `speak` unless false, say it on a picture-mode page). Returns the sentence shown. */
 export const failLine = (host: object, put: (m: string) => void, k: FailKey, picMode: boolean, speak = true): string => {
   const m = failShown(k, picMode); showLine(host, put, m);
-  if (speak) sayFailed(k === 'tick' ? 'save' : k, picMode);
+  const as = k === 'tick' ? 'save' : k;
+  if (speak && as in FAIL_SAY) sayFailed(as as keyof typeof FAIL_SAY, picMode);
   return m;
+};
+/** (batch 31, the break-it review) A tap that closed a toast: the rest of a double tap, within TOAST_SWALLOW_MS, is swallowed, so it
+ *  never presses what was under the toast. `root`: the shadow root the toast is drawn in. */
+export const TOAST_SWALLOW_MS = 400;
+const shutAt = new WeakMap<EventTarget, number>();
+export const toastShut = (root: EventTarget): void => {
+  if (!shutAt.has(root)) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) root.addEventListener(t, (e) => { if (Date.now() - (shutAt.get(root) ?? -Infinity) < TOAST_SWALLOW_MS) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, true);
+  shutAt.set(root, Date.now());
 };
 /** (batch 14b, R-053) What a picture-mode child hears when one of his jobs is ticked, on his own page and on the morning board alike.
  *  The end of his block is joined to the tick's line: two lines handed together cut each other off before a word was heard.

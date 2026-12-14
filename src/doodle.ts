@@ -2,7 +2,7 @@ import { LitElement, html, css, svg, nothing, unsafeCSS, type TemplateResult } f
 import { styles } from './styles';
 import { LookController, plainLook } from './looks';
 import { glassDark } from './dark';
-import { FitController, linger, sfx, showLine } from './util';
+import { FitController, linger, sfx, showLine, failLine, toastShut } from './util';
 import { icon } from './icons';
 import { kidEntities, slotVar, type Hass, type KidConfig } from './types';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
@@ -121,8 +121,9 @@ export class FhDoodle extends LitElement {
     .kline { position: absolute; top: 50%; left: 50%; width: 220%; height: 0; border-top: 2px dashed rgba(120,120,120,.32); pointer-events: none; transform-origin: 0 0; }
     .pad.dark .mline { border-left-color: rgba(255,255,255,.35); }
     .pad.dark .kline { border-top-color: rgba(255,255,255,.26); }
-    /* (batch 31, R-091) the line sits on the paper's foot, clear of every control; a tap on it closes it */
-    :host(:not([data-phone])) .pad > .toast { bottom: 14px; max-width: min(92%, 720px); }
+    /* (batch 31, R-091) the line sits on the paper's foot, clear of every control, at every size (on a phone too: the easel's
+       container makes a fixed line sit over its buttons); a tap on it closes it */
+    .pad > .toast, :host([data-phone]) .pad > .toast { position: absolute; bottom: 14px; max-width: min(92%, 720px); }
     .watching { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: var(--chip-strong, rgba(0,0,0,.6)); color: var(--ink); padding: 6px 16px; border-radius: 999px; font-weight: var(--w-bold, 700); font-size: var(--fs-2); pointer-events: none; }
     .acts .pill[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .pagebox, .paperbox, .stampbox { width: min(900px, 94%); max-height: 92%; overflow: auto; border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
@@ -270,6 +271,8 @@ export class FhDoodle extends LitElement {
    *  mode and no voice, so nothing it shows is said */
   private _say(m: string): void { showLine(this, this._put, m); }
   private _put = (m: string): void => { this._msg = m; };
+  /** (batch 31, the break-it review) Doodle's failures are keys too (its own two: `full`, `down`), never spoken: no picture mode here */
+  private _fail(k: 'full' | 'down'): void { failLine(this, this._put, k, false, false); }
 
   firstUpdated(): void {
     this._canvas = this.renderRoot.querySelector('canvas.paint') as HTMLCanvasElement;
@@ -573,7 +576,7 @@ export class FhDoodle extends LitElement {
     this._pickPage = false;
     if (id === this._picture) return;
     this._clear(); this._picture = id; this._drawLines(); this._markAt = Date.now();
-    if (id) { this._fill = true; this._erase = false; this._stamp = ''; if (this._ink === BLACK || this._ink === WHITE) this._ink = COLOURS[3][0]; this._say('Tap inside a shape to colour it in'); }
+    if (id) { this._fill = true; this._erase = false; this._stamp = ''; if (this._ink === BLACK || this._ink === WHITE) this._ink = COLOURS[3][0]; this._say('Tap inside a shape to colour it in.'); }
   }
   /** A new paper keeps the drawing; black chalk turns white on a dark one, and white back to black on a light one. */
   private _choosePaper(id: PaperId): void {
@@ -588,7 +591,7 @@ export class FhDoodle extends LitElement {
   }
   private _cycleMirror(): void {
     const m = (modeOf(this._mirror) + 1) % 3; this._mirror = m;
-    sfx(m ? 'on' : 'off'); this._say(m === 1 ? 'Mirror: draw on one side' : m === 2 ? 'Kaleidoscope! Draw anywhere' : 'Mirror off');
+    sfx(m ? 'on' : 'off'); this._say(m === 1 ? 'Mirror: draw on one side.' : m === 2 ? 'Kaleidoscope! Draw anywhere.' : 'Mirror off.');
   }
 
   private _rubAt = 0;
@@ -644,9 +647,9 @@ export class FhDoodle extends LitElement {
         const list: Pic[] = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');
         list.unshift({ title: `doodle-${stamp}${this._artist ? `-${this._artist.toLowerCase()}` : ''}`, url });
         localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(0, 8)));
-      } catch { sfx('error'); this._say('The fridge is full. Clear a few doodles first.'); return; }
+      } catch { sfx('error'); this._fail('full'); return; }
     }
-    sfx('stick'); this._say(shared ? 'Stuck on the fridge!' : 'Stuck on this panel’s fridge');
+    sfx('stick'); this._say(shared ? 'Stuck on the fridge!' : 'Stuck on this panel’s fridge.');
     this._clear(); this._end(); this._picture = ''; this._artist = ''; this._refit(); this._drawLines();
     this._loadFridge();
   }
@@ -667,7 +670,7 @@ export class FhDoodle extends LitElement {
     }
     await this._loadFridge();
     if (!this._pics.length) this._tidy = false;
-    this._say(failed ? 'Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.' : list.length > 1 ? 'The fridge is clear' : 'Taken down');
+    if (failed) this._fail('down'); else this._say(list.length > 1 ? 'The fridge is clear.' : 'Taken down.');
   }
 
   private async _loadFridge(): Promise<void> {
@@ -721,7 +724,7 @@ export class FhDoodle extends LitElement {
           ${m === 1 ? html`<i class="mline" aria-hidden="true"></i>` : m === 2 ? [0, 30, 60, 90, 120, 150].map((a) => html`<i class="kline" aria-hidden="true" style="transform:rotate(${a}deg) translateX(-50%)"></i>`) : nothing}
           ${this._blank && !this._picture ? html`<div class="hint">${m === 2 ? 'Draw anywhere: it spins round six times' : 'Draw something brilliant'}</div>` : nothing}
           ${this._replay ? html`<div class="watching" aria-live="polite">Watch it…</div>` : nothing}
-          ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut} @click=${() => this._say('')}>${msg}</div>` : nothing}
+          ${msg ? html`<div class="toast" role="status" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}
         </div>
         <div class="acts">
           <button class="pill tap tool" @click=${() => this._undoOne()}>${icon('left', 20)}Undo</button>

@@ -32,7 +32,7 @@ import { forgetLines, houseVoice, lineReady, setVoice, voiceSync } from './voice
 import { loadFonts } from './fonts';
 import { Watchdog, watchdog, QUIET_MS, type WatchHost } from './watchdog';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
-import { DOWN_MORE, DOWN_SHOW_MS, asAt, downFor, downLine, houseUp, keep, keepRange, kept, keptRange, noteKept, onHouse, setHouse } from './house';
+import { DOWN_MORE, DOWN_SHOW_MS, asAt, downFor, downLine, followList, houseUp, keep, keepRange, kept, keptRange, noteKept, onHouse, setHouse } from './house';
 import { keyboard, keysCss, typeKey } from './keys';
 import { findRoom, kidSpeaker, play, rooms, sleepIn } from './ma';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
@@ -49,7 +49,7 @@ import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num,
 import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
-import { afterBedtime, bedtimeFor, changed, FitController, readMs, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
@@ -91,6 +91,8 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
 const VERSION = '0.38.86';
+/** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
+type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
 const SETTINGS_BUILD_WAIT = 4000, SETTINGS_AFTER = 'fh-settings-after';
 /** (batch 18, R-105) the one thing that still closes by itself on a phone or a parent's own screen: an open Medicine sheet, after 30 s untouched. */
@@ -115,7 +117,7 @@ export class FamilyHubCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
-    _medLog: { state: true }, _medAsk: { state: true }, _medAlready: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _wx: { state: true },
+    _medLog: { state: true }, _medAsk: { state: true }, _medAlready: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _lost: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
     _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
     _remState: { state: true }, _remShow: { state: true }, _mLines: { state: true }, _evKey: { state: true }, _compact: { state: true }, _top: { state: true }, _bot: { state: true }
@@ -546,6 +548,7 @@ export class FamilyHubCard extends LitElement {
     this.removeEventListener('click', this._swallow, true); window.removeEventListener('pointerup', this._wakeUp, true); window.removeEventListener('pointercancel', this._wakeUp, true); this._art.dispose();
     this.removeEventListener('click', this._tapMark, true); this.removeEventListener('click', this._tapSfx);
     window.removeEventListener('resize', this._onResize); this._ro?.disconnect(); window.removeEventListener('keydown', this._keys);
+    for (const un of this._lostSubs.values()) un(); this._lostSubs.clear();
     clearInterval(this._tick); clearInterval(this._poll); clearInterval(this._photoTimer);
     clearTimeout(this._toastTimer); clearTimeout(this._dinner?.timer); clearTimeout(this._off?.timer);
     this._photoTimer = undefined; this._photos = [];
@@ -1440,7 +1443,7 @@ export class FamilyHubCard extends LitElement {
     const note = (e: Event): void => { const el = (e.composedPath() as EventTarget[]).find((n): n is Element => n instanceof Element && n.matches('button, [role=button], [role=switch]')); if (el && (el.getRootNode() as ShadowRoot).host === this) { this._pressEl = el; this._pressAt = Date.now(); } };
     for (const t of ['pointerdown', 'keydown', 'click']) this.renderRoot.addEventListener(t, note, true);
     // a child asked for a parent from their page: remembered until this page is closed, shown on the shared pages only
-    this.addEventListener('fh-lost', (e) => { const m = String((e as CustomEvent<string>).detail ?? ''); if (m) this._keep(m); }); // (batch 31) a child's page that went
+    this.addEventListener('fh-lost', (e) => { const l = (e as CustomEvent<Lost>).detail; if (l?.m && l.kid) this._keep(l); }); // (batch 31) a child's page that went
     this.addEventListener('fh-kid-wants-chat', (e) => { const name = String((e as CustomEvent<{ name?: string }>).detail?.name ?? '').trim(); if (name && !this._wantsChat.includes(name)) this._wantsChat = [...this._wantsChat, name]; });
   }
   /** children who tapped "Chat with a parent" this session and have not been answered yet */
@@ -1658,13 +1661,34 @@ export class FamilyHubCard extends LitElement {
   private _say(msg: string, ms = readMs(msg), act: { label: string; run: () => void } | null = null): void {
     this._toast = msg; this._toastAct = act;
     clearTimeout(this._toastTimer);
-    this._toastTimer = window.setTimeout(() => { this._toast = this._lostMsg; this._toastAct = null; }, act ? Math.max(5000, ms) : ms);
+    this._toastTimer = window.setTimeout(() => { this._toast = ''; this._toastAct = null; }, act ? Math.max(5000, ms) : ms);
   }
-  /** (batch 31, R-135) a failure handed on by a page that has gone (a tick, a save or a send that was lost): it stays until it is pressed */
-  private _lostMsg = '';
-  private _keep(m: string): void { this._lostMsg = m; clearTimeout(this._toastTimer); this._toast = m; this._toastAct = null; }
-  /** (batch 31, R-091) a tap on a toast closes it; under one that is closed, a kept failure shows again until it is pressed too */
-  private _toastOff(): void { clearTimeout(this._toastTimer); if (this._toast === this._lostMsg) this._lostMsg = ''; this._toast = this._lostMsg; this._toastAct = null; }
+  /** (batch 31, R-135) failures handed on by a child's page that has gone (a tick, a save or a send that was lost), one for each child and
+   *  thing, oldest first: each stays until it is pressed, and shows under the ordinary toasts, on the shared pages only (never over a
+   *  child's page). It names the child. A job's is dropped once its list reads what was asked (ticked on his page, the board, a phone). */
+  private _lost: Lost[] = [];
+  private _lostSubs = new Map<string, () => void>();
+  private _keep(l: Lost): void {
+    this._lost = [...this._lost.filter((x) => !(x.kid === l.kid && x.id === l.id)), l]; this._lostWatch();
+  }
+  private _lostDrop(drop: (l: Lost) => boolean): void { const n = this._lost.length; this._lost = this._lost.filter((l) => !drop(l)); if (this._lost.length !== n) this._lostWatch(); }
+  /** each list a kept job is on is followed while it is kept, and no longer */
+  private _lostWatch(): void {
+    const lists = new Set(this._lost.filter((l) => l.list && l.uid).map((l) => l.list!));
+    for (const [id, un] of this._lostSubs) if (!lists.has(id)) { un(); this._lostSubs.delete(id); }
+    const conn = this.hass?.connection; if (!conn) return;
+    for (const id of lists) if (!this._lostSubs.has(id)) this._lostSubs.set(id, followList<{ uid?: string; status?: string }>(conn, id, (items, at) => {
+      if (at !== null) return; // a kept copy is no proof either way
+      this._lostDrop((l) => l.list === id && !!l.uid && (() => { const it = items.find((x) => x?.uid === l.uid); return !it || it.status === l.want; })()); }));
+  }
+  /** (batch 31, R-091) a tap on a toast closes it: an ordinary one first, then a kept failure (and the next kept one shows) */
+  private _toastOff(): void {
+    clearTimeout(this._toastTimer); toastShut(this.renderRoot);
+    if (this._toast) { this._toast = ''; this._toastAct = null; return; }
+    const l = this._lostShown(); if (l) this._lostDrop((x) => x === l);
+  }
+  /** the kept failure the toast shows now, if any: none while a child's page is open */
+  private _lostShown(): Lost | undefined { return this._page === 'kid' ? undefined : this._lost[0]; }
   /** What this screen should wear: the choice itself, or for Auto the sun and, where there is a reading, the room's light. */
   private _dkWant(): boolean {
     if (this._dkMode !== 'auto') return this._dkMode === 'dark';
@@ -1906,7 +1930,7 @@ export class FamilyHubCard extends LitElement {
     const tod = this._darkNow ? 'transparent' : h < 5 || h >= 21 ? 'rgba(10,20,60,.28)' : h < 7 ? 'rgba(255,170,150,.16)' : h >= 17 && h < 19 ? 'rgba(255,150,60,.14)' : h >= 19 ? 'rgba(30,40,110,.2)' : 'transparent';
     const rainy = /rain|pour|storm|lightning/.test(this.hass?.states[this._config.weather ?? '']?.state ?? '');
     // things that fade out before they leave: the sheet, the toast, the PIN pad's question and the screensaver
-    const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : null), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
+    const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : ((l) => l ? { msg: `${l.kid}: ${l.m}`, act: null } : null)(this._lostShown())), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
     return html`
       <div lang="en-AU" class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
         ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${!!(sheet || this._alarm)} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${!!(sheet || this._alarm)} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
@@ -1918,7 +1942,7 @@ export class FamilyHubCard extends LitElement {
         ${this._sheetView(sheet, sheetOut)}
         ${this._dinner ? this._dinnerView() : nothing}
         ${this._off ? this._offView() : nothing}
-        <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut} @click=${(e: Event) => { if (!(e.target as Element).closest?.('button')) this._toastOff(); }}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${() => { const a = this._toastAct; this._toastOff(); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
+        <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut} @click=${(e: Event) => { if (!(e.target as Element).closest?.('button')) this._toastOff(); }}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${(e: Event) => { e.stopPropagation(); const a = this._toastAct; this._toastOff(); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
         ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}

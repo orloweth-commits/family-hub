@@ -430,6 +430,8 @@ const WALK = (k, [st, base]) => { const c = document.querySelector('family-hub-c
   if (st.startsWith('face ')) k._feel = st.slice(5);
   if (st === 'note') k._notes = [{ id: 'n41', text: 'A note from a parent, well done.' }];
   if (st === 'parent’s list') { k._visit = true; k._showAll = true; k._showAllByParent = true; }
+  // (batch 31, the break-it review) a failure's line on his page (shown, not said again here): the longest of his new ones
+  if (st === 'a failure shown') k._say('That saved, but the stars may not have. Ask a parent.');
   if (base !== undefined) { const id = k._e.points; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...c.hass.states[id], state: String(base) } } }; }
   k.requestUpdate(); return k.updateComplete; };
 const KIDQ = (page, fn, arg) => page.evaluate(([src, arg]) => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); return (0, eval)(`(${src})`)(k, arg); }, [fn.toString(), arg]);
@@ -448,7 +450,7 @@ const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button')
 const EMOJI = /[\p{Extended_Pictographic}️]/u;
 const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']],
   ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
-  ['note', '2026-11-10T16:20'], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20']];
+  ['note', '2026-11-10T16:20'], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20']];
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
   for (const [st, time, pre, base] of STATES41) {
     const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });
