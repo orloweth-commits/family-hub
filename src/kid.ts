@@ -17,7 +17,7 @@ import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
-import { askParse, askReady, jobsFrom, newAskId, sendAsk, type Ask } from './approve';
+import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type Answer, type Ask } from './approve';
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
@@ -435,6 +435,10 @@ export class FhKid extends LitElement {
     .notecard [data-act='note-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
     .noteline { margin: 2px 0 0; max-width: 100%; font-size: var(--fs-2); line-height: 1.25; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; z-index: 1; }
     .notecard [data-act='note-thanks'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
+    /* (batch 33, R-029) a parent's answer is a card of the same kind: its own button, and on the youngest's page a read-again button, both 72 px and low */
+    .notecard [data-act='answer-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
+    :host([data-pic]) .round[data-act='answer-read'] { width: 72px; height: 72px; flex-shrink: 0; }
+    .rw .n .notyetline { display: block; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: normal; line-height: 1.2; }
     :host([data-phone]) .notecard { transform: none; padding: 28px 22px 20px; }
     .unl { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .unl > div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: var(--fs-2); font-weight: var(--w-bold, 700); animation: avPop var(--m-5, 900ms) cubic-bezier(.2,1.4,.4,1) both; }
@@ -617,45 +621,97 @@ export class FhKid extends LitElement {
   private _asked: Ask[] = [];
   private _asksSeen = ''; private _asking = false;
   private get _askOn(): boolean { return askReady(this.hass, this.asks); }
-  /** Reads the asks list: his open asks stay on his page; an answer is told once, then its line is cleared. */
+  /** (batch 33, R-029) a parent's answers to him, from the asks list: each is a card on his page until its own button is pressed here,
+   *  then (a yes) one quiet line to the end of the next day. The line stays on the list, so every screen draws them from it. */
+  private _answers: Answer[] = [];
+  private _askedPast = new Set<string>();
+  /** Reads the asks list: his open asks stay on his page; his answers stay as cards (and quiet lines) until their time is over. */
   private async _loadAsks(): Promise<void> {
     const id = this.asks?.list ?? 'todo.family_hub_asks', slug = this._e.slug, name = this.kid.name;
-    if (!this._askOn) { this._asked = []; return; }
+    if (!this._askOn) { this._asked = []; this._answers = []; return; }
     try {
       const res = await this.hass!.callWS<{ items: { uid?: string; summary: string; status: string; description?: string | null }[] }>({ type: 'todo/item/list', entity_id: id });
       if (name !== this.kid.name) return;
-      const open: Ask[] = [];
+      const open: Ask[] = [], got: Answer[] = [], old = foldUntil(), today = startOfDay(new Date()).getTime();
       for (const i of res.items) {
         const p = askParse(i.description); if (!p || p.ask.kid !== slug) continue;
         if (!p.verdict && i.status === 'needs_action') { open.push(p.ask); continue; }
         if (!p.verdict) continue;
-        this._told(p.ask, p.verdict);
-        if (i.uid) this.hass!.callService('todo', 'remove_item', { item: i.uid }, { entity_id: id }).catch(() => undefined);
+        // a yes seen before yesterday has had its quiet line; a "Not yet" seen before today has had its row: the line is taken off the list
+        const seen = p.ask.seen, gone = !!seen && (p.verdict === 'ok' ? seen < old : seen < today);
+        if (gone) { if (i.uid) this.hass!.callService('todo', 'remove_item', { item: i.uid }, { entity_id: id }).catch(() => undefined); continue; }
+        // (a "Not yet" he has asked past on this screen is not brought back by a list read before its removal landed)
+        if (this._askedPast.has(p.ask.id)) continue;
+        // (a press on this screen not yet read back from the list keeps its mark)
+        const mine = this._answers.find((a) => a.ask.id === p.ask.id);
+        got.push({ ask: mine?.ask.seen && !seen ? { ...p.ask, seen: mine.ask.seen } : p.ask, v: p.verdict, uid: i.uid });
       }
-      this._asked = open;
+      this._asked = open; this._answers = got.sort((a, b) => a.ask.t - b.ask.t);
     } catch (e) { console.warn('Family Hub: asks not read', e); }
   }
-  private _told(a: Ask, v: 'ok' | 'no' | 'short'): void {
-    if (a.k === 'chat') { this._sound('tap'); const m = 'A parent has seen your note.'; if (this._picMode) say(m); this._say(m); return; }
-    if (a.k === 'job') {
-      // (Home Assistant has ticked the job and given the points: the list and the numbers arrive by themselves)
-      if (v === 'ok') { if (!this._wind) this._jump++; this._sound(this._wind ? 'tick' : 'coin'); if (a.uid) { const t = lsGet<Record<string, number>>('fh-ticks', {}); t[a.uid] = Date.now(); lsSet('fh-ticks', t); } }
-      else this._sound('tap');
-      const m = v === 'ok' ? `A parent said yes: ${a.name}.` : v === 'no' ? `Not yet for ${a.name}. Have another go, then tick it again.` : `${a.name} could not be ticked. Ask a parent.`;
-      if (this._picMode) say(m); this._say(m); return;
-    }
-    if (v === 'ok') {
-      const r = (this.kid.rewards ?? DEFAULT_REWARDS).find((x) => x.name === a.name);
-      if (r?.weekly) { noteSpend(this._e.slug, a.name); this._spentN++; }
+  /** What the answer says, on its card (and, for a yes, on its quiet line). */
+  private _answerWords(a: Answer): string {
+    const { ask, v } = a, u = this._picMode ? 'stars' : 'points';
+    if (ask.k === 'chat') return 'A parent has seen your note.';
+    if (v === 'ok') return `A parent said yes: ${ask.name}.`;
+    if (ask.k === 'job') return v === 'no' ? `Not yet for ${ask.name}. Have another go, then tick it again.` : `${ask.name} could not be ticked. Ask a parent.`;
+    return v === 'no' ? `Not yet for ${ask.name}. Your ${u} are safe.` : `Not enough ${u} for ${ask.name} now. Nothing was spent.`;
+  }
+  /** The answer that opens as a card now, if any: after any note, never on a parent's own screen, none in the school morning's window, one card a visit. */
+  private _cardAnswer(): Answer | undefined {
+    if (this._noteDone || this.morning || ownDevice() || this._cardNote()) return undefined;
+    return this._answers.find((a) => !a.ask.seen);
+  }
+  /** The quiet line: the newest yes he has seen (to the end of the next day), or, in the morning window, a yes that waits. A "Not yet" never folds. */
+  private _foldAnswer(): Answer | undefined {
+    const yes = this._answers.filter((a) => a.v === 'ok' && a.ask.k !== 'chat'), old = foldUntil();
+    const seen = yes.filter((a) => a.ask.seen && a.ask.seen >= old).sort((a, b) => (b.ask.seen ?? 0) - (a.ask.seen ?? 0))[0];
+    return this.morning ? [...yes].reverse().find((a) => !a.ask.seen) ?? seen : seen;
+  }
+  /** A reward a parent has said "Not yet" to, until he asks again (its row carries it). */
+  private _notYet(name: string): boolean { return this._answers.some((a) => a.ask.k === 'reward' && a.v === 'no' && a.ask.name === name); }
+  /** The card came up on this screen: the sound, the burst and the spoken line come once for each answer here (kept by its id). */
+  private _answerUp(a: Answer): void {
+    if (answerToldHere(a.ask.id)) return;
+    const { ask, v } = a;
+    if (v === 'ok' && ask.k === 'reward') {
+      const r = (this.kid.rewards ?? DEFAULT_REWARDS).find((x) => x.name === ask.name);
+      if (r?.weekly) { noteSpend(this._e.slug, ask.name); this._spentN++; }
       this._confetti++; this._jump++; this._sound('unlock');
       if (r && (r.dj ?? /\bdj\b|dinner music/i.test(r.name))) lsSet('fh-dj', { kid: this.kid.name, day: new Date().toDateString() });
-      if (this._picMode) say(`Yes! ${a.name}!`);
-      this._say(`A parent said yes: ${a.name}.`);
-    } else {
-      this._sound('tap');
-      const m = v === 'no' ? `Not yet for ${a.name}. Your ${this._picMode ? 'stars' : 'points'} are safe.` : `Not enough ${this._picMode ? 'stars' : 'points'} for ${a.name} now. Nothing was spent.`;
-      if (this._picMode) say(m); this._say(m);
+      if (this._picMode) say(`Yes! ${ask.name}!`);
+      return;
     }
+    if (v === 'ok' && ask.k === 'job') { if (!this._wind) this._jump++; this._sound(this._wind ? 'tick' : 'coin'); if (ask.uid) { const t = lsGet<Record<string, number>>('fh-ticks', {}); t[ask.uid] = Date.now(); lsSet('fh-ticks', t); } }
+    else if (v === 'ok') this._sound('tap');
+    // a "Not yet" (or a yes that could not be done) comes with no sound and no burst
+    if (this._picMode) say(this._answerWords(a));
+  }
+  /** His press on the card's own button: it does not come back, here or on any screen (the line is marked seen in its own text). */
+  private _answerSeen(a: Answer): void {
+    this._noteDone = true; const at = Date.now(), id = this.asks?.list ?? 'todo.family_hub_asks';
+    this._answers = this._answers.map((x) => x.ask.id === a.ask.id ? { ...x, ask: { ...x.ask, seen: at } } : x);
+    if (a.uid) this.hass!.callService('todo', 'update_item', { item: a.uid, description: `${a.v} ${JSON.stringify({ ...a.ask, seen: at })}` }, { entity_id: id }).catch(() => undefined);
+    if (this._picMode) say('Got it!');
+  }
+  /** He asks again (or ticks the job again): the "Not yet" it answered is done with, here and on the list. */
+  private _clearNotYet(match: (x: Ask) => boolean): void {
+    const id = this.asks?.list ?? 'todo.family_hub_asks', gone = this._answers.filter((a) => a.v !== 'ok' && match(a.ask));
+    if (!gone.length) return;
+    this._answers = this._answers.filter((a) => !gone.includes(a)); for (const a of gone) this._askedPast.add(a.ask.id);
+    for (const a of gone) if (a.uid) this.hass!.callService('todo', 'remove_item', { item: a.uid }, { entity_id: id }).catch(() => undefined);
+  }
+  /** One answer a visit, over his page, as the note card is. Its own button folds it; a tap beside it keeps it for the next visit. */
+  private _answerCard(a: Answer): TemplateResult {
+    const words = this._answerWords(a);
+    return html`<div class="celebrate notescrim" data-answered=${a.ask.id} ?data-pic=${this._picMode} @click=${(e: Event) => { if (e.target === e.currentTarget) this._noteLater(false); }}>
+      <div class="glass cbox notecard" role="dialog" aria-label="A parent answered" @click=${(e: Event) => { if (this._picMode && !(e.target as Element).closest('button')) say(words, e.currentTarget as Element); }}>
+        <span class="nfrom">${a.v === 'ok' ? '🎉' : '💬'} A parent answered</span>
+        <p class="t-title nwords" data-words>${words}</p>
+        <div class="nfoot">
+          ${this._picMode ? html`<button class="round tap" data-act="answer-read" style="font-size:var(--fs-4)" aria-label="Read it again" @click=${(e: Event) => say(words, e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}
+          <button class="pill tap primary ${this._picMode ? 'pwb' : ''}" data-act="answer-ok" @click=${() => this._answerSeen(a)}>${this._picMode ? pw('👍', 'Got it') : 'Got it'}</button></div>
+      </div></div>`;
   }
   /** Sends one reward to the parents' phones. Nothing is spent until one of them says yes. */
   private async _askFor(r: RewardConfig): Promise<void> {
@@ -663,7 +719,7 @@ export class FhKid extends LitElement {
     if (this._asking || !this.hass || !this._askOn) return;
     if (this._asked.some((a) => a.k === 'reward' && a.name === r.name)) { this._say(`Asked. Waiting for a parent: ${r.name}.`); return; }
     const have = this._have(), ask: Ask = { v: 1, id: newAskId(), k: 'reward', kid: this._e.slug, who: this.kid.name, name: r.name, cost: r.cost, t: Date.now() };
-    this._asking = true; this._asked = [...this._asked, ask];
+    this._asking = true; this._asked = [...this._asked, ask]; this._clearNotYet((x) => x.k === 'reward' && x.name === r.name);
     try {
       const n = await inTime(sendAsk(this.hass, this.asks!, ask, have));
       this._lost.delete('send');
@@ -679,7 +735,7 @@ export class FhKid extends LitElement {
   private async _askJob(c: ParsedChore): Promise<void> {
     if (this._asking || !this.hass) return;
     const ask: Ask = { v: 1, id: newAskId(), k: 'job', kid: this._e.slug, who: this.kid.name, name: c.summary, cost: c.pts, t: Date.now(), list: this._e.chores, uid: c.uid };
-    this._asking = true; this._asked = [...this._asked, ask];
+    this._asking = true; this._asked = [...this._asked, ask]; this._clearNotYet((x) => x.k === 'job' && x.uid === c.uid);
     try {
       const n = await inTime(sendAsk(this.hass, this.asks!, ask));
       this._lost.delete('send');
@@ -773,6 +829,8 @@ export class FhKid extends LitElement {
     if (!this.hass || !this.kid) return;
     // (batch 16, R-033) a child who cannot read hears his note once on this screen, when its card comes up
     { const n = this._picMode && !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-noticed]') ? this._cardNote() : undefined; if (n && !noteSaidHere(n.id)) say(n.text); }
+    // (batch 33, R-029) a parent's answer: its sound, burst and spoken line once on this screen, when its card comes up
+    { const a = !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-answered]') ? this._cardAnswer() : undefined; if (a) this._answerUp(a); }
     // a question that opens in a row ("Ask a parent?", "Spend 50 points?") is brought wholly into view: at the wall's size its last button was under the card's bottom edge
     if (ch.has('_spend') && this._spend) this.renderRoot.querySelector<HTMLElement>('.rw.ask')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this._fitSoon();
@@ -790,7 +848,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
     { const l = this.notes ? this.hass.states[this.notes] : undefined, key = `${this.kid.name}|${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._notesSeen) { this._notesSeen = key; void this._loadNotes(); } }
@@ -1165,7 +1223,9 @@ export class FhKid extends LitElement {
     // a DJ reward hands tonight's jukebox to this child (the Music page reads this)
     if (r.dj ?? /\bdj\b|dinner music/i.test(r.name)) lsSet('fh-dj', { kid: this.kid.name, day: new Date().toDateString() });
     if (this._picMode) say(`Yay! ${r.name}!`);
-    this._say(needs ? `Nice saving, ${this.kid.name}. A parent will sort out: ${r.name}.` : `Nice saving, ${this.kid.name}! ${r.name} – your pick.`);
+    // (batch 33, R-036) what is his now, and what is left, in his page's own unit
+    { const left = Math.max(0, have - r.cost), n = this._picMode ? Math.floor(left / this._star) : left, u = this._picMode ? (n === 1 ? 'star' : 'stars') : (n === 1 ? 'point' : 'points');
+      this._say(`${r.name} is yours. ${n} ${u} left.`); }
     if (needs && !this._owed.includes(r.name)) this._owed = [...this._owed, r.name];
   }
 
@@ -1258,7 +1318,7 @@ export class FhKid extends LitElement {
     const [msg, msgOut] = linger(this, 'msg', this._msg);
     if (this._studio) return html`<fh-studio .hass=${this.hass} .kid=${this.kid} .art=${this.art} .look=${this._look} .life=${this._life} .grow=${this._grow} @close=${() => { this._studio = false; this._jump++; }} @fh-lost=${(e: CustomEvent<string>) => { if (e.detail) this._lost.set('look', { id: 'look', m: e.detail }); else this._lost.delete('look'); }}></fh-studio>`;
     const e = this._e, h = this.hass;
-    const missing = !h.states[e.points] || !h.states[e.chores], note = this._cardNote();
+    const missing = !h.states[e.points] || !h.states[e.chores], note = this._cardNote(), answer = note ? undefined : this._cardAnswer();
     return html`<div style="display:contents;--kid:${slotVar(this.kid.colour)}">
       ${this._hero()}
       ${missing ? html`<section class="glass jobs"><div class="empty"><h2 class="t-sub">Set up ${this.kid.name}’s page</h2>
@@ -1268,7 +1328,7 @@ export class FhKid extends LitElement {
         : this._picMode ? html`${this._jar()}${this._feelCard()}${this._tabs()}` : html`${this._tabs()}${this._jar()}${this.kid.older ? this._chatCard() : this._feelCard()}`}</div>
       ${this._bursts.map((b) => html`<span class="burst" style="left:150px;top:260px">${b.text}</span>`)}
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
-      ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : nothing}
+      ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : nothing}
       ${this._days ? this._daysSheet() : nothing}
       ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
       <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}</div>
@@ -1284,6 +1344,7 @@ export class FhKid extends LitElement {
         ${this._drawn ? renderAvatar(look, { size: 186, jump: this._jump, label: `${this.kid.name}’s avatar`, age: this.kid.age, ring: slotVar(this.kid.colour) }) : html`<span class="avph"></span>`}</button>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;max-width:100%;z-index:1"><h1 class="name" style="--nl:${Math.max(1, this.kid.name.length)}">${this.kid.name}</h1></div>
       ${fold && !(this._picMode && this._cardNote()) ? html`<p class="noteline muted" data-noteline=${fold.id}>${NOTE_FOLD} ${fold.text}</p>` : nothing}
+      ${(() => { const a = this._foldAnswer(); return a && !this._cardAnswer() ? html`<p class="noteline muted" data-answerline=${a.ask.id}>${this._answerWords(a)}</p>` : nothing; })()}
       ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 ${this._picMode ? 'My look' : 'Studio'} opens ${this.studioWait ? 'after tomorrow’s jobs' : 'in the morning'}</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
       ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
@@ -1552,11 +1613,11 @@ export class FhKid extends LitElement {
         <span>${Math.floor(have / st) || !again ? `${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved` : '0 stars · saving again'}</span></span></div>`
       // (batch 17, R-036) a child who has earned before and has nothing now is saving again, not starting
       : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
-    return html`${purse}${this._owed.length ? html`<div class="owedline" role="status"><span aria-hidden="true">⏳</span><span>Waiting for a parent: ${this._owed.join(', ')}</span></div>` : nothing}${this._asked.some((a) => a.k === 'reward') ? html`<div class="owedline" data-asks role="status"><span aria-hidden="true">📱</span><span>Asked a parent: ${this._asked.filter((a) => a.k === 'reward').map((a) => a.name).join(', ')}</span></div>` : nothing}${list.map((r, i) => {
+    return html`${purse}${this._owed.length ? html`<div class="owedline" data-owed role="status"><span aria-hidden="true">🎁</span><span>Yours. A parent will sort it out: ${this._owed.join(', ')}</span></div>` : nothing}${this._asked.some((a) => a.k === 'reward') ? html`<div class="owedline" data-asks role="status"><span aria-hidden="true">⏳</span><span>Waiting for a parent: ${this._asked.filter((a) => a.k === 'reward').map((a) => a.name).join(', ')}</span></div>` : nothing}${list.map((r, i) => {
         const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
         const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
         const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);
-        const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name);
+        const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name), notYet = !asked && this._notYet(r.name);
         // (batch 41, R-057) on his page Yes and Not now are pictures with their words, and Not now is heard
         const pb = this._picMode ? 'pwb' : '', notNow = (): void => { this._spend = ''; this._sound('tap'); if (this._picMode) say('Not now.'); };
         if (this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) return html`<div class="rw ask ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
@@ -1566,9 +1627,9 @@ export class FhKid extends LitElement {
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Spend ${words}?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name}</span></span>
           <button class="tap ${pb}" data-act="spend-yes" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : this._picMode ? pw(tickSvg(18), 'Yes') : html`${tickSvg(18)}Yes`}</button><button class="tap save ${pb}" data-act="spend-no" ?disabled=${held} @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`;
         // for a child who cannot read: a different picture on every row, and the cost as stars: filled for the ones already saved, empty for the ones still to earn
-        return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
+        return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : notYet ? `a parent said not yet, ${ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}` : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
           <span class="rpic" aria-hidden="true">${pic}</span>
-          <span class="n">${r.name}${this._picMode ? html`<span class="stars" style="justify-content:flex-start" aria-hidden="true">${total > 12 ? html`${starSvg(ok, 20)}<b style="font-size:var(--fs-2);line-height:20px;margin-left:4px">${got} / ${total}</b>` : Array.from({ length: total }, (_, k) => starSvg(k < got, 18))}</span>` : nothing}</span>
+          <span class="n">${r.name}${this._picMode ? html`<span class="stars" style="justify-content:flex-start" aria-hidden="true">${total > 12 ? html`${starSvg(ok, 20)}<b style="font-size:var(--fs-2);line-height:20px;margin-left:4px">${got} / ${total}</b>` : Array.from({ length: total }, (_, k) => starSvg(k < got, 18))}</span>` : nothing}${notYet ? html`<span class="muted notyetline" data-notyet>A parent said not yet. Your ${this._picMode ? 'stars' : 'points'} are safe.</span>` : nothing}</span>
           ${asked ? html`<span class="cost notyet" data-asked style="margin-left:auto">⏳ Asked</span>` : capped ? html`<span class="cost notyet" style="margin-left:auto">Back ${back}</span>` : this._picMode ? nothing : html`<span class="cost ${ok ? '' : 'notyet'}" style="margin-left:auto">${ok ? `Spend ${r.cost}` : `${r.cost - have} to go`}</span>`}</button>`;
       })}`;
   }
@@ -1577,8 +1638,9 @@ export class FhKid extends LitElement {
     const older = !!this.kid.older, wait = this.oneAtATime && !this._tabPicked && this._block().todo.length > 0;
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
     // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
-    const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(label); }}>${pic ? pw(pic, label) : label}</button>`;
-    const rw = this._picMode ? tab('rewards', 'My stars', starSvg(true, 24)) : tab('rewards', older ? 'Rewards' : '🎁 Rewards'), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
+    const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
+    // (batch 33) the Rewards tab carries his number: points, or stars on the youngest's page
+    const have = this._have(), rw = this._picMode ? tab('rewards', `My stars · ${Math.floor(have / this._star)}`, starSvg(true, 24), 'My stars') : tab('rewards', `${older ? 'Rewards' : '🎁 Rewards'} · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
     return html`<section class="glass card tabcard" aria-label=${t === 'rewards' ? 'Rewards' : 'Week'}>
       <div class="tabs">${wk}${rw}</div>
       <div class="tabbody scrolly" @scroll=${scrollCue}>${t === 'rewards' ? this._rewards() : this._weekBody()}</div></section>`;

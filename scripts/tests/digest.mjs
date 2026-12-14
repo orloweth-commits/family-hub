@@ -50,6 +50,9 @@ ok('a look-up that fails, or one phone that is off, does not stop the rest', A.a
 ok('each night’s message takes the place of the last on the phone', A.actions.filter((a) => /^notify\./.test(a.action ?? '')).every((a) => a.data.data.tag === 'family-hub-digest'));
 ok('a household with nothing but a phone still gets an automation', !!built.bare && built.bare.actions.filter((a) => a.response_variable).length === 1, built.bare?.actions.length);
 ok('a digest setting that is not a list of notify services, or not a time, is refused in words', built.bad.every((m) => /^Family Hub: digest/.test(m)), built.bad);
+// ---- batch 33 (R-036): rewards bought and owed are rewards to hand over ----
+ok('33: the digest’s template heads the owed rewards “Rewards to hand over:”, not “Rewards waiting:”', text.includes('Rewards to hand over: ') && !text.includes('Rewards waiting'), (text.match(/'Rewards[^']*'/g) ?? []).join(' '));
+// ---- end batch 33 ----
 await page0.context().close();
 
 // 2. what it says, on made-up evenings
@@ -115,7 +118,7 @@ else {
   ok('leaving times on a school day: an early event of his own pulls one child earlier, and says why', mon.includes('Leave by: 6:30 am Riley (Swim squad); 7:30 am Max; 7:50 am Charlie.'), mon.find((l) => /^Leave/.test(l)));
   ok('bin night tonight: the weekly bin and the one whose turn it is; a colour that is not a bin is left out', mon.includes('Bins out tonight: green and yellow.'), mon.find((l) => /^Bins/.test(l)));
   ok('medicine: only the daily one with no record today; a helper never set is not a dose; one not yet due is not chased', mon.includes('Medicine not recorded today: Charlie.'), mon.find((l) => /^Medicine/.test(l)));
-  ok('rewards waiting are listed as the ledger has them', mon.includes('Rewards waiting: Riley: Pick the family movie; Max: Dinosaur sticker.'));
+  ok('rewards to hand over are listed as the ledger has them (batch 33: the heading)', mon.includes('Rewards to hand over: Riley: Pick the family movie; Max: Dinosaur sticker.'));
   ok('marbles added today is the jar less this morning’s snapshot', mon.includes('Marbles: 3 added today, 84 of 120.'), mon.find((l) => /^Marbles/.test(l)));
   ok('no warning on a good evening', !has('monday', /^Check:/));
   ok('a quiet Friday is one line: no leaving times before a Saturday, no bins, no medicine, no rewards, no marbles', R.friday?.message === 'Nothing in the calendars.', R.friday?.message);
@@ -129,7 +132,7 @@ else {
   ok('a ledger or a snapshot that can’t be read costs only its own line', !has('sunday', /^Rewards|^Marbles/));
   const busy = L('busy');
   ok('a full day is cut at eight events with a count of the rest', busy.filter((l) => /Thing/.test(l)).length === 8 && busy.includes('+3 more'), busy.filter((l) => /more/.test(l)));
-  ok('a long ledger is cut at four', busy.includes('Rewards waiting: Riley: reward 1; Riley: reward 2; Riley: reward 3; Riley: reward 4 (+2 more).'));
+  ok('a long ledger is cut at four', busy.includes('Rewards to hand over: Riley: reward 1; Riley: reward 2; Riley: reward 3; Riley: reward 4 (+2 more).'));
   ok('a panel last seen on another day is given its day', busy.includes('Check: the wall panel hasn’t checked in since Monday at 8:00 am.'), busy.find((l) => /wall panel/.test(l)));
   ok('a heartbeat no screen has ever stamped (it reads as midnight today) is not a panel that has stopped', !has('holiday', /wall panel/), L('holiday'));
   ok('calendars that could not be read at all are said so, not shown as an empty day', L('unread')[0] === 'Check: the calendars could not be read tonight.' && !has('unread', /Nothing in the calendars/), L('unread'));
