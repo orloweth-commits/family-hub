@@ -230,7 +230,8 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   const chip = () => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot; const b = r.querySelector('.capsule [data-kind="leave"]'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
   const seen = {};
   for (const pg of ['planner', 'kid', 'groceries', 'doodle', 'music', 'weather', 'home', 'morning']) { await card(page, (c) => { c._sheet = ''; }); await page.evaluate((pg) => { const c = document.querySelector('family-hub-card'); if (pg === 'kid') c._openKid(c._config.kids[0].name); else c._page = pg; }, pg); await page.waitForTimeout(300); seen[pg] = await chip(); }
-  ok('0.38.49: the leaving clock on every page of a school morning', ['planner', 'kid', 'groceries', 'doodle', 'music', 'weather', 'home'].every((p) => /10 min/.test(seen[p]) && /leave/.test(seen[p])), seen);
+  // (batch 26, R-041) a child's own page counts to his own leaving time: the eldest's 7:50 (30 min), not the youngest's 7:30
+  ok('0.38.49: the leaving clock on every page of a school morning (a child\'s page his own: batch 26)', ['planner', 'groceries', 'doodle', 'music', 'weather', 'home'].every((p) => /10 min/.test(seen[p]) && /leave/.test(seen[p])) && /30 min/.test(seen.kid) && /leave 7:50/.test(seen.kid), seen);
   ok('0.38.49: but not on the morning board, which has the big one', seen.morning === '', seen.morning);
   await card(page, (c) => { c._page = 'weather'; }); await page.waitForTimeout(300);
   ok('0.38.49: it draws the look\'s timer face', await page.evaluate(() => !!document.querySelector('family-hub-card').shadowRoot.querySelector('[data-kind="leave"] .lface svg')));
