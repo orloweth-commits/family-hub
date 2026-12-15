@@ -2127,7 +2127,7 @@ export class FamilyHubCard extends LitElement {
   private _leaveChip(): TemplateResult | null {
     const c = this._config, now = this._now;
     if (this._page === 'morning' || !this._morningWindow(now) || !c.kids?.length) return null;
-    const lv = nextLeave(c.kids, this._soon, now, c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? [], c.morning?.start ?? '06:30');
+    const lv = nextLeave(c.kids, this._soon, now, c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? []);
     // (batch 26, R-041) on a child's own page the clock is his: it counts to his own leaving time and turns red only at it. On a shared page it
     // names who it is for, unless that is everyone ("Riley: 19 min", "Riley & Charlie: 14 min"; two long names give both faces and no names)
     const kid = this._kidOn, own = kid ? lv.legs.find((l) => l.k === kid) : undefined;
@@ -2141,9 +2141,10 @@ export class FamilyHubCard extends LitElement {
     const whom = own ? 'you leave' : lv.all ? 'everyone leaves' : `${andNames(group.map((k) => k.name))} ${group.length > 1 ? 'leave' : 'leaves'}`;
     // (batch 26) the red pulses three times and holds still: once a red spell, not again on a minute's redraw or on coming back to the page
     // (`--loops` is what every pulse's count reads; calm mode leaves it at 0, so nothing moves there)
-    const hot = left <= 0, spell = `${now.toDateString()} ${at0} ${own ? own.k.name : '*'}`;
-    if (hot && !this._leaveSpells.has(spell)) this._leaveSpells.set(spell, now.getTime());
-    const fresh = hot && now.getTime() - (this._leaveSpells.get(spell) ?? 0) < 6000;
+    // (the spell is one leaving time on one day, whichever page shows it; measured on the clock itself, as `_now` moves only every 15 s)
+    const hot = left <= 0, spell = `${now.toDateString()} ${at0}`, t = Date.now();
+    if (hot && !this._leaveSpells.has(spell)) { this._leaveSpells.clear(); this._leaveSpells.set(spell, t); }
+    const fresh = hot && t - (this._leaveSpells.get(spell) ?? 0) < 6000;
     const style = hot ? `${LIVE};--loops:${fresh && !this._calmNow ? 3 : 0}` : '';
     return html`<button class="cap tap leavecap ${hot ? 'hot' : ''}" style=${style} data-kind="leave" data-p="0" aria-label=${left > 0 ? `Time to leave: ${left} minute${left === 1 ? '' : 's'} until ${whom} at ${at}. Open the morning board` : `${own || lv.all || !group.length ? 'Time to go' : `Time to go, ${andNames(group.map((k) => k.name))}`}. Open the morning board`} @click=${() => { this._page = 'morning'; }}>
       <span class="lface" aria-hidden="true">${lookArt(this._lk, 'timer', { frac: left > 0 ? Math.min(1, left / 60) : 0, size: 34 })}</span>${faces}<b style="white-space:nowrap">${words}</b>${left > 0 ? html`<span class="muted" style="white-space:nowrap">· leave ${at}</span>` : nothing}</button>`;

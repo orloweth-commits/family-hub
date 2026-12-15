@@ -220,6 +220,9 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
         c.addEventListener('animationiteration', () => { window.__lv.it++; }); c.addEventListener('animationend', () => { window.__lv.end++; }); return getComputedStyle(c).animationIterationCount; });
       const n0 = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.leavecap')).animationIterationCount);
       await watch(); await page.waitForTimeout(6500); const ev1 = await page.evaluate(() => window.__lv);
+      // (the review) away and back at once, inside the card's 15 s tick: nothing more
+      await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'groceries'; await c.updateComplete; c._page = 'notes'; await c.updateComplete; }); await page.waitForTimeout(100);
+      const n1 = await watch(); await page.waitForTimeout(2000); const ev15 = await page.evaluate(() => window.__lv);
       // a minute's redraw: nothing more
       await page.evaluate(() => { window.__lv = { it: 0, end: 0 }; }); await page.clock.runFor(60_000); await page.waitForTimeout(2500); const ev2 = await page.evaluate(() => window.__lv);
       // away and back in the same red spell: nothing more
@@ -228,7 +231,7 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
       const n3 = await watch(); await page.waitForTimeout(2500); const ev3 = await page.evaluate(() => window.__lv);
       // the kitchen timer's red keeps its endless ring (the shared rule in styles.ts is unchanged)
       const tm = await page.evaluate(() => { const f = document.querySelector('family-hub-card').shadowRoot.querySelector('.fh'), x = document.createElement('span'); x.className = 'cap hot'; f.append(x); const n = getComputedStyle(x).animationIterationCount; x.remove(); return n; });
-      ok('26: the leaving chip pulses three times and holds still: two animationiteration events and one animationend; none on a minute\'s redraw or on coming back to the page; a plain red chip still reads infinite', n0 === '3' && ev1.it === 2 && ev1.end === 1 && ev2.it + ev2.end === 0 && ev3.it + ev3.end === 0 && n3 === '0' && tm === 'infinite', { n0, ev1, ev2, n3, ev3, tm });
+      ok('26: the leaving chip pulses three times and holds still: two animationiteration events and one animationend; none on a minute\'s redraw or on coming back to the page; a plain red chip still reads infinite', n0 === '3' && ev1.it === 2 && ev1.end === 1 && n1 === '0' && ev15.it + ev15.end === 0 && ev2.it + ev2.end === 0 && ev3.it + ev3.end === 0 && n3 === '0' && tm === 'infinite', { n0, ev1, n1, ev15, ev2, n3, ev3, tm });
     } finally { await page.context().close(); }
     const calm = await open('look=glass&page=notes&timer=0', '07:30');
     try { await calm.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, calm: true }); await c.updateComplete; c._page = 'notes'; await c.updateComplete; }); await calm.waitForTimeout(300);
@@ -248,6 +251,24 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
   await line('26: a longer name that contains his', async () => {
     const h = await six('look=glass&page=morning&ev=family@07:00-07:30@Maxine’s carpool', '06:20', (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('.kcol[data-kid="Max"] .khead')?.getAttribute('aria-label') ?? ''));
     ok('26 (R-047): a family event titled with a longer name that contains the youngest\'s ("Maxine’s carpool" at 7:00) does not move his 7:30', /leaves at 7:30/.test(T(h)), T(h)); });
+
+  await line('26: the same red spell from his page to a shared page', async () => {
+    const page = await open('look=glass&page=kid&kid=2&timer=0', '07:30');
+    try { await page.waitForTimeout(6500);
+      await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'notes'; await c.updateComplete; }); await page.waitForTimeout(200);
+      const n = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.leavecap')).animationIterationCount);
+      ok('26: the youngest\'s page pulsed at 7:30; a shared page in the same red spell does not pulse again', n === '0', n);
+    } finally { await page.context().close(); } });
+  // (the review) the board, his page and the header agree: no window's opening time is needed on a screen
+  await line('26: training 6:15 to 7:15 at 6:20', async () => {
+    const b = await six('look=glass&page=morning&ev=charlie@06:15-07:15@Training', '06:20', board), k = await six('look=glass&page=kid&kid=1&ev=charlie@06:15-07:15@Training', '06:20', chip);
+    ok('26 (R-047): with training 6:15 to 7:15, at 6:20 the board says the middle child has "Left", and his page agrees (no clock of his own)', /Left/.test(b.cols[1].chip) && k === null, { card: b.cols[1].chip, page: k }); });
+  await line('26: training that began a minute before the window', async () => {
+    const b = await six('look=glass&page=morning&ev=charlie@05:59-07:00@Training', '06:30', board), a = await six('look=glass&page=morning&ev=charlie@05:59-07:00@Training', '07:10', board);
+    ok('26 (R-047): training 5:59 to 7:00 (begun before the 6:00 window): at 6:30 he has "Left"; at 7:10 he counts to 7:50 again', /Left/.test(b.cols[1].chip) && /40 min/.test(a.cols[1].chip), { at630: b.cols[1].chip, at710: a.cols[1].chip }); });
+  await line('26: two leaving times two minutes apart', async () => {
+    const r = await at('look=glass&page=morning&ev=charlie@07:47-08:30@Dentist', '07:33', async (page) => ({ b: await board(page), g: await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('[data-part="goclock"]').textContent.replace(/\s+/g, ' ').trim()) }));
+    ok('26: the youngest at 7:30 and the middle child at 7:32 (a 7:47 dentist): at 7:33 the big line says "Time to go, Max and Charlie!" and no card shows a count below one minute', /Time to go, (Max and Charlie|Charlie and Max)!/.test(r.g) && !r.b.cols.some((c) => /-?\b0 min|-\d+ min/.test(c.chip)), { line: r.g, cards: r.b.cols.map((c) => c.chip) }); });
 }
 // ---- end batch 26 ----
 

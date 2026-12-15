@@ -89,7 +89,7 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
     `{%- set d = none if allday else (as_datetime(s) | as_local) -%}{%- set m = (d.hour * 60 + d.minute) if (d and d.strftime('%Y-%m-%d') == tom) else -1 -%}`,
     // (batch 26, R-047) when it ends (1440 when not tomorrow), and its title as whole words, for the leaving time's rule below
     `{%- set ed = none if allday else (as_datetime(e.end | default(s, true) | string) | as_local) -%}{%- set z = (ed.hour * 60 + ed.minute) if (ed and ed.strftime('%Y-%m-%d') == tom) else 1440 -%}`,
-    `{%- set ns.ev = ns.ev + [{'k': ('0' if allday else ('1' if m < 0 else '2' ~ ('%04d' % m))) ~ tl, 'a': allday, 'm': m, 'z': z, 't': ('Private event' if priv else t), 'tl': tl, 'tw': ' ' ~ (tl | regex_replace('[^\\w]+', ' ') | regex_replace('_', ' ') | trim) ~ ' ', 'w': c.who, 'p': priv}] -%}`,
+    `{%- set ns.ev = ns.ev + [{'k': ('0' if allday else ('1' if m < 0 else '2' ~ ('%04d' % m))) ~ tl, 'a': allday, 'm': m, 'z': z, 't': ('Private event' if priv else t), 'tl': tl, 'tw': ' ' ~ (tl | regex_replace('[^\\\\w]+', ' ') | regex_replace('_', ' ') | trim) ~ ' ', 'w': c.who, 'p': priv}] -%}`,
     `{%- endif -%}{%- endfor -%}{%- endfor -%}`,
     `{%- set alls = ns.ev | sort(attribute='k') -%}{%- set evs = alls | rejectattr('p') | list -%}`,
     `{%- for e in evs[:${MAX_EVENTS}] -%}${say(`('All day: ' if e.a else ('Continues: ' if e.m < 0 else (t12(e.m) ~ ' '))) ~ e.t ~ ((' (' ~ e.w ~ ')') if (e.w and not e.p and (e.w | lower) not in e.tl) else '')`)}{%- endfor -%}`,
@@ -104,9 +104,9 @@ const messageTemplate = (cfg: FamilyHubConfig, owedEntity: string): string => {
     `{%- set KIDS = ${j(kids)} -%}{%- set TERMS = ${j((cfg.school_terms ?? []).map(([a, z]) => ({ a, z })))} -%}`,
     `{%- if t0.weekday() < 5 and tom not in ${j(cfg.public_holidays ?? [])} and (not TERMS or (TERMS | selectattr('a', 'le', tom) | selectattr('z', 'ge', tom) | list | count) > 0) -%}`,
     `{%- set lv = namespace(g=[], why=false) -%}`,
-    `{%- for k in KIDS -%}{%- set kl = ' ' ~ (k.n | lower | regex_replace('[^\\w]+', ' ') | regex_replace('_', ' ') | trim) ~ ' ' -%}{%- set f = namespace(m=k.l, why='') -%}`,
+    `{%- for k in KIDS -%}{%- set kl = ' ' ~ (k.n | lower | regex_replace('[^\\\\w]+', ' ') | regex_replace('_', ' ') | trim) ~ ' ' -%}{%- set f = namespace(m=k.l, why='') -%}`,
     // (batch 10, N6) a child's own private event moves his time too, and names no reason; a private family event that names him does not count
-    `{%- for e in alls if (not e.a and e.m >= 0 and e.m < 600 and (e.z > k.l or e.m >= ${open}) and (e.w == k.n or (kl in e.tw and not e.p))) -%}{%- if loop.first and e.m - ${cfg.morning?.travel ?? 15} < k.l -%}{%- set f.m = e.m - ${cfg.morning?.travel ?? 15} -%}{%- set f.why = '' if e.p else e.t -%}{%- set lv.why = true -%}{%- endif -%}{%- endfor -%}`,
+    `{%- for e in alls if (not e.a and e.m >= 0 and e.m < 600 and (e.z > k.l or e.m >= ${open}) and (e.w == k.n or ((kl | trim) and kl in e.tw and not e.p))) -%}{%- if loop.first and e.m - ${cfg.morning?.travel ?? 15} < k.l -%}{%- set f.m = e.m - ${cfg.morning?.travel ?? 15} -%}{%- set f.why = '' if e.p else e.t -%}{%- set lv.why = true -%}{%- endif -%}{%- endfor -%}`,
     `{%- set lv.g = lv.g + [{'m': f.m, 'n': k.n ~ ((' (' ~ f.why ~ ')') if f.why else '')}] -%}{%- endfor -%}`,
     `{%- set gs = lv.g | groupby('m') -%}`,
     `{%- if (gs | count) == 1 and not lv.why -%}${say(`('Everyone leaves' if (KIDS | count) > 1 else (KIDS[0].n ~ ' leaves')) ~ ' by ' ~ t12(gs[0].grouper) ~ '.'`)}`,
