@@ -460,6 +460,8 @@ const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T1
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
   for (const [st, time, pre, base] of STATES41) {
     const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });
+    // (batch 28) in the school morning's window the preview's calm setting sends the card to the board: put his page back
+    if (/T0[6-8]:/.test(time)) { await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'kid'; c._kid = 2; }); await page.waitForTimeout(500); }
     if (pre) await preTick(page, pre);
     if (!face) { face = await KIDQ(page, FACE); }
     await KIDQ(page, WALK, [st, base]); await page.waitForTimeout(300);
