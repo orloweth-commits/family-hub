@@ -1966,13 +1966,13 @@ export class FamilyHubCard extends LitElement {
     // (in the dark the photo is already dimmed by the theme's own layer: the tint of the hour would only muddy it)
     const tod = this._darkNow ? 'transparent' : h < 5 || h >= 21 ? 'rgba(10,20,60,.28)' : h < 7 ? 'rgba(255,170,150,.16)' : h >= 17 && h < 19 ? 'rgba(255,150,60,.14)' : h >= 19 ? 'rgba(30,40,110,.2)' : 'transparent';
     const rainy = /rain|pour|storm|lightning/.test(this.hass?.states[this._config.weather ?? '']?.state ?? '');
-    // (batch 29, R-121) the scenery waits while a sheet or the alarm is up, and through the school morning's hold: no visitor is planned
-    const scenesHeld = !!(this._sheet || this._alarm || this._morningHold(this._now));
+    // (batch 29, R-121) the scenery waits while a sheet or the alarm is up, and through the school morning's hold, when no visitor is planned
+    const amHold = this._morningHold(this._now), scenesHeld = !!(this._sheet || this._alarm || amHold);
     // things that fade out before they leave: the sheet, the toast, the PIN pad's question and the screensaver
     const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : ((l) => l ? { msg: `${l.kid}: ${l.m}`, act: null } : null)(this._lostShown())), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
     return html`
       <div lang="en-AU" class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
-        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
+        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
         ${look.themed && hasDark(theme) ? html`<div class="dkdim" aria-hidden="true"></div>` : nothing}
         ${this._header()}
         <div class="body">${this._body()}</div>

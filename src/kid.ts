@@ -302,6 +302,8 @@ export class FhKid extends LitElement {
     .bring .tile { min-width: 64px; min-height: 64px; padding: 4px 8px; border-radius: 14px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: color-mix(in srgb, var(--accent) 18%, var(--chip)); }
     .bring .te { font-size: var(--fs-6); line-height: 1.1; } .bring .tl { font-size: var(--fs-1); font-weight: var(--w-bold, 700); line-height: 1.1; text-align: center; }
     :host([data-dark]) .bring .tile { background: var(--chip-strong); }
+    /* a short screen keeps Now, Next and "Later today" whole: the board's column shows the same things */
+    @media (max-height: 760px) { .bring { display: none; } }
     /* (batch 28, R-043) a school morning with his routine done: a tick and the leaving time; the rest of the day under "Later today" */
     .amdone { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 18px; background: color-mix(in srgb, var(--ok) 14%, transparent); }
     .amdone .amtick, .amsay .amtick { display: inline-grid; place-items: center; flex: none; color: var(--ok); }
@@ -1536,7 +1538,7 @@ export class FhKid extends LitElement {
    *  child's page only: the youngest's page keeps his routine alone, and his column of the board shows him the same pictures and says them. */
   private _bringRow(am: number | null): TemplateResult | typeof nothing {
     if (am == null || this._picMode || !this.bring.length) return nothing;
-    return html`<div class="bring" data-bring role="group" aria-label=${`${BRING_HEAD}: ${this.bring.map((x) => tileOf(x)[1]).join(', ')}`}><span class="label">${BRING_HEAD}</span>${this.bring.map(bringTile)}</div>`;
+    return html`<div class="bring" data-bring role="group" aria-label=${`${BRING_HEAD}: ${this.bring.map((x) => tileOf(x)[1]).join(', ')}`}><span class="label" aria-hidden="true">${BRING_HEAD}</span>${this.bring.map(bringTile)}</div>`;
   }
 
   /** (batch 37, R-032) wind-down: the day's family jobs, still to tick, in one quiet line of their own under the bedtime routine. They never join the

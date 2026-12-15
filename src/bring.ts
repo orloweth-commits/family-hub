@@ -20,4 +20,4 @@ export const bringTile = (item: string): TemplateResult => {
   return html`<span class="tile" data-thing=${name}><span class="te" aria-hidden="true">${tip ? tipArt(tip) : pic}</span><span class="tl">${name}</span></span>`;
 };
 /** Weather's drawing sits in the emoji's place at the emoji's size */
-export const bringCss = css`.tile .te .tipart { width: 1.35em; height: 1.35em; display: block; }`;
+export const bringCss = css`.tile .te .tipart { width: 1.1em; height: 1.1em; display: block; }`;

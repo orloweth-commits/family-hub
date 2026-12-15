@@ -16,7 +16,7 @@ import { KID_SAY, kidRest } from './pin';
 import { spark } from './sparks';
 import { icon } from './icons';
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
-import { SUN_WORDS, tipOfThing } from './weather';
+import { tipOfThing } from './weather';
 
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** Is this event on that day? The planner's own rule, so an event that began yesterday and is still running (a camp) shows here too. */
@@ -63,10 +63,12 @@ export const bringFor = (k: KidConfig, evs: CalEvent[], now: Date, rules: BringR
   const text = evs.filter((e) => !e.priv && (e.who === k.name || namesKid(e.title, k.name))).map((e) => e.title.toLowerCase()).join(' | ');
   for (const r of rules) {
     if (r.kid && r.kid !== k.name) continue;
-    if (new RegExp(r.match, 'i').test(text)) out.add(r.item);
+    // a rule a parent typed that is not a pattern is skipped, never the page (this runs in the card's own drawing too)
+    try { if (new RegExp(r.match, 'i').test(text)) out.add(r.item); } catch { /* skipped */ }
   }
-  // one hat: the UV's only when his own list does not already have one
-  if (uv >= 3 && ![...out].some((x) => tipOfThing(x) === 'sun')) out.add(SUN_WORDS);
+  // (batch 29) on a UV day the sun is one tile, "Hat", drawn with Weather's hat and sunscreen: a hat or sunscreen already on his list joins
+  // it, so neither half is lost (one short word: a second line under the picture cost the wall's cards their roomy fit)
+  if (uv >= 3) { for (const x of [...out]) if (tipOfThing(x) === 'sun') out.delete(x); out.add('Hat'); }
   return [...out];
 };
 const minsOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
@@ -235,7 +237,8 @@ export class FhMorning extends LitElement {
     .klow { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
     /* (batch 29, R-048) the heading over what to bring, on the screen (it was only spoken): one short line across the tiles' row */
-    .tiles > .bhead { grid-column: 1 / -1; margin-bottom: -4px; line-height: 1.1; }
+    /* beside the tiles, in their own row, so it costs the card no height: two tracks wide, its words on up to two lines */
+    .tiles > .bhead { grid-column: span 2; align-self: center; line-height: 1.15; }
     .tile { min-width: 76px; min-height: 84px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 18%, var(--chip)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; }
     .tile .te { font-size: var(--fs-d1); line-height: 1.1; }
     .tile .tl { font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
@@ -556,7 +559,7 @@ export class FhMorning extends LitElement {
             <div class="klow">
               ${gone ? html`<div class="lchip" data-part="leaves"><span>Left</span></div>`
                 : differs ? html`<div class="lchip" data-part="leaves"><span class="lmins">${kl > 0 ? `${kl} min` : 'Time to go!'}</span><span class="lt">leave ${t12(lv.at)}${lv.why !== 'school' ? ` · ${lv.why}` : ''}</span></div>` : nothing}
-              ${bring.length ? html`<div class="tiles" data-part="bring" role="group" aria-label=${BRING_HEAD}><span class="label bhead" data-bringhead>${BRING_HEAD}</span>${bring.map(bringTile)}</div>` : nothing}
+              ${bring.length ? html`<div class="tiles" data-part="bring" role="group" aria-labelledby=${`bring-${i}`}><span class="label bhead" id=${`bring-${i}`} data-bringhead>${BRING_HEAD}</span>${bring.map(bringTile)}</div>` : nothing}
             </div>
           </section>`;
         })}
