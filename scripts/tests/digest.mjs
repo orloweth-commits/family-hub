@@ -90,6 +90,11 @@ const scenarios = [
   { name: 'unread', now: '2026-11-10T19:30:00+08:00', states: { ...calStates }, responses: { cal: null, owed: null, had: null } },
   { name: 'holiday', now: '2026-11-17T19:30:00+08:00', states: { ...calStates, 'input_datetime.fh_panel_seen': st('2026-11-17 00:00:00', { timestamp: ts('2026-11-17T00:00:00+08:00') }) }, responses: { cal: { 'calendar.family': { events: [] } } } },
   { name: 'out-of-term', now: '2026-12-14T19:30:00+08:00', states: { ...calStates }, responses: { cal: { 'calendar.family': { events: [] } } } },
+  // (batch 26, R-047) Thursday: the eldest's early swim ends before the window opens and before his usual time, so it is not why he leaves; a family
+  // event whose title holds a longer name that contains the youngest's is not his
+  { name: 'wholeword', now: '2026-11-11T19:30:00+08:00', states: { ...calStates }, responses: { cal: {
+    'calendar.family': { events: [{ summary: 'Maxine’s carpool', start: '2026-11-12T07:00:00+08:00', end: '2026-11-12T07:20:00+08:00' }] },
+    'calendar.riley': { events: [{ summary: 'Early swim', start: '2026-11-12T05:00:00+08:00', end: '2026-11-12T05:45:00+08:00' }] } } } },
   { name: 'together', now: '2026-11-11T19:30:00+08:00', states: { ...calStates }, responses: { cal: { 'calendar.family': { events: [ev('Charlie excursion', '2026-11-12T10:30:00+08:00')] } } }, automation: built.same },
   // (batch 10) a family event whose PLACE holds a private word, and one of Riley's own whose NOTES do, at 7 am
   { name: 'private', now: '2026-11-11T19:30:00+08:00', states: { ...calStates }, responses: { cal: {
@@ -141,6 +146,9 @@ else {
     ok('batch 10: a child\'s own private event still moves his leaving time, and the line names no reason', pv.includes('Leave by: 6:45 am Riley; 7:30 am Max; 7:50 am Charlie.'), pv.find((l) => /^Leave/.test(l))); }
   ok('batch 24: an 8:00 pm dose is not named at 7:30 pm (the digest names a dose only once its time has passed), and the template says "Medicine", never "medication"', !has('evedose', /^Medicine/) && !/medication/i.test(text), L('evedose'));
   ok('no leaving times before a public holiday or out of term', !has('holiday', /leave/i) && !has('out-of-term', /leave/i) && has('holiday', /^Nothing in the calendars\.$/), [L('holiday'), L('out-of-term')]);
+  // ---- batch 26 (R-047) ----
+  ok('26: the leaving line follows the board\'s rule: an early event that ended before the window opened, and a title holding a longer name that contains his, move nobody', L('wholeword').includes('Leave by: 7:30 am Max; 7:50 am Riley and Charlie.'), L('wholeword').find((l) => /^Leave|leaves by/.test(l)));
+  // ---- end batch 26 ----
   ok('everyone leaving together is one plain line', L('together').includes('Everyone leaves by 7:50 am.') && !has('together', /^Bins|^Medicine/), L('together'));
   ok('a household with nothing configured still gets a message that is never empty', typeof R.bare?.sent?.[0]?.message === 'string' && R.bare.sent[0].message.trim().length > 0, R.bare?.sent?.[0]?.message);
   ok('no line could be mistaken by Home Assistant for a number or a list', Object.values(R).every((r) => typeof r.message === 'string' && typeof r.title === 'string'));

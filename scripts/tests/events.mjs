@@ -277,6 +277,17 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
     ok('batch 39: Saturday 8:00 am with the 3 h chip ends three hours after it starts, and the toast says "3 h"', has === 1 && !!st && !!en && new Date(en) - new Date(st) === 3 * 3_600_000 && /3 h/.test(t), { has, st, en, toast: t });
     await page.context().close(); } }
 
+// ---- batch 26 (the header line of R-062): under a minute the next chip says "now" ----
+{ const at = async (qs, time) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.clock.install({ time: new Date(`2026-11-10T${time}+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(600); return page; };
+  const next = (page) => page.evaluate(() => (document.querySelector('family-hub-card').shadowRoot.querySelector('.capsule [data-kind="next"]')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+  for (const [name, qs, time, title] of [['a shared page (the planner)', 'page=planner&timer=0', '16:59:40', 'Call the plumber'], ['a child\'s own page (the middle child\'s)', 'page=kid&kid=1&timer=0', '08:29:40', 'Library bag']]) {
+    try { const page = await at(qs, time), t = await next(page);
+      ok(`26: 20 seconds before an event the next chip on ${name} says "now", never "in 0 min"`, t.includes(title) && /· now$/.test(t) && !/in 0 min/.test(t), t); await page.context().close();
+    } catch (e) { ok(`26: the next chip's "now" on ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } } }
+// ---- end batch 26 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

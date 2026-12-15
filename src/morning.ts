@@ -21,8 +21,6 @@ const onDay = (ev: CalEvent, d: Date): boolean => { const s = startOfDay(d), e =
 const tickSvg = html`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`;
 /** A job ticked on the board stays on its card, shown as done, for this long: tapping it again in that time (but not in the first moment, which is a double tap) takes the tick back. The two are shared with a child's page (batch 12). */
 const HOLD_MS = TICK_HOLD_MS, DOUBLE_MS = TICK_SETTLE_MS;
-/** How much later than the family's clock one child leaves, in the words on his card. */
-export const laterWords = (mins: number): string => mins >= 60 && mins % 60 === 0 ? `${mins / 60} hour${mins === 60 ? '' : 's'} later` : `${mins} minute${mins === 1 ? '' : 's'} later`;
 const isAm = (c: ParsedChore): boolean => c.lane === 'routine' && c.slot === 'am';
 
 /** A picture for something to bring or wear, for a child who cannot read yet: the emoji already in its name, or one that fits the words. */
@@ -45,27 +43,39 @@ export const clockWords = (mins: number): string => {
  *  or notes) on his own calendar keeps its time under the one word "Private", with no place or notes, and is marked `priv`: it still moves his
  *  leaving time, and nothing is brought or worn for it. A private family event that names him is left out, as before. */
 export const ownEvents = (k: KidConfig, events: CalEvent[], now: Date, privateWords: string[] = []): CalEvent[] => {
-  const n = k.name.toLowerCase();
-  return events.filter((ev) => onDay(ev, now) && (ev.who === k.name || ev.title.toLowerCase().includes(n)))
+  return events.filter((ev) => onDay(ev, now) && (ev.who === k.name || namesKid(ev.title, k.name)))
     .flatMap((ev) => !isPrivate(privateWords, ev) ? [ev] : ev.who === k.name ? [{ ...ev, title: 'Private', location: undefined, description: undefined, priv: true }] : []);
 };
-/** Leave time in minutes since midnight: his first own event before 10am less the travel time, else his usual time. */
-export const leaveOf = (k: KidConfig, events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = []): { at: number; why: string } => {
-  const first = ownEvents(k, events, now, privateWords).filter((e) => !e.allDay && sameDay(e.start, now) && e.start.getHours() < 10).sort((a, b) => a.start.getTime() - b.start.getTime())[0];
-  const usual = hm(k.leave_by ?? leaveBy);
+/** (batch 26, R-047) Does a title name this child, as a whole word? "Maxine's party" does not name Max. Letters and digits make a word; anything
+ *  else parts them, in the card and the evening digest alike (`wordsOf` there does the same in the template). */
+const wordsOf = (s: string): string => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+export const namesKid = (title: string, name: string): boolean => { const n = wordsOf(name).trim(); return !!n && wordsOf(title).includes(` ${n} `); };
+const minsOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
+/** Leave time in minutes since midnight: his first own event before 10am less the travel time, else his usual time.
+ *  (batch 26, R-047) An event pulls his time earlier only while it is the reason for leaving: when it is still running at his usual time, or
+ *  when it starts once the morning window has opened (its opening minute counts as inside) and has not yet ended. So an early event holds his
+ *  time only until it ends: training from 6:00 to 7:00 makes him "Left" until 7:00, then he counts to his usual time again. */
+export const leaveOf = (k: KidConfig, events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = [], start = '06:30'): { at: number; why: string } => {
+  const usual = hm(k.leave_by ?? leaveBy), open = hm(start), nowM = minsNow(now);
+  const counts = (e: CalEvent): boolean => { const end = sameDay(e.end, now) ? minsOf(e.end) : 24 * 60; return end > usual || (minsOf(e.start) >= open && end > nowM); };
+  const first = ownEvents(k, events, now, privateWords).filter((e) => !e.allDay && sameDay(e.start, now) && e.start.getHours() < 10 && counts(e)).sort((a, b) => a.start.getTime() - b.start.getTime())[0];
   // An early activity pulls the leave time earlier; anything after the usual time happens once they're already out.
-  const early = first ? first.start.getHours() * 60 + first.start.getMinutes() - travel : Infinity;
+  const early = first ? minsOf(first.start) - travel : Infinity;
   return early < usual ? { at: early, why: first!.title } : { at: usual, why: 'school' };
 };
 /** The next time anyone leaves (within five minutes past counts, for "Time to go!"), who, and minutes left (-99 when everyone has gone).
- *  The morning board's big clock and (since 0.38.49) the small clock on every other page both read this. */
-export const nextLeave = (kids: KidConfig[], events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = []) => {
-  const nowM = minsNow(now), legs = kids.map((k) => ({ k, ...leaveOf(k, events, now, leaveBy, travel, privateWords) }));
+ *  The morning board's big clock and (since 0.38.49) the small clock on every other page both read this. (batch 26) `first` is everyone who
+ *  leaves at that time; `all` is true when that is every child (then no names are needed). */
+export const nextLeave = (kids: KidConfig[], events: CalEvent[], now: Date, leaveBy: string, travel: number, privateWords: string[] = [], start = '06:30') => {
+  const nowM = minsNow(now), legs = kids.map((k) => ({ k, ...leaveOf(k, events, now, leaveBy, travel, privateWords, start) }));
   const next = legs.filter((l) => l.at - nowM > -5).sort((a, b) => a.at - b.at)[0];
   const first = next ? legs.filter((l) => l.at === next.at) : [];
-  const who = !next ? '' : first.length === legs.length ? 'everyone leaves' : first.length > 1 ? `${first.map((l) => l.k.name).join(' & ')} leave` : `${first[0].k.name} leaves`;
-  return { legs, next, left: next ? next.at - nowM : -99, who };
+  const all = first.length === legs.length;
+  const who = !next ? '' : all ? 'everyone leaves' : first.length > 1 ? `${first.map((l) => l.k.name).join(' & ')} leave` : `${first[0].k.name} leaves`;
+  return { legs, next, left: next ? next.at - nowM : -99, who, first, all };
 };
+/** (batch 26) Names in a list a child reads: "Riley and Charlie", "A, B and C". */
+export const andNames = (names: string[]): string => names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 export const tileOf = (item: string): [string, string] => {
   const m = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u.exec(item);
   const name = item.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim() || item;
@@ -76,7 +86,7 @@ export const tileOf = (item: string): [string, string] => {
  * Each child's card carries his current morning job as one big button he can tick from here (the next one follows), what is on
  * today and what to bring. The jobs still to do are shown once, for the family, as small faces: one face a child, with how many when more than one (batch 5: a face for each job read as a child twice). No card
  * has a bar, a score or a count of jobs. Time is shown once: one clock that empties towards the next time anyone leaves. A card
- * says a time only when its child leaves at a different one ("You leave 20 minutes later").
+ * says a time only when its child leaves at a different one: since batch 26 his own minutes ("40 min · leave 7:50 am").
  */
 export class FhMorning extends LitElement {
   readonly lookCtl = new LookController(this);
@@ -159,6 +169,11 @@ export class FhMorning extends LitElement {
     /* a card says a time only when its child does not leave with the clock above: how much later, in plain words, then the time */
     .lchip { font-size: var(--fs-2); font-weight: var(--w-heavy, 800); padding: 8px 12px; border-radius: 12px; background: var(--chip); display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
     /* the time follows the chip's own ink (Sports draws the chip as a black scoreboard: the second ink there was dark on black, batch 5) */
+    /* (batch 26, R-041) a later leaver's own minutes, at the card heading's size, in place of "You leave 20 minutes later" */
+    .lchip .lmins { font-size: var(--fs-5); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lchip:has(.lmins) { padding-block: 4px; }
+    /* (batch 26) whose the big clock is, as faces, in place of the small "who" line, when the children leave at different times */
+    .goclock .lvfaces { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 12px; line-height: 0; }
     .lchip .lt { font-weight: var(--w-semi, 600); color: color-mix(in srgb, currentColor 78%, transparent); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* what the whole family has on is said once, across the top, not in every column */
     .fam { border-radius: 22px; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; }
@@ -176,11 +191,13 @@ export class FhMorning extends LitElement {
     ${unsafeCSS(fxCss)}
   `];
   static properties = { hass: { attribute: false }, kids: { attribute: false }, dinner: {}, events: { attribute: false }, leaveBy: {}, asks: { attribute: false }, rules: { attribute: false },
-    privateWords: { attribute: false }, uv: { type: Number }, warning: {}, termLabel: {}, travel: { type: Number }, _items: { state: true }, _now: { state: true }, _cheer: { state: true }, _just: { state: true }, _msg: { state: true } };
+    privateWords: { attribute: false }, uv: { type: Number }, warning: {}, termLabel: {}, travel: { type: Number }, start: {}, _items: { state: true }, _now: { state: true }, _cheer: { state: true }, _just: { state: true }, _msg: { state: true } };
   hass?: Hass;
   kids: KidConfig[] = [];
   events: CalEvent[] = [];
   leaveBy = '08:15';
+  /** (batch 26, R-047) when the morning window opens: an event that starts from then is a reason to leave until it ends */
+  start = '06:30';
   /** approve from a phone (approve.ts): a job worth enough points asks a parent here too */
   asks?: { notify?: string[]; list?: string; jobs_from?: number };
   /** tonight's dinner (dinner.ts), '' when none is set */
@@ -245,7 +262,7 @@ export class FhMorning extends LitElement {
   /** A child's own events today (their calendar, or family events that name them). */
   private _own(k: KidConfig): CalEvent[] { return ownEvents(k, this.events, this._now, this.privateWords); }
   /** Leave time in minutes since midnight: first own event before 10am minus travel, else the default. */
-  private _leave(k: KidConfig): { at: number; why: string } { return leaveOf(k, this.events, this._now, this.leaveBy, this.travel, this.privateWords); }
+  private _leave(k: KidConfig): { at: number; why: string } { return leaveOf(k, this.events, this._now, this.leaveBy, this.travel, this.privateWords, this.start); }
 
   /** Everyone's morning steps, pooled. */
   private _team(): { done: number; total: number } {
@@ -321,7 +338,10 @@ export class FhMorning extends LitElement {
   render(): TemplateResult | typeof nothing {
     if (!this.hass) return nothing;
     const nowM = minsNow(this._now);
-    const { legs, next, left, who } = nextLeave(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords);
+    const { legs, next, left, who, first, all } = nextLeave(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords, this.start);
+    // (batch 26, R-041) when the children leave at different times the big clock says whose it is: the leavers' faces beside the number (the
+    // small "who" line goes), and "Time to go, <name>!" at the time
+    const spread = new Set(legs.map((l) => l.at)).size > 1, names = all ? '' : andNames(first.map((l) => l.k.name));
     const t12 = (m: number): string => fmtTime(new Date(new Date(this._now).setHours(Math.floor(m / 60), m % 60, 0, 0)));
     const today = this._now;
     const team = this._team(), ready = team.total > 0 && team.done === team.total;
@@ -330,7 +350,7 @@ export class FhMorning extends LitElement {
     // whose the jobs to go are: a face for each one, in the children's own order
     const togo = this.kids.map((k) => ({ k, n: this._list(k).filter((c) => isAm(c) && c.status !== 'completed').length })).filter((g) => g.n > 0);
     // what the whole family has on (the family calendar, not naming one child) is said once across the top
-    const fam = this.events.filter((ev) => onDay(ev, today) && ev.colour === 'family' && !isPrivate(this.privateWords, ev) && !this.kids.some((k) => ev.who === k.name || ev.title.toLowerCase().includes(k.name.toLowerCase())))
+    const fam = this.events.filter((ev) => onDay(ev, today) && ev.colour === 'family' && !isPrivate(this.privateWords, ev) && !this.kids.some((k) => ev.who === k.name || namesKid(ev.title, k.name)))
       .map((ev, i) => ({ ev, i, k: whenOn(ev, today).sort })).sort((x, y) => x.k - y.k || x.i - y.i).map((x) => x.ev);
     return html`
       <section class="glass board">
@@ -341,10 +361,10 @@ export class FhMorning extends LitElement {
             ? html`<span class="fc" data-who=${g.k.name} data-n=${g.n}>${face(g.k)}<b>${g.n}</b></span>`
             : html`<span class="fc" data-who=${g.k.name}>${face(g.k)}</span>`)}</div>`}
           <span class="nextstep ${ready ? 'set' : ''}">${ready ? 'Morning jobs: all done. Go team! 🎉' : `Morning jobs: ${team.total - team.done} to go between us`}</span></div>` : nothing}
-        <div class="goclock ${left > 0 && left <= 10 ? 'soon' : ''}" data-part="goclock" role="timer" aria-label=${left > 0 ? `Time to leave: ${minWords(left)} until ${who} at ${t12(next!.at)}` : left > -5 ? 'Time to go' : 'Everyone has left'}>
+        <div class="goclock ${left > 0 && left <= 10 ? 'soon' : ''}" data-part="goclock" role="timer" aria-label=${left > 0 ? `Time to leave: ${minWords(left)} until ${who} at ${t12(next!.at)}` : left > -5 ? `Time to go${names ? `, ${names}` : ''}` : 'Everyone has left'}>
           <span class="face" aria-hidden="true">${lookArt(getLook(), 'timer', { frac: left > 0 ? Math.min(1, left / 60) : 0, size: 96 })}<b>${left > -5 ? '🚪' : '👋'}</b></span>
-          <div class="words"><div class="leave ${left <= 0 && left > -5 ? 'go' : ''} ${left > 0 ? '' : 'say'}">${left > 0 ? `${left} min` : left > -5 ? 'Time to go!' : 'Have a great day'}</div>
-            ${next && left > 0 ? html`<span class="at">Leave at <b>${t12(next.at)}</b></span><span class="who">${clockWords(next.at)} · ${who}</span>` : nothing}</div></div>
+          <div class="words"><div class="leave ${left <= 0 && left > -5 ? 'go' : ''} ${left > 0 ? '' : 'say'}">${left > 0 ? `${left} min` : left > -5 ? `Time to go${names ? `, ${names}` : ''}!` : 'Have a great day'}${next && left > -5 && spread ? html`<span class="lvfaces" data-part="leaver" aria-hidden="true">${first.map((l) => html`<span data-who=${l.k.name}>${renderAvatar(lookOf(l.k), { size: 40, crop: 'head', still: true, age: l.k.age, ring: slotVar(l.k.colour), name: l.k.name })}</span>`)}</span>` : nothing}</div>
+            ${next && left > 0 ? html`<span class="at">Leave at <b>${t12(next.at)}</b></span>${spread ? nothing : html`<span class="who">${clockWords(next.at)} · ${who}</span>`}` : nothing}</div></div>
       </section>
       ${fam.length ? html`<section class="glass fam" aria-label="Everyone today"><span class="label">Everyone today</span>${fam.slice(0, 4).map((ev) => html`<span class="fev"><span class="mt">${whenOn(ev, today).label}</span><span>${ev.title}</span></span>`)}</section>` : nothing}
       <div class="kcols" style="--n:${this.kids.length}">
@@ -368,7 +388,7 @@ export class FhMorning extends LitElement {
               : html`<span class="muted" style="font-size:var(--fs-2)">Just school today</span>`}
             <div class="klow">
               ${gone ? html`<div class="lchip" data-part="leaves"><span>Left</span></div>`
-                : differs ? html`<div class="lchip" data-part="leaves"><span>You leave ${laterWords(lv.at - next!.at)}</span><span class="lt">${t12(lv.at)}${lv.why !== 'school' ? ` · ${lv.why}` : ''}</span></div>` : nothing}
+                : differs ? html`<div class="lchip" data-part="leaves"><span class="lmins">${kl} min</span><span class="lt">leave ${t12(lv.at)}${lv.why !== 'school' ? ` · ${lv.why}` : ''}</span></div>` : nothing}
               ${bring.length ? html`<div class="tiles" data-part="bring">${bring.map((x) => { const [pic, name] = tileOf(x); return html`<span class="tile"><span class="te" aria-hidden="true">${pic}</span><span class="tl">${name}</span></span>`; })}</div>` : nothing}
             </div>
           </section>`;

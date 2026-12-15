@@ -41,6 +41,9 @@ const CAL = {
 // (batch 10) &privev=1: private words ('physio', 'orthodontist') and three events they catch: today at 5 pm "Appointment" whose PLACE holds one;
 // the eldest's own 8:00 am "Orthodontist" today (it moves his leaving time); and next Wednesday's "Appointment", alone on its day
 if (q.get('privev')) { CAL['calendar.family'].push(ev(1, 17, 0, 'Appointment', 45, 'Physio Plus, 3 Example Road'), ev(9, 10, 0, 'Appointment', 45, 'Physio Plus, 3 Example Road')); CAL['calendar.riley'].push(ev(1, 8, 0, 'Orthodontist', 30, 'Smile Studio, 9 Sample Street')); }
+// (batch 26) &ev=<calendar>@<HH:MM>-<HH:MM>@<title>, repeatable: a made-up event today on that calendar ('riley', 'charlie', 'max', 'family'), for the morning's leaving times
+for (const x of q.getAll('ev')) { const [cal, span = '', title = 'Event'] = x.split('@'), [a, b] = span.split('-').map((t) => t.split(':').map(Number)), d = (now.getDay() + 6) % 7;
+  if (a && b) (CAL['calendar.' + cal] ??= []).push({ summary: title, start: { dateTime: at(d, a[0], a[1]).toISOString() }, end: { dateTime: at(d, b[0], b[1]).toISOString() } }); }
 if (q.get('trip')) CAL['calendar.family'].push({ summary: 'Tidereef trip', location: 'Tidereef WA', start: { date: ymd(at(5, 0)) }, end: { date: ymd(at(14, 0)) } });
 if (q.get('hol')) CAL['calendar.holidays'] = [ev(1,9,0,'Canberra Day',60), ev(2,9,0,'Western Australia Day',60), ev(3,9,0,'Melbourne Cup',60)];
 if (q.get('events') === 'none') for (const k of Object.keys(CAL)) CAL[k] = [];

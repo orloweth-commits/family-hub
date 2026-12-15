@@ -40,7 +40,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   ok(`${look}: the jobs to go are faces, one a child with how many, in the children's order`, b.faces.join(',') === 'Riley,Charlie,Max' && b.faceMin >= 30 && b.team === 'Morning jobs to go: Riley 1, Charlie 2, Max 1' && b.line === 'Morning jobs: 4 to go between us', [b.faces, b.team, b.line]);
   ok(`${look}: no stars or team bar anywhere on the board`, b.stars === 0);
   ok(`${look}: no bar, ring or count of jobs on any card`, b.cols.every((c) => c.bars === 0 && !c.count));
-  ok(`${look}: one clock; only the two who leave later say a time, as a difference`, b.clocks === 1 && /20 min/.test(b.clock) && /Leave at 7:30 am/.test(b.clock) && b.cols.map((c) => c.chip.replace('later7', 'later 7')).join(' | ') === 'You leave 20 minutes later 7:50 am | You leave 20 minutes later 7:50 am | ', b.cols.map((c) => c.chip));
+  // (batch 26, R-041) a later leaver's card carries his own minutes, not a difference ("You leave 20 minutes later" is gone)
+  ok(`${look}: one clock; only the two who leave later say a time, their own minutes`, b.clocks === 1 && /20 min/.test(b.clock) && /Leave at 7:30 am/.test(b.clock) && b.cols.map((c) => c.chip.replace('minleave', 'min leave')).join(' | ') === '40 min leave 7:50 am | 40 min leave 7:50 am | ', b.cols.map((c) => c.chip));
   ok(`${look}: nothing on a card is cut off`, b.cols.every((c) => c.cut <= 0 && c.tiles >= 1), b.cols.map((c) => `${c.kid} ${c.cut} fit${c.fit}`));
   await page.context().close(); }
 // every size the panel is used at: the job, the chip and the pictures of what to bring are all inside the card
@@ -110,7 +111,7 @@ for (const [w, h] of [[1280, 800], [1312, 668], [1180, 820], [1024, 768]]) for (
   ok('everyone leaving together: one clock and no time on any card', /Leave at 7:50 am/.test(b.clock) && /everyone leaves/.test(b.clock) && b.cols.every((c) => c.chip === ''), [b.clock, b.cols.map((c) => c.chip)]);
   await same.context().close();
   const hour = await open('look=glass&page=morning'); await hour.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 0 ? { ...k, leave_by: '08:30' } : k) }); await c.updateComplete; }); await hour.waitForTimeout(400); b = await board(hour);
-  ok('an hour later reads as an hour', b.cols[0].chip.replace('later8', 'later 8') === 'You leave 1 hour later 8:30 am', b.cols[0].chip);
+  ok('a child who leaves much later counts his own minutes (batch 26: 80 min, not "1 hour later")', b.cols[0].chip.replace('minleave', 'min leave') === '80 min leave 8:30 am', b.cols[0].chip);
   await hour.context().close(); }
 
 // 4. long names: the dock stays inside the screen with the morning's extra place, and a name stays inside its card
@@ -171,6 +172,84 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     ok('16 (R-027): tick on the board, spend on his page, take it back on the board: no points call and no un-tick, and he hears that his stars are spent', minus === 0 && untick === 0 && s.includes('Those stars are spent. Ask a parent.'), { minus, untick, s });
     await page.context().close(); } catch (e) { ok(`16 (R-027): the board's take-back (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
 // ---- end batch 16 ----
+
+// ---- batch 26 (R-041, R-047, the header line of R-062): each child's own countdown and the right leaving time ----
+// (the preview's leaving times: the youngest 7:30, his two brothers 7:50; the window 6:30 to 8:45)
+{ const T = (s) => (s ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+  const chip = (page) => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, c = r.querySelector('.leavecap');
+    return c ? { t: (c.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim(), hot: c.classList.contains('hot'), faces: c.querySelectorAll('.lvf > *').length, label: c.getAttribute('aria-label') ?? '' } : null; });
+  const at = async (qs, time, fn) => { const page = await open(qs, time); try { return await fn(page); } finally { await page.context().close(); } };
+  const line = async (name, fn) => { try { await fn(); } catch (e) { ok(`${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  await line('26: at 7:10 and 7:28 the eldest\'s and the middle child\'s pages count to their own 7:50 and are not red', async () => {
+    const got = []; for (const [time, min] of [['07:10', 40], ['07:28', 22]]) for (const kid of [0, 1]) { const c = await at(`look=glass&page=kid&kid=${kid}`, time, chip); got.push({ time, kid, ...c, want: min }); }
+    ok('26: at 7:10 and 7:28 the eldest\'s and the middle child\'s pages count to their own 7:50 (40 min, 22 min) and are not red', got.every((g) => g.t && new RegExp(`\\b${g.want} min`).test(g.t) && /7:50/.test(g.t) && !g.hot), got.map((g) => `${g.time} ${g.kid}: ${g.t}${g.hot ? ' RED' : ''}`)); });
+  await line('26: at 7:10 each later leaver\'s card on the board carries his own minutes', async () => {
+    const b = await at('look=glass&page=morning', '07:10', board);
+    ok('26: at 7:10 each later leaver\'s card on the board carries his own minutes (40 min), not a difference', b.cols[0].chip.includes('40 min') && b.cols[1].chip.includes('40 min') && b.cols[2].chip === '' && !b.cols.some((c) => /later/.test(c.chip)), b.cols.map((c) => c.chip)); });
+  await line('26: at 7:31 the youngest\'s page is red and his brothers\' count 19 min', async () => {
+    const y = await at('look=glass&page=kid&kid=2', '07:31', chip), e = await at('look=glass&page=kid&kid=0', '07:31', chip), m = await at('look=glass&page=kid&kid=1', '07:31', chip);
+    const b = await at('look=glass&page=morning', '07:31', (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.textContent.replace(/\s+/g, ' ')));
+    const bc = await at('look=glass&page=morning', '07:31', board);
+    ok('26: at 7:31 the youngest\'s page is the red one; his brothers\' pages say 19 min and are not red; on the board the later leavers\' cards say 19 min and nothing says "minutes later"', y?.hot && !e?.hot && !m?.hot && /\b19 min/.test(e?.t) && /\b19 min/.test(m?.t) && bc.cols[0].chip.includes('19 min') && bc.cols[1].chip.includes('19 min') && !/minutes later/.test(b), { youngest: y, eldest: e?.t, middle: m?.t, cards: bc.cols.map((c) => c.chip) }); });
+  await line('26: at 7:51 a later leaver\'s own page is red', async () => {
+    const e = await at('look=glass&page=kid&kid=0', '07:51', chip);
+    ok('26: at 7:51 a later leaver\'s own page is red ("Time to go!")', !!e?.hot && /Time to go/.test(e.t), e); });
+  await line('26: the planner\'s chip names who it is for', async () => {
+    const a = await at('look=glass&page=notes&timer=0', '07:31', chip), b = await at('look=glass&page=notes&timer=0', '07:36', chip);
+    ok('26: on a shared page (Notes; in the window the planner\'s place is the board\'s) at 7:31 the leaving chip names the youngest ("Time to go, Max!"), and at 7:36 says 14 min for both later leavers by name', /Time to go, Max!/.test(a?.t) && /\b14 min/.test(b?.t) && /Riley/.test(b?.t) && /Charlie/.test(b?.t), { at731: a?.t, at736: b?.t }); });
+  await line('26: two long names give both faces and no names', async () => {
+    // (the preview's long names come by a new configuration, which sends the card home: Notes is put back first)
+    const c = await at('look=glass&page=notes&timer=0&stress=1', '07:36', async (page) => { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'notes'; await c.updateComplete; }); await page.waitForTimeout(400); return chip(page); });
+    ok('26: with two long names (stress=1) a shared page\'s chip shows both faces and no names, never one name', c?.faces === 2 && /\b14 min/.test(c.t) && !/Christopher|Maximilian|Bartholomew/.test(c.t), c); });
+  await line('26: the board\'s big line says whose it is', async () => {
+    const r = (page) => page.evaluate(() => { const g = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('[data-part="goclock"]');
+      return { t: (g?.textContent ?? '').replace(/\s+/g, ' ').trim(), faces: [...(g?.querySelectorAll('[data-part="leaver"] [data-who]') ?? [])].map((x) => x.dataset.who) }; });
+    const a = await at('look=glass&page=morning', '07:31', r), b = await at('look=glass&page=morning', '07:36', r);
+    ok('26: on the board at 7:31 the big line names the youngest ("Time to go, Max!"); at 7:36 both later leavers\' faces are beside the number', /Time to go, Max!/.test(a.t) && b.faces.join() === 'Riley,Charlie', { at731: a, at736: b }); });
+  await line('26: the big clock\'s faces', async () => {
+    const r = (page) => page.evaluate(() => { const g = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('[data-part="goclock"]');
+      return { faces: [...(g?.querySelectorAll('[data-part="leaver"] [data-who]') ?? [])].map((x) => x.dataset.who), who: g?.querySelectorAll('.who').length ?? -1 }; });
+    const a = await at('look=glass&page=morning', '07:10', r);
+    const same = await at('look=glass&page=morning', '07:10', async (page) => { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map(({ leave_by, ...k }) => k) }); await c.updateComplete; }); await page.waitForTimeout(400); return r(page); });
+    ok('26: at 7:10 the big number has the next leaver\'s face beside it and no small "who" line', a.faces.join() === 'Max' && a.who === 0, a);
+    ok('26 (a guard: as on main): with every leaving time the same no face is drawn and the "who" line stays', same.faces.length === 0 && same.who === 1, same); });
+  await line('26: three pulses', async () => {
+    const page = await open('look=glass&page=notes&timer=0', '07:30');
+    try {
+      const watch = () => page.evaluate(() => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector('.leavecap'); window.__lv = { it: 0, end: 0 }; if (!c) return null;
+        c.addEventListener('animationiteration', () => { window.__lv.it++; }); c.addEventListener('animationend', () => { window.__lv.end++; }); return getComputedStyle(c).animationIterationCount; });
+      const n0 = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.leavecap')).animationIterationCount);
+      await watch(); await page.waitForTimeout(6500); const ev1 = await page.evaluate(() => window.__lv);
+      // a minute's redraw: nothing more
+      await page.evaluate(() => { window.__lv = { it: 0, end: 0 }; }); await page.clock.runFor(60_000); await page.waitForTimeout(2500); const ev2 = await page.evaluate(() => window.__lv);
+      // away and back in the same red spell: nothing more
+      await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'groceries'; await c.updateComplete; }); await page.waitForTimeout(300);
+      await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'notes'; await c.updateComplete; }); await page.waitForTimeout(100);
+      const n3 = await watch(); await page.waitForTimeout(2500); const ev3 = await page.evaluate(() => window.__lv);
+      // the kitchen timer's red keeps its endless ring (the shared rule in styles.ts is unchanged)
+      const tm = await page.evaluate(() => { const f = document.querySelector('family-hub-card').shadowRoot.querySelector('.fh'), x = document.createElement('span'); x.className = 'cap hot'; f.append(x); const n = getComputedStyle(x).animationIterationCount; x.remove(); return n; });
+      ok('26: the leaving chip pulses three times and holds still: two animationiteration events and one animationend; none on a minute\'s redraw or on coming back to the page; a plain red chip still reads infinite', n0 === '3' && ev1.it === 2 && ev1.end === 1 && ev2.it + ev2.end === 0 && ev3.it + ev3.end === 0 && n3 === '0' && tm === 'infinite', { n0, ev1, ev2, n3, ev3, tm });
+    } finally { await page.context().close(); }
+    const calm = await open('look=glass&page=notes&timer=0', '07:30');
+    try { await calm.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, calm: true }); await c.updateComplete; c._page = 'notes'; await c.updateComplete; }); await calm.waitForTimeout(300);
+      const n = await calm.evaluate(() => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector('.leavecap'); window.__lv = { it: 0, end: 0 }; c.addEventListener('animationiteration', () => { window.__lv.it++; }); c.addEventListener('animationend', () => { window.__lv.end++; }); return getComputedStyle(c).animationIterationCount; });
+      await calm.waitForTimeout(2500); const ev = await calm.evaluate(() => window.__lv);
+      ok('26: in calm mode the red leaving chip does not pulse at all', n === '0' && ev.it + ev.end === 0, { n, ev });
+    } finally { await calm.context().close(); } });
+  // R-047: the right leaving time, with the window opening at 6:00 as it does in the house (set here, with the preview's made-up names)
+  // (a new configuration sends the card home, which in the window is the board: the page asked for is put back after it)
+  const six = async (qs, time, fn) => at(qs, time, async (page) => { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), p = c._page, k = c._kid; c.setConfig({ ...c._config, morning: { ...c._config.morning, start: '06:00' } }); await c.updateComplete; c._page = p; c._kid = k; await c.updateComplete; }); await page.waitForTimeout(500); return fn(page); });
+  for (const span of ['06:00-07:00', '06:15-07:15']) await line(`26: training ${span}`, async () => {
+    const b = await six(`look=glass&page=morning&ev=charlie@${span}@Training`, '07:20', board), k = await six(`look=glass&page=kid&kid=1&ev=charlie@${span}@Training`, '07:20', chip);
+    ok(`26 (R-047): with training ${span.replace('-', ' to ')}, at 7:20 the middle child is not "Left": his page counts 30 min to 7:50 and his face is in the tally`, !/Left/.test(b.cols[1].chip) && /\b30 min/.test(k?.t) && /7:50/.test(k?.t) && b.faces.includes('Charlie'), { card: b.cols[1].chip, page: k?.t, faces: b.faces }); });
+  await line('26: an event still running at his usual time', async () => {
+    const h = await six('look=glass&page=morning&ev=charlie@07:00-08:15@Training', '06:20', (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('.kcol[data-kid="Charlie"] .khead')?.getAttribute('aria-label') ?? ''));
+    ok('26 (R-047; a guard: as on main): an event 7:00 to 8:15, still running at his 7:50, still gives 6:45', /leaves at 6:45/.test(T(h)), T(h)); });
+  await line('26: a longer name that contains his', async () => {
+    const h = await six('look=glass&page=morning&ev=family@07:00-07:30@Maxine’s carpool', '06:20', (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelector('.kcol[data-kid="Max"] .khead')?.getAttribute('aria-label') ?? ''));
+    ok('26 (R-047): a family event titled with a longer name that contains the youngest\'s ("Maxine’s carpool" at 7:00) does not move his 7:30', /leaves at 7:30/.test(T(h)), T(h)); });
+}
+// ---- end batch 26 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

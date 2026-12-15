@@ -40,7 +40,9 @@ def run(auto, sc):
         except Exception: return default
     env.globals.update(now=lambda: now, today_at=today_at, timedelta=timedelta, states=states, state_attr=state_attr, has_value=has_value,
                        as_datetime=as_datetime, strptime=lambda s, f: datetime.strptime(s, f))
-    env.filters.update(as_local=as_local, timestamp_custom=timestamp_custom, from_json=lambda s: json.loads(s), float=to_float, int=to_int, as_datetime=as_datetime)
+    # (batch 26) Home Assistant's regex_replace(value, find, replace, ignorecase)
+    def regex_replace(v, find='', replace='', ignorecase=False): import re as _re; return _re.sub(find, replace, str(v), flags=_re.I if ignorecase else 0)
+    env.filters.update(regex_replace=regex_replace, as_local=as_local, timestamp_custom=timestamp_custom, from_json=lambda s: json.loads(s), float=to_float, int=to_int, as_datetime=as_datetime)
     def render(t, v):
         if not isinstance(t, str) or '{' not in t: return t
         out = env.from_string(t).render(**v)

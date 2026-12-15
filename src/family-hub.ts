@@ -13,7 +13,7 @@ import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
 import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
-import { nextLeave } from './morning';
+import { andNames, namesKid, nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY } from './pin';
@@ -90,7 +90,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.87';
+const VERSION = '0.38.88';
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
@@ -426,6 +426,12 @@ export class FamilyHubCard extends LitElement {
   /** kid: (batch 15) opened for a picture-mode child, from his cog or his Ask's "For parents" pill */
   private _pinAsk: { reason: string; run: () => void; sheet?: string; strict?: boolean; cancel?: () => void; kid?: boolean } | null = null;
   /** (batch 15) a picture-mode child's page is on screen: a pad opened from it is his */
+  /** calm: everywhere when the house says so; otherwise a child's page (and Music opened from it) follows his own choice, and the shared pages move.
+   *  A child's page is animated until calm is chosen (the owner, 14 Nov 2026). */
+  private get _calmNow(): boolean {
+    const kp = this._kp, mk = this._page === 'music' && this._musicKid ? this._config.kids?.find((k) => k.name === this._musicKid) : undefined;
+    return this._config.calm === true || (kp ? !!kp.calm : mk ? !!kidPrefs(mk).calm : false);
+  }
   private get _picKid(): boolean { return this._page === 'kid' && this._kidOn?.mode === 'picture'; }
   /** who the open Ask sheet is for: a child's name; '' for a parent (or anyone, when Ask is not set by child); null while it is still asking who */
   private _asker: string | null = '';
@@ -1922,10 +1928,7 @@ export class FamilyHubCard extends LitElement {
     const dark = this._darkNow;
     const skin = look.themed ? `${themeStyle(theme, dark, this._photo)};` : '';
     const hr = this._now.getHours(), todKey = hr >= 21 || hr < 6 ? 'night' : hr >= 18 ? 'eve' : 'day';
-    const kp = this._kp, mk = this._page === 'music' && this._musicKid ? this._config.kids?.find((k) => k.name === this._musicKid) : undefined;
-    // calm: everywhere when the house says so; otherwise a child's page (and Music opened from it) follows his own choice, and the shared pages move.
-    // A child's page is animated until calm is chosen (Oliver, 14 Nov 2026).
-    const calm = this._config.calm === true || (kp ? kp.calm : mk ? kidPrefs(mk).calm : false);
+    const calm = this._calmNow;
     const h = this._now.getHours();
     // (in the dark the photo is already dimmed by the theme's own layer: the tint of the hour would only muddy it)
     const tod = this._darkNow ? 'transparent' : h < 5 || h >= 21 ? 'rgba(10,20,60,.28)' : h < 7 ? 'rgba(255,170,150,.16)' : h >= 17 && h < 19 ? 'rgba(255,150,60,.14)' : h >= 19 ? 'rgba(30,40,110,.2)' : 'transparent';
@@ -2041,7 +2044,8 @@ export class FamilyHubCard extends LitElement {
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e));
     if (next) {
       const mins = Math.round((next.start.getTime() - now) / 60000);
-      const when = mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
+      // (batch 26, R-062's header line) under a minute it is "now", never "in 0 min"
+      const when = next.start.getTime() - now < 60_000 ? 'now' : mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
       chips.push([3, html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(next.who, next.colour)}<span class="ell">${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`]);
     }
     const m = c.music_player ? this.hass?.states[c.music_player] : undefined;
@@ -2105,11 +2109,11 @@ export class FamilyHubCard extends LitElement {
     const go = this._leaveChip();
     if (left !== null) chips.push(this._timerChip(left));
     { const hc = this._holChip(); if (hc) chips.push(hc); }
-    const n = k.name.toLowerCase();
-    const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e) && (e.who === k.name || e.title.toLowerCase().includes(n)));
+    const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e) && (e.who === k.name || namesKid(e.title, k.name)));
     if (next) {
       const mins = Math.round((next.start.getTime() - now) / 60000);
-      const when = mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
+      // (batch 26, R-062's header line) under a minute it is "now", never "in 0 min"
+      const when = next.start.getTime() - now < 60_000 ? 'now' : mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
       chips.push(html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`);
     }
     return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}</div>`;
@@ -2123,13 +2127,29 @@ export class FamilyHubCard extends LitElement {
   private _leaveChip(): TemplateResult | null {
     const c = this._config, now = this._now;
     if (this._page === 'morning' || !this._morningWindow(now) || !c.kids?.length) return null;
-    const { next, left, who } = nextLeave(c.kids, this._soon, now, c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? []);
-    if (!next || left <= -5) return null;
-    const at = fmtTime(new Date(new Date(now).setHours(Math.floor(next.at / 60), next.at % 60, 0, 0)));
-    const words = left > 0 ? `${left} min` : 'Time to go!';
-    return html`<button class="cap tap leavecap ${left <= 0 ? 'hot' : ''}" style=${left <= 0 ? LIVE : ''} data-kind="leave" data-p="0" aria-label=${left > 0 ? `Time to leave: ${left} minute${left === 1 ? '' : 's'} until ${who} at ${at}. Open the morning board` : 'Time to go. Open the morning board'} @click=${() => { this._page = 'morning'; }}>
-      <span class="lface" aria-hidden="true">${lookArt(this._lk, 'timer', { frac: left > 0 ? Math.min(1, left / 60) : 0, size: 34 })}</span><b style="white-space:nowrap">${words}</b>${left > 0 ? html`<span class="muted" style="white-space:nowrap">· leave ${at}</span>` : nothing}</button>`;
+    const lv = nextLeave(c.kids, this._soon, now, c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? [], c.morning?.start ?? '06:30');
+    // (batch 26, R-041) on a child's own page the clock is his: it counts to his own leaving time and turns red only at it. On a shared page it
+    // names who it is for, unless that is everyone ("Riley: 19 min", "Riley & Charlie: 14 min"; two long names give both faces and no names)
+    const kid = this._kidOn, own = kid ? lv.legs.find((l) => l.k === kid) : undefined;
+    const at0 = own ? own.at : lv.next?.at, left = own ? own.at - minsNow(now) : lv.left;
+    if (at0 === undefined || left <= -5) return null;
+    const group = own ? [] : lv.all ? [] : lv.first.map((l) => l.k), long = group.length > 1 && group.map((k) => k.name).join(' & ').length > 20;
+    const at = fmtTime(new Date(new Date(now).setHours(Math.floor(at0 / 60), at0 % 60, 0, 0)));
+    const tag = group.length && !long ? `${group.map((k) => k.name).join(' & ')}: ` : '';
+    const words = left > 0 ? `${tag}${left} min` : `Time to go${group.length && !long ? `, ${andNames(group.map((k) => k.name))}` : ''}!`;
+    const faces = long ? html`<span class="lvf" aria-hidden="true" style="display:inline-flex;gap:2px;line-height:0">${group.map((k) => this._faceOf(k.name, kidEntities(k).slug, 26))}</span>` : nothing;
+    const whom = own ? 'you leave' : lv.all ? 'everyone leaves' : `${andNames(group.map((k) => k.name))} ${group.length > 1 ? 'leave' : 'leaves'}`;
+    // (batch 26) the red pulses three times and holds still: once a red spell, not again on a minute's redraw or on coming back to the page
+    // (`--loops` is what every pulse's count reads; calm mode leaves it at 0, so nothing moves there)
+    const hot = left <= 0, spell = `${now.toDateString()} ${at0} ${own ? own.k.name : '*'}`;
+    if (hot && !this._leaveSpells.has(spell)) this._leaveSpells.set(spell, now.getTime());
+    const fresh = hot && now.getTime() - (this._leaveSpells.get(spell) ?? 0) < 6000;
+    const style = hot ? `${LIVE};--loops:${fresh && !this._calmNow ? 3 : 0}` : '';
+    return html`<button class="cap tap leavecap ${hot ? 'hot' : ''}" style=${style} data-kind="leave" data-p="0" aria-label=${left > 0 ? `Time to leave: ${left} minute${left === 1 ? '' : 's'} until ${whom} at ${at}. Open the morning board` : `${own || lv.all || !group.length ? 'Time to go' : `Time to go, ${andNames(group.map((k) => k.name))}`}. Open the morning board`} @click=${() => { this._page = 'morning'; }}>
+      <span class="lface" aria-hidden="true">${lookArt(this._lk, 'timer', { frac: left > 0 ? Math.min(1, left / 60) : 0, size: 34 })}</span>${faces}<b style="white-space:nowrap">${words}</b>${left > 0 ? html`<span class="muted" style="white-space:nowrap">· leave ${at}</span>` : nothing}</button>`;
   }
+  /** (batch 26) when each red spell of the leaving clock began, so it pulses once a spell */
+  private _leaveSpells = new Map<string, number>();
 
   private _header(): TemplateResult {
     const c = this._config, h = this.hass, now = this._now, clk = fmtClock(now);
