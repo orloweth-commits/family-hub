@@ -10,7 +10,7 @@ import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_P
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
-import { paying, tickAndPay } from './practice';
+import { markTicked, paying, tickAndPay } from './practice';
 import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
 import { KID_SAY, kidRest } from './pin';
 import { spark } from './sparks';
@@ -26,7 +26,7 @@ const tickSvg = html`<svg viewBox="0 0 24 24" width="30" height="30" fill="none"
 const HOLD_MS = TICK_HOLD_MS, QUIET_MS = TICK_SETTLE_MS;
 /** (batch 27) the words of the board's way back, shown under the job and spoken in a picture-mode column */
 export const HOLD_SAY = 'Hold to undo that.', ASK_SAY = 'Ask a parent to change that.';
-/** the last one, from the clock and the date: what the board's fh-ticks say of a job ticked on this browser */
+/** when this browser ticked each job (`fh-ticks`, kept by `markTicked` in practice.ts and read by a child's page too) */
 const readTicks = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; } catch { return {}; } };
 const isAm = (c: ParsedChore): boolean => c.lane === 'routine' && c.slot === 'am';
 
@@ -170,7 +170,7 @@ export class FhMorning extends LitElement {
     .jmsg { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--danger); }
     .jmsg.say { color: var(--ink2); }
     /* (batch 27, R-045) the column's head: his name (it opens his page) and, once a morning job of his is ticked, the way back beside it */
-    .khrow { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; }
+    .khrow { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; min-height: 72px; }
     .khrow .khead { flex: 1; }
     /* the way back: a 72 px arrow with Home's hold ring and the words a hold needs, above the youngest's reach. No callout, no selection, no menu under a long press */
     .undoarr { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
@@ -183,8 +183,11 @@ export class FhMorning extends LitElement {
     .undo:not([data-holding]) .uring .arc { stroke-dashoffset: 1 !important; }
     .uwords { font-size: var(--fs-1); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; -webkit-user-select: none; user-select: none; }
     /* a short card keeps the head to the arrow's height: the words go beside it */
-    .kcol[data-fit='2'] .undoarr, .kcol[data-fit='3'] .undoarr { flex-direction: row-reverse; gap: 6px; }
-    .kcol[data-fit='2'] .uwords, .kcol[data-fit='3'] .uwords { white-space: normal; max-width: 4.5em; text-align: right; line-height: 1.1; }
+    /* (only on a card wide enough that his name keeps its room: a narrow card keeps the words under the arrow) */
+    .kcol { container-type: inline-size; }
+    @container (min-width: 360px) {
+      .kcol[data-fit='2'] .undoarr, .kcol[data-fit='3'] .undoarr { flex-direction: row-reverse; gap: 6px; }
+      .kcol[data-fit='2'] .uwords, .kcol[data-fit='3'] .uwords { white-space: normal; max-width: 4.5em; text-align: right; line-height: 1.1; } }
     /* and on the shortest card (1312 x 668) the arrow's extra height is taken from the gaps, the job and the pictures, a little each */
     .kcol[data-fit='3']:has(.undoarr) { gap: 5px; } .kcol[data-fit='3']:has(.undoarr) .jobbtn { min-height: 76px; }
     .kcol[data-fit='3']:has(.undoarr) .tile { min-height: 54px; } .kcol[data-fit='3']:has(.undoarr) .klow { gap: 5px; }
@@ -232,7 +235,7 @@ export class FhMorning extends LitElement {
   `];
   static properties = { hass: { attribute: false }, kids: { attribute: false }, dinner: {}, events: { attribute: false }, leaveBy: {}, asks: { attribute: false }, rules: { attribute: false },
     privateWords: { attribute: false }, uv: { type: Number }, warning: {}, termLabel: {}, travel: { type: Number }, pin: {}, _items: { state: true }, _now: { state: true }, _cheer: { state: true }, _just: { state: true }, _msg: { state: true },
-    _uh: { state: true }, _pinAsk: { state: true } };
+    _uhOn: { state: true }, _pinAsk: { state: true } };
   hass?: Hass;
   kids: KidConfig[] = [];
   events: CalEvent[] = [];
@@ -263,9 +266,13 @@ export class FhMorning extends LitElement {
   /** (batch 27) a line under the job that is the board answering, not a failure ("Hold to undo that.") */
   private _said: Record<string, string> = {};
   private _answerT: Record<string, number> = {};
-  /** (batch 27, R-045) the Undo arrow's hold: whose column, when it began and how full its ring is */
-  private _uh: { kid: string; at: number; frac: number } | null = null;
-  private _uhT = 0; private _uhTick = 0; private _uhSwallow = ''; private _uhKey = '';
+  /** (batch 27, R-045) the Undo arrow's hold, one a column: when it began, which pointer, and which job the arrow named when it began. Its
+   *  ring is drawn straight onto the arrow (no render of the board twenty times a second); `_uhOn` only marks whose arrows are held */
+  private _uh: Record<string, { at: number; id: number; uid: string; t: number; tick: number }> = {};
+  private _uhOn: Record<string, boolean> = {};
+  private _uhSwallow: Record<string, boolean> = {}; private _uhKey = '';
+  /** a press on the kept box answered at its lift: its click is swallowed */
+  private _keptSwallow: Record<string, boolean> = {};
   private _pinAsk: { reason: string; run: () => void } | null = null;
   /** (batch 27, batch 12's rule) in a picture-mode column the job that came in after a held one, and when; and his last press there that was dropped */
   private _gate: Record<string, { uid: string; at: number }> = {};
@@ -279,7 +286,9 @@ export class FhMorning extends LitElement {
   /** a font that arrives after the first drawing changes how tall a card's words are: the cards are fitted again */
   private _refit = (): void => { this.fit.run(); };
   connectedCallback(): void { super.connectedCallback(); this._t = window.setInterval(() => { this._now = new Date(); }, 15_000); this._sub(); try { document.fonts?.addEventListener('loadingdone', this._refit); } catch { /* no font events here */ } }
-  disconnectedCallback(): void { super.disconnectedCallback(); clearInterval(this._t); try { document.fonts?.removeEventListener('loadingdone', this._refit); } catch { /* no font events here */ } Object.values(this._justT).forEach((t) => clearTimeout(t)); this._uhStop(); this._unsubs.forEach((u) => u()); this._unsubs = []; this._subKey = ''; }
+  disconnectedCallback(): void { super.disconnectedCallback(); clearInterval(this._t); try { document.fonts?.removeEventListener('loadingdone', this._refit); } catch { /* no font events here */ } Object.values(this._justT).forEach((t) => clearTimeout(t)); Object.values(this._answerT).forEach((t) => clearTimeout(t));
+    // (batch 27) nothing held over a visit: the held job, the gate, an open pad, a hold and its answers start afresh
+    for (const k of Object.keys(this._uh)) this._uhStop(k); this._just = {}; this._justT = {}; this._gate = {}; this._dropAt = {}; this._pinAsk = null; this._msg = {}; this._said = {}; this._uhSwallow = {}; this._keptSwallow = {}; this._unsubs.forEach((u) => u()); this._unsubs = []; this._subKey = ''; }
   protected shouldUpdate(ch: PropertyValues): boolean {
     if (ch.size === 1 && ch.has('hass')) return changed(ch.get('hass') as Hass | undefined, this.hass, this.kids.map((k) => kidEntities(k).avatar));
     return true;
@@ -315,12 +324,6 @@ export class FhMorning extends LitElement {
   /** Leave time in minutes since midnight: first own event before 10am minus travel, else the default. */
   private _leave(k: KidConfig): { at: number; why: string } { return leaveOf(k, this.events, this._now, this.leaveBy, this.travel, this.privateWords); }
 
-  /** Everyone's morning steps, pooled. */
-  private _team(): { done: number; total: number } {
-    let done = 0, total = 0;
-    for (const k of this.kids) for (const c of this._list(k)) if (isAm(c)) { total++; if (c.status === 'completed') done++; }
-    return { done, total };
-  }
   /** A child's morning job for his card: the one he has just ticked (for a few seconds), else the first not done yet. (batch 27) `last` is
    *  his last ticked morning job (the latest this browser ticked today, else the last done in his list's order): the kept box once all are
    *  done. `undo` is the latest this browser ticked today: what the column's Undo arrow takes back. A job ticked on another screen (a phone)
@@ -402,10 +405,9 @@ export class FhMorning extends LitElement {
     const slow = window.setTimeout(() => { el.setAttribute('aria-busy', 'true'); }, 250);
     try {
       // (batch 30a) the same tick-and-pay as his page and the card (practice.ts): a family job adds its marble and a growing job its count here too
-      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); });
+      // (batch 27) the tick's time is kept as the list takes it, before the points: the column's Undo arrow and his page read it
+      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); markTicked(c.uid, done); this.requestUpdate(); });
       if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
-      // his own page reads this to know how fresh a tick is (a fresh one can be undone there without a parent)
-      try { const ticks = JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; if (done) delete ticks[c.uid]; else ticks[c.uid] = Date.now(); localStorage.setItem('fh-ticks', JSON.stringify(ticks)); } catch { /* storage unavailable */ }
       // his last morning job says the morning's end with it, as one line
       // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
       if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
@@ -417,7 +419,9 @@ export class FhMorning extends LitElement {
       if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
       this._msg = { ...this._msg, [k.name]: err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
       window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000);
-    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy'); }
+    } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy');
+      // (batch 27) a take-back from the arrow: if the arrow has gone with it, focus goes to his job (never to the page's body)
+      if (done && !el.isConnected) void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`.kcol[data-kid="${CSS.escape(k.name)}"] [data-part="job"]`)?.focus({ preventScroll: true })); }
   }
   /** (batch 27, R-045) the column's way back, in its head: "Undo <job>", with Home's ring and "Hold to undo". A tap answers "Hold to undo
    *  that." and sends nothing; a hold of 1.5 s (or Enter or Space) takes his last tick back, only inside ten minutes of it (his page's own
@@ -425,33 +429,44 @@ export class FhMorning extends LitElement {
    *  change that." and opens no pad. A picture-mode column's hold opens his pad (batch 15's). The ring is drawn from the hold's own clock, so
    *  reduced motion (four steps) never shortens it. */
   private _undoArrow(k: KidConfig, c: ParsedChore, i: number): TemplateResult {
-    const f = this._uh?.kid === k.name ? this._uh.frac : 0, wid = `uw-${i}`;
+    const wid = `uw-${i}`;
+    // a press that lifts before the hold is done is answered at its lift (a long press on a touch screen gives no click), and its click swallowed;
+    // a click with no press before it (a screen reader's) is answered as a tap
     return html`<span class="undoarr">
-      <button class="undo tap" data-act="undo-hold" data-uid-undo=${c.uid} aria-label=${`Undo ${c.summary}`} aria-describedby=${wid} ?data-holding=${this._uh?.kid === k.name}
-        @pointerdown=${(e: PointerEvent) => this._uhStart(k, e)} @pointerup=${() => this._uhStop()} @pointerleave=${() => this._uhStop()} @pointercancel=${() => this._uhStop()}
+      <button class="undo tap" data-act="undo-hold" data-uid-undo=${c.uid} aria-label=${`Undo ${c.summary}`} aria-describedby=${wid} ?data-holding=${!!this._uhOn[k.name]}
+        @pointerdown=${(e: PointerEvent) => this._uhStart(k, e)}
+        @pointerup=${(e: PointerEvent) => { if (this._uh[k.name]?.id === e.pointerId) { this._uhStop(k.name); this._uhSwallow = { ...this._uhSwallow, [k.name]: true }; this._answer(k, HOLD_SAY, e.currentTarget as Element); } }}
+        @pointerleave=${(e: PointerEvent) => { if (this._uh[k.name]?.id === e.pointerId) this._uhStop(k.name); }} @pointercancel=${(e: PointerEvent) => { if (this._uh[k.name]?.id === e.pointerId) this._uhStop(k.name); }}
         @contextmenu=${(e: Event) => e.preventDefault()}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) this._uhKey = k.name; } }}
-        @keyup=${(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && this._uhKey === k.name) { e.preventDefault(); this._uhKey = ''; this._uhSwallow = k.name; this._uhFire(k); } }}
-        @click=${(e: Event) => { if (this._uhSwallow === k.name) { this._uhSwallow = ''; return; } this._answer(k, HOLD_SAY, e.currentTarget as Element); }}>
-        <svg class="uring" viewBox="0 0 72 72" aria-hidden="true"><circle class="trk" cx="36" cy="36" r="32"></circle><circle class="arc" cx="36" cy="36" r="32" pathLength="1" style="stroke-dashoffset:${1 - f}"></circle></svg>
+        @keyup=${(e: KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && this._uhKey === k.name) { e.preventDefault(); this._uhKey = ''; this._uhFire(k, (e.currentTarget as HTMLElement).dataset.uidUndo ?? ''); } }}
+        @click=${(e: Event) => { if (this._uhSwallow[k.name]) { this._uhSwallow = { ...this._uhSwallow, [k.name]: false }; return; } this._answer(k, HOLD_SAY, e.currentTarget as Element); }}>
+        <svg class="uring" viewBox="0 0 72 72" aria-hidden="true"><circle class="trk" cx="36" cy="36" r="32"></circle><circle class="arc" cx="36" cy="36" r="32" pathLength="1" style="stroke-dashoffset:1"></circle></svg>
         ${icon('undo', 32)}</button>
       <span class="uwords" id=${wid}>Hold to undo</span></span>`;
   }
   private _uhStart(k: KidConfig, e: PointerEvent): void {
-    if (e.button > 0) return;
-    this._uhSwallow = ''; this._uhStop();
+    if (e.button > 0 || this._uh[k.name]) return;
+    const btn = e.currentTarget as HTMLElement, arc = btn.querySelector<SVGElement>('.uring .arc'), uid = btn.dataset.uidUndo ?? '';
+    this._uhSwallow = { ...this._uhSwallow, [k.name]: false };
     const at = Date.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this._uh = { kid: k.name, at, frac: 0 };
-    this._uhTick = window.setInterval(() => { const f = Math.min(1, (Date.now() - at) / UNDO_HOLD_MS); if (this._uh) this._uh = { ...this._uh, frac: calm ? Math.floor(f * 4) / 4 : f }; }, 50);
-    this._uhT = window.setTimeout(() => this._uhFire(k), UNDO_HOLD_MS);
+    const tick = window.setInterval(() => { const f = Math.min(1, (Date.now() - at) / UNDO_HOLD_MS); arc?.style.setProperty('stroke-dashoffset', String(1 - (calm ? Math.floor(f * 4) / 4 : f))); }, 50);
+    this._uh = { ...this._uh, [k.name]: { at, id: e.pointerId, uid, tick, t: window.setTimeout(() => this._uhFire(k, uid, true), UNDO_HOLD_MS) } };
+    this._uhOn = { ...this._uhOn, [k.name]: true };
   }
-  private _uhStop(): void { clearTimeout(this._uhT); clearInterval(this._uhTick); this._uh = null; }
-  /** the hold is done (or Enter or Space): the click that ends a hold is swallowed */
-  private _uhFire(k: KidConfig): void {
-    const held = this._uh?.kid === k.name; this._uhStop();
-    if (held) this._uhSwallow = k.name;
+  /** ends one column's hold (only that column's) and empties its ring */
+  private _uhStop(kid: string): void {
+    const h = this._uh[kid]; if (!h) return;
+    clearTimeout(h.t); clearInterval(h.tick); const { [kid]: _h, ...rest } = this._uh; this._uh = rest; this._uhOn = { ...this._uhOn, [kid]: false };
+    this.renderRoot.querySelector<SVGElement>(`.kcol[data-kid="${CSS.escape(kid)}"] .uring .arc`)?.style.setProperty('stroke-dashoffset', '1');
+  }
+  /** the hold is done (or Enter or Space) on the arrow that named `uid`: the click that ends a hold is swallowed. If his last tick is no
+   *  longer that job (the list changed under the finger), nothing is taken back */
+  private _uhFire(k: KidConfig, uid: string, held = false): void {
+    this._uhStop(k.name);
+    if (held) this._uhSwallow = { ...this._uhSwallow, [k.name]: true };
     const c = this._job(k).undo, el = this.renderRoot.querySelector<HTMLElement>(`.kcol[data-kid="${CSS.escape(k.name)}"] [data-act="undo-hold"]`);
-    if (!c || !el) return;
+    if (!c || !el || c.uid !== uid) return;
     const at = readTicks()[c.uid], now = new Date();
     if (at == null || Date.now() - at > UNDO_MS || minsNow(now) >= leaveOf(k, this.events, now, this.leaveBy, this.travel, this.privateWords).at) { this._answer(k, ASK_SAY, el); return; }
     const run = (): void => { const x = this._list(k).find((y) => y.uid === c.uid); if (x?.status === 'completed') void this._save(k, x, el); };
@@ -463,10 +478,17 @@ export class FhMorning extends LitElement {
     sfx('tap');
     if (k.mode === 'picture') say(`${c.summary.trim().replace(/[.!?…]+$/, '')}. Done!`, el);
   }
+  /** (batch 27) the cheer counts the same children as the tally: those whose leaving time has not passed. A child leaving (his jobs leaving
+   *  the count with him) is not a cheer; only a tick that finishes the count of those still here is */
+  private _hereKey = '';
   protected updated(): void {
-    const { done, total } = this._team(), ready = total > 0 && done === total;
-    if (ready && !this._wasReady) { this._cheer++; sfx('done'); }
-    if (Object.keys(this._items).length) this._wasReady = ready;
+    const nowM = minsNow(this._now), { legs } = nextLeave(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords);
+    const here = this.kids.filter((k) => nowM < (legs.find((l) => l.k === k)?.at ?? Infinity)), key = here.map((k) => k.name).join('|');
+    let done = 0, total = 0;
+    for (const k of here) for (const c of this._list(k)) if (isAm(c)) { total++; if (c.status === 'completed') done++; }
+    const ready = total > 0 && done === total;
+    if (ready && !this._wasReady && key === this._hereKey) { this._cheer++; sfx('done'); }
+    if (Object.keys(this._items).length) { this._wasReady = ready; this._hereKey = key; }
   }
 
   render(): TemplateResult | typeof nothing {
@@ -521,7 +543,8 @@ export class FhMorning extends LitElement {
                 <span class="jtx">${done ? html`<span class="label">Done</span>` : gonePast ? nothing : html`<span class="label">Now</span>`}<span class="jname">${c.summary}</span></span>
                 <span class="check" aria-hidden="true">${done ? tickSvg : nothing}</span></button>`
               : job.total && last ? html`<button class="jobbtn big tap done kept" data-part="job" data-kept data-uid=${last.uid} aria-label=${`${k.name}: morning jobs done. The last one: ${last.summary}`}
-                  @click=${(ev: Event) => this._keptTap(k, last, ev.currentTarget as Element)} @contextmenu=${(ev: Event) => ev.preventDefault()}>
+                  @pointerup=${(ev: PointerEvent) => { if (ev.button > 0) return; this._keptSwallow = { ...this._keptSwallow, [k.name]: true }; this._keptTap(k, last, ev.currentTarget as Element); }}
+                  @click=${(ev: Event) => { if (this._keptSwallow[k.name]) { this._keptSwallow = { ...this._keptSwallow, [k.name]: false }; return; } this._keptTap(k, last, ev.currentTarget as Element); }} @contextmenu=${(ev: Event) => ev.preventDefault()}>
                 ${k.older ? nothing : html`<span class="jpic" aria-hidden="true">${picFor(last)}</span>`}
                 <span class="jtx"><span class="khd">${tickSvg}Morning jobs done</span><span class="jsmall">${last.summary}</span></span>
                 <span class="check" aria-hidden="true">${tickSvg}</span></button>` : nothing}

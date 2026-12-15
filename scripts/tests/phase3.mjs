@@ -300,9 +300,9 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     ok('27 (R-044): at 7:56 no card showing "Left" holds the label "Now", and each still shows its job to tick', b.cols.every((c) => /Left/.test(c.chip)) && nowOnLeft === 0 && b.cols.every((c) => c.job && c.tag === 'button'), b.cols.map((c) => `${c.chip}: ${c.label} ${c.job}`));
     await page.context().close(); });
   await line('7:35: the tally counts only who is still here', async () => { const page = await paused('07:35'); await untickAll(page); await page.clock.runFor(1000); await page.waitForTimeout(300);
-    const b = await board(page), n = Number(/(\d+) to go between us/.exec(b.line)?.[1] ?? -1);
-    const want = await page.evaluate((faces) => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning'); return m.kids.filter((k) => faces.includes(k.name)).reduce((t, k) => t + (m._items[`todo.${k.name.toLowerCase()}_chores`] ?? []).filter((x) => x.lane === 'routine' && x.slot === 'am' && x.status !== 'completed').length, 0); }, b.faces);
-    ok('27 (R-044): at 7:35 the youngest (gone at 7:30) is not in the tally, and its number is the jobs of the children whose faces show', !b.faces.includes('Max') && b.faces.length === 2 && n === want && n > 0, { faces: b.faces, line: b.line, want });
+    // (the preview's fixture: three morning jobs each, all unticked above; the youngest's three are not counted)
+    const b = await board(page);
+    ok('27 (R-044): at 7:35 the youngest (gone at 7:30) is not in the tally, and its number is his brothers\' jobs only (3 + 3)', b.faces.join() === 'Riley,Charlie' && b.line === 'Morning jobs: 6 to go between us', { faces: b.faces, line: b.line });
     await page.context().close(); });
 
   // R-045: the kept box and the way back
@@ -324,7 +324,17 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     await page.context().close(); });
   await line('Enter inside ten minutes', async () => { const page = await paused('07:10'); await tickOn(page, 'Riley'); await page.clock.runFor(8 * 60_000); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; });
     await arrow(page, 'Riley').focus(); await page.keyboard.press('Enter'); await page.clock.runFor(1500); await page.waitForTimeout(300); const u = await unticks(page);
-    ok('27 (R-045): eight minutes on, Enter on the arrow un-ticks the same item', u.length === 1 && /todo\.riley_chores/.test(u[0]), u);
+    const focus = await page.evaluate(() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a ? `${a.localName}${a.dataset?.part ? `[${a.dataset.part}]` : ''}` : ''; });
+    ok('27 (R-045): eight minutes on, Enter on the arrow un-ticks the same item, and focus goes to his job (the arrow has gone)', u.length === 1 && /todo\.riley_chores/.test(u[0]) && focus === 'button[job]', { u, focus });
+    await page.context().close(); });
+  await line('the list changes under the finger', async () => { const page = await paused('07:10'); await tickOn(page, 'Charlie'); await page.clock.runFor(2000);
+    // Charlie's next job ticked too: the arrow names it; during the hold another screen takes that tick back
+    await job(page, 'Charlie').click(); await page.waitForTimeout(300); await page.clock.runFor(6000); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; });
+    const name = await arrow(page, 'Charlie').getAttribute('aria-label'), b = await arrow(page, 'Charlie').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.clock.runFor(700);
+    await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('todo', 'update_item', { item: 'todo.charlie_chores-2', status: 'needs_action' }, { entity_id: 'todo.charlie_chores' }));
+    await page.evaluate(() => { window.__calls = []; }); await page.clock.runFor(900); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(250);
+    ok('27 (R-045): when the job the arrow named is taken back elsewhere during the hold, the hold takes nothing else back', name === 'Undo Pack lunch box' && (await unticks(page)).length === 0, { name, calls: await all(page) });
     await page.context().close(); });
   await line('eleven minutes on', async () => { const page = await paused('07:10'); await tickOn(page, 'Riley'); await page.clock.runFor(11 * 60_000); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; });
     await hold(page, arrow(page, 'Riley'), 1600); await page.waitForTimeout(200);
@@ -334,12 +344,12 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     await hold(page, arrow(page, 'Riley'), 1600); await page.waitForTimeout(200);
     ok('27 (R-045): a tick at 7:49, and after his 7:50 a hold sends nothing and shows exactly "Ask a parent to change that."', (await all(page)).length === 0 && await msg(page, 'Riley') === 'Ask a parent to change that.', { calls: await all(page), msg: await msg(page, 'Riley') });
     await page.context().close(); });
-  await line('spent on his page', async () => { const page = await paused('07:10'); await tickOn(page, 'Max');
+  await line('spent on his page', async () => { const page = await paused('07:10'); await tickOn(page, 'Max'); await page.clock.runFor(3000); // (past the board's own 8 s record of his points)
     await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('input_number', 'set_value', { entity_id: 'input_number.max_points', value: 0 })); await page.waitForTimeout(300);
     await page.evaluate(() => { window.__calls = []; window.__said = []; }); await hold(page, arrow(page, 'Max'), 1600);
-    if (await pads(page)) await pin(page); await page.clock.runFor(1500); await page.waitForTimeout(300);
-    const c = await all(page);
-    ok('27 (R-045, batch 16): tick on the board, spend on his page, hold: no points call and no un-tick', !c.some((x) => /fh_add_points/.test(x)) && !c.some((x) => /"status":"needs_action"/.test(x)), c);
+    const pad = await pads(page); if (pad) await pin(page); await page.clock.runFor(1500); await page.waitForTimeout(300);
+    const c = await all(page), s = await said(page);
+    ok('27 (R-045, batch 16): tick on the board, spend on his page, hold: the pad opens, and after the PIN no points call, no un-tick, and "Those stars are spent. Ask a parent."', pad === 1 && !c.some((x) => /fh_add_points/.test(x)) && !c.some((x) => /"status":"needs_action"/.test(x)) && s.includes('Those stars are spent. Ask a parent.'), { pad, c, s });
     await page.context().close(); });
   await line('the youngest\'s hold', async () => { const page = await paused('07:10'); await tickOn(page, 'Max'); await page.evaluate(() => { window.__calls = []; window.__said = []; });
     await arrow(page, 'Max').click(); await page.waitForTimeout(300); const s1 = await said(page);
@@ -369,13 +379,20 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     await page.clock.runFor(500); await page.waitForTimeout(300); const c = await all(page);
     const t = c.filter((x) => /^todo\.update_item todo\.max_chores .*"status":"completed"/.test(x)).length, p = c.filter((x) => /fh_add_points/.test(x)).length;
     ok('27 (R-045, batch 12\'s rule): in the youngest\'s column taps every 700 ms for 14 s send exactly one tick and one points call', t === 1 && p === 1, { t, p, c });
+    // and the next job listens again once its place has had 1.6 s with no press
+    await page.clock.runFor(1600); await job(page, 'Max').click(); await page.waitForTimeout(300); await page.clock.runFor(300);
+    const t2 = (await all(page)).filter((x) => /^todo\.update_item todo\.max_chores .*"status":"completed"/.test(x)).length;
+    ok('27 (batch 12\'s rule): after 1.6 s with no press, one tap on his next job ticks it', t2 === 2, t2);
     await page.context().close(); });
   // the arrow in every column's head: nothing on a card is cut off, at every size the panel is used at
   for (const [w, h] of [[1920, 1080], [1280, 800], [1312, 668], [1180, 820], [1024, 768]]) await line(`${w} x ${h} with arrows`, async () => {
     const page = await open('look=glass&page=morning&timer=0', '07:10', { w, h }); await page.clock.pauseAt(new Date('2026-11-10T07:10:20+08:00')); await page.waitForTimeout(200);
     for (const n of ['Riley', 'Charlie', 'Max']) await tickOn(page, n);
     const b = await board(page), arrows = await M(page).locator('[data-act="undo-hold"]').count();
-    ok(`27: at ${w} x ${h} with the arrow in all three heads, nothing on a card is cut off and the job is still 76 px or more`, arrows === 3 && b.cols.every((c) => c.cut <= 0 && c.h >= 76), { arrows, cols: b.cols.map((c) => `${c.kid} ${c.h}px cut ${c.cut} fit${c.fit}`) });
+    // each name on one line (the review: words beside the arrow on a narrow card broke "Charlie" in two)
+    const lines = await M(page).locator('.khead h2').evaluateAll((hs) => { const z = Number(getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.fh')).zoom) || 1;
+      return hs.map((h) => Math.round(h.getBoundingClientRect().height / z / (parseFloat(getComputedStyle(h).fontSize) * 1.5) + 0.49)); });
+    ok(`27: at ${w} x ${h} with the arrow in all three heads, nothing on a card is cut off, the job is still 76 px or more and each name is on one line`, arrows === 3 && b.cols.every((c) => c.cut <= 0 && c.h >= 76) && lines.every((n) => n === 1), { arrows, lines, cols: b.cols.map((c) => `${c.kid} ${c.h}px cut ${c.cut} fit${c.fit}`) });
     await page.context().close(); });
 }
 // ---- end batch 27 ----
