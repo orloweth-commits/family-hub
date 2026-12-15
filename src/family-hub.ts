@@ -90,7 +90,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.88';
+const VERSION = '0.38.89';
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
@@ -645,7 +645,8 @@ export class FamilyHubCard extends LitElement {
     const press = hit('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a, .tap');
     const lk = this._lk, kid = this._kidOn, variant = lk === 'obsidian' ? 'obsidian' : lk === 'fridge' || lk === 'orbit' || lk === 'sports' ? lk : `glass:${themeById(kid?.theme ?? this._theme).id}`;
     // (batch 12) a press a child's page will drop draws the soft bloom: asked at the moment of the touch
-    const kidPage = hit('fh-kid') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
+    // (batch 27) and a press the morning board will drop
+    const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
     spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped });
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
@@ -1982,7 +1983,7 @@ export class FamilyHubCard extends LitElement {
         return html`${d}`;
       }
       case 'morning': return html`<fh-morning .hass=${this.hass} .kids=${c.kids ?? []} .dinner=${this._dinnerTonight} .events=${this._soon} .asks=${this._asksCfg()} .leaveBy=${c.morning?.leave_by ?? '08:15'} .rules=${c.bring_rules ?? []}
-        .privateWords=${c.private ?? []} .uv=${this._wx.uv ?? 0} .warning=${this._warning()} .termLabel=${this._termLabel()} .travel=${c.morning?.travel ?? 15} @open-kid=${(e: CustomEvent<string>) => this._openKid(e.detail)}></fh-morning>`;
+        .privateWords=${c.private ?? []} .uv=${this._wx.uv ?? 0} .warning=${this._warning()} .termLabel=${this._termLabel()} .travel=${c.morning?.travel ?? 15} .pin=${String(c.parent_pin ?? '')} @open-kid=${(e: CustomEvent<string>) => this._openKid(e.detail)}></fh-morning>`;
       default: break;
     }
     return html`${this._planner()}${this._aside()}`;

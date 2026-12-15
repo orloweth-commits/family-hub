@@ -93,6 +93,8 @@ A toast is a sentence and ends with a full stop.
 | (The job). I have asked a parent to check. | | Spoken when a job goes to a parent's phone, on his page and on the board; "Find a parent." when no phone took it. |
 | This is the family jar. When it is full, we all get the treat. | | Spoken when he taps the jar: no count, and no promise of a marble while nothing on his page adds one. The card still opens how it fills. |
 | Hold to undo | | The words under the Undo arrow at the top of his page (shown on a locked shared screen once a job of his is ticked). A tap on the arrow prints "Hold to undo." and sends nothing; a parent holds it for 1.5 seconds to open the PIN pad. A press on a done job, of any length, does nothing. |
+| Hold to undo that. | Tap to undo | The morning board's answer to a tap on the Undo arrow in a child's column (batch 27): shown under his job, spoken in a picture-mode column; nothing is sent. A hold of 1.5 seconds (or Enter or Space) takes his last tick back, inside ten minutes and before his leaving time; in a picture-mode column it opens his pad. A press on a done job, or on the kept "Morning jobs done" box, takes nothing back. |
+| Ask a parent to change that. | | The board's answer to a hold on that arrow ten minutes or more after the tick, or once he has left: no pad opens and nothing is sent. |
 | Take a tick back? | | The heading of the pad the Undo arrow opens. The right PIN opens his list for that visit, where a hold on a done job takes it back. |
 | This one is for a parent. | | Spoken once by a PIN pad opened from his page by a tap that said nothing (his cog, his Ask's "For parents", his Ask after bedtime), and by his page's PIN openers while they rest for a minute after three wrong PINs there. Never after a hold. |
 
