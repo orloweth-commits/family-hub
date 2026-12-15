@@ -240,7 +240,7 @@ for (const [w, h] of [[1920, 1080], [1280, 800], [1024, 768]]) { const page = aw
   ok('the next day: read aloud again', (await said(page)).filter((x) => x === NOTE).length === 1, await said(page));
   await page.close();
   // by child: each hears it on his own first use
-  page = await open('look=glass&page=kid&kid=2&ask=1', '2026-11-11T07:20:00+08:00', { ctx }); await K(page).locator('[data-act="ask"]').click(); await page.waitForTimeout(600);
+  /* (batch 28, R-046) 8:55, not 7:20: no Ask on his page in the school morning's hold */ page = await open('look=glass&page=kid&kid=2&ask=1', '2026-11-11T08:55:00+08:00', { ctx }); await K(page).locator('[data-act="ask"]').click(); await page.waitForTimeout(600);
   ok('set by child: the youngest hears it on his first use, though the panel was used already', (await said(page)).filter((x) => x === NOTE).length === 1);
   await ctx.close();
   // quiet hours set to silence the panel: it cannot be heard, so it is not counted as heard
