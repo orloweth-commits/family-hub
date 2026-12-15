@@ -171,7 +171,10 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     const j = job(page, 'Max'); await j.click(); await page.waitForTimeout(300); await page.clock.runFor(2000); await page.waitForTimeout(300);
     // what he had is spent on his page meanwhile
     await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('input_number', 'set_value', { entity_id: 'input_number.max_points', value: 0 })); await page.waitForTimeout(300);
-    await page.evaluate(() => { window.__calls = []; window.__said = []; }); await j.click(); await page.waitForTimeout(500);
+    // (batch 27) the take-back is the Undo arrow's hold now, through his pad (a tap on the done job takes nothing back)
+    await page.evaluate(() => { window.__calls = []; window.__said = []; });
+    { const b = await col(page, 'Max').locator('[data-act="undo-hold"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.clock.runFor(1600); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(250); }
+    await pin(page); await page.clock.runFor(1000); await page.waitForTimeout(400);
     const minus = (await calls(page, /^script\.fh_add_points .*"points":-\d/)).length, untick = (await calls(page, /^todo\.update_item todo\.max_chores .*"status":"needs_action"/)).length, s = await said(page);
     ok('16 (R-027): tick on the board, spend on his page, take it back on the board: no points call and no un-tick, and he hears that his stars are spent', minus === 0 && untick === 0 && s.includes('Those stars are spent. Ask a parent.'), { minus, untick, s });
     await page.context().close(); } catch (e) { ok(`16 (R-027): the board's take-back (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
@@ -385,14 +388,14 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     ok('27 (batch 12\'s rule): after 1.6 s with no press, one tap on his next job ticks it', t2 === 2, t2);
     await page.context().close(); });
   // the arrow in every column's head: nothing on a card is cut off, at every size the panel is used at
-  for (const [w, h] of [[1920, 1080], [1280, 800], [1312, 668], [1180, 820], [1024, 768]]) await line(`${w} x ${h} with arrows`, async () => {
-    const page = await open('look=glass&page=morning&timer=0', '07:10', { w, h }); await page.clock.pauseAt(new Date('2026-11-10T07:10:20+08:00')); await page.waitForTimeout(200);
+  for (const [w, h, look] of [[1920, 1080, 'glass'], [1280, 800, 'glass'], [1312, 668, 'glass'], [1312, 668, 'fridge'], [1312, 668, 'orbit'], [1312, 668, 'sports'], [1180, 820, 'glass'], [1024, 768, 'glass']]) await line(`${look} ${w} x ${h} with arrows`, async () => {
+    const page = await open(`look=${look}&page=morning&timer=0`, '07:10', { w, h }); await page.clock.pauseAt(new Date('2026-11-10T07:10:20+08:00')); await page.waitForTimeout(200);
     for (const n of ['Riley', 'Charlie', 'Max']) await tickOn(page, n);
     const b = await board(page), arrows = await M(page).locator('[data-act="undo-hold"]').count();
     // each name on one line (the review: words beside the arrow on a narrow card broke "Charlie" in two)
     const lines = await M(page).locator('.khead h2').evaluateAll((hs) => { const z = Number(getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('.fh')).zoom) || 1;
       return hs.map((h) => Math.round(h.getBoundingClientRect().height / z / (parseFloat(getComputedStyle(h).fontSize) * 1.5) + 0.49)); });
-    ok(`27: at ${w} x ${h} with the arrow in all three heads, nothing on a card is cut off, the job is still 76 px or more and each name is on one line`, arrows === 3 && b.cols.every((c) => c.cut <= 0 && c.h >= 76) && lines.every((n) => n === 1), { arrows, lines, cols: b.cols.map((c) => `${c.kid} ${c.h}px cut ${c.cut} fit${c.fit}`) });
+    ok(`27: ${look} at ${w} x ${h} with the arrow in all three heads, nothing on a card is cut off, the job is still 76 px or more and each name is on one line`, arrows === 3 && b.cols.every((c) => c.cut <= 0 && c.h >= 76) && lines.every((n) => n === 1), { arrows, lines, cols: b.cols.map((c) => `${c.kid} ${c.h}px cut ${c.cut} fit${c.fit}`) });
     await page.context().close(); });
 }
 // ---- end batch 27 ----

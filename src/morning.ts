@@ -170,7 +170,9 @@ export class FhMorning extends LitElement {
     .jmsg { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--danger); }
     .jmsg.say { color: var(--ink2); }
     /* (batch 27, R-045) the column's head: his name (it opens his page) and, once a morning job of his is ticked, the way back beside it */
-    .khrow { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; min-height: 72px; }
+    .khrow { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 60px; }
+    /* (the row may be squeezed to 52 px on the tightest card, as the name's button alone was; never while it holds the 72 px arrow) */
+    .kcol[data-fit='3'] .khrow { min-height: 52px; } .khrow:has(.undoarr) { flex-shrink: 0; }
     .khrow .khead { flex: 1; }
     /* the way back: a 72 px arrow with Home's hold ring and the words a hold needs, above the youngest's reach. No callout, no selection, no menu under a long press */
     .undoarr { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
@@ -189,7 +191,7 @@ export class FhMorning extends LitElement {
       .kcol[data-fit='2'] .undoarr, .kcol[data-fit='3'] .undoarr { flex-direction: row-reverse; gap: 6px; }
       .kcol[data-fit='2'] .uwords, .kcol[data-fit='3'] .uwords { white-space: normal; max-width: 4.5em; text-align: right; line-height: 1.1; } }
     /* and on the shortest card (1312 x 668) the arrow's extra height is taken from the gaps, the job and the pictures, a little each */
-    .kcol[data-fit='3']:has(.undoarr) { gap: 5px; } .kcol[data-fit='3']:has(.undoarr) .jobbtn { min-height: 76px; }
+    .kcol[data-fit='3']:has(.undoarr) { gap: 5px; } .kcol[data-fit='3']:has(.undoarr) .lchip { padding-top: 4px; padding-bottom: 4px; } .kcol[data-fit='3']:has(.undoarr) .jobbtn { min-height: 76px; }
     .kcol[data-fit='3']:has(.undoarr) .tile { min-height: 54px; } .kcol[data-fit='3']:has(.undoarr) .klow { gap: 5px; }
     /* the kept box: his morning's last job, done, headed with the morning's words; a press reads it and takes nothing back */
     .jobbtn.kept { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
