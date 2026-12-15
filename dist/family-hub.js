@@ -18459,6 +18459,8 @@ ll.styles = [ae, dt`
     .kcol[data-fit='2'] .jobbtn, .kcol[data-fit='3'] .jobbtn { min-height: 80px; padding-top: 6px; padding-bottom: 6px; } .kcol[data-fit='2'] .jpic, .kcol[data-fit='3'] .jpic { font-size: var(--fs-d1); }
     .kcol[data-fit='2'] .tile, .kcol[data-fit='3'] .tile { min-height: 72px; } .kcol[data-fit='2'] .te, .kcol[data-fit='3'] .te { font-size: var(--fs-6); }
     .kcol[data-fit='3'] { padding: 10px 12px; overflow-y: auto; scrollbar-width: none; } .kcol[data-fit='3'] .mev2, .kcol[data-fit='3'] > .muted { display: none; }
+    /* (batch 26) a later leaver's own minutes step down with the card on a short screen */
+    .kcol[data-fit='2'] .lchip .lmins, .kcol[data-fit='3'] .lchip .lmins { font-size: var(--fs-4); }
     .kcol[data-fit='3'] .tile { min-height: 60px; min-width: 64px; padding: 4px; } .kcol[data-fit='3'] .te { font-size: var(--fs-5); } .kcol[data-fit='3'] .khead { min-height: 52px; }
     .jmsg { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--danger); }
     :host([data-n3]) .jobbtn, :host([data-phone]) .jobbtn { min-height: 76px; gap: 10px; padding: 8px 10px; }
@@ -18474,8 +18476,8 @@ ll.styles = [ae, dt`
     .lchip { font-size: var(--fs-2); font-weight: var(--w-heavy, 800); padding: 8px 12px; border-radius: 12px; background: var(--chip); display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
     /* the time follows the chip's own ink (Sports draws the chip as a black scoreboard: the second ink there was dark on black, batch 5) */
     /* (batch 26, R-041) a later leaver's own minutes, at the card heading's size, in place of "You leave 20 minutes later" */
-    .lchip .lmins { font-size: var(--fs-5); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .lchip:has(.lmins) { padding-block: 4px; }
+    .lchip .lmins { font-size: var(--fs-5); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lchip:has(.lmins) { align-items: center; line-height: 1.1; }
     /* (batch 26) whose the big clock is, as faces, in place of the small "who" line, when the children leave at different times */
     .goclock .lvfaces { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 12px; line-height: 0; }
     .lchip .lt { font-weight: var(--w-semi, 600); color: color-mix(in srgb, currentColor 78%, transparent); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
