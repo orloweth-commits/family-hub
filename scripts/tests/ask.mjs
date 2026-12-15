@@ -78,6 +78,25 @@ const st = (page) => page.evaluate(() => ({ said: window.__said, played: window.
     const r = await page.locator('family-hub-card fh-pin').evaluate((p) => ({ kid: p.kid === true })).catch(() => null), s = await st(page); await page.context().close(); return { pad: !!r, kid: r?.kid ?? false, said: s.said }; };
   const his = await pill('look=glass&page=kid&kid=2'), planner = await pill('look=glass&page=planner');
   ok('batch 15: on the youngest’s page his Ask’s “For parents” pill opens a pad that is his, and it says “This one is for a parent.” once; on the planner the pill’s pad is an ordinary one', his.pad && his.kid && his.said.filter((x) => x === 'This one is for a parent.').length === 1 && planner.pad && !planner.kid && planner.said.length === 0, { his, planner }); }
+// ---- batch 28 (R-046): no Ask on a child's page in the school morning's hold ----
+{ const at = async (time, fn) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(String(e))); await page.addInitScript(FAKE);
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?look=glass&page=kid&kid=2&ask=pictures'); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    try { return await fn(page); } finally { await ctx.close(); } };
+  const askBtn = (page) => page.locator('family-hub-card fh-kid [data-act="ask"]');
+  try {
+    // where the button sits at 4:20 pm, so a tap there in the morning can be tried
+    const spot = await at('16:20', async (page) => { const b = await askBtn(page).first().boundingBox(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; });
+    const morning = await at('07:20', async (page) => { const n = await askBtn(page).count(), his = await page.locator('family-hub-card fh-kid button.studio').count();
+      if (spot) { await page.touchscreen.tap(spot.x, spot.y); await page.waitForTimeout(500); }
+      await page.evaluate(() => document.querySelector('family-hub-card')._openChat()); await page.waitForTimeout(300);
+      return { n, his, sheet: await page.evaluate(() => document.querySelector('family-hub-card')._sheet ?? '') }; });
+    ok('28 (R-046): at 7:20 am on a school day the youngest\'s page holds no Ask button, and a tap where it was (or the card asked to open Ask) opens nothing', !!spot && morning.his === 1 && morning.n === 0 && morning.sheet !== 'chat', { spot, morning });
+    const later = await at('08:46', async (page) => askBtn(page).count());
+    ok('28 (R-046): at 8:46 am, after the window, the youngest\'s Ask button is back', later === 1, later);
+  } catch (e) { ok(`28 (R-046) (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+}
+// ---- end batch 28 ----
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
