@@ -13,7 +13,7 @@ import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
 import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
-import { andNames, namesKid, nextLeave } from './morning';
+import { andNames, leaveOf, namesKid, nextLeave } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY } from './pin';
@@ -90,7 +90,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.89';
+const VERSION = '0.38.90';
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
@@ -1408,6 +1408,12 @@ export class FamilyHubCard extends LitElement {
   private _morningHold(d = new Date()): boolean {
     return this._morningWindow(d);
   }
+  /** (batch 28, R-043) his leaving time today, in minutes since midnight, while the school morning's window is open (else -1): his page
+   *  offers Now from the morning routine, and after it only a job that fits before he leaves. The board's own rule (`leaveOf`). */
+  private _kidLeaveAt(k: KidConfig): number {
+    const c = this._config;
+    return this._morningWindow() ? leaveOf(k, this._soon, new Date(), c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? []).at : -1;
+  }
   private _termLabel(d = new Date()): string {
     const s = ymd(d), terms = this._config.school_terms ?? [];
     const i = terms.findIndex(([a, b]) => s >= a && s <= b);
@@ -1909,6 +1915,8 @@ export class FamilyHubCard extends LitElement {
     // Ask set by child: on his own page it is his Ask; anywhere else the sheet first asks who is asking. Not set by child: it opens for anyone, as it always did.
     const open = (): void => { this._asker = !rules ? '' : kid && askFor(kid).mode !== 'off' ? kid.name : null; this._sheet = 'chat'; };
     if (!c.chat?.agent) return;
+    // (batch 28, R-046) the school morning's hold: no Ask anywhere, a child's page included (question 35's ruling)
+    if (this._morningHold()) return;
     if (c.chat.pin_after_bedtime === false || !this._chatLate()) open();
     // (batch 41) from a picture-mode child's page the pad is his, as every pad opened there is (batch 15): it says so, once
     else if (c.parent_pin) { if (kid && this._picKid && kidRest()) { say(KID_SAY); return; } this._pinAsk = { reason: 'Chat after bedtime?', run: open, kid: !!kid && this._picKid }; }
@@ -1964,8 +1972,8 @@ export class FamilyHubCard extends LitElement {
         const k = c.kids?.[this._kid];
         if (!k) break;
         const quiet = isQuiet(this._now, c.quiet?.start ?? '20:00', c.quiet?.end ?? '06:30');
-        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()}
-          .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .nightStart=${c.night?.start ?? '21:00'} .ask=${!!c.chat?.agent && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
+        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()} .leaveAt=${this._kidLeaveAt(k)}
+          .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .nightStart=${c.night?.start ?? '21:00'} .ask=${!!c.chat?.agent && !this._morningHold() && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
       }
       case 'home': return html`<fh-home .hass=${this.hass} .pin=${String(c.parent_pin ?? '')} .kids=${c.kids ?? []} .me=${this._homeKid} .bedrooms=${c.home_bedrooms ?? {}} .sharers=${this._sharers()} .hide=${c.home_hide ?? []} .hideScripts=${c.announce_script ? [c.announce_script] : []} .panelLight=${this._panelLight() ?? ''}
         @say=${(e: CustomEvent<string>) => this._say(e.detail)} @alloff=${() => void this._allOff()} @music=${(e: CustomEvent<string>) => { this._musicFocus = e.detail; this._page = 'music'; }}></fh-home>`;

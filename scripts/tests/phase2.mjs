@@ -866,6 +866,73 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     out.reader.length === 2 && /^📅 My week$/.test(out.reader[0]) && out.reader[1] === 'Rewards · 120' && out.youngest.length === 2 && out.youngest[0] === 'Coming up' && out.youngest[1] === 'My stars · 12', out); }
 // ---- end batch 33 ----
 
+// ---- batch 28 (R-043): one job at a time knows it is morning ----
+// (the preview's school day is Tuesday 10 Nov; the window 6:30 to 8:45; the eldest and the middle child leave at 7:50, the youngest at 7:30)
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`28: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const F = (s) => (s ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+  const words = async (page) => F(await K(page).evaluate((k) => [...k.shadowRoot.children].filter((e) => e.localName === 'div').flatMap((d) => [...d.children]).map((e) => e.innerText ?? '').join(' ')));
+  const tickIn = (page, list, names) => page.evaluate(async ([list, names]) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
+    for (const x of k._chores.filter((x) => names.includes(x.summary))) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: list });
+    await new Promise((r) => setTimeout(r, 400)); }, [list, names]);
+  // the job in the Now place on a reader's page ('' when there is none), and the sub-line under the heading
+  const nowJob = (page) => K(page).evaluate((k) => k.shadowRoot.querySelector('.focus .job.row.now .t')?.textContent.trim() ?? '');
+  const nextJob = (page) => K(page).evaluate((k) => k.shadowRoot.querySelector('.focus .job.row.soonjob .t')?.textContent.trim() ?? '');
+  const subLine = async (page) => F(await K(page).evaluate((k) => k.shadowRoot.querySelector('section.jobs .muted')?.textContent ?? ''));
+  // each start button on his page: the job it is in, its minutes, and whether it sits under "Later today"
+  const starts = (page) => K(page).evaluate((k) => [...k.shadowRoot.querySelectorAll('.job.row .play:not(.wedge):not(.going)')].map((b) => { const row = b.closest('.job.row');
+    let h = row.previousElementSibling; while (h && !h.classList.contains('sec')) h = h.previousElementSibling;
+    return { job: row.querySelector('.t')?.textContent.trim() ?? '', mins: Number(/(\d+)/.exec(b.textContent)?.[1] ?? 0), later: !!h?.hasAttribute('data-latertoday') }; }));
+  const MID = 'todo.charlie_chores', MID_AM = ['Get dressed', 'Pack lunch box'], OLD = 'todo.riley_chores';
+  const at = async (qs, time, fn) => { const page = await open(qs, time); try { return await fn(page); } finally { await page.context().close(); } };
+
+  await step('7:05, routine done: Now is the first job in his list that fits', () => at('look=glass&page=kid&kid=1', '07:05', async (page) => { await tickIn(page, MID, MID_AM);
+    const n = await nowJob(page), x = await nextJob(page);
+    ok('28: at 7:05 with his morning routine ticked, the middle child\'s Now is the first job in his list\'s order that fits (the family job with no minutes), the practice after it', n === 'Feed the fish' && /Trumpet practice/.test(x), { now: n, next: x }); }));
+  await step('7:44, routine done: no job without minutes is Now', () => at('look=glass&page=kid&kid=1', '07:44', async (page) => { await tickIn(page, MID, MID_AM);
+    const n = await nowJob(page);
+    ok('28: at 7:44 with his routine ticked, no job without minutes (counted as ten) is the middle child\'s Now', n !== 'Feed the fish', n); }));
+  await step('a running practice stays', () => at('look=glass&page=kid&kid=0&nownext=1', '07:20', async (page) => { await tickIn(page, OLD, ['Brush teeth', 'Unpack the dishwasher']);
+    const before = await nowJob(page); await K(page).locator('.focus .job.row.now .play').click(); await page.waitForTimeout(300);
+    await page.clock.runFor(12 * 60_000); await page.waitForTimeout(300); const after = await nowJob(page);
+    const going = await K(page).locator('.focus .job.row.now .play.going').count();
+    ok('28 (a guard): a 15-minute practice started at 7:20 is still the eldest\'s Now at 7:32, its timer running, though it no longer fits before 7:50', /Clarinet practice/.test(before) && after === before && going === 1, { before, after, going }); }));
+  await step('early training', () => at('look=glass&page=kid&kid=1&ev=charlie@06:15-07:15@Swim training', '07:20', async (page) => {
+    const n = await nowJob(page);
+    ok('28 (a guard): on a morning with training 6:15 to 7:15, at 7:20 the middle child\'s Now is a morning routine job', MID_AM.includes(n), n); }));
+  await step('Saturday', () => at('look=glass&page=kid&kid=0', '2026-11-14T07:45', async (page) => {
+    const st = await starts(page), t = await words(page);
+    ok('28 (a guard): on a Saturday at 7:45 am the eldest\'s page holds a start button for his 15-minute practice and says neither "Leave at" nor "Later today"', st.some((b) => b.mins === 15) && !/Leave at/.test(t) && !/Later today/.test(t), { st, t: t.slice(0, 160) }); }));
+  await step('6:40, routine unticked', () => at('look=glass&page=kid&kid=0', '06:40', async (page) => {
+    const st = await starts(page);
+    ok('28: on a school day at 6:40 am, routine unticked, the eldest\'s practice sits under "Later today" and keeps its start button', st.some((b) => b.mins === 15 && b.later), st); }));
+  await step('7:45, nothing fits', () => at('look=glass&page=kid&kid=1', '07:45', async (page) => { await tickIn(page, MID, MID_AM);
+    const n = await nowJob(page), t = await words(page), pr = await K(page).locator('.focus .job.row.now').count();
+    ok('28: at 7:45 with his routine ticked, the middle child\'s 10-minute practice is not Now, there is no Now job at all, and the page says "Morning jobs done. Leave at 7:50 am."', !n && !pr && t.includes('Morning jobs done. Leave at 7:50 am.'), { now: n, t: t.slice(0, 200) }); }));
+  await step('7:45, the eldest in older mode', () => at('look=glass&page=kid&kid=0&older=1', '07:45', async (page) => { await tickIn(page, OLD, ['Brush teeth']);
+    const sub = await subLine(page), st = await starts(page);
+    ok('28: at 7:45 on the eldest\'s page (older mode, whole list) the sub-line is not "N left this morning", and no start button shows for a job over five minutes', !/left this morning/.test(sub) && !st.some((b) => b.mins > 5), { sub, st }); }));
+  await step('a family job under Later today', () => at('look=glass&page=kid&kid=0', '07:10', async (page) => {
+    await page.evaluate(() => { window.__calls = []; });
+    const row = K(page).locator('[data-latertoday] ~ .job.row', { hasText: 'Unpack the dishwasher' }).first(); await row.locator('button.hit').click(); await page.waitForTimeout(800);
+    const tick = await calls(page, 'update_item.*riley_chores.*"status":"completed"'), pay = await calls(page, 'fh_add_points');
+    ok('28: a tap on a family job under "Later today" ticks it and pays', tick.length === 1 && pay.length === 1, { tick, pay }); }));
+  await step('the Studio', () => at('look=glass&page=kid&kid=1', '07:05', async (page) => { await tickIn(page, MID, MID_AM);
+    const t = F(await K(page).locator('button.studio').innerText()), l = await K(page).locator('button.studio').getAttribute('aria-label');
+    ok('28: in the morning window the Studio button says when it opens, with no "to go"', !/to go/.test(t) && !/to go/.test(l ?? '') && /after school/.test(t), { t, l }); }));
+  await step('the board and his page agree', async () => {
+    const page = await at('look=glass&page=kid&kid=1', '07:45', async (p) => { await tickIn(p, MID, MID_AM); return K(p).locator('[data-amdone]').count(); });
+    const box = await at('look=glass&page=morning', '07:45', async (p) => { await p.evaluate(async () => { const c = document.querySelector('family-hub-card');
+      for (const x of (await c.hass.callWS({ type: 'todo/item/list', entity_id: 'todo.charlie_chores' })).items.filter((x) => ['Get dressed', 'Pack lunch box'].includes(x.summary)))
+        await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: 'todo.charlie_chores' }); await new Promise((r) => setTimeout(r, 600)); });
+      return p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelectorAll('.kcol[data-kid] [data-part="job"][data-kept]').length); });
+    ok('28 (with batch 27): at 7:45 the board\'s done box for the middle child and his page\'s done line are both present', page === 1 && box >= 1, { page, box }); });
+  await step('the youngest', () => at('look=glass&page=kid&kid=2', '07:20', async (page) => { await tickIn(page, 'todo.max_chores', ['Breakfast']); await page.clock.runFor(8000); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__said = []; }); const b = K(page).locator('button.amsay'); const n = await b.count(); const t = n ? F(await b.innerText()) : '';
+    if (n) { await b.click(); await page.waitForTimeout(300); } const s = await said(page);
+    ok('28: on the youngest\'s page in the window, his morning done is his tick picture and "Morning jobs done!" (no clock time), and a tap says it once', n === 1 && t === 'Morning jobs done!' && !/\d:\d\d/.test(await words(page)) && s.filter((x) => x === 'Morning jobs done!').length === 1, { n, t, s }); }));
+}
+// ---- end batch 28 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

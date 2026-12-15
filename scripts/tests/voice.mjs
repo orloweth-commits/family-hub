@@ -454,7 +454,7 @@ const PICS = (k) => { const EMO = /^[\p{Extended_Pictographic}\p{Emoji_Component
     parent: b.matches('[data-act="undo-hold"]') || (b.matches('.pic.done') && k._visit), now: b.matches('.pic.now') })); };
 const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button'); return f ? parseFloat(getComputedStyle(f).fontSize) : 0; };
 const EMOJI = /[\p{Extended_Pictographic}️]/u;
-const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']],
+const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']], ['the morning done in the window (batch 28)', '2026-11-10T07:20', ['Breakfast']],
   ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
   ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20']];
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
