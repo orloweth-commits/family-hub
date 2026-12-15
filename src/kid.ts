@@ -52,9 +52,10 @@ const FEELINGS: [string, string][] = [['😄', 'great'], ['🙂', 'good'], ['�
 /** Pre-readers get three big faces and hear the question. */
 const FEELINGS_3: [string, string][] = [['😄', 'happy'], ['😐', 'okay'], ['😢', 'sad']];
 const FEEL_KIND = (f: string): 'up' | 'mid' | 'down' => (['great', 'good', 'happy'].includes(f) ? 'up' : f === 'okay' ? 'mid' : 'down');
-const UNDO_MS = 10 * 60_000;
-/** (batch 15) how long a parent holds the Undo arrow, or a done job in a parent's list */
-const UNDO_HOLD_MS = 1500;
+/** how long a tick can be taken back without a parent (the morning board's Undo arrow keeps the same ten minutes: batch 27) */
+export const UNDO_MS = 10 * 60_000;
+/** (batch 15) how long a parent holds the Undo arrow, or a done job in a parent's list (and the board's arrow: batch 27) */
+export const UNDO_HOLD_MS = 1500;
 
 const DEFAULT_REWARDS: RewardConfig[] = [{ name: 'Pick the family movie', cost: 100 }, { name: 'Choose Friday dinner', cost: 80 }];
 
