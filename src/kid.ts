@@ -1416,12 +1416,12 @@ export class FhKid extends LitElement {
         // a child who cannot read reaches the helper from his own page: one big picture button, low enough for a four-year-old at the wall
         const askOn = this._picMode && this.ask;
         return html`${wait && !amShut ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then ${this._picMode ? 'my look' : 'studio'}</span>` : nothing}
-          <div class="lowrow" style=${wait ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
-          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens after school` : wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
+          <div class="lowrow" style=${wait && !amShut ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
+          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
-            if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens after school.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
-            this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), amShut ? 'My look after school' : wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : amShut ? html`${icon('lock', 20)}Studio after school` : wait ? html`${icon('lock', 20)}${left} job${left === 1 ? '' : 's'} to go` : html`${icon('palette', 20)}Style studio`}</button></div>`;
+            if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens this afternoon.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
+            this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), amShut ? 'My look this afternoon' : wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : amShut ? html`${icon('lock', 20)}Studio this afternoon` : wait ? html`${icon('lock', 20)}${left} job${left === 1 ? '' : 's'} to go` : html`${icon('palette', 20)}Style studio`}</button></div>`;
       })()}
     </section>`;
   }
@@ -1448,27 +1448,29 @@ export class FhKid extends LitElement {
     const amTodo = rTodo.length ? rTodo : after.filter((c) => c.status !== 'completed' && this._fits(c, am));
     return { ...base, visible: routineNow, todo: amTodo, done: routineNow.length - rTodo.length, total: routineNow.length, am, after };
   }
-  /** (batch 28, R-043) minutes until he leaves, on a school morning in the window before he has gone; else null. The card knows the school
+  /** (batch 28, R-043) minutes until he leaves (0 once his time has come), on a school morning in the window; else null. The card knows the school
    *  days and his leaving time (`leaveAt`); a weekend or a holiday sends -1, so the page is as it always was. */
   private get _amLeft(): number | null {
     if (!this.morning || this.leaveAt < 0 || this._night || this._wind) return null;
-    const left = this.leaveAt - (this._now.getHours() * 60 + this._now.getMinutes());
-    return left > 0 ? left : null;
+    // (the break-it review) from his leaving time to the window's end nothing fits: the page says it is time to go, as the board does
+    return Math.max(0, this.leaveAt - (this._now.getHours() * 60 + this._now.getMinutes()));
   }
   /** (batch 28) a job fits when its minutes (ten when it gives none) and five more fit before he leaves; a job whose timer runs stays, however little time is left */
   private _fits(c: ParsedChore, left: number): boolean {
     return this._practice?.uid === c.uid || (c.minutes || NO_MINUTES_AS) + FIT_SPARE_MIN <= left;
   }
-  /** (batch 28, R-043) a timer's start (or "Start with me") on a school morning only where it fits before he leaves; a morning routine job keeps "Start with me" */
+  /** (batch 28, R-043) a timer's start (or "Start with me") on a school morning only where it fits before he leaves; a routine job keeps its own */
   private _mayStart(c: ParsedChore): boolean {
     const am = this._now.getHours() < 12 ? this._amLeft : null;
-    return am == null || (c.lane === 'routine' && !c.minutes) || this._fits(c, am);
+    return am == null || c.lane === 'routine' || this._fits(c, am);
   }
-  /** (batch 28) "Morning jobs done. Leave at 7:50 am." */
-  private _amDoneWords(): string {
+  /** (batch 28) "Leave at 7:50 am.", or "Time to go!" once his time has come */
+  private _amLeaveWords(): string {
     const m = this.leaveAt;
-    return `Morning jobs done. Leave at ${t12(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`)}.`;
+    return this._amLeft === 0 ? 'Time to go!' : `Leave at ${t12(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`)}.`;
   }
+  /** (batch 28) "Morning jobs done. Leave at 7:50 am." (just the leaving words for a child with no morning routine) */
+  private _amDoneWords(hasRoutine = true): string { return hasRoutine ? `Morning jobs done. ${this._amLeaveWords()}` : this._amLeaveWords(); }
 
   /** his job list could not be read and nothing was kept (Home Assistant away, a list never read on this screen): said plainly, never "All done" */
   private _noList = false;
@@ -1490,7 +1492,7 @@ export class FhKid extends LitElement {
       : this._wind ? (left ? `Bedtime jobs: ${left} left · bed at ${t12(bt)}` : 'All set for bed. Sleep well 🌙')
       // (batch 28, R-043) a school morning: the routine's count only; once it is done, the leaving time
       // (the words once, where they are read: the big card holds them when no job is offered, and a picture-mode page has its picture instead)
-      : am != null ? (left ? `${left} left this morning` : this._picMode || (this.oneAtATime && !this._showAll && !todo.length) ? '' : this._amDoneWords())
+      : am != null ? (left ? `${left} left this morning` : this._picMode || (this.oneAtATime && !this._showAll && !todo.length) ? '' : this._amDoneWords(total > 0))
       // (batch 17, R-062) once the greeting says evening, the count does not say afternoon
       : left ? `${left} left ${slot === 'am' ? 'this morning' : slot === 'after' ? (this._now.getHours() >= 17 ? 'today' : 'this afternoon') : 'tonight'}` : later.length ? 'All done for now 🎉' : 'All done – fresh start tomorrow';
     const one = this.oneAtATime && !this._showAll, plain = !!this.kid.older;
@@ -1507,15 +1509,15 @@ export class FhKid extends LitElement {
         ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
       ${lookArt(getLook(), 'steps', { done, total })}
-      ${one ? this._focusList(todo, done, later.length, held, am, after) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
+      ${one ? this._focusList(todo, done, later.length, held, am, after, total > 0) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
         ${this._picMode ? html`<div class="pics">${routineNow.map((c) => this._pic(c))}</div>${routineNow.length ? html`<div class="readrow">${this._reader()}</div>` : nothing}`
           : html`
             ${routineNow.length ? html`<div class="sec"><h2>${SLOT_NAME[slot]} routine</h2>${plain ? nothing : html`<span>just what we do</span>`}</div>${routineNow.map((c) => this._row(c))}` : nothing}
             ${am != null ? (after.length ? html`<div class="sec" data-latertoday><h2>Later today</h2></div>${after.map((c) => this._row(c))}` : nothing) : html`
             ${jobs.length ? html`<div class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></div>${jobs.map((c) => this._row(c))}` : nothing}
             ${grow.length ? html`<div class="sec"><h2>${plain ? 'Practice and reading' : 'Growing'}</h2>${plain ? nothing : html`<span>for you – surprises along the way</span>`}</div>${grow.map((c) => this._row(c))}` : nothing}`}`}
-        ${later.length && !this._wind ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
-        ${!visible.length ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
+        ${later.length && !this._wind && am == null ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
+        ${!visible.length && !(am != null && after.length) ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}
       ${this._famLine(left)}
     </section>`;
@@ -1537,13 +1539,13 @@ export class FhKid extends LitElement {
   }
 
   /** One job at a time: Now, Next, and the rest tucked away. */
-  private _focusList(todo: ParsedChore[], done: number, laterToday: number, held?: ParsedChore, am: number | null = null, after: ParsedChore[] = []): TemplateResult {
+  private _focusList(todo: ParsedChore[], done: number, laterToday: number, held?: ParsedChore, am: number | null = null, after: ParsedChore[] = [], hasRoutine = true): TemplateResult {
     // (batch 12) a job just ticked stays in the Now place, ticked, until its hold ends
     const [now, next, ...rest] = held ? [held, ...todo] : todo;
     if (next?.uid !== this._nextUid) { this._nextUid = next?.uid ?? ''; }
     // (batch 28, R-043) a school morning with his routine done and nothing that fits before he leaves: done, the leaving time, and the rest
     // of the day under "Later today" (each still tickable; a timer's start only where it fits)
-    if (!now && am != null && !this._picMode && done) return html`<div class="focus" data-fits><div class="amdone" data-amdone role="status"><span class="amtick" aria-hidden="true">${tickSvg(40)}</span><h2 class="t-head">${this._amDoneWords()}</h2></div>
+    if (!now && am != null && !this._picMode && (done || !hasRoutine)) return html`<div class="focus" data-fits><div class="amdone" data-amdone role="status"><span class="amtick" aria-hidden="true">${tickSvg(40)}</span><h2 class="t-head">${this._amDoneWords(hasRoutine)}</h2></div>
       ${after.length ? html`<div class="sec" data-latertoday><h2>Later today</h2></div><div class="list scrolly" @scroll=${scrollCue}>${after.map((c) => this._row(c))}</div>` : nothing}</div>`;
     // a child who cannot read gets a picture, not an empty card: his own character celebrating, and one big button to look back
     if (!now && this._picMode && done && !this._wind) return html`<div class="focus"><div class="allset">
@@ -1741,7 +1743,7 @@ export class FhKid extends LitElement {
   }
 
   private _tabs(): TemplateResult {
-    const older = !!this.kid.older, wait = this.oneAtATime && !this._tabPicked && this._block().todo.length > 0;
+    const older = !!this.kid.older, wait = this.oneAtATime && !this._tabPicked && this._block().dayTodo.length > 0;
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
     // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
     const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;

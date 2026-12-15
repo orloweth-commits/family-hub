@@ -87,11 +87,11 @@ const st = (page) => page.evaluate(() => ({ said: window.__said, played: window.
   try {
     // where the button sits at 4:20 pm, so a tap there in the morning can be tried
     const spot = await at('16:20', async (page) => { const b = await askBtn(page).first().boundingBox(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; });
-    const morning = await at('07:20', async (page) => { const n = await askBtn(page).count();
+    const morning = await at('07:20', async (page) => { const n = await askBtn(page).count(), his = await page.locator('family-hub-card fh-kid button.studio').count();
       if (spot) { await page.touchscreen.tap(spot.x, spot.y); await page.waitForTimeout(500); }
       await page.evaluate(() => document.querySelector('family-hub-card')._openChat()); await page.waitForTimeout(300);
-      return { n, sheet: await page.evaluate(() => document.querySelector('family-hub-card')._sheet ?? '') }; });
-    ok('28 (R-046): at 7:20 am on a school day the youngest\'s page holds no Ask button, and a tap where it was (or the card asked to open Ask) opens nothing', !!spot && morning.n === 0 && morning.sheet !== 'chat', { spot, morning });
+      return { n, his, sheet: await page.evaluate(() => document.querySelector('family-hub-card')._sheet ?? '') }; });
+    ok('28 (R-046): at 7:20 am on a school day the youngest\'s page holds no Ask button, and a tap where it was (or the card asked to open Ask) opens nothing', !!spot && morning.his === 1 && morning.n === 0 && morning.sheet !== 'chat', { spot, morning });
     const later = await at('08:46', async (page) => askBtn(page).count());
     ok('28 (R-046): at 8:46 am, after the window, the youngest\'s Ask button is back', later === 1, later);
   } catch (e) { ok(`28 (R-046) (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }

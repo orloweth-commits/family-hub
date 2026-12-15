@@ -889,17 +889,17 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     const n = await nowJob(page), x = await nextJob(page);
     ok('28: at 7:05 with his morning routine ticked, the middle child\'s Now is the first job in his list\'s order that fits (the family job with no minutes), the practice after it', n === 'Feed the fish' && /Trumpet practice/.test(x), { now: n, next: x }); }));
   await step('7:44, routine done: no job without minutes is Now', () => at('look=glass&page=kid&kid=1', '07:44', async (page) => { await tickIn(page, MID, MID_AM);
-    const n = await nowJob(page);
-    ok('28: at 7:44 with his routine ticked, no job without minutes (counted as ten) is the middle child\'s Now', n !== 'Feed the fish', n); }));
+    const n = await nowJob(page), t = await words(page);
+    ok('28: at 7:44 with his routine ticked, no job without minutes (counted as ten) is the middle child\'s Now: there is none, and the page says his morning jobs are done', n === '' && t.includes('Morning jobs done. Leave at 7:50 am.'), { now: n, t: t.slice(0, 160) }); }));
   await step('a running practice stays', () => at('look=glass&page=kid&kid=0&nownext=1', '07:20', async (page) => { await tickIn(page, OLD, ['Brush teeth', 'Unpack the dishwasher']);
     const before = await nowJob(page); await K(page).locator('.focus .job.row.now .play').click(); await page.waitForTimeout(300);
     await page.clock.runFor(12 * 60_000); await page.waitForTimeout(300); const after = await nowJob(page);
     const going = await K(page).locator('.focus .job.row.now .play.going').count();
     ok('28 (a guard): a 15-minute practice started at 7:20 is still the eldest\'s Now at 7:32, its timer running, though it no longer fits before 7:50', /Clarinet practice/.test(before) && after === before && going === 1, { before, after, going }); }));
   await step('early training', () => at('look=glass&page=kid&kid=1&ev=charlie@06:15-07:15@Swim training', '07:20', async (page) => {
-    const n = await nowJob(page);
-    ok('28 (a guard): on a morning with training 6:15 to 7:15, at 7:20 the middle child\'s Now is a morning routine job', MID_AM.includes(n), n); }));
-  await step('Saturday', () => at('look=glass&page=kid&kid=0', '2026-11-14T07:45', async (page) => {
+    const n = await nowJob(page); await tickIn(page, MID, MID_AM); const t = await words(page);
+    ok('28: on a morning with training 6:15 to 7:15, at 7:20 the middle child\'s Now is a morning routine job, and once it is ticked his page counts to his usual 7:50 (the training is over)', MID_AM.includes(n) && t.includes('Leave at 7:50 am.'), { now: n, t: t.slice(0, 160) }); }));
+  await step('Saturday', () => at('look=glass&page=kid&kid=0', '2026-11-14T07:45:00+08:00', async (page) => {
     const st = await starts(page), t = await words(page);
     ok('28 (a guard): on a Saturday at 7:45 am the eldest\'s page holds a start button for his 15-minute practice and says neither "Leave at" nor "Later today"', st.some((b) => b.mins === 15) && !/Leave at/.test(t) && !/Later today/.test(t), { st, t: t.slice(0, 160) }); }));
   await step('6:40, routine unticked', () => at('look=glass&page=kid&kid=0', '06:40', async (page) => {
@@ -910,7 +910,7 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('28: at 7:45 with his routine ticked, the middle child\'s 10-minute practice is not Now, there is no Now job at all, and the page says "Morning jobs done. Leave at 7:50 am."', !n && !pr && t.includes('Morning jobs done. Leave at 7:50 am.'), { now: n, t: t.slice(0, 200) }); }));
   await step('7:45, the eldest in older mode', () => at('look=glass&page=kid&kid=0&older=1', '07:45', async (page) => { await tickIn(page, OLD, ['Brush teeth']);
     const sub = await subLine(page), st = await starts(page);
-    ok('28: at 7:45 on the eldest\'s page (older mode, whole list) the sub-line is not "N left this morning", and no start button shows for a job over five minutes', !/left this morning/.test(sub) && !st.some((b) => b.mins > 5), { sub, st }); }));
+    ok('28: at 7:45 on the eldest\'s page (older mode, whole list) the sub-line is "Morning jobs done. Leave at 7:50 am.", not "N left this morning", and no start button shows for a job over five minutes', sub === 'Morning jobs done. Leave at 7:50 am.' && !st.some((b) => b.mins > 5), { sub, st }); }));
   await step('a family job under Later today', () => at('look=glass&page=kid&kid=0', '07:10', async (page) => {
     await page.evaluate(() => { window.__calls = []; });
     const row = K(page).locator('[data-latertoday] ~ .job.row', { hasText: 'Unpack the dishwasher' }).first(); await row.locator('button.hit').click(); await page.waitForTimeout(800);
@@ -918,18 +918,29 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('28: a tap on a family job under "Later today" ticks it and pays', tick.length === 1 && pay.length === 1, { tick, pay }); }));
   await step('the Studio', () => at('look=glass&page=kid&kid=1', '07:05', async (page) => { await tickIn(page, MID, MID_AM);
     const t = F(await K(page).locator('button.studio').innerText()), l = await K(page).locator('button.studio').getAttribute('aria-label');
-    ok('28: in the morning window the Studio button says when it opens, with no "to go"', !/to go/.test(t) && !/to go/.test(l ?? '') && /after school/.test(t), { t, l }); }));
+    ok('28: in the morning window the Studio button says when it opens, with no "to go"', !/to go/.test(t) && !/to go/.test(l ?? '') && /this afternoon/.test(t), { t, l }); }));
   await step('the board and his page agree', async () => {
     const page = await at('look=glass&page=kid&kid=1', '07:45', async (p) => { await tickIn(p, MID, MID_AM); return K(p).locator('[data-amdone]').count(); });
     const box = await at('look=glass&page=morning', '07:45', async (p) => { await p.evaluate(async () => { const c = document.querySelector('family-hub-card');
       for (const x of (await c.hass.callWS({ type: 'todo/item/list', entity_id: 'todo.charlie_chores' })).items.filter((x) => ['Get dressed', 'Pack lunch box'].includes(x.summary)))
         await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: 'todo.charlie_chores' }); await new Promise((r) => setTimeout(r, 600)); });
-      return p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelectorAll('.kcol[data-kid] [data-part="job"][data-kept]').length); });
-    ok('28 (with batch 27): at 7:45 the board\'s done box for the middle child and his page\'s done line are both present', page === 1 && box >= 1, { page, box }); });
+      return p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot.querySelectorAll('.kcol[data-kid="Charlie"] [data-part="job"][data-kept]').length); });
+    ok('28 (with batch 27): at 7:45 the board\'s done box for the middle child and his page\'s done line are both present', page === 1 && box === 1, { page, box }); });
   await step('the youngest', () => at('look=glass&page=kid&kid=2', '07:20', async (page) => { await tickIn(page, 'todo.max_chores', ['Breakfast']); await page.clock.runFor(8000); await page.waitForTimeout(300);
     await page.evaluate(() => { window.__said = []; }); const b = K(page).locator('button.amsay'); const n = await b.count(); const t = n ? F(await b.innerText()) : '';
     if (n) { await b.click(); await page.waitForTimeout(300); } const s = await said(page);
     ok('28: on the youngest\'s page in the window, his morning done is his tick picture and "Morning jobs done!" (no clock time), and a tap says it once', n === 1 && t === 'Morning jobs done!' && !/\d:\d\d/.test(await words(page)) && s.filter((x) => x === 'Morning jobs done!').length === 1, { n, t, s }); }));
+  // (the break-it review) from his leaving time to the window's end the page keeps the morning's rule: nothing is offered, time to go
+  await step('7:51, after his time', () => at('look=glass&page=kid&kid=1', '07:51', async (page) => { await tickIn(page, MID, MID_AM);
+    const n = await nowJob(page), t = await words(page), st = F(await K(page).locator('button.studio').innerText());
+    ok('28: at 7:51, a minute after his leaving time, the middle child\'s page offers no job, says "Morning jobs done. Time to go!", and the Studio holds no "to go"', n === '' && t.includes('Morning jobs done. Time to go!') && !/left this morning/.test(t) && !/to go/.test(st), { now: n, st, t: t.slice(0, 160) }); }));
+  // (the break-it review) a child with no morning routine today: his jobs are still reachable, and nothing says "Nothing right now"
+  await step('no morning routine', () => at('look=glass&page=kid&kid=1', '07:45', async (page) => {
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
+      for (const x of k._chores.filter((x) => /@am/.test(x.description ?? ''))) await c.hass.callService('todo', 'update_item', { item: x.uid, description: '@routine @after' }, { entity_id: 'todo.charlie_chores' });
+      await new Promise((r) => setTimeout(r, 400)); });
+    const t = await words(page), rows = await K(page).locator('[data-latertoday] ~ .list .job.row, [data-latertoday] ~ .job.row').count();
+    ok('28: at 7:45 a child with no morning routine sees "Leave at 7:50 am." and his jobs under "Later today", not "Nothing right now"', t.includes('Leave at 7:50 am.') && !/Morning jobs done/.test(t) && !/Nothing right now/.test(t) && rows >= 2, { rows, t: t.slice(0, 160) }); }));
 }
 // ---- end batch 28 ----
 

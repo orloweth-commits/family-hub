@@ -11411,18 +11411,18 @@ const cp = 15, Gg = (a) => {
       ${this._wind ? g : (() => {
       const s = this._block().dayTodo.length, o = this.studioWait && s > 0, r = o && this._block().am != null, n = this._picMode && this.ask;
       return d`${o && !r ? d`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then ${this._picMode ? "my look" : "studio"}</span>` : g}
-          <div class="lowrow" style=${o ? "" : "margin-top:auto"}>${n ? d`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => {
+          <div class="lowrow" style=${o && !r ? "" : "margin-top:auto"}>${n ? d`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => {
         this._sound("tap"), this.dispatchEvent(new CustomEvent("ask", { bubbles: !0, composed: !0 }));
       }}><span class="pwi">${K("ask", 40)}</span><span>Ask</span></button>` : g}
-          <button class="pill tap studio ${this._picMode ? "pwb" : ""}" ?data-locked=${o} aria-label=${r ? `${this._picMode ? "My look" : "Style studio"}: opens after school` : o ? `${this._picMode ? "My look" : "Style studio"}: ${s} job${s === 1 ? "" : "s"} to go first` : g} style="height:${n || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(l) => {
+          <button class="pill tap studio ${this._picMode ? "pwb" : ""}" ?data-locked=${o} aria-label=${r ? `${this._picMode ? "My look" : "Style studio"}: opens this afternoon` : o ? `${this._picMode ? "My look" : "Style studio"}: ${s} job${s === 1 ? "" : "s"} to go first` : g} style="height:${n || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(l) => {
         if (o) {
           this._sound("locked");
           const h = l.currentTarget;
-          h.removeAttribute("data-nudge"), h.offsetWidth, h.setAttribute("data-nudge", ""), this._picMode && Q(r ? "My look opens after school." : s === 1 ? "One more job, then your look." : `${s} jobs to go.`);
+          h.removeAttribute("data-nudge"), h.offsetWidth, h.setAttribute("data-nudge", ""), this._picMode && Q(r ? "My look opens this afternoon." : s === 1 ? "One more job, then your look." : `${s} jobs to go.`);
           return;
         }
         this._studio = !0, this._sound("tap"), this._picMode && Q("My look!");
-      }}>${this._picMode ? Rt(K(o ? "lock" : "palette", 20), r ? "My look after school" : o ? `${s} job${s === 1 ? "" : "s"} to go` : "My look") : r ? d`${K("lock", 20)}Studio after school` : o ? d`${K("lock", 20)}${s} job${s === 1 ? "" : "s"} to go` : d`${K("palette", 20)}Style studio`}</button></div>`;
+      }}>${this._picMode ? Rt(K(o ? "lock" : "palette", 20), r ? "My look this afternoon" : o ? `${s} job${s === 1 ? "" : "s"} to go` : "My look") : r ? d`${K("lock", 20)}Studio this afternoon` : o ? d`${K("lock", 20)}${s} job${s === 1 ? "" : "s"} to go` : d`${K("palette", 20)}Style studio`}</button></div>`;
     })()}
     </section>`;
   }
@@ -11433,26 +11433,28 @@ const cp = 15, Gg = (a) => {
     const f = this._picMode ? [] : i.filter((b) => o.includes(b) || r.includes(b)), u = s.filter((b) => b.status !== "completed"), m = u.length ? u : f.filter((b) => b.status !== "completed" && this._fits(b, c));
     return { ...p, visible: s, todo: m, done: s.length - u.length, total: s.length, am: c, after: f };
   }
-  /** (batch 28, R-043) minutes until he leaves, on a school morning in the window before he has gone; else null. The card knows the school
+  /** (batch 28, R-043) minutes until he leaves (0 once his time has come), on a school morning in the window; else null. The card knows the school
    *  days and his leaving time (`leaveAt`); a weekend or a holiday sends -1, so the page is as it always was. */
   get _amLeft() {
-    if (!this.morning || this.leaveAt < 0 || this._night || this._wind) return null;
-    const t = this.leaveAt - (this._now.getHours() * 60 + this._now.getMinutes());
-    return t > 0 ? t : null;
+    return !this.morning || this.leaveAt < 0 || this._night || this._wind ? null : Math.max(0, this.leaveAt - (this._now.getHours() * 60 + this._now.getMinutes()));
   }
   /** (batch 28) a job fits when its minutes (ten when it gives none) and five more fit before he leaves; a job whose timer runs stays, however little time is left */
   _fits(t, e) {
     return this._practice?.uid === t.uid || (t.minutes || h5) + d5 <= e;
   }
-  /** (batch 28, R-043) a timer's start (or "Start with me") on a school morning only where it fits before he leaves; a morning routine job keeps "Start with me" */
+  /** (batch 28, R-043) a timer's start (or "Start with me") on a school morning only where it fits before he leaves; a routine job keeps its own */
   _mayStart(t) {
     const e = this._now.getHours() < 12 ? this._amLeft : null;
-    return e == null || t.lane === "routine" && !t.minutes || this._fits(t, e);
+    return e == null || t.lane === "routine" || this._fits(t, e);
   }
-  /** (batch 28) "Morning jobs done. Leave at 7:50 am." */
-  _amDoneWords() {
+  /** (batch 28) "Leave at 7:50 am.", or "Time to go!" once his time has come */
+  _amLeaveWords() {
     const t = this.leaveAt;
-    return `Morning jobs done. Leave at ${xd(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`)}.`;
+    return this._amLeft === 0 ? "Time to go!" : `Leave at ${xd(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`)}.`;
+  }
+  /** (batch 28) "Morning jobs done. Leave at 7:50 am." (just the leaving words for a child with no morning routine) */
+  _amDoneWords(t = !0) {
+    return t ? `Morning jobs done. ${this._amLeaveWords()}` : this._amLeaveWords();
   }
   _jobs() {
     if (this._noList && !this._chores.length) return d`<section class="glass jobs" aria-label="Jobs">
@@ -11466,7 +11468,7 @@ const cp = 15, Gg = (a) => {
       });
     }
     this._nowUid = u?.uid ?? l[0]?.uid ?? "";
-    const m = p - h, b = 2 * Math.PI * 22, x = p ? h / p : 0, w = this._late, v = this._nightWords(m), _ = this.kid.older ? "Sleep well 🌙" : "See you in the morning 🌙", A = this._night ? "Morning jobs start when you get up 🌙" : w ? m ? v ? `Night time. ${_}` : "Finish these, then sleep well 🌙" : `Night time. ${_}` : this._wind ? m ? `Bedtime jobs: ${m} left · bed at ${xd(t)}` : "All set for bed. Sleep well 🌙" : c != null ? m ? `${m} left this morning` : this._picMode || this.oneAtATime && !this._showAll && !l.length ? "" : this._amDoneWords() : m ? `${m} left ${e === "am" ? "this morning" : e === "after" ? this._now.getHours() >= 17 ? "today" : "this afternoon" : "tonight"}` : r.length ? "All done for now 🎉" : "All done – fresh start tomorrow", y = this.oneAtATime && !this._showAll, U = !!this.kid.older, S = this._night ? 0 : Math.min(60, gt(t) - $t(this._now));
+    const m = p - h, b = 2 * Math.PI * 22, x = p ? h / p : 0, w = this._late, v = this._nightWords(m), _ = this.kid.older ? "Sleep well 🌙" : "See you in the morning 🌙", A = this._night ? "Morning jobs start when you get up 🌙" : w ? m ? v ? `Night time. ${_}` : "Finish these, then sleep well 🌙" : `Night time. ${_}` : this._wind ? m ? `Bedtime jobs: ${m} left · bed at ${xd(t)}` : "All set for bed. Sleep well 🌙" : c != null ? m ? `${m} left this morning` : this._picMode || this.oneAtATime && !this._showAll && !l.length ? "" : this._amDoneWords(p > 0) : m ? `${m} left ${e === "am" ? "this morning" : e === "after" ? this._now.getHours() >= 17 ? "today" : "this afternoon" : "tonight"}` : r.length ? "All done for now 🎉" : "All done – fresh start tomorrow", y = this.oneAtATime && !this._showAll, U = !!this.kid.older, S = this._night ? 0 : Math.min(60, gt(t) - $t(this._now));
     return d`<section class="glass jobs" aria-label="Jobs">
       <div style="display:flex;align-items:center;gap:14px">
         <div style="flex:1"><h1 class="t-title">${this._night ? "Night time" : w ? m ? "Bedtime jobs" : "Night time" : this._wind ? "Wind down" : this._picMode ? e === "am" ? "My morning" : e === "bed" ? "My bedtime" : "My jobs" : "Today"}</h1>
@@ -11481,14 +11483,14 @@ const cp = 15, Gg = (a) => {
         ${this._picMode && h && !us() && !this._visit ? this._undoArrow() : g}
       </div>
       ${xe(le(), "steps", { done: h, total: p })}
-      ${y ? this._focusList(l, h, r.length, u, c, f) : d`<div class="list scrolly" data-fits @scroll=${Wt}>
+      ${y ? this._focusList(l, h, r.length, u, c, f, p > 0) : d`<div class="list scrolly" data-fits @scroll=${Wt}>
         ${this._picMode ? d`<div class="pics">${i.map((R) => this._pic(R))}</div>${i.length ? d`<div class="readrow">${this._reader()}</div>` : g}` : d`
             ${i.length ? d`<div class="sec"><h2>${bm[e]} routine</h2>${U ? g : d`<span>just what we do</span>`}</div>${i.map((R) => this._row(R))}` : g}
             ${c != null ? f.length ? d`<div class="sec" data-latertoday><h2>Later today</h2></div>${f.map((R) => this._row(R))}` : g : d`
             ${s.length ? d`<div class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></div>${s.map((R) => this._row(R))}` : g}
             ${o.length ? d`<div class="sec"><h2>${U ? "Practice and reading" : "Growing"}</h2>${U ? g : d`<span>for you – surprises along the way</span>`}</div>${o.map((R) => this._row(R))}` : g}`}`}
-        ${r.length && !this._wind ? d`<div class="later"><span>Later: ${bm[r[0].slot]} (${r.length})</span><span>${r.map((R) => this._picMode ? gs(R) : "").join(" ")}</span></div>` : g}
-        ${n.length ? g : d`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? "🌙" : "🌤️"}</span><span>${this._night ? `Sleep time. ${this.kid.older ? "Sleep well." : "See you in the morning."}` : "Nothing right now. Enjoy!"}</span></div>`}
+        ${r.length && !this._wind && c == null ? d`<div class="later"><span>Later: ${bm[r[0].slot]} (${r.length})</span><span>${r.map((R) => this._picMode ? gs(R) : "").join(" ")}</span></div>` : g}
+        ${!n.length && !(c != null && f.length) ? d`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? "🌙" : "🌤️"}</span><span>${this._night ? `Sleep time. ${this.kid.older ? "Sleep well." : "See you in the morning."}` : "Nothing right now. Enjoy!"}</span></div>` : g}
       </div>`}
       ${this._famLine(m)}
     </section>`;
@@ -11508,35 +11510,35 @@ const cp = 15, Gg = (a) => {
     })}</div>` : g;
   }
   /** One job at a time: Now, Next, and the rest tucked away. */
-  _focusList(t, e, i, s, o = null, r = []) {
-    const [n, l, ...h] = s ? [s, ...t] : t;
-    if (l?.uid !== this._nextUid && (this._nextUid = l?.uid ?? ""), !n && o != null && !this._picMode && e) return d`<div class="focus" data-fits><div class="amdone" data-amdone role="status"><span class="amtick" aria-hidden="true">${Pe(40)}</span><h2 class="t-head">${this._amDoneWords()}</h2></div>
-      ${r.length ? d`<div class="sec" data-latertoday><h2>Later today</h2></div><div class="list scrolly" @scroll=${Wt}>${r.map((c) => this._row(c))}</div>` : g}</div>`;
-    if (!n && this._picMode && e && !this._wind) return d`<div class="focus"><div class="allset">
-      <div class="party"><svg class="burstart" viewBox="0 0 340 276" aria-hidden="true">${[[40, 60, 30, "#f5b301"], [300, 50, 26, "#ef476f"], [20, 170, 22, "#06d6a0"], [318, 180, 28, "#f5b301"], [80, 240, 18, "#118ab2"], [262, 244, 20, "#ef476f"], [170, 14, 20, "#06d6a0"]].map(([c, f, u, m]) => k`<path transform="translate(${c} ${f}) scale(${u / 24}) translate(-12 -12)" d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z" fill=${m} stroke="rgba(0,0,0,.25)" stroke-width="1"></path>`)}</svg>
+  _focusList(t, e, i, s, o = null, r = [], n = !0) {
+    const [l, h, ...p] = s ? [s, ...t] : t;
+    if (h?.uid !== this._nextUid && (this._nextUid = h?.uid ?? ""), !l && o != null && !this._picMode && (e || !n)) return d`<div class="focus" data-fits><div class="amdone" data-amdone role="status"><span class="amtick" aria-hidden="true">${Pe(40)}</span><h2 class="t-head">${this._amDoneWords(n)}</h2></div>
+      ${r.length ? d`<div class="sec" data-latertoday><h2>Later today</h2></div><div class="list scrolly" @scroll=${Wt}>${r.map((f) => this._row(f))}</div>` : g}</div>`;
+    if (!l && this._picMode && e && !this._wind) return d`<div class="focus"><div class="allset">
+      <div class="party"><svg class="burstart" viewBox="0 0 340 276" aria-hidden="true">${[[40, 60, 30, "#f5b301"], [300, 50, 26, "#ef476f"], [20, 170, 22, "#06d6a0"], [318, 180, 28, "#f5b301"], [80, 240, 18, "#118ab2"], [262, 244, 20, "#ef476f"], [170, 14, 20, "#06d6a0"]].map(([f, u, m, b]) => k`<path transform="translate(${f} ${u}) scale(${m / 24}) translate(-12 -12)" d="M12 2.800l2.850 5.900 6.450.900-4.700 4.550 1.150 6.450L12 17.500l-5.750 3.100 1.150-6.450L2.700 9.600l6.450-.900z" fill=${b} stroke="rgba(0,0,0,.25)" stroke-width="1"></path>`)}</svg>
         ${this._drawn ? Ht(this._look, { size: 180, jump: this._jump, label: `${this.kid.name} celebrating: all done`, age: this.kid.age }) : d`<span class="avph"></span>`}</div>
-      ${o != null ? d`<button class="amsay tap pwb" data-amdone @click=${(c) => {
-      this._sound("tap"), Q("Morning jobs done!", c.currentTarget);
+      ${o != null ? d`<button class="amsay tap pwb" data-amdone @click=${(f) => {
+      this._sound("tap"), Q("Morning jobs done!", f.currentTarget);
     }}>${Rt(d`<span class="amtick">${Pe(44)}</span>`, "Morning jobs done!")}</button>` : d`<h2 class="t-head">All done!</h2>`}
       <button class="seedone tap" @click=${() => {
       this._showAll = !0, this._sound("tap"), Q("Here is everything you did.");
     }}>${vm}<span>See what I did</span></button></div></div>`;
-    if (!n) return d`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? "🌙" : "🎉"}</span>
+    if (!l) return d`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? "🌙" : "🎉"}</span>
       <h2 class="t-head">${this._night ? "Sleep time" : this._wind ? "All set for bed" : e ? "All done!" : "Nothing right now"}</h2>
       <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? this.kid.older ? "Sleep well." : "See you in the morning." : this._wind ? "Sleep well." : e ? i ? "More later. Enjoy your free time!" : "Great work today." : "Enjoy!"}</span>
       ${e ? d`<button class="pill tap ${this._picMode ? "pwb" : ""}" @click=${() => {
       this._showAll = !0, this._picMode && Q("Here is everything you did.");
     }}>${this._picMode ? Rt(vm, "See what I did") : "See what I did"}</button>` : g}</div></div>`;
-    const p = h.length;
-    return this._picMode ? this._reachFocus(n, l, p, e, s) : d`<div class="focus" data-fits>
+    const c = p.length;
+    return this._picMode ? this._reachFocus(l, h, c, e, s) : d`<div class="focus" data-fits>
       <span class="label">Now</span>
-      ${this._picMode ? d`<div class="picwrap">${this._pic(n, "big")}${this._reader()}</div>` : this._row(n, !0)}
-      ${l ? d`<span class="label">Next</span>${this._picMode ? this._pic(l, "small") : this._row(l, !1, !0)}` : g}
+      ${this._picMode ? d`<div class="picwrap">${this._pic(l, "big")}${this._reader()}</div>` : this._row(l, !0)}
+      ${h ? d`<span class="label">Next</span>${this._picMode ? this._pic(h, "small") : this._row(h, !1, !0)}` : g}
       <span style="flex:1"></span>
-      ${p || e ? d`<button class="later tap" @click=${() => {
+      ${c || e ? d`<button class="later tap" @click=${() => {
       this._showAll = !0, this._sound("tap");
     }}>
-        <span>${p ? `Later: ${p} more` : l ? "One more after this" : s ? "" : "That’s the last one!"}${e ? `${p || !s || l ? " · " : ""}${e} done ✓` : ""}</span><span>Show all</span></button>` : g}
+        <span>${c ? `Later: ${c} more` : h ? "One more after this" : s ? "" : "That’s the last one!"}${e ? `${c || !s || h ? " · " : ""}${e} done ✓` : ""}</span><span>Show all</span></button>` : g}
     </div>`;
   }
   /** (batch 13, R-051) the youngest's Now and Next, side by side under his reach line: Now large on the left with "Read my jobs" in its
@@ -11733,7 +11735,7 @@ const cp = 15, Gg = (a) => {
     })}`;
   }
   _tabs() {
-    const t = !!this.kid.older, i = this.oneAtATime && !this._tabPicked && this._block().todo.length > 0 || t && !this._tabPicked ? "week" : this._tab, s = (l, h, p, c = h) => d`<button class="tab tap ${p ? "pwb" : ""}" data-tab=${l} aria-pressed=${String(i === l)} @click=${() => {
+    const t = !!this.kid.older, i = this.oneAtATime && !this._tabPicked && this._block().dayTodo.length > 0 || t && !this._tabPicked ? "week" : this._tab, s = (l, h, p, c = h) => d`<button class="tab tap ${p ? "pwb" : ""}" data-tab=${l} aria-pressed=${String(i === l)} @click=${() => {
       this._tab = l, this._tabPicked = !0, this._sound("tap"), this._picMode && Q(c);
     }}>${p ? Rt(p, h) : h}</button>`, o = this._have(), r = this._picMode ? s("rewards", `My stars · ${Math.floor(o / this._star)}`, Ra(!0, 24), "My stars") : s("rewards", `Rewards · ${o}`), n = this._picMode ? s("week", "Coming up", p5(this._now)) : s("week", t ? "My week" : "📅 My week");
     return d`<section class="glass card tabcard" aria-label=${i === "rewards" ? "Rewards" : "Week"}>
