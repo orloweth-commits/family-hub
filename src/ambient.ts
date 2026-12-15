@@ -73,7 +73,8 @@ export class FhAmbient extends LitElement {
   static properties = { look: { reflect: true }, theme: { reflect: true }, tod: {}, calm: { type: Boolean }, hold: { type: Boolean }, demo: {}, front: { type: Boolean, reflect: true }, dark: { type: Boolean, reflect: true }, _guest: { state: true }, _lay: { state: true } };
   dark = false;
   look = 'glass'; theme = 'sea'; tod: Ctx['tod'] = 'day'; calm = false;
-  /** the card sets this while a sheet, the night screen or an alarm is up: a `solo` world then sends its visitor away and waits */
+  /** the card sets this while a sheet, the night screen or an alarm is up, and (batch 29, R-121) through the school morning's hold: no
+   *  visitor is planned while it is set (`_t` is cleared), and a `solo` world sends its visitor away. Planning starts again when it is cleared. */
   hold = false;
   /** show one visitor straight away, by id (the preview and the tests use this) */
   demo = '';
@@ -126,12 +127,14 @@ export class FhAmbient extends LitElement {
     if (ch.has('demo') && this.demo) { const v = (sc?.cast ?? []).find((x) => x.id === this.demo && !!x.front === this.front); if (v) this._show(v, true); }
     if (ch.has('calm') && this.calm) this._guest = null;
     if (ch.has('hold') && this.hold && sc?.solo) this._leave();
+    if (ch.has('hold')) { if (this.hold) { clearTimeout(this._t); this._t = 0; } else if (ch.get('hold') === true) this._plan(); }
   }
 
   /** The next visitor comes after a while: sooner the first time, then every half-minute to a minute and a half.
    *  A `solo` world is run from the back layer alone, and its gap is counted from when the last visitor has gone. */
   private _plan(first = false): void {
     clearTimeout(this._t);
+    if (this.hold) { this._t = 0; return; }
     const gap = this._scene?.solo ? this._scene.gap : undefined;
     this._t = window.setTimeout(() => {
       const sc = this._scene;

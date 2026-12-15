@@ -20,6 +20,7 @@ import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } fro
 import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type Answer, type Ask, type Verdict } from './approve';
 /** a line of the asks list, as Home Assistant gives it */
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
+import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
@@ -98,7 +99,7 @@ const lsSet = (k: string, v: unknown): void => { try { localStorage.setItem(k, J
 export class FhKid extends LitElement {
   readonly lookCtl = new LookController(this);
   readonly fitCtl = new FitController(this as never);
-  static styles = [styles, css`
+  static styles = [styles, bringCss, css`
     :host { display: flex; gap: 16px; flex: 1; min-height: 0; position: relative; }
     .hero { width: 330px; flex-shrink: 0; border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative; overflow: hidden; }
     /* a short screen (a laptop inside Home Assistant): the hero card closes its gaps a little, so the studio button at its foot is never cut by the card's edge */
@@ -296,6 +297,11 @@ export class FhKid extends LitElement {
     .pic.small { min-height: 0; flex: 0 0 112px; flex-direction: row; justify-content: flex-start; gap: 16px; padding: 10px 76px 10px 20px; opacity: .85; }
     .pic.small .e { font-size: var(--fs-d4); }
     .pic.small .pt { font-size: var(--fs-4); }
+    /* (batch 29, R-048) a school morning: what to bring and wear, the morning board's tiles in one short row under his jobs */
+    .bring { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; flex-shrink: 0; }
+    .bring .tile { min-width: 64px; min-height: 64px; padding: 4px 8px; border-radius: 14px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: color-mix(in srgb, var(--accent) 18%, var(--chip)); }
+    .bring .te { font-size: var(--fs-6); line-height: 1.1; } .bring .tl { font-size: var(--fs-1); font-weight: var(--w-bold, 700); line-height: 1.1; text-align: center; }
+    :host([data-dark]) .bring .tile { background: var(--chip-strong); }
     /* (batch 28, R-043) a school morning with his routine done: a tick and the leaving time; the rest of the day under "Later today" */
     .amdone { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 18px; background: color-mix(in srgb, var(--ok) 14%, transparent); }
     .amdone .amtick, .amsay .amtick { display: inline-grid; place-items: center; flex: none; color: var(--ok); }
@@ -494,7 +500,7 @@ export class FhKid extends LitElement {
   /** (batch 14b) the block whose end was already said with its last tick's line */
   private _saidAll = '';
   static properties = {
-    hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
+    hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, bring: { attribute: false }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, nightStart: {}, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
     _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
@@ -518,6 +524,8 @@ export class FhKid extends LitElement {
   morning = false;
   /** (batch 28, R-043) his leaving time today in minutes since midnight while the school morning's window is open, else -1 (from the card) */
   leaveAt = -1;
+  /** (batch 29, R-048) what he brings and wears today, from the card (the morning board's own list), in the school morning's window; else empty */
+  bring: string[] = [];
   jarTarget = 120;
   jarReward = 'a family treat';
   privateWords: string[] = [];
@@ -1520,7 +1528,15 @@ export class FhKid extends LitElement {
         ${!visible.length && !(am != null && after.length) ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}
       ${this._famLine(left)}
+      ${this._bringRow(am)}
     </section>`;
+  }
+
+  /** (batch 29, R-048) a school morning, in the window: the morning board's tiles of what to bring and wear, under the same heading. A reading
+   *  child's page only: the youngest's page keeps his routine alone, and his column of the board shows him the same pictures and says them. */
+  private _bringRow(am: number | null): TemplateResult | typeof nothing {
+    if (am == null || this._picMode || !this.bring.length) return nothing;
+    return html`<div class="bring" data-bring role="group" aria-label=${`${BRING_HEAD}: ${this.bring.map((x) => tileOf(x)[1]).join(', ')}`}><span class="label">${BRING_HEAD}</span>${this.bring.map(bringTile)}</div>`;
   }
 
   /** (batch 37, R-032) wind-down: the day's family jobs, still to tick, in one quiet line of their own under the bedtime routine. They never join the

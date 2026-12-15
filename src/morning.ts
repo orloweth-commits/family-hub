@@ -15,6 +15,8 @@ import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
 import { KID_SAY, kidRest } from './pin';
 import { spark } from './sparks';
 import { icon } from './icons';
+import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
+import { SUN_WORDS, tipOfThing } from './weather';
 
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** Is this event on that day? The planner's own rule, so an event that began yesterday and is still running (a camp) shows here too. */
@@ -30,10 +32,6 @@ export const HOLD_SAY = 'Hold to undo that.', ASK_SAY = 'Ask a parent to change 
 const readTicks = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem('fh-ticks') || '{}') as Record<string, number>; } catch { return {}; } };
 const isAm = (c: ParsedChore): boolean => c.lane === 'routine' && c.slot === 'am';
 
-/** A picture for something to bring or wear, for a child who cannot read yet: the emoji already in its name, or one that fits the words. */
-const TILE_PICS: [RegExp, string][] = [[/hat|cap/i, '🧢'], [/sunscreen|sun cream/i, '🧴'], [/library|book|reader/i, '📚'], [/swim|bathers|togs|towel/i, '🩱'], [/sport|uniform|shirt/i, '👕'], [/shoe|runner|boot/i, '👟'], [/jumper|jacket|coat|rain/i, '🧥'],
-  [/lunch|sandwich/i, '🥪'], [/fruit|snack|crunch/i, '🍎'], [/water|drink|bottle/i, '🚰'], [/trumpet/i, '🎺'], [/clarinet|recorder|flute/i, '🎶'], [/violin|guitar/i, '🎻'], [/music|instrument|band/i, '🎵'], [/homework|note|form|slip/i, '📝'],
-  [/tennis|racquet/i, '🎾'], [/ball|soccer|footy|netball/i, '⚽'], [/scooter|bike|helmet/i, '🛴'], [/toy|teddy|show/i, '🧸'], [/art|paint|smock/i, '🎨']];
 /** A count of minutes in words, for the clock's spoken name. */
 const minWords = (m: number): string => `${m} minute${m === 1 ? '' : 's'}`;
 const NUM = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
@@ -57,6 +55,20 @@ export const ownEvents = (k: KidConfig, events: CalEvent[], now: Date, privateWo
  *  else parts them, in the card and the evening digest alike (`wordsOf` there does the same in the template). */
 const wordsOf = (s: string): string => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 export const namesKid = (title: string, name: string): boolean => { const n = wordsOf(name).trim(); return !!n && wordsOf(title).includes(` ${n} `); };
+/** What a child brings or wears today: his weekday's list, the rules his events match, and (UV 3 or more) a hat and sunscreen, in Weather's
+ *  words. (batch 29, R-048) Shared by the morning board and his own page in the window, so the two say the same things. */
+export const bringFor = (k: KidConfig, evs: CalEvent[], now: Date, rules: BringRule[], uv: number): string[] => {
+  const out = new Set<string>(k.bring?.[DOW[now.getDay()]] ?? []);
+  // family events only count when they mention this child by name
+  const text = evs.filter((e) => !e.priv && (e.who === k.name || namesKid(e.title, k.name))).map((e) => e.title.toLowerCase()).join(' | ');
+  for (const r of rules) {
+    if (r.kid && r.kid !== k.name) continue;
+    if (new RegExp(r.match, 'i').test(text)) out.add(r.item);
+  }
+  // one hat: the UV's only when his own list does not already have one
+  if (uv >= 3 && ![...out].some((x) => tipOfThing(x) === 'sun')) out.add(SUN_WORDS);
+  return [...out];
+};
 const minsOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
 /** Leave time in minutes since midnight: his first own event before 10am less the travel time, else his usual time.
  *  (batch 26, R-047) An event pulls his time earlier only while it is the reason for leaving: when it is still running at his usual time, or
@@ -87,11 +99,6 @@ export const nextLeave = (kids: KidConfig[], events: CalEvent[], now: Date, leav
 };
 /** (batch 26) Names in a list a child reads: "Riley and Charlie", "A, B and C". */
 export const andNames = (names: string[]): string => names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-export const tileOf = (item: string): [string, string] => {
-  const m = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u.exec(item);
-  const name = item.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim() || item;
-  return [m ? m[0] : TILE_PICS.find(([re]) => re.test(item))?.[1] ?? '🎒', name];
-};
 /**
  * "Out the door": the school-morning board, the one screen the morning can be run from.
  * Each child's card carries his current morning job as one big button he can tick from here (the next one follows), what is on
@@ -102,7 +109,7 @@ export const tileOf = (item: string): [string, string] => {
 export class FhMorning extends LitElement {
   readonly lookCtl = new LookController(this);
   readonly fit = new FitController(this);
-  static styles = [styles, css`
+  static styles = [styles, bringCss, css`
     :host { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; position: relative; }
     .board { border-radius: 26px; padding: 12px 20px; display: flex; align-items: center; gap: 18px; }
     .team { flex: 1.4; display: flex; flex-direction: column; gap: 4px; align-items: center; }
@@ -227,6 +234,8 @@ export class FhMorning extends LitElement {
     /* the lower half of each column is for someone who cannot read yet: a picture for each thing to bring or wear. (The time left is on the one clock above, never in a column.) */
     .klow { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+    /* (batch 29, R-048) the heading over what to bring, on the screen (it was only spoken): one short line across the tiles' row */
+    .tiles > .bhead { grid-column: 1 / -1; margin-bottom: -4px; line-height: 1.1; }
     .tile { min-width: 76px; min-height: 84px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 18%, var(--chip)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; }
     .tile .te { font-size: var(--fs-d1); line-height: 1.1; }
     .tile .tl { font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
@@ -309,17 +318,7 @@ export class FhMorning extends LitElement {
   private _list(k: KidConfig): ParsedChore[] { return this._items[kidEntities(k).chores] ?? []; }
   protected willUpdate(ch: PropertyValues): void { if (ch.has('kids') && this._subKey) void this._sub(); }
 
-  private _bring(k: KidConfig, evs: CalEvent[]): string[] {
-    const out = new Set<string>(k.bring?.[DOW[this._now.getDay()]] ?? []);
-    // family events only count when they mention this child by name
-    const text = evs.filter((e) => !e.priv && (e.who === k.name || namesKid(e.title, k.name))).map((e) => e.title.toLowerCase()).join(' | ');
-    for (const r of this.rules) {
-      if (r.kid && r.kid !== k.name) continue;
-      if (new RegExp(r.match, 'i').test(text)) out.add(r.item);
-    }
-    if (this.uv >= 3) out.add('Hat 🧢');
-    return [...out];
-  }
+  private _bring(k: KidConfig, evs: CalEvent[]): string[] { return bringFor(k, evs, this._now, this.rules, this.uv); }
 
   /** A child's own events today (their calendar, or family events that name them). */
   private _own(k: KidConfig): CalEvent[] { return ownEvents(k, this.events, this._now, this.privateWords); }
@@ -557,7 +556,7 @@ export class FhMorning extends LitElement {
             <div class="klow">
               ${gone ? html`<div class="lchip" data-part="leaves"><span>Left</span></div>`
                 : differs ? html`<div class="lchip" data-part="leaves"><span class="lmins">${kl > 0 ? `${kl} min` : 'Time to go!'}</span><span class="lt">leave ${t12(lv.at)}${lv.why !== 'school' ? ` · ${lv.why}` : ''}</span></div>` : nothing}
-              ${bring.length ? html`<div class="tiles" data-part="bring">${bring.map((x) => { const [pic, name] = tileOf(x); return html`<span class="tile"><span class="te" aria-hidden="true">${pic}</span><span class="tl">${name}</span></span>`; })}</div>` : nothing}
+              ${bring.length ? html`<div class="tiles" data-part="bring" role="group" aria-label=${BRING_HEAD}><span class="label bhead" data-bringhead>${BRING_HEAD}</span>${bring.map(bringTile)}</div>` : nothing}
             </div>
           </section>`;
         })}
