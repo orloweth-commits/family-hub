@@ -170,6 +170,27 @@ const down = (page, d) => page.evaluate((d) => window.__haDown(d), d);
   ok('then the line is gone and the week is read again', (await line(page)) === '' && await R(page, () => document.querySelector('family-hub-card')._events.length > 5));
   await page.context().close(); }
 
+// ---- batch 35 (R-028): a tick with no answer in 12 s is a wait, then read again ----
+// The house's script runs from its real text through the repo's stand-in (&tickscript=1, window.__tickEngine). Its run is done at once and
+// its answer comes 20 s later (window.__tickLate, on the page's clock): Home Assistant slow to answer, not down.
+{ const { tickEngine } = await import('./lib/tick.mjs');
+  try {
+    const page = await open('page=kid&kid=0&tickscript=1'); await page.exposeFunction('__tickEngine', tickEngine(ROOT));
+    const fold = (t) => String(t ?? '').replace(/[’‘]/g, '\'').replace(/\s+/g, ' ').trim();
+    const kidLine = () => R(page, () => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.shadowRoot.querySelector('.says .toast:not([data-closing])')?.textContent ?? '').then(fold);
+    const pts = () => R(page, () => Number(document.querySelector('family-hub-card').hass.states['input_number.riley_points'].state));
+    const p0 = await pts(); await R(page, () => { window.__tickLate = 20000; window.__calls = []; });
+    await page.locator('family-hub-card').locator('fh-kid').locator('.job.row[data-uid]', { hasText: 'Unpack the dishwasher' }).locator('.hit').first().click(); await page.waitForTimeout(400);
+    await run(page, 12500); await page.waitForTimeout(600); const at12 = await kidLine();
+    await run(page, 3000); const after = await kidLine(), p1 = await pts();
+    const st = await R(page, () => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Unpack the dishwasher')?.status);
+    const c = (await calls(page, /fh_tick|fh_add_points|update_item/)).length;
+    ok('35 (R-028): a tick Home Assistant has not answered in 12 s says “Not sure that went through. Checking…”, reads the job again, finds it paid, and keeps it ticked with no failure said (+10 once, one call)',
+      at12 === fold('Not sure that went through. Checking…') && !/didn|not ticked|Look again/.test(after) && st === 'completed' && p1 === p0 + 10 && c === 1, { at12, after, st, p0, p1, c });
+    await page.context().close();
+  } catch (e) { ok(`35: the slow tick (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+// ---- end batch 35 ----
+
 console.log(`\nerrors: ${errs.length ? '\n' + [...new Set(errs)].map((e) => ' - ' + e).join('\n') : 'none'}`);
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

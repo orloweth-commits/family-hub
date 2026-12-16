@@ -91,7 +91,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.93';
+const VERSION = '0.38.94';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -1870,14 +1870,10 @@ export class FamilyHubCard extends LitElement {
       keepTimer(e.slug, null); retryAt.delete(e.slug);
       let ticked = false;
       if (kind === 'practice' && c && c.status !== 'completed') {
-        let saved = false;
-        try { await tickAndPay(h, e, c, false, () => { saved = true; }); }
-        catch {
-          // not saved: put back (unless a new timer has been started meanwhile) and tried again in 30 s
-          if (!saved) { if (!keptTimer(e.slug)) keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); return; }
-          // ticked, but its points did not go: said, as his page says it
-          this._say(`${k.name}’s practice is ticked, but its points didn’t save. Ask a parent.`);
-        }
+        // (batch 35, R-028) one act: ticked and paid, or put back (the card, not the script, puts it back). Not done: the timer is kept
+        // (unless a new one has been started meanwhile) and the end tried again in 30 s; a repeat that finds it done and paid does nothing
+        try { await tickAndPay(h, e, c, false); }
+        catch { if (!keptTimer(e.slug)) keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); return; }
         ticked = true; markTicked(c.uid, false);
       }
       // a song's end is the music stopping: the pause is sent (not when found late: something else may be playing there by then), and nothing is added to it

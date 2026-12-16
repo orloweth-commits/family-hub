@@ -9,9 +9,7 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 TZ = timezone(timedelta(hours=8))
 
-def run(auto, sc):
-    now = datetime.fromisoformat(sc['now']).astimezone(TZ)
-    S = sc.get('states', {})
+def make_env(now, S):
     env = ImmutableSandboxedEnvironment()
     class _St:
         def __init__(self, e): self.state = S[e]['state']; self.attributes = S[e].get('attributes') or {}; self.last_changed = datetime.fromisoformat(S[e]['last_changed']) if S[e].get('last_changed') else now
@@ -42,6 +40,16 @@ def run(auto, sc):
                        as_datetime=as_datetime, strptime=lambda s, f: datetime.strptime(s, f))
     # (batch 26) Home Assistant's regex_replace(value, find, replace, ignorecase)
     def regex_replace(v, find='', replace='', ignorecase=False): import re as _re; return _re.sub(find, replace, str(v), flags=_re.I if ignorecase else 0)
+    # (batch 35) bool(default) and is_number, as in Home Assistant
+    def to_bool(v, default=False):
+        if isinstance(v, bool): return v
+        t = str(v).strip().lower()
+        return True if t in ('true', 'yes', 'on', 'enable', '1') else False if t in ('false', 'no', 'off', 'disable', '0', 'none') else default
+    def is_number(v):
+        try: f = float(v); return f == f and f not in (float('inf'), float('-inf'))
+        except Exception: return False
+    env.filters.update(bool=to_bool, is_number=is_number)
+    env.tests.update(number=is_number)
     env.filters.update(regex_replace=regex_replace, as_local=as_local, timestamp_custom=timestamp_custom, from_json=lambda s: json.loads(s), float=to_float, int=to_int, as_datetime=as_datetime)
     def render(t, v):
         if not isinstance(t, str) or '{' not in t: return t
@@ -58,6 +66,12 @@ def run(auto, sc):
     fl = lambda ic: re.I if ic else 0
     env.tests.update(match=lambda v, pat, ignorecase=False: re.match(pat, str(v), fl(ignorecase)) is not None, search=lambda v, pat, ignorecase=False: re.search(pat, str(v), fl(ignorecase)) is not None)
     env.filters.update(regex_findall=lambda v, find='', ignorecase=False: re.findall(find, str(v), fl(ignorecase)), to_json=lambda v: json.dumps(v, ensure_ascii=False))
+    return env, render, deep
+
+def run(auto, sc):
+    now = datetime.fromisoformat(sc['now']).astimezone(TZ)
+    S = sc.get('states', {})
+    env, render, deep = make_env(now, S)
     v, sent, asked = dict(sc.get('vars') or {}), [], []
     v.update({k: (deep(t, v)) for k, t in (auto.get('variables') or {}).items()})
     class Stop(Exception): pass
@@ -66,7 +80,7 @@ def run(auto, sc):
     def go(actions):
         for a in actions:
             if 'variables' in a:
-                v.update({k: render(t, v) for k, t in a['variables'].items()})
+                for k, t in a['variables'].items(): v[k] = deep(t, v)  # in order, as Home Assistant does: a later one sees an earlier
             elif 'if' in a:
                 go(a['then'] if truth(a['if']) else a.get('else', []))
             elif 'stop' in a:
@@ -87,7 +101,87 @@ def run(auto, sc):
     except Stop as e: stopped = str(e)
     return {'name': sc['name'], 'title': v.get('title'), 'message': v.get('message'), 'sent': sent, 'asked': asked, 'stopped': stopped, 'vars': {k: v[k] for k in ('verdict', 'can', 'aid', 'who', 'msg', 'used', 'room', 'school', 'kind') if k in v}}
 
+# (batch 35) A script run as Home Assistant would run it, against kept state: to-do lists, helpers, and `script.fh_add_points` as the house
+# has it (it floors each helper at zero and does nothing when the child's points are not a number). One step can be made to fail
+# (`fail`: that many runs of script.fh_add_points raise; with continue_on_error the script carries on), and a run can be cut short
+# (`crash_after`: Home Assistant restarting after that many service calls; what was written stays). Calls are run one after another,
+# as `mode: queued` runs them. In: { script (a path to the YAML, or the script itself), world: { now, states, lists, fail }, calls: [fields…],
+# crash_after? }. Out: { answers: [{ answer, stopped, crashed, sent }], world }.
+def run_script(job):
+    import yaml
+    spec = job['script']
+    if isinstance(spec, str):
+        with open(spec, encoding='utf8') as f: spec = yaml.safe_load(f)
+    W = job['world']; S = W.setdefault('states', {}); L = W.setdefault('lists', {})
+    now = datetime.fromisoformat(W['now']).astimezone(TZ)
+    env, render, deep = make_env(now, S)
+    out = []
+    class Stop(Exception): pass
+    class Crash(Exception): pass
+    for call in job['calls']:
+        v = dict(call); sent = []; ans = {'answer': None, 'stopped': None, 'crashed': False, 'sent': sent}
+        def num(e): return float(S[e]['state']) if e in S else None
+        def add_points(d):
+            if W.get('fail', 0) > 0: W['fail'] -= 1; raise RuntimeError('script.fh_add_points failed')
+            kid = d['kid']; p, l, g = f'input_number.{kid}_points', f'input_number.{kid}_lifetime_points', f'input_number.{kid}_grow'
+            if p not in S: return
+            def is_n(e): return e in S and render('{{ x | is_number }}', {'x': S[e]['state']}) is True
+            if not is_n(p): return
+            n, gn, jn = int(float(d.get('points') or 0)), int(float(d.get('grow') or 0)), int(float(d.get('jar') or 0))
+            life = d.get('lifetime', True); life = life if isinstance(life, bool) else str(life).lower() == 'true'
+            def bump(e, by): S[e]['state'] = str(max(0, int(float(S[e]['state'])) + by))
+            if n: bump(p, n)
+            if n and life and is_n(l): bump(l, n)
+            if gn and is_n(g): bump(g, gn)
+            if jn and is_n('input_number.family_jar'): bump('input_number.family_jar', jn)
+        def service(a):
+            if 'crash_after' in job and job['crash_after'] is not None:
+                if job['crash_after'] <= 0: raise Crash()
+                job['crash_after'] -= 1
+            act = a['action']; t = deep(a.get('target') or {}, v); d = deep(a.get('data') or {}, v)
+            sent.append({'to': act, 'target': t, **d})
+            ent = t.get('entity_id')
+            if act == 'todo.get_items':
+                want = d.get('status') or ['needs_action']
+                return {ent: {'items': [dict(i) for i in L.get(ent, []) if i['status'] in want]}} if ent in L else None
+            if act == 'todo.update_item':
+                if ent not in L: raise RuntimeError('no such list')
+                it = next((i for i in L[ent] if i['uid'] == d['item'] or i['summary'] == d['item']), None)
+                if it is None: raise RuntimeError('no such item')
+                if 'status' in d: it['status'] = d['status']
+                if 'description' in d: it['description'] = '' if d['description'] is None else str(d['description'])  # (as cv.string does)
+                return None
+            if act == 'script.fh_add_points': return add_points(d)
+            raise RuntimeError('the stand-in does not know ' + act)
+        def go(steps):
+            for a in steps:
+                if 'variables' in a:
+                    for k, t in a['variables'].items(): v[k] = deep(t, v)
+                elif 'if' in a: go(a['then'] if all(render(c['value_template'], v) is True for c in a['if']) else a.get('else', []))
+                elif 'stop' in a:
+                    if a.get('response_variable'): ans['answer'] = v.get(a['response_variable'])
+                    raise Stop(a['stop'])
+                elif 'action' in a:
+                    try: r = service(a)
+                    except Crash: raise
+                    except Exception:
+                        if a.get('continue_on_error'): r = None
+                        else: raise
+                    if a.get('response_variable'):
+                        if r is not None: v[a['response_variable']] = r
+                        else: v.pop(a['response_variable'], None)
+                else: raise RuntimeError('the stand-in does not know the step ' + json.dumps(a)[:80])
+        try: go(spec['sequence'])
+        except Stop as e: ans['stopped'] = str(e)
+        except Crash: ans['crashed'] = True; job['crash_after'] = None  # (the restart cuts that run only; the next runs whole)
+        except Exception as e: ans['error'] = f'{type(e).__name__}: {e}'
+        out.append(ans)
+    return {'answers': out, 'world': W}
+
 job = json.load(sys.stdin)
+if 'script' in job:
+    print(json.dumps(run_script(job)))
+    sys.exit(0)
 out = []
 for sc in job['scenarios']:
     try: out.append(run(sc.get('automation') or job['automation'], sc))

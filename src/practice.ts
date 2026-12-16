@@ -9,8 +9,9 @@
 //   "Start with me"   (`wedge`) ticks nothing and pays nothing; one sound of the "done" class and its line
 //   a song job        (`@song`) ticks nothing and adds no sound: the music stopping is the end; the pause is still sent
 //
-// Tick-and-pay is one function (`tickAndPay`), used by his page, the morning board and the card (batch 35 changes that one function).
-import { inTime, type ParsedChore } from './util';
+// Tick-and-pay is one function (`tickAndPay`), used by his page, the morning board and the card. Since batch 35 (R-028) it is one act:
+// one Home Assistant script (`script.fh_tick`, docs/home-assistant/fh_tick.yaml) ticks the job and pays for it, and answers.
+import { houseDay, inTime, paidOn, SlowError, SLOW_MS, type Chore, type ParsedChore } from './util';
 import type { Hass } from './types';
 
 export interface Practice { uid: string; end: number; mins: number; /** "Start with me": two minutes to get going; it ticks nothing */ wedge?: boolean; /** a job tagged @song: ticks nothing */ song?: boolean }
@@ -40,13 +41,69 @@ export const awardData = (slug: string, c: ParsedChore, sign: 1 | -1): Record<st
   return { kid: slug, points: sign * c.pts, lifetime: true, jar: c.lane === 'job' ? sign : 0, grow: c.lane === 'grow' ? sign : 0, reason: `${sign > 0 ? '' : 'un-ticked '}${c.summary}` };
 };
 
-/** Tick (or take back) one job and pay for it: the list in Home Assistant, then the points script. `saved` runs once the list has it
- *  (the tick stands from there even if the points call then fails). Throws as `inTime` does. */
-export const tickAndPay = async (hass: Hass, e: { slug: string; chores: string }, c: ParsedChore, done: boolean, saved?: () => void): Promise<void> => {
-  await inTime(hass.callService('todo', 'update_item', { item: c.uid, status: done ? 'needs_action' : 'completed' }, { entity_id: e.chores }));
-  saved?.();
-  const data = awardData(e.slug, c, done ? -1 : 1);
-  if (data) await inTime(hass.callService('script', 'fh_add_points', data));
+/** (batch 35) The house's one-act script, and the fields the card sends it. It is used only when it is there, its state is not
+ *  unavailable, its service lists every one of these fields and the child's points are the helper the script works from
+ *  (`input_number.<child>_points`, as `script.fh_add_points` does); otherwise the card makes today's two calls. */
+export const TICK_SCRIPT = 'fh_tick';
+export const TICK_FIELDS = ['list', 'item', 'done', 'kid', 'points', 'lifetime', 'jar', 'grow', 'reason'] as const;
+export const tickScript = (hass: Hass, e: { slug: string; points?: string }): boolean => {
+  const st = hass.states[`script.${TICK_SCRIPT}`], f = (hass.services?.script?.[TICK_SCRIPT] as { fields?: Record<string, unknown> } | undefined)?.fields;
+  return !!st && st.state !== 'unavailable' && !!f && TICK_FIELDS.every((k) => k in f) && (!e.points || e.points === `input_number.${e.slug}_points`);
+};
+/** The script's answer (section 4's contract): ok or not, and a reason key. */
+export interface TickAnswer { ok?: boolean; reason?: string }
+/** A tick or take-back that was not done, said from the script's answer (or from what the card read): the job has been put back.
+ *  `reason`: `spent` (a take-back refused below zero), `not paid`, `missing` (the job is not on the list), `none` (no answer), … */
+export class TickRefused extends Error { constructor(readonly reason: string) { super(`not done: ${reason}`); } }
+
+/** Tick (or take back, `done` true) one job and pay for it, as one act. `saved` runs once the whole act is known to have happened.
+ *  `checking` runs when SLOW_MS has passed with no answer: the job and the points are then read again before either is said.
+ *  The card, not the script, puts the job back (its status only: a paid mark written meanwhile stays, so a repeat is not paid twice): after a call that rejects, after an answer
+ *  that is missing or not ok, and after the re-read shows no payment. Throws TickRefused for a refusal, SlowError when even the re-read
+ *  could not be made (nothing is put back then: it may still land), or the call's own error. */
+export const tickAndPay = async (hass: Hass, e: { slug: string; chores: string; points?: string }, c: ParsedChore, done: boolean, saved?: () => void, checking?: () => void): Promise<void> => {
+  const want: Chore['status'] = done ? 'needs_action' : 'completed', data = awardData(e.slug, c, done ? -1 : 1);
+  const pe = e.points ?? `input_number.${e.slug}_points`, before = Number(hass.states[pe]?.state) || 0;
+  const viaScript = tickScript(hass, e);
+  const putBack = (): Promise<unknown> => inTime(hass.callService('todo', 'update_item', { item: c.uid, status: c.status }, { entity_id: e.chores })).catch(() => undefined);
+  const act = viaScript
+    ? (async (): Promise<void> => {
+      const r = await hass.callWS<{ response?: TickAnswer }>({ type: 'call_service', domain: 'script', service: TICK_SCRIPT, return_response: true,
+        service_data: { list: e.chores, item: c.uid, done: !done, kid: e.slug, points: Number(data?.points ?? 0), lifetime: data?.lifetime ?? true, jar: Number(data?.jar ?? 0), grow: Number(data?.grow ?? 0), reason: String(data?.reason ?? c.summary) } });
+      const a = r?.response;
+      if (!a?.ok) throw new TickRefused(a?.reason ?? 'none');
+    })()
+    : (async (): Promise<void> => {
+      await hass.callService('todo', 'update_item', { item: c.uid, status: want }, { entity_id: e.chores });
+      try { if (data) await hass.callService('script', 'fh_add_points', data); }
+      catch { throw new TickRefused('not paid'); }
+    })();
+  const timer = new Promise<'slow'>((yes) => { window.setTimeout(() => yes('slow'), SLOW_MS); });
+  try {
+    if (await Promise.race([act.then(() => 'done' as const), timer]) === 'done') { saved?.(); return; }
+  } catch (err) {
+    // a refusal below zero changed nothing; any other refusal or failure may have left the job set: it is put back
+    if (!(err instanceof TickRefused && err.reason === 'spent')) await putBack();
+    throw err instanceof TickRefused ? err : new TickRefused(err instanceof SlowError ? 'slow' : 'failed');
+  }
+  // no answer in SLOW_MS: a wait, said as one, then the job and the points read again before saying either way
+  act.catch(() => undefined); checking?.();
+  let job: Chore | undefined, pts = before;
+  try {
+    const [items, st] = await inTime(Promise.all([
+      hass.callWS<{ items: Chore[] }>({ type: 'todo/item/list', entity_id: e.chores }),
+      hass.callApi<{ state: string }>('GET', `states/${pe}`).catch(() => null)]));
+    job = items.items.find((x) => x.uid === c.uid); pts = Number(st?.state ?? before);
+  } catch { throw new SlowError('no answer, and the job could not be read again'); }
+  const marked = paidOn(job?.description) === houseDay();
+  // with the script the job's own mark is the proof; with two calls, the points helper moved by the job's points
+  // (a job worth nothing to pay is never marked: its status is the whole act)
+  const paidNow = !data ? job?.status === want : viaScript
+    ? (done ? job?.status === 'needs_action' && !marked : job?.status === 'completed' && marked)
+    : job?.status === want && (!data || !Number(data.points) || (done ? pts <= before + Number(data.points) : pts >= before + Number(data.points)));
+  if (paidNow) { saved?.(); return; }
+  await putBack();
+  throw new TickRefused('not paid');
 };
 
 /** Timers being ended now, by child: one end at a time for each, across a card made afresh (module state, not the card's). */

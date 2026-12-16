@@ -12,6 +12,7 @@
  * (being checked, or waiting on something else). Colour is never the only cue: every row says what it means in words.
  * ------------------------------------------------------------------ */
 
+import { TICK_FIELDS, TICK_SCRIPT } from './practice';
 import { houseUp, heardAt } from './house';
 import { reachable } from './online';
 import { agoWords, forWords, isWall, screenId } from './trust';
@@ -261,8 +262,9 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   // (batch 25, R-040) the automations the card writes, and the two installed by hand from what it gives: each compared with what the card
   // would write now. It reads and names; each name opens the section whose card holds "Update it" (the note reminders, with no section,
   // are written from the row). Nothing is updated by itself.
-  { const row = autosRow(hass, cfg, reads?.autos, ha);
-    if (row) groups.push({ id: 'autos', title: 'Scripts and automations', rows: [row] }); }
+  { const row = autosRow(hass, cfg, reads?.autos, ha), tick = tickRow(hass, cfg, ha);
+    const rows = [row, tick].filter((r): r is HealthRow => !!r);
+    if (rows.length) groups.push({ id: 'autos', title: 'Scripts and automations', rows }); }
 
   // this screen
   const screen: HealthRow[] = [];
@@ -314,6 +316,18 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
 
 const AUTO_ROW = 'Scripts and automations';
 /** The row: null when the card writes nothing in this house and Home Assistant holds none of them. */
+/** (batch 35, R-028) Whether a tick and its points are one act: the house's `script.fh_tick` (docs/home-assistant/fh_tick.yaml), there,
+ *  available and taking every field the panel sends. Without it each tick is today's two calls. Shown only where children are set up. */
+export function tickRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolean): HealthRow | null {
+  if (!cfg.kids?.length) return null;
+  const name = 'Ticks and points';
+  if (!ha || !hass) return { id: 'tick', name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  const st = hass.states[`script.${TICK_SCRIPT}`], f = (hass.services?.script?.[TICK_SCRIPT] as { fields?: Record<string, unknown> } | undefined)?.fields;
+  if (!st) return { id: 'tick', name, mark: 'warn', words: `Each tick is two calls, so a failed second one can leave a job ticked without its points. In Home Assistant: add the script ${TICK_SCRIPT} from the panel’s instructions (docs/home-assistant/${TICK_SCRIPT}.yaml).` };
+  if (st.state === 'unavailable' || !f || !TICK_FIELDS.every((k) => k in f)) return { id: 'tick', name, mark: 'warn', words: `The script ${TICK_SCRIPT} is there but can’t be used, so each tick is two calls. In Home Assistant: paste the script again from the panel’s instructions (docs/home-assistant/${TICK_SCRIPT}.yaml).` };
+  return { id: 'tick', name, mark: 'ok', words: `A tick and its points are one act (the script ${TICK_SCRIPT}).` };
+}
+
 export function autosRow(hass: Hass | undefined, cfg: FamilyHubConfig, held: HealthReads['autos'], ha: boolean): HealthRow | null {
   const name = AUTO_ROW, id = 'autos';
   if (!ha) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
