@@ -85,6 +85,8 @@ const worthStars = (pts: number, st: number, s: number): TemplateResult[] => { c
 const worthWords = (pts: number, st: number): string => { const w = Math.floor(pts / st), f = (pts - w * st) / st;
   return [w ? `${w} star${w === 1 ? '' : 's'}` : '', f ? (f === 0.5 ? (w ? 'and a half' : 'Half a star') : (w ? 'and part of one' : 'Part of a star')) : ''].filter(Boolean).join(' '); };
 const tickSvg = (s = 16): TemplateResult => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`;
+/** (batch 32) a spend or ask question nobody answers closes after this long (it covers the youngest's tab bar) */
+const SPEND_OPEN_MS = 20_000;
 /** (batch 32) the youngest's pager arrows: a plain arrow, pointing the way the tiles move in */
 const pageArrow = (d: 1 | -1): TemplateResult => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d > 0 ? 'M5 12h13M12 6l6 6-6 6' : 'M19 12H6M12 6l-6 6 6 6'}></path></svg>`;
 const crossSvg = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
@@ -400,6 +402,8 @@ export class FhKid extends LitElement {
     .rwlist > .rw .cost { flex-shrink: 0; }
     :host(:not([data-pic])) .side > .tabcard[data-rw] { gap: 6px; padding-top: 12px; padding-bottom: 12px; }
     .rw[data-asking] { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .tabcard > .rw.ask.rwq { background: var(--sel-bg); }
+    :host([data-phone]) .side > .tabcard[data-rw] { overflow: visible; }
     .tabcard > .rwq { flex-shrink: 0; position: sticky; bottom: 0; z-index: 2; box-shadow: var(--sel-ring), 0 10px 28px -14px rgba(0, 0, 0, .45); animation: rwqin var(--m-3, 240ms) var(--e-out, ease) 1; }
     .tabcard > .rw.ask.rwq .q { flex: 1 1 0; min-width: 62%; }
     .tabcard[data-q] > .rwlist { -webkit-mask-image: none; mask-image: none; }
@@ -413,7 +417,7 @@ export class FhKid extends LitElement {
     .tabrow > .tabs { flex: 1 1 0; min-width: 0; }
     .tabrow > .tabs { padding: 3px; gap: 4px; }
     .tabrow .tab.pwb { padding-left: 2px; padding-right: 2px; }
-    .tabrow .pww { display: none; }
+    .tabrow .pww { white-space: nowrap; font-size: var(--fs-1); letter-spacing: -.01em; }
     :host([data-pic]) button.pgarrow { flex: 0 0 72px; width: 72px; min-width: 72px; min-height: 72px; padding: 0; border-radius: 22px; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; }
     /* while his question is open it takes the tile's and the bar's place, so the card keeps its height and Yes and Not now sit low */
     :host([data-pic]) .tabcard[data-q] > :is(.rwpager, .tabrow, .tabs) { display: none; }
@@ -441,10 +445,11 @@ export class FhKid extends LitElement {
     .jar { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: calc(100% + 16px); min-height: 42px; margin: -8px; padding: 8px; text-align: left; border-radius: 16px; }
     .jar .jargo { flex: 1; min-width: 0; font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.25; }
     .jar .jari { flex-shrink: 0; line-height: 0; color: var(--ink2); }
-    /* (batch 32, R-114) how it fills, and today's count on a line of its own above it: each at least 44 px high, by padding */
-    .jarwhy { margin: 0; box-sizing: border-box; min-height: 44px; padding: 6px 0; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); line-height: 1.35; }
+    .jarwhy { margin: 0; box-sizing: border-box; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); line-height: 1.35; }
     .jarwhy b { font-weight: var(--w-bold, 700); color: var(--ink); }
-    .jarwhy b[data-act='jar-today'] { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 4px 0; }
+    /* (batch 32, R-114) the jar's rule line under Family jobs and today's count in the open jar: 44 px each, by padding. Neither is pressed, so
+       the padding is given back by a margin (the layout stays as it was) and a press there reaches what is under it */
+    [data-act='jar-rule'], .jarwhy b[data-act='jar-today'] { display: inline-block; box-sizing: border-box; min-height: 44px; padding: 12px 0; margin: -12px 0; pointer-events: none; }
     /* a marble: the small glass ball that flies from a ticked family job into the jar */
     .marble { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.85) 0 14%, transparent 42%), var(--accent); box-shadow: inset 0 -2px 3px rgba(0,0,0,.22); }
     .marble.fly { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: 60; pointer-events: none; }
@@ -932,9 +937,18 @@ export class FhKid extends LitElement {
       // (the list rests on rows' tops: the row is brought to the top of the list when it is not wholly in view)
       if (row && l) { const a = row.offsetTop - l.offsetTop, b = a + row.offsetHeight; if (a < l.scrollTop || b > l.scrollTop + l.clientHeight) l.scrollTop = Math.max(0, a - 6); }
       this.renderRoot.querySelector<HTMLElement>('.rw.ask')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    // (batch 32) the question takes the focus as it opens and gives it back to its row or tile as it closes; one nobody answers closes
+    // after a while (on the youngest's page it covers his tab bar)
+    if (ch.has('_spend')) {
+      const was = (ch.get('_spend') as string | undefined) ?? '', root = this.renderRoot as ShadowRoot;
+      clearTimeout(this._spendT);
+      if (this._spend) { if (!was) root.querySelector<HTMLElement>('.rwq button:not([disabled])')?.focus({ preventScroll: true });
+        this._spendT = window.setTimeout(() => { if (!this._saving && !this._held) this._spend = ''; }, SPEND_OPEN_MS); }
+      else if (was && (!root.activeElement || !root.activeElement.isConnected)) [...root.querySelectorAll<HTMLElement>('[data-key]')].find((x) => x.dataset.key === `r:${was}` && x.offsetParent)?.focus({ preventScroll: true });
+    }
     // (batch 32) his pager is back (after a question, a tab, a new page): it shows the tile he was on, not the first
-    { const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
-      if (pg && t.length && pg.offsetParent) { const i = Math.min(this._rwAt, t.length - 1); if (this._pagerAt() !== i) pg.scrollLeft = t[i].offsetLeft - t[0].offsetLeft; } }
+    { const { pg, t } = this._tiles();
+      if (pg && t.length && pg.offsetParent && !this._rwSliding) { const i = this._rwIndex(); if (this._pagerAt() !== i) pg.scrollLeft = t[i].offsetLeft - t[0].offsetLeft; } }
     this._fitSoon();
     // near bedtime and in quiet hours his page keeps quiet: plain buttons make no sound either
     this.toggleAttribute('data-hush', !!this.quiet || !!this._wind);
@@ -950,7 +964,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
@@ -1276,6 +1290,7 @@ export class FhKid extends LitElement {
   /** First tap on a reward: never spends. It says where the child stands, or asks "Spend 50 points?" in the row (or for the PIN, for the big ones). */
   private _rewardTap(r: RewardConfig): void {
     if (Date.now() - this._heldAt < 600) return; // a second tap straight after "Yes" is not a choice
+    if (this._saving || this._held) return; // (batch 32) one question at a time: not while another reward's points are on their way
     const have = this._have();
     // (batch 33's review) on the youngest's page a row that carries a parent's "Not yet" says it first, in the same one line
     const say = (m: string, by?: Element): void => sayLine(this._picMode && this._notYet(r.name) ? `A parent said not yet. Your stars are safe. ${m}` : m, by);
@@ -1781,7 +1796,7 @@ export class FhKid extends LitElement {
       // (batch 33's review) on the youngest's page each of these lines is a picture with its words, and a tap says them
       // (batch 32) there each is a tile of its own in his pager, before the rewards
       const line = (attr: 'owed' | 'asks', pic: string, words: string): TemplateResult => this._picMode
-        ? html`<button class="owedline tap pwb" data-say=${`${words}.`} ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} @click=${(e: Event) => say(`${words}.`, e.currentTarget as Element)}>${pw(pic, words)}</button>`
+        ? html`<button class="owedline tap pwb" data-key=${attr} data-say=${`${words}.`} ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} @click=${(e: Event) => say(`${words}.`, e.currentTarget as Element)}>${pw(pic, words)}</button>`
         : html`<div class="owedline" ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} role="status"><span aria-hidden="true">${pic}</span><span>${words}</span></div>`;
       const asked = this._asked.filter((a) => a.k === 'reward').map((a) => a.name);
       return html`${this._owed.length ? line('owed', '🎁', `Yours. A parent will sort it out: ${this._owed.join(', ')}`) : nothing}${asked.length ? line('asks', '⏳', `Waiting for a parent: ${asked.join(', ')}`) : nothing}`; })();
@@ -1796,42 +1811,58 @@ export class FhKid extends LitElement {
       const pb = this._picMode ? 'pwb' : '', notNow = (): void => { this._spend = ''; this._sound('tap'); if (this._picMode) say('Not now.'); };
       // (batch 32) the question is its own sheet: the row stays as it was, in its place, and is marked as the one being asked about
       let asking = false;
-      if (this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
+      if (q === nothing && this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Ask a parent?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name} · ${words}</span></span>
           <button class="tap ${pb}" data-act="ask-send" @click=${() => { this._heldAt = Date.now(); void this._askFor(r); }}>${this._picMode ? pw(tickSvg(18), 'Ask') : html`${tickSvg(18)}Ask`}</button>${this.pin ? html`<button class="tap save ${pb}" data-act="ask-here" aria-label="A parent is here: use the PIN" @click=${() => { this._spend = ''; void this._redeem(r); }}>${this._picMode ? pw(icon('lock', 20), 'PIN') : 'PIN'}</button>` : nothing}<button class="tap save ${pb}" data-act="ask-no" @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`; }
-      else if ((this._spend === r.name && ok) || held) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" role="group" aria-label="Spend ${words} on ${r.name}?" ?data-held=${held} aria-busy=${saving ? 'true' : nothing}>
+      else if (q === nothing && ((this._spend === r.name && ok) || held)) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" role="group" aria-label="Spend ${words} on ${r.name}?" ?data-held=${held} aria-busy=${saving ? 'true' : nothing}>
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Spend ${words}?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name}</span></span>
           <button class="tap ${pb}" data-act="spend-yes" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : this._picMode ? pw(tickSvg(18), 'Yes') : html`${tickSvg(18)}Yes`}</button><button class="tap save ${pb}" data-act="spend-no" ?disabled=${held} @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`; }
       // for a child who cannot read: a different picture on every row, and the cost as stars: filled for the ones already saved, empty for the ones still to earn
-      return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" data-say=${`${r.name}.`} ?data-asking=${asking} ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : notYet ? `a parent said not yet, ${ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}` : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
+      return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" data-key=${`r:${r.name}`} data-say=${`${r.name}.`} ?data-asking=${asking} ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : notYet ? `a parent said not yet, ${ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}` : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
           <span class="rpic" aria-hidden="true">${pic}</span>
           <span class="n">${r.name}${this._picMode ? html`<span class="stars" style="justify-content:flex-start" aria-hidden="true">${total > 12 ? html`${starSvg(ok, 20)}<b style="font-size:var(--fs-2);line-height:20px;margin-left:4px">${got} / ${total}</b>` : Array.from({ length: total }, (_, k) => starSvg(k < got, 18))}</span>` : nothing}${notYet ? html`<span class="muted notyetline" data-notyet>A parent said not yet. Your ${this._picMode ? 'stars' : 'points'} are safe.</span>` : nothing}</span>
           ${asked ? html`<span class="cost notyet" data-asked style="margin-left:auto">⏳ Asked</span>` : capped ? html`<span class="cost notyet" style="margin-left:auto">Back ${back}</span>` : this._picMode ? nothing : html`<span class="cost ${ok ? '' : 'notyet'}" style="margin-left:auto">${ok ? `Spend ${r.cost}` : `${r.cost - have} to go`}</span>`}</button>`;
     });
     this._rwQOpen = q !== nothing;
     return html`<div class="rwhead">${purse}</div>${this._picMode
-      ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => { if ((e.currentTarget as HTMLElement).offsetParent) this._rwAt = this._pagerAt(); }}>${lines}${rows}</div>`
+      ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => { this._rwSliding = false; this._pagerScrolled(); }}>${lines}${rows}</div>`
       : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
   }
+  private _spendT = 0;
   /** (batch 32) set by `_rewards()` as it draws: a question sheet is open (the tab card then marks it, `data-q`) */
   private _rwQOpen = false;
   /** (batch 32) how many tiles the youngest's reward pager holds: his waiting lines, then one for each reward */
   private _rwTiles(): number { return (this.kid.rewards ?? DEFAULT_REWARDS).length + (this._owed.length ? 1 : 0) + (this._asked.some((a) => a.k === 'reward') ? 1 : 0); }
-  /** (batch 32) the tile his pager shows now: the one whose start is nearest the pager's scroll */
-  private _rwAt = 0;
+  /** (batch 32) the tile his pager is on, by its key (a reward's name, or his owed or asked line): a line that comes or goes before it
+   *  moves every tile along, so the place is kept by what the tile is, not where it stands */
+  private _rwKey = '';
+  /** an arrow's slide is under way: the pager's own scroll events wait for its end */
+  private _rwSliding = false;
+  private _rwSlideT = 0;
+  private _tiles(): { pg: HTMLElement | null; t: HTMLElement[] } { const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'); return { pg, t: pg ? [...pg.children] as HTMLElement[] : [] }; }
+  /** the tile nearest the pager's scroll now */
   private _pagerAt(): number {
-    const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
+    const { pg, t } = this._tiles();
     if (!pg || !t.length) return 0;
     let best = 0; t.forEach((x, i) => { if (Math.abs(x.offsetLeft - t[0].offsetLeft - pg.scrollLeft) < Math.abs(t[best].offsetLeft - t[0].offsetLeft - pg.scrollLeft)) best = i; });
     return best;
   }
-  /** (batch 32) an arrow: the next (or the one before) tile, round from the last to the first, and its name said */
-  private _rwPage(d: 1 | -1, by: Element): void {
-    const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
+  /** the tile he is on, by its key (the first when the key is gone) */
+  private _rwIndex(): number { const { t } = this._tiles(), i = t.findIndex((x) => x.dataset.key === this._rwKey); return i < 0 ? 0 : i; }
+  private _pagerScrolled(pg = this._tiles().pg): void {
+    if (!pg?.offsetParent || this._rwSliding) return;
+    this._rwKey = this._tiles().t[this._pagerAt()]?.dataset.key ?? '';
+  }
+  /** (batch 32) the arrow: the next tile, round from the last to the first, and its name said */
+  private _rwPage(by: Element): void {
+    const { pg, t } = this._tiles();
     if (!pg || !t.length) return;
-    const i = (this._pagerAt() + d + t.length) % t.length;
+    const i = (this._rwIndex() + 1) % t.length;
+    this._rwKey = t[i].dataset.key ?? ''; this._rwSliding = true;
+    // a slide cut short (or one a busy panel never runs) still ends on the tile: after 700 ms it is put there
+    clearTimeout(this._rwSlideT); this._rwSlideT = window.setTimeout(() => { this._rwSliding = false; const { pg: g, t: u } = this._tiles(), j = this._rwIndex(); if (g && u[j] && this._pagerAt() !== j) g.scrollLeft = u[j].offsetLeft - u[0].offsetLeft; }, 700);
     pg.scrollTo({ left: t[i].offsetLeft - t[0].offsetLeft, behavior: motion(pg).travel ? 'smooth' : 'auto' });
-    this._rwAt = i; this._sound('tap');
+    this._sound('tap');
     say(t[i].dataset.say ?? '', by);
   }
 
@@ -1840,7 +1871,7 @@ export class FhKid extends LitElement {
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
     // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
     const t0 = wait || (older && !this._tabPicked) ? 'week' : this._tab, arrows = this._picMode && t0 === 'rewards' && this._rwTiles() > 1;
-    const t = t0, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-label=${arrows ? label : nothing} aria-pressed=${String(t === id)} @click=${() => { if (this._tab !== id) this._rwAt = 0; this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
+    const t = t0, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { if (this._tab !== id) this._rwKey = ''; this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
     // (batch 33) the Rewards tab carries his number: points, or stars on the youngest's page. On a reading child's tab the number takes the gift's
     // place: "🎁 Rewards · 120" left the words a pixel from the tab's edge at the wall's size
     // (batch 32) beside the pager's arrows his two tabs are their pictures alone (the bar is too narrow for their words, which stay their names)
@@ -1848,8 +1879,8 @@ export class FhKid extends LitElement {
     const rw = this._picMode ? tab('rewards', `My stars · ${stars}`, starSvg(true, 24), 'My stars') : tab('rewards', `Rewards · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
     const body = isRw ? this._rewards() : html`<div class="tabbody scrolly" @scroll=${scrollCue}>${this._weekBody()}</div>`, asking = isRw && this._rwQOpen;
     // (batch 32) on the youngest's My stars the bar's two ends are the pager's arrows: pictures, 72 px, each saying the tile it brings
-    const arrow = (d: 1 | -1): TemplateResult => html`<button class="pgarrow tap pwb" data-act=${d > 0 ? 'rw-next' : 'rw-prev'} aria-label=${d > 0 ? 'Next reward' : 'Reward before'} @click=${(e: Event) => this._rwPage(d, e.currentTarget as Element)}><span class="pwi">${pageArrow(d)}</span></button>`;
-    const bar = arrows ? html`<div class="tabrow">${arrow(-1)}<div class="tabs">${wk}${rw}</div>${arrow(1)}</div>` : html`<div class="tabs">${wk}${rw}</div>`;
+    // one arrow (the bar has room for one beside two 72 px tabs): the next tile, round from the last to the first; a swipe goes either way
+    const bar = arrows ? html`<div class="tabrow"><div class="tabs">${wk}${rw}</div><button class="pgarrow tap pwb" data-act="rw-next" aria-label="Next reward" @click=${(e: Event) => this._rwPage(e.currentTarget as Element)}><span class="pwi">${pageArrow(1)}</span></button></div>` : html`<div class="tabs">${wk}${rw}</div>`;
     return html`<section class="glass card tabcard" aria-label=${isRw ? 'Rewards' : 'Week'} ?data-rw=${isRw} ?data-q=${asking}>
       ${bar}
       ${body}</section>`;
@@ -1867,7 +1898,7 @@ export class FhKid extends LitElement {
     if (!j) return html``;
     // (batch 32, R-039) while the jar's helper is away (unavailable, unknown) it keeps its last good reading on this screen, as every reading
     // does; never read here, it shows nothing rather than an empty jar
-    const live = j.state === '' ? NaN : Number(j.state);
+    const live = j.state.trim() === '' ? NaN : Number(j.state);
     if (Number.isFinite(live) && kept<number>('jar-now')?.v !== live) keep('jar-now', live);
     const n = Number.isFinite(live) ? live : kept<number>('jar-now')?.v;
     if (n === undefined) return html``;

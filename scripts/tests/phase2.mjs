@@ -951,6 +951,12 @@ try { const page = await open('look=glass&page=kid&kid=0');
   await page.evaluate(() => { const c = document.querySelector('family-hub-card'), id = 'input_number.family_jar'; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...c.hass.states[id], state: 'unavailable' } } }; });
   await page.waitForTimeout(500); const away = await jar();
   ok('32 (R-039): with the jar’s helper unavailable the child’s jar still reads the last number read, not an empty jar', /^\d+ marbles? to /.test(was) && away === was, { was, away });
+  // the same browser opened again with the helper already away: the reading kept on this screen; a jar that really is empty reads so
+  const p2 = await page.context().newPage(); await p2.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await p2.goto(`http://localhost:${PORT}/?look=glass&page=kid&kid=0&jar=unavailable`); await p2.waitForFunction('window.__ready === true'); await p2.waitForTimeout(700);
+  const kept = await K(p2).locator('[data-act="jar-open"] .jargo').innerText().then((t) => t.trim(), () => '(no jar)');
+  const p3 = await page.context().newPage(); await p3.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await p3.goto(`http://localhost:${PORT}/?look=glass&page=kid&kid=0&jar=0`); await p3.waitForFunction('window.__ready === true'); await p3.waitForTimeout(700);
+  const zero = await K(p3).locator('[data-act="jar-open"] .jargo').innerText().then((t) => t.trim(), () => '(no jar)');
+  ok('32 (R-039): opened again with the helper already away, the jar reads the reading kept on this screen; a jar that really is 0 reads 120 to go', kept === was && /^120 marbles to /.test(zero), { kept, zero });
   await page.context().close();
 } catch (e) { ok('32 (R-039): the jar while its helper is away', false, String(e).slice(0, 200)); }
 // ---- end batch 32 ----
