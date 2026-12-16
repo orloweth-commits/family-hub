@@ -93,12 +93,14 @@ await section('R4. rewards: after Yes the row keeps its place and a second tap i
 // R4. rewards: after Yes the row keeps its place and a second tap in the list does nothing for 600 ms; a spend that needs a parent leaves a line
 page = await open('look=glass&page=kid&kid=0');
 { const K = (s) => page.locator('fh-kid ' + s), spends = async () => ((await calls(page)).match(/fh_add_points[^\n]*"points":-/g) || []).length;
+  // (batch 32) the question is a sheet of its own under the list: the row asked about keeps its own height throughout
+  const row0 = await K('button.rw').first().boundingBox();
   await page.getByRole('button', { name: /Extra screen time/ }).click(); await page.waitForTimeout(300);
-  const ask = await K('.rw.ask').boundingBox(), next = await K('.rw').nth(1).boundingBox();
+  const ask = await K('.rw.ask').boundingBox(), next = await K('button.rw').nth(1).boundingBox();
   await K('.rw.ask').getByRole('button', { name: 'Yes' }).click(); await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2); await page.waitForTimeout(150);
-  const after = await K('.rw').first().boundingBox(), n1 = await K('.rw').nth(1).boundingBox();
-  console.log('R4 straight after Yes: row keeps its height', Math.round(after.height) === Math.round(ask.height), '| next row has not moved:', Math.round(n1.y) === Math.round(next.y), '| second tap opened another ask or PIN:', (await K('.rw.ask:not([data-held])').count()) + (await page.locator('fh-kid fh-pin, family-hub-card > fh-pin').count()), '| spends:', await spends());
-  await page.waitForTimeout(1900); console.log('R4 after 600 ms the row is back to one line:', Math.round((await K('.rw').first().boundingBox()).height) < Math.round(ask.height), '| waiting line for a small reward:', await K('.owedline').count());
+  const after = await K('button.rw').first().boundingBox(), n1 = await K('button.rw').nth(1).boundingBox();
+  console.log('R4 straight after Yes: row keeps its height', Math.round(after.height) === Math.round(row0.height), '| next row has not moved:', Math.round(n1.y) === Math.round(next.y), '| second tap opened another ask or PIN:', (await K('.rw.ask:not([data-held])').count()) + (await page.locator('fh-kid fh-pin, family-hub-card > fh-pin').count()), '| spends:', await spends());
+  await page.waitForTimeout(1900); console.log('R4 after 600 ms the question is gone and the row is as it was:', (await K('.rw.ask').count()) === 0 && Math.round((await K('button.rw').first().boundingBox()).height) === Math.round(row0.height), '| waiting line for a small reward:', await K('.owedline').count());
   await page.evaluate(() => { const c = document.querySelector('family-hub-card'), h = c.hass, id = Object.keys(h.states).find((k) => /riley.*points$/.test(k) && !/life|total/.test(k)); c.hass = { ...h, states: { ...h.states, [id]: { ...h.states[id], state: '300' } } }; }); await page.waitForTimeout(300);
   await page.getByRole('button', { name: /Pick the family movie/ }).click(); await page.waitForTimeout(300); for (const d of '1234') await page.locator('fh-pin').first().getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(700);
   console.log('R4 a reward that needs a parent:', (await K('.owedline').innerText().catch(() => 'NO LINE')).replace(/\s+/g, ' ').trim()); }
@@ -463,5 +465,73 @@ await section('batch 30b (R-055): a timer you can see from the planner', async (
     line(true, 'review: a timer that ends after midnight shows its chip before midnight', c.some((x) => x.kind === 'practice'), c); await p.context().close(); }
 });
 // ---- end batch 30b ----
+
+// ---- batch 32 (R-034, R-114): the rewards list you can read ----
+await section('batch 32 (R-034, R-114): the rewards list you can read', async () => {
+  const line = (name, pass, detail) => console.log(`32: ${name}:`, ok(pass), JSON.stringify(detail ?? ''));
+  const KS = "document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot";
+  // a box in card px (the wall draws the card at its own scale), and "wholly inside"
+  const GEO = `const sr = ${KS}, R = (e) => e.getBoundingClientRect(), IN = (a, b) => a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5 && a.left >= b.left - 0.5 && a.right <= b.right + 0.5, SC = (e) => R(e).width / (e.offsetWidth || 1) || 1;`;
+  const rewards = async (p) => { await p.locator('fh-kid [data-tab="rewards"]').click(); await p.waitForTimeout(600); };
+  // 1. the eldest's eight rewards at the wall: at every resting place of the list, the points line and four whole rows
+  try { const p = await openAt(1920, 1080, 'look=glass&page=kid&kid=0&rw8=1'); await rewards(p);
+    const max = await p.evaluate(`(() => { ${GEO} const l = sr.querySelector('.rwlist') ?? sr.querySelector('.tabcard .tabbody'); return l.scrollHeight - l.clientHeight; })()`), seen = [];
+    for (let y = 0; y <= max + 10; y += 10) { await p.evaluate(`(() => { ${GEO} (sr.querySelector('.rwlist') ?? sr.querySelector('.tabcard .tabbody')).scrollTop = ${y}; })()`); await p.waitForTimeout(40);
+      seen.push(await p.evaluate(`(() => { ${GEO} const l = sr.querySelector('.rwlist') ?? sr.querySelector('.tabcard .tabbody'), card = sr.querySelector('.tabcard'), pts = sr.querySelector('.ptsline');
+        return { at: Math.round(l.scrollTop), pts: IN(R(pts), R(card)), whole: [...l.querySelectorAll('.rw')].filter((x) => IN(R(x), R(l))).length, box: Math.round(R(l).height / SC(card)) }; })()`)); }
+    line('with eight rewards at 1920 × 1080, at every resting place of the list the points line lies wholly inside the tab’s card and at least four whole rows lie inside the list’s box',
+      seen.length > 0 && seen.every((x) => x.pts && x.whole >= 4), { box: seen[0]?.box, fewest: Math.min(...seen.map((x) => x.whole)), pts: seen.every((x) => x.pts), places: [...new Set(seen.map((x) => x.at))] });
+    // 2. the question for the last reward, the list at its end: the points line stays in view, the question is a sheet of its own, the row is not moved or cut
+    await p.evaluate(`(() => { ${GEO} const l = sr.querySelector('.rwlist') ?? sr.querySelector('.tabcard .tabbody'); l.scrollTop = 1e5; })()`); await p.waitForTimeout(200);
+    const before = await p.locator('fh-kid button.rw').last().boundingBox();
+    await p.locator('fh-kid button.rw', { hasText: 'Pick the dessert' }).click(); await p.waitForTimeout(700);
+    const q = await p.evaluate(`(() => { ${GEO} const card = sr.querySelector('.tabcard'), pts = sr.querySelector('.ptsline'), ask = sr.querySelector('.rw.ask'), l = sr.querySelector('.rwlist') ?? sr.querySelector('.tabcard .tabbody'), row = [...sr.querySelectorAll('button.rw')].find((x) => /Pick the dessert/.test(x.textContent));
+      const vp = { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+      return { pts: !!pts && IN(R(pts), R(card)) && IN(R(pts), vp), sheet: !!ask && !l.contains(ask) && IN(R(ask), R(card)), row: !!row && IN(R(row), R(l)), rowH: row ? Math.round(R(row).height) : 0, words: ask ? ask.querySelector('.q').textContent.replace(/\\s+/g, ' ').trim() : '' }; })()`);
+    line('with the spend question open (the last reward, the list at its end) the points line is still wholly in view inside the card; the question is a sheet of its own outside the list; the row asked about keeps its height and lies wholly inside the list',
+      q.pts && q.sheet && q.row && Math.abs(q.rowH - Math.round(before.height)) <= 1 && /^Spend 30 points\? ?Pick the dessert$/.test(q.words), { ...q, rowBefore: Math.round(before.height) });
+    await p.context().close();
+  } catch (e) { line('the eldest’s rewards list and its question', false, String(e).slice(0, 200)); }
+  // 3 to 5. the youngest's My stars (eight rewards, a picture each by its place): one tile at a time, paged by two arrows
+  try { const p = await openAt(1920, 1080, 'look=glass&page=kid&kid=2&rw8=1'); await rewards(p);
+    // the pager at rest (an arrow's slide runs on the real clock): the index of the one tile wholly in view, or -1
+    const at = () => p.evaluate(`(() => { ${GEO} const pg = sr.querySelector('.rwpager'), sl = pg.getBoundingClientRect(); return [...pg.querySelectorAll(':scope > .rw')].findIndex((x) => { const r = R(x); return r.left >= sl.left - 1 && r.right <= sl.right + 1; }); })()`);
+    const rest = async () => { for (let k = 0; k < 40; k++) { const i = await at(); if (i >= 0) { await p.waitForTimeout(60); if ((await at()) === i) return i; } await p.waitForTimeout(80); } return -1; };
+    const n = await p.locator('fh-kid .rwpager > .rw').count(), tiles = [], spoke = [], back = [];
+    for (let i = 0; i < Math.max(n, 1); i++) { await rest();
+      tiles.push(await p.evaluate(`(() => { ${GEO} const pg = sr.querySelector('.rwpager'), card = sr.querySelector('.tabcard'), t = [...pg.querySelectorAll(':scope > .rw')], sl = pg.getBoundingClientRect(), shown = t.filter((x) => { const r = R(x); return r.right > sl.left + 2 && r.left < sl.right - 2; });
+        const vp = { top: 0, bottom: innerHeight, left: 0, right: innerWidth }, x = shown[0];
+        if (shown.length !== 1) return { shown: shown.length };
+        const st = x.querySelector('.stars');
+        return { name: x.getAttribute('aria-label').split(':')[0], shown: 1, whole: IN(R(x), sl) && IN(R(x), R(card)) && IN(R(x), vp), stars: st ? st.querySelectorAll('svg').length : 0, count: st?.querySelector('b')?.textContent ?? '' }; })()`));
+      await p.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; });
+      await p.locator('fh-kid .rwpager > .rw').nth(i).evaluate((b) => b.click()); await p.waitForTimeout(250); await p.clock.runFor(1200);
+      spoke.push(await p.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text).join(' | ')));
+      // its question (or a parent's pad) closed: the pager is still on his tile, not back at the first
+      await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._spend = ''; k._pinAsk = null; }); await p.waitForTimeout(150); await p.clock.runFor(4000); back.push(await rest());
+      if (i < n - 1) { await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await p.clock.runFor(900); }
+    }
+    const costs = await p.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').kid.rewards.map((r) => Math.max(1, Math.round(r.cost / (document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').kid.star ?? 10)))));
+    line('on the youngest’s My stars no tile is cut (each in turn lies wholly inside the pager, the card and the screen) and each holds its star row (as many stars as it costs)',
+      n === 8 && tiles.length === 8 && tiles.every((t, i) => t.shown === 1 && t.whole && (costs[i] > 12 ? /\d+ \/ \d+/.test(t.count) : t.stars === costs[i])), { n, tiles: tiles.map((t) => `${t.name ?? '?'}:${t.whole ? 'whole' : 'CUT'}:${t.stars}`) });
+    const names = tiles.map((t) => t.name ?? '');
+    line('each of the youngest’s tiles hands the voice its name on a tap, and once its question closes the pager is still on that tile', n === 8 && spoke.every((s, i) => !!names[i] && s.startsWith(names[i])) && JSON.stringify(back) === JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7]), { spoke, back });
+    // the arrows: 72 card px both ways, centres under the reach line (y 540 at the wall), and the next arrow brings the next tile round to the first
+    await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._tab = 'week'; }); await p.waitForTimeout(300); await rewards(p);
+    const ar = await p.evaluate(`(() => { ${GEO} return [...sr.querySelectorAll('[data-act="rw-prev"], [data-act="rw-next"]')].map((b) => { const r = R(b), s = SC(b); return { w: Math.round(r.width / s), h: Math.round(r.height / s), cy: Math.round(r.top + r.height / 2), name: b.getAttribute('aria-label') }; }); })()`);
+    const walk = [await rest()]; let heard = '';
+    for (let i = 0; i < 8; i++) { await p.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; }); await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await p.clock.runFor(900); walk.push(await rest()); if (i === 0) heard = await p.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text).join(' | ')); }
+    line('each paging arrow is at least 72 card px both ways with its centre below the reach line, and the next arrow brings the next tile (round from the last to the first) and says its name',
+      ar.length === 2 && ar.every((a) => a.w >= 72 && a.h >= 72 && a.cy > 540) && JSON.stringify(walk) === JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 0]) && heard === `${names[1]}.`, { ar, walk, heard });
+    await p.context().close();
+  } catch (e) { for (const n of ['on the youngest’s My stars no tile is cut (each in turn lies wholly inside the pager, the card and the screen) and each holds its star row (as many stars as it costs)', 'each of the youngest’s tiles hands the voice its name on a tap, and once its question closes the pager is still on that tile', 'each paging arrow is at least 72 card px both ways with its centre below the reach line, and the next arrow brings the next tile (round from the last to the first) and says its name']) line(n, false, String(e).slice(0, 160)); }
+  // (R-114) the jar opened: how it fills, and today's count, each at least 44 card px high
+  try { const p = await openAt(1920, 1080, 'look=glass&page=kid&kid=0'); await p.locator('fh-kid [data-act="jar-open"]').click(); await p.waitForTimeout(500);
+    const h = await p.evaluate(`(() => { ${GEO} return ['[data-act="jar-why"]', '[data-act="jar-today"]'].map((q) => { const e = sr.querySelector(q); return e ? Math.round(R(e).height / SC(e) * 10) / 10 : 0; }); })()`);
+    line('with the jar open, its rule line and “N added today” each measure at least 44 card px high', h.every((x) => x >= 44), h);
+    await p.context().close();
+  } catch (e) { line('the jar’s two lines', false, String(e).slice(0, 200)); }
+});
+// ---- end batch 32 ----
 
 await finish();

@@ -10,7 +10,7 @@ import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded, 
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
 import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
-import { followList, houseUp } from './house';
+import { followList, houseUp, keep, kept } from './house';
 import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
@@ -85,6 +85,8 @@ const worthStars = (pts: number, st: number, s: number): TemplateResult[] => { c
 const worthWords = (pts: number, st: number): string => { const w = Math.floor(pts / st), f = (pts - w * st) / st;
   return [w ? `${w} star${w === 1 ? '' : 's'}` : '', f ? (f === 0.5 ? (w ? 'and a half' : 'Half a star') : (w ? 'and part of one' : 'Part of a star')) : ''].filter(Boolean).join(' '); };
 const tickSvg = (s = 16): TemplateResult => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"></path></svg>`;
+/** (batch 32) the youngest's pager arrows: a plain arrow, pointing the way the tiles move in */
+const pageArrow = (d: 1 | -1): TemplateResult => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d > 0 ? 'M5 12h13M12 6l6 6-6 6' : 'M19 12H6M12 6l-6 6 6 6'}></path></svg>`;
 const crossSvg = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>`;
 const speakerSvg = (s = 26): TemplateResult => html`<svg viewBox="0 0 24 24" width=${s} height=${s} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`;
 const listSvg = html`<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="5" fill="#fff" stroke="#3d4a5c" stroke-width="2.500"></rect><path d="M14 16l3 3 5-6M14 27l3 3 5-6" stroke="#15803d" stroke-width="3.500"></path><path d="M27 17h8M27 28h8M15 37h20" stroke="#3d4a5c" stroke-width="2.500"></path></svg>`;
@@ -375,17 +377,46 @@ export class FhKid extends LitElement {
     /* the youngest reaches the lower half of a wall panel only: his feelings card sits at the very bottom of the column, and the two tab buttons come down to meet it, under their list */
     :host(:not([data-phone]):not([data-shape='tall'])) .side.low > .feelcard { order: 3; }
     :host(:not([data-phone]):not([data-shape='tall'])) .side.low > .tabcard { order: 2; justify-content: flex-end; }
-    :host(:not([data-phone]):not([data-shape='tall'])) .side.low > .tabcard > .tabs { order: 9; }
+    :host(:not([data-phone]):not([data-shape='tall'])) .side.low > .tabcard > :is(.tabs, .tabrow) { order: 9; }
     /* the older boys' column reaches the bottom of the page: the tab card takes the spare height */
     :host(:not([data-phone]):not([data-shape='tall'])) .side:not(.low) > .tabcard { flex-grow: 1; }
     .side > .tabcard { flex: 0 1 auto; min-height: 180px; overflow-y: auto; scrollbar-width: none; gap: 8px; }
     /* (0.38.55) upright: the side column has the height (the jobs card below has room to spare), so Coming up shows its pictures whole rather than cut at the card's foot */
     :host([data-shape='tall']:not([data-phone])) .side > .tabcard { flex-shrink: 0; }
     /* the list under the tabs scrolls inside its own box (from its first row, with the fade that says there is more), so the two tabs never leave the card */
-    .tabcard > .tabs { flex-shrink: 0; }
+    .tabcard > :is(.tabs, .tabrow) { flex-shrink: 0; }
     .tabbody { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px; margin: -6px; }
     .tabbody::-webkit-scrollbar { display: none; }
     :host([data-shape='wide'][data-n3]) .tabbody, :host([data-phone]) .tabbody { overflow: visible; }
+    /* (batch 32, R-034) the rewards tab: the points line stays above the list, the list takes the rest of the card's height and rests on whole
+       rows (it snaps to each row's top), and the spend or ask question is a sheet of its own under the list: the rows never move or grow */
+    .tabcard[data-rw] > .rwhead { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
+    .tabcard[data-rw] > .rwlist { flex: 1 1 auto; scroll-snap-type: y mandatory; scroll-padding-block: 6px; }
+    .rwlist > * { scroll-snap-align: start; }
+    /* four whole rows in the wall's card: a reward's cost stays beside its name (the name takes a second line), and the tab is a little tighter */
+    .tabcard > .rwlist { gap: 6px; }
+    .rwlist > .rw { flex-wrap: nowrap; min-height: 48px; }
+    .rwlist > .rw .n { flex: 1 1 0; }
+    .rwlist > .rw .cost { flex-shrink: 0; }
+    :host(:not([data-pic])) .side > .tabcard[data-rw] { gap: 6px; padding-top: 12px; padding-bottom: 12px; }
+    .rw[data-asking] { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .tabcard > .rwq { flex-shrink: 0; position: sticky; bottom: 0; z-index: 2; box-shadow: var(--sel-ring), 0 10px 28px -14px rgba(0, 0, 0, .45); animation: rwqin var(--m-3, 240ms) var(--e-out, ease) 1; }
+    .tabcard > .rw.ask.rwq .q { flex: 1 1 0; min-width: 62%; }
+    .tabcard[data-q] > .rwlist { -webkit-mask-image: none; mask-image: none; }
+    @keyframes rwqin { from { opacity: 0; transform: translateY(calc(10px * var(--m-d, 1))); } }
+    /* the youngest's rewards: picture tiles, one at a time, paged sideways (a swipe, or the arrows at the ends of his tab bar) */
+    .rwpager { display: flex; gap: 12px; flex-shrink: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 6px; overscroll-behavior-x: contain; scrollbar-width: none; padding: 6px; margin: -6px; }
+    .rwpager::-webkit-scrollbar { display: none; }
+    .rwpager > * { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+    .rwpager .rw .stars { max-width: none; flex-wrap: wrap; }
+    .tabcard > .tabrow { display: flex; gap: 8px; align-items: stretch; flex-shrink: 0; }
+    .tabrow > .tabs { flex: 1 1 0; min-width: 0; }
+    .tabrow > .tabs { padding: 3px; gap: 4px; }
+    .tabrow .tab.pwb { padding-left: 2px; padding-right: 2px; }
+    .tabrow .pww { display: none; }
+    :host([data-pic]) button.pgarrow { flex: 0 0 72px; width: 72px; min-width: 72px; min-height: 72px; padding: 0; border-radius: 22px; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+    /* while his question is open it takes the tile's and the bar's place, so the card keeps its height and Yes and Not now sit low */
+    :host([data-pic]) .tabcard[data-q] > :is(.rwpager, .tabrow, .tabs) { display: none; }
     /* a reward: the whole row is the button. Its cost is an outlined chip, and spending always takes a second, deliberate tap. */
     /* a long reward name keeps a readable line: what it costs drops under it instead of squeezing it */
     .rw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; min-height: 56px; padding: 6px 8px 6px 10px; flex-shrink: 0; border-radius: 14px; background: var(--chip); text-align: left; }
@@ -410,8 +441,10 @@ export class FhKid extends LitElement {
     .jar { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: calc(100% + 16px); min-height: 42px; margin: -8px; padding: 8px; text-align: left; border-radius: 16px; }
     .jar .jargo { flex: 1; min-width: 0; font-size: var(--fs-2); font-weight: var(--w-bold, 700); line-height: 1.25; }
     .jar .jari { flex-shrink: 0; line-height: 0; color: var(--ink2); }
-    .jarwhy { margin: 0; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); line-height: 1.35; }
+    /* (batch 32, R-114) how it fills, and today's count on a line of its own above it: each at least 44 px high, by padding */
+    .jarwhy { margin: 0; box-sizing: border-box; min-height: 44px; padding: 6px 0; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); line-height: 1.35; }
     .jarwhy b { font-weight: var(--w-bold, 700); color: var(--ink); }
+    .jarwhy b[data-act='jar-today'] { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 4px 0; }
     /* a marble: the small glass ball that flies from a ticked family job into the jar */
     .marble { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.85) 0 14%, transparent 42%), var(--accent); box-shadow: inset 0 -2px 3px rgba(0,0,0,.22); }
     .marble.fly { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: 60; pointer-events: none; }
@@ -894,7 +927,14 @@ export class FhKid extends LitElement {
     // (batch 33, R-029) a parent's answer: its sound, burst and spoken line once on this screen, when its card comes up
     { const a = !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-answered]') ? this._cardAnswer() : undefined; if (a) this._answerUp(a); }
     // a question that opens in a row ("Ask a parent?", "Spend 50 points?") is brought wholly into view: at the wall's size its last button was under the card's bottom edge
-    if (ch.has('_spend') && this._spend) this.renderRoot.querySelector<HTMLElement>('.rw.ask')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // (batch 32) the question is a sheet under the list: the row it is about is brought into the list's view first, then the sheet into the page's
+    if (ch.has('_spend') && this._spend) { const row = this.renderRoot.querySelector<HTMLElement>('.rwlist .rw[data-asking]'), l = row?.parentElement;
+      // (the list rests on rows' tops: the row is brought to the top of the list when it is not wholly in view)
+      if (row && l) { const a = row.offsetTop - l.offsetTop, b = a + row.offsetHeight; if (a < l.scrollTop || b > l.scrollTop + l.clientHeight) l.scrollTop = Math.max(0, a - 6); }
+      this.renderRoot.querySelector<HTMLElement>('.rw.ask')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    // (batch 32) his pager is back (after a question, a tab, a new page): it shows the tile he was on, not the first
+    { const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
+      if (pg && t.length && pg.offsetParent) { const i = Math.min(this._rwAt, t.length - 1); if (this._pagerAt() !== i) pg.scrollLeft = t[i].offsetLeft - t[0].offsetLeft; } }
     this._fitSoon();
     // near bedtime and in quiet hours his page keeps quiet: plain buttons make no sound either
     this.toggleAttribute('data-hush', !!this.quiet || !!this._wind);
@@ -1724,6 +1764,10 @@ export class FhKid extends LitElement {
     return html`<button class="readme tap" aria-label="Read my jobs" @click=${(e: Event) => { const by = e.currentTarget as Element, left = this._block().routineNow.filter((c) => c.status !== 'completed').map((c) => c.summary); this._sound('tap'); say(left.length ? left.join('. Then, ') + '.' : 'All done! Great job!', by); }}>${this._picMode ? html`<span class="pwi">${speakerSvg(36)}</span>` : speakerSvg(36)}</button>`;
   }
 
+  /** (batch 32, R-034) the rewards tab: the points line stays fixed above the list, the list takes the rest of the card's height and snaps
+   *  to whole rows, and the spend or ask question is its own small sheet under the list (on the youngest's page it takes the place of the
+   *  tile and the tab bar until it is answered). On the youngest's page the rewards are picture tiles, one at a time, paged sideways by the
+   *  two arrows at the ends of his tab bar (`_tabs()`): the tab bar is the lowest row the card has, so the arrows are under the reach line. */
   private _rewards(): TemplateResult {
     const have = this._have(), list = this.kid.rewards ?? DEFAULT_REWARDS, st = this._star, again = this._life > 0;
     // what he has to spend is said here, where it is spent (and nowhere else on the page)
@@ -1733,44 +1777,82 @@ export class FhKid extends LitElement {
         <span>${Math.floor(have / st) || !again ? `${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved` : '0 stars · saving again'}</span></span></div>`
       // (batch 17, R-036) a child who has earned before and has nothing now is saving again, not starting
       : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
-    return html`${purse}${(() => {
+    const lines = (() => {
       // (batch 33's review) on the youngest's page each of these lines is a picture with its words, and a tap says them
+      // (batch 32) there each is a tile of its own in his pager, before the rewards
       const line = (attr: 'owed' | 'asks', pic: string, words: string): TemplateResult => this._picMode
-        ? html`<button class="owedline tap pwb" ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} @click=${(e: Event) => say(`${words}.`, e.currentTarget as Element)}>${pw(pic, words)}</button>`
+        ? html`<button class="owedline tap pwb" data-say=${`${words}.`} ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} @click=${(e: Event) => say(`${words}.`, e.currentTarget as Element)}>${pw(pic, words)}</button>`
         : html`<div class="owedline" ?data-owed=${attr === 'owed'} ?data-asks=${attr === 'asks'} role="status"><span aria-hidden="true">${pic}</span><span>${words}</span></div>`;
       const asked = this._asked.filter((a) => a.k === 'reward').map((a) => a.name);
-      return html`${this._owed.length ? line('owed', '🎁', `Yours. A parent will sort it out: ${this._owed.join(', ')}`) : nothing}${asked.length ? line('asks', '⏳', `Waiting for a parent: ${asked.join(', ')}`) : nothing}`; })()}${list.map((r, i) => {
-        const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
-        const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
-        const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);
-        const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name), notYet = !asked && this._notYet(r.name);
-        // (batch 41, R-057) on his page Yes and Not now are pictures with their words, and Not now is heard
-        const pb = this._picMode ? 'pwb' : '', notNow = (): void => { this._spend = ''; this._sound('tap'); if (this._picMode) say('Not now.'); };
-        if (this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) return html`<div class="rw ask ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
+      return html`${this._owed.length ? line('owed', '🎁', `Yours. A parent will sort it out: ${this._owed.join(', ')}`) : nothing}${asked.length ? line('asks', '⏳', `Waiting for a parent: ${asked.join(', ')}`) : nothing}`; })();
+    let q: TemplateResult | typeof nothing = nothing;
+    this._rwQOpen = false;
+    const rows = list.map((r, i) => {
+      const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
+      const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
+      const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);
+      const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name), notYet = !asked && this._notYet(r.name);
+      // (batch 41, R-057) on his page Yes and Not now are pictures with their words, and Not now is heard
+      const pb = this._picMode ? 'pwb' : '', notNow = (): void => { this._spend = ''; this._sound('tap'); if (this._picMode) say('Not now.'); };
+      // (batch 32) the question is its own sheet: the row stays as it was, in its place, and is marked as the one being asked about
+      let asking = false;
+      if (this._spend === r.name && ok && !held && (r.approve ?? r.cost >= 60) && this._askOn) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" data-ask role="group" aria-label="Ask a parent for ${r.name}?">
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Ask a parent?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name} · ${words}</span></span>
-          <button class="tap ${pb}" data-act="ask-send" @click=${() => { this._heldAt = Date.now(); void this._askFor(r); }}>${this._picMode ? pw(tickSvg(18), 'Ask') : html`${tickSvg(18)}Ask`}</button>${this.pin ? html`<button class="tap save ${pb}" data-act="ask-here" aria-label="A parent is here: use the PIN" @click=${() => { this._spend = ''; void this._redeem(r); }}>${this._picMode ? pw(icon('lock', 20), 'PIN') : 'PIN'}</button>` : nothing}<button class="tap save ${pb}" data-act="ask-no" @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`;
-        if ((this._spend === r.name && ok) || held) return html`<div class="rw ask ${this._picMode ? 'picrow' : ''}" role="group" aria-label="Spend ${words} on ${r.name}?" ?data-held=${held} aria-busy=${saving ? 'true' : nothing}>
+          <button class="tap ${pb}" data-act="ask-send" @click=${() => { this._heldAt = Date.now(); void this._askFor(r); }}>${this._picMode ? pw(tickSvg(18), 'Ask') : html`${tickSvg(18)}Ask`}</button>${this.pin ? html`<button class="tap save ${pb}" data-act="ask-here" aria-label="A parent is here: use the PIN" @click=${() => { this._spend = ''; void this._redeem(r); }}>${this._picMode ? pw(icon('lock', 20), 'PIN') : 'PIN'}</button>` : nothing}<button class="tap save ${pb}" data-act="ask-no" @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`; }
+      else if ((this._spend === r.name && ok) || held) { asking = true; q = html`<div class="rw ask rwq ${this._picMode ? 'picrow' : ''}" role="group" aria-label="Spend ${words} on ${r.name}?" ?data-held=${held} aria-busy=${saving ? 'true' : nothing}>
           <span class="rpic" aria-hidden="true">${pic}</span><span class="q">Spend ${words}?<br><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${r.name}</span></span>
-          <button class="tap ${pb}" data-act="spend-yes" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : this._picMode ? pw(tickSvg(18), 'Yes') : html`${tickSvg(18)}Yes`}</button><button class="tap save ${pb}" data-act="spend-no" ?disabled=${held} @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`;
-        // for a child who cannot read: a different picture on every row, and the cost as stars: filled for the ones already saved, empty for the ones still to earn
-        return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : notYet ? `a parent said not yet, ${ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}` : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
+          <button class="tap ${pb}" data-act="spend-yes" ?disabled=${held} @click=${() => { this._held = r.name; this._heldAt = Date.now(); window.setTimeout(() => { if (this._held === r.name) this._held = ''; }, 600); void this._redeem(r); }}>${saving ? 'Saving…' : this._picMode ? pw(tickSvg(18), 'Yes') : html`${tickSvg(18)}Yes`}</button><button class="tap save ${pb}" data-act="spend-no" ?disabled=${held} @click=${notNow}>${this._picMode ? pw(crossSvg, 'Not now') : html`${crossSvg}Not now`}</button></div>`; }
+      // for a child who cannot read: a different picture on every row, and the cost as stars: filled for the ones already saved, empty for the ones still to earn
+      return html`<button class="rw tap ${this._picMode ? 'picrow' : ''}" data-say=${`${r.name}.`} ?data-asking=${asking} ?data-capped=${capped} aria-label="${r.name}: ${asked ? 'asked, waiting for a parent' : notYet ? `a parent said not yet, ${ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}` : capped ? `had this week. Back on ${back}` : ok ? `spend ${words}` : this._picMode ? `${got} of ${total} stars saved` : `${r.cost - have} points to go`}" @click=${() => this._rewardTap(r)}>
           <span class="rpic" aria-hidden="true">${pic}</span>
           <span class="n">${r.name}${this._picMode ? html`<span class="stars" style="justify-content:flex-start" aria-hidden="true">${total > 12 ? html`${starSvg(ok, 20)}<b style="font-size:var(--fs-2);line-height:20px;margin-left:4px">${got} / ${total}</b>` : Array.from({ length: total }, (_, k) => starSvg(k < got, 18))}</span>` : nothing}${notYet ? html`<span class="muted notyetline" data-notyet>A parent said not yet. Your ${this._picMode ? 'stars' : 'points'} are safe.</span>` : nothing}</span>
           ${asked ? html`<span class="cost notyet" data-asked style="margin-left:auto">⏳ Asked</span>` : capped ? html`<span class="cost notyet" style="margin-left:auto">Back ${back}</span>` : this._picMode ? nothing : html`<span class="cost ${ok ? '' : 'notyet'}" style="margin-left:auto">${ok ? `Spend ${r.cost}` : `${r.cost - have} to go`}</span>`}</button>`;
-      })}`;
+    });
+    this._rwQOpen = q !== nothing;
+    return html`<div class="rwhead">${purse}</div>${this._picMode
+      ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => { if ((e.currentTarget as HTMLElement).offsetParent) this._rwAt = this._pagerAt(); }}>${lines}${rows}</div>`
+      : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
+  }
+  /** (batch 32) set by `_rewards()` as it draws: a question sheet is open (the tab card then marks it, `data-q`) */
+  private _rwQOpen = false;
+  /** (batch 32) how many tiles the youngest's reward pager holds: his waiting lines, then one for each reward */
+  private _rwTiles(): number { return (this.kid.rewards ?? DEFAULT_REWARDS).length + (this._owed.length ? 1 : 0) + (this._asked.some((a) => a.k === 'reward') ? 1 : 0); }
+  /** (batch 32) the tile his pager shows now: the one whose start is nearest the pager's scroll */
+  private _rwAt = 0;
+  private _pagerAt(): number {
+    const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
+    if (!pg || !t.length) return 0;
+    let best = 0; t.forEach((x, i) => { if (Math.abs(x.offsetLeft - t[0].offsetLeft - pg.scrollLeft) < Math.abs(t[best].offsetLeft - t[0].offsetLeft - pg.scrollLeft)) best = i; });
+    return best;
+  }
+  /** (batch 32) an arrow: the next (or the one before) tile, round from the last to the first, and its name said */
+  private _rwPage(d: 1 | -1, by: Element): void {
+    const pg = this.renderRoot.querySelector<HTMLElement>('.rwpager'), t = pg ? [...pg.children] as HTMLElement[] : [];
+    if (!pg || !t.length) return;
+    const i = (this._pagerAt() + d + t.length) % t.length;
+    pg.scrollTo({ left: t[i].offsetLeft - t[0].offsetLeft, behavior: motion(pg).travel ? 'smooth' : 'auto' });
+    this._rwAt = i; this._sound('tap');
+    say(t[i].dataset.say ?? '', by);
   }
 
   private _tabs(): TemplateResult {
     const older = !!this.kid.older, wait = this.oneAtATime && !this._tabPicked && this._block().dayTodo.length > 0;
     // (the second review's cut, item 9) every child's two buttons read in one order, his week then rewards; older mode also opens on his week
     // (batch 41) on the youngest's page each tab is a picture with its word under it: a star, and the product's calendar with today's number
-    const t = wait || (older && !this._tabPicked) ? 'week' : this._tab, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-pressed=${String(t === id)} @click=${() => { this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
+    const t0 = wait || (older && !this._tabPicked) ? 'week' : this._tab, arrows = this._picMode && t0 === 'rewards' && this._rwTiles() > 1;
+    const t = t0, tab = (id: 'rewards' | 'week', label: string, pic?: TemplateResult, spoken = label) => html`<button class="tab tap ${pic ? 'pwb' : ''}" data-tab=${id} aria-label=${arrows ? label : nothing} aria-pressed=${String(t === id)} @click=${() => { if (this._tab !== id) this._rwAt = 0; this._tab = id; this._tabPicked = true; this._sound('tap'); if (this._picMode) say(spoken); }}>${pic ? pw(pic, label) : label}</button>`;
     // (batch 33) the Rewards tab carries his number: points, or stars on the youngest's page. On a reading child's tab the number takes the gift's
     // place: "🎁 Rewards · 120" left the words a pixel from the tab's edge at the wall's size
-    const have = this._have(), rw = this._picMode ? tab('rewards', `My stars · ${Math.floor(have / this._star)}`, starSvg(true, 24), 'My stars') : tab('rewards', `Rewards · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
-    return html`<section class="glass card tabcard" aria-label=${t === 'rewards' ? 'Rewards' : 'Week'}>
-      <div class="tabs">${wk}${rw}</div>
-      <div class="tabbody scrolly" @scroll=${scrollCue}>${t === 'rewards' ? this._rewards() : this._weekBody()}</div></section>`;
+    // (batch 32) beside the pager's arrows his two tabs are their pictures alone (the bar is too narrow for their words, which stay their names)
+    const have = this._have(), stars = Math.floor(have / this._star), isRw = t === 'rewards';
+    const rw = this._picMode ? tab('rewards', `My stars · ${stars}`, starSvg(true, 24), 'My stars') : tab('rewards', `Rewards · ${have}`), wk = this._picMode ? tab('week', 'Coming up', calSvg(this._now)) : tab('week', older ? 'My week' : '📅 My week');
+    const body = isRw ? this._rewards() : html`<div class="tabbody scrolly" @scroll=${scrollCue}>${this._weekBody()}</div>`, asking = isRw && this._rwQOpen;
+    // (batch 32) on the youngest's My stars the bar's two ends are the pager's arrows: pictures, 72 px, each saying the tile it brings
+    const arrow = (d: 1 | -1): TemplateResult => html`<button class="pgarrow tap pwb" data-act=${d > 0 ? 'rw-next' : 'rw-prev'} aria-label=${d > 0 ? 'Next reward' : 'Reward before'} @click=${(e: Event) => this._rwPage(d, e.currentTarget as Element)}><span class="pwi">${pageArrow(d)}</span></button>`;
+    const bar = arrows ? html`<div class="tabrow">${arrow(-1)}<div class="tabs">${wk}${rw}</div>${arrow(1)}</div>` : html`<div class="tabs">${wk}${rw}</div>`;
+    return html`<section class="glass card tabcard" aria-label=${isRw ? 'Rewards' : 'Week'} ?data-rw=${isRw} ?data-q=${asking}>
+      ${bar}
+      ${body}</section>`;
   }
 
   private _windCard(): TemplateResult {
@@ -1781,8 +1863,14 @@ export class FhKid extends LitElement {
   }
 
   private _jar(): TemplateResult {
-    const n = num(this.hass, JAR), t = this.jarTarget || 120;
-    if (!this.hass?.states[JAR]) return html``;
+    const t = this.jarTarget || 120, j = this.hass?.states[JAR];
+    if (!j) return html``;
+    // (batch 32, R-039) while the jar's helper is away (unavailable, unknown) it keeps its last good reading on this screen, as every reading
+    // does; never read here, it shows nothing rather than an empty jar
+    const live = j.state === '' ? NaN : Number(j.state);
+    if (Number.isFinite(live) && kept<number>('jar-now')?.v !== live) keep('jar-now', live);
+    const n = Number.isFinite(live) ? live : kept<number>('jar-now')?.v;
+    if (n === undefined) return html``;
     // one family total since midnight: never whose marbles they were
     const added = jarAdded(n, jarBase(this.hass, ymd(this._now), () => { this._jarBase++; }));
     // (the second review's cut, item 7) one line: how far to the treat. How the jar fills, and today's count, are behind a tap, so the rule is not read out four times a page

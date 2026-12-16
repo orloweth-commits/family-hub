@@ -46,12 +46,12 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const kid of [0,
   await page.context().close(); }
 { // points are in the Rewards tab, where they are spent
   let page = await open('look=glass&page=kid&kid=0'); await tab(page, 'rewards');
-  let t = (await K(page).locator('.tabbody .ptsline').innerText()).replace(/\s+/g, ' ').trim();
+  let t = (await K(page).locator('.tabcard .ptsline').innerText()).replace(/\s+/g, ' ').trim();
   ok('eldest: the Rewards tab says what he has to spend', t === '120 points to spend', t);
-  await tab(page, 'week'); ok('eldest: My week says nothing about points', (await K(page).locator('.tabbody .ptsline').count()) === 0);
+  await tab(page, 'week'); ok('eldest: My week says nothing about points', (await K(page).locator('.tabcard .ptsline').count()) === 0);
   await page.context().close();
   page = await open('look=glass&page=kid&kid=2'); await tab(page, 'rewards');
-  t = (await K(page).locator('.tabbody .stat').innerText()).replace(/\s+/g, ' ').trim();
+  t = (await K(page).locator('.tabcard .stat').innerText()).replace(/\s+/g, ' ').trim();
   // (batch 41, R-058) his own stars are a purse of stars saved: the page's one jar is the family's
   ok('youngest: his stars are in My stars, saved in his purse', /stars? saved/.test(t) && !/jar/i.test(t) && (await K(page).locator('.hero .stat').count()) === 0, t);
   await page.context().close();
@@ -268,7 +268,7 @@ for (const [kid, qs] of [[1, ''], [0, '&painted=1'], [2, '']]) { const page = aw
 // 8. a reward with a weekly limit
 { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
   let page = await open('look=glass&page=kid&kid=0&weekly=1', '16:20', { ctx }); await tab(page, 'rewards');
-  const row = () => K(page).locator('.rw', { hasText: 'Extra screen time' });
+  const row = () => K(page).locator('button.rw', { hasText: 'Extra screen time' }); // (batch 32: the question is a sheet of its own, also .rw)
   ok('before it is had: an ordinary reward', (await row().getAttribute('data-capped')) === null && /Spend 50/.test(await row().innerText()));
   await row().click(); await page.waitForTimeout(300); await K(page).locator('.rw.ask button').first().click(); await page.waitForTimeout(1200);
   ok('spent once', (await calls(page, 'script.fh_add_points.*-50')).length === 1, await calls(page, 'fh_add_points'));
@@ -481,7 +481,7 @@ const half = async (page, { pts = 40, jobs = { 'Wash hands': 'needs_action' }, d
 const nowName = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.pic.now .pt')?.textContent.trim() ?? '');
 const tickNow = async (page) => { await page.evaluate(() => { window.__said = []; }); await K(page).locator('.pic.now').click(); await page.waitForTimeout(400); await page.clock.runFor(8000); await page.waitForTimeout(200); return said(page); };
 const purse = (page) => page.evaluate(async () => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._tab = 'rewards'; k._tabPicked = true; await k.updateComplete;
-  const t = k.shadowRoot.querySelector('.tabbody .stat')?.textContent.replace(/\s+/g, ' ').trim() ?? ''; k._tab = 'week'; await k.updateComplete; return t; });
+  const t = k.shadowRoot.querySelector('.tabcard .stat')?.textContent.replace(/\s+/g, ' ').trim() ?? ''; k._tab = 'week'; await k.updateComplete; return t; });
 { const page = await open('look=glass&page=kid&kid=2&calm=1'); await half(page);
   const tile = await page.evaluate(() => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot.querySelector('.pic.now .stars');
     return s ? { whole: s.querySelectorAll(':scope > svg.sstar.lit').length, part: s.querySelectorAll(':scope > svg.part').length, label: s.getAttribute('aria-label') } : null; });
@@ -593,13 +593,13 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     await page.context().close(); });
   // a line of R-036: a child who has earned before and has nothing now is saving again; one who never earned is ready to start (a guard)
   await step('R-036 the middle child', async () => { const page = await open('look=glass&page=kid&kid=1'); await setNum(page, 'input_number.charlie_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
-    const t = await words(page, '.tabbody .ptsline');
+    const t = await words(page, '.tabcard .ptsline');
     ok('17 (R-036): the middle child at 0 points, having earned before: “0 points · saving again”, not “Ready to start”', t === '0 points · saving again', t); await page.context().close(); });
   await step('R-036 the youngest', async () => { const page = await open('look=glass&page=kid&kid=2'); await setNum(page, 'input_number.max_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
-    const t = await words(page, '.tabbody [data-act="purse"]');
+    const t = await words(page, '.tabcard [data-act="purse"]');
     ok('17 (R-036): the youngest at 0 stars, having earned before: “0 stars · saving again”, and no “points”', /0 stars · saving again/.test(t) && !/\bpoints?\b/.test(t), t); await page.context().close(); });
   await step('R-036 the guard', async () => { const page = await open('look=glass&page=kid&kid=1'); await setNum(page, 'input_number.charlie_points', 0); await setNum(page, 'input_number.charlie_lifetime_points', 0); await page.waitForTimeout(400); await tab(page, 'rewards');
-    const t = await words(page, '.tabbody .ptsline');
+    const t = await words(page, '.tabcard .ptsline');
     ok('17 (R-036, a guard): a child who has never earned still reads “Ready to start”', /Ready to start/.test(t) && !/saving again/.test(t), t); await page.context().close(); }); }
 // ---- end batch 17 ----
 
@@ -943,6 +943,17 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('28: at 7:45 a child with no morning routine sees "Leave at 7:50 am." and his jobs under "Later today", not "Nothing right now"', t.includes('Leave at 7:50 am.') && !/Morning jobs done/.test(t) && !/Nothing right now/.test(t) && rows >= 2, { rows, t: t.slice(0, 160) }); }));
 }
 // ---- end batch 28 ----
+
+// ---- batch 32 (R-039, one part): the jar keeps its last good reading while its helper is away ----
+try { const page = await open('look=glass&page=kid&kid=0');
+  const jar = () => K(page).locator('[data-act="jar-open"] .jargo').innerText().then((t) => t.trim(), () => '(no jar)');
+  const was = await jar();
+  await page.evaluate(() => { const c = document.querySelector('family-hub-card'), id = 'input_number.family_jar'; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...c.hass.states[id], state: 'unavailable' } } }; });
+  await page.waitForTimeout(500); const away = await jar();
+  ok('32 (R-039): with the jar’s helper unavailable the child’s jar still reads the last number read, not an empty jar', /^\d+ marbles? to /.test(was) && away === was, { was, away });
+  await page.context().close();
+} catch (e) { ok('32 (R-039): the jar while its helper is away', false, String(e).slice(0, 200)); }
+// ---- end batch 32 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

@@ -137,7 +137,7 @@ for (const [kid, name, time] of [[0, 'Riley', '19:20'], [1, 'Charlie', '19:20'],
   const day = await open(`look=glass&page=kid&kid=${kid}`, '16:20');
   // since 0.31.0 (Phase 2) his card counts nothing by day either: what he has to spend is in the Rewards tab, which wind-down shuts
   await C(day).locator('fh-kid .tab[data-tab="rewards"]').click(); await day.waitForTimeout(250);
-  ok(`${name} by day: what he has to spend is in the Rewards tab (and at wind-down that tab is shut)`, await C(day).locator('fh-kid .tabbody').locator('.ptsline, .stat').count() === 1 && await k.locator('.ptsline, .tabbody .stat').count() === 0);
+  ok(`${name} by day: what he has to spend is in the Rewards tab (and at wind-down that tab is shut)`, await C(day).locator('fh-kid .tabcard').locator('.ptsline, .stat').count() === 1 && await k.locator('.ptsline, .tabbody .stat').count() === 0);
   await day.context().close(); await page.context().close();
 }
 
