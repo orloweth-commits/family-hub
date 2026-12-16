@@ -349,6 +349,15 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
   await page.context().close(); }
 // ---- end batch 25 ----
 
+// ---- batch 35 (R-028): "Ticks and points" says whether a tick and its points are one act ----
+{ try {
+    let page = await open(`page=planner&${WIRED}`); await health(page); const a = await row(page, 'tick'); await page.context().close();
+    page = await open(`page=planner&${WIRED}&tickscript=1`); await health(page); const b = await row(page, 'tick'), g = await groups(page); await page.context().close();
+    ok('35 (R-028): without the house’s script, Health’s “Ticks and points” is worth a look and says what to do (“Each tick is two calls … In Home Assistant: add the script fh_tick …”); with it, a tick, “A tick and its points are one act (the script fh_tick).”, in Scripts and automations',
+      a?.mark === 'warn' && /^Each tick is two calls, so a failed second one can leave a job ticked without its points\. In Home Assistant: add the script fh_tick /.test(a?.words ?? '') && b?.mark === 'ok' && b?.words === 'A tick and its points are one act (the script fh_tick).' && g.includes('autos'), { a, b, g });
+  } catch (e) { ok(`35: Ticks and points (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+// ---- end batch 35 ----
+
 console.log(`\n${pass} passed, ${fails.length} failed`);
 if (fails.length) console.log('failed:\n - ' + fails.join('\n - '));
 console.log('errors:', errs.length ? '\n - ' + [...new Set(errs)].join('\n - ') : 'none');

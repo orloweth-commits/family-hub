@@ -57,53 +57,60 @@ export interface TickAnswer { ok?: boolean; reason?: string }
 export class TickRefused extends Error { constructor(readonly reason: string) { super(`not done: ${reason}`); } }
 
 /** Tick (or take back, `done` true) one job and pay for it, as one act. `saved` runs once the whole act is known to have happened.
- *  `checking` runs when SLOW_MS has passed with no answer: the job and the points are then read again before either is said.
- *  The card, not the script, puts the job back (its status only: a paid mark written meanwhile stays, so a repeat is not paid twice): after a call that rejects, after an answer
- *  that is missing or not ok, and after the re-read shows no payment. Throws TickRefused for a refusal, SlowError when even the re-read
- *  could not be made (nothing is put back then: it may still land), or the call's own error. */
-export const tickAndPay = async (hass: Hass, e: { slug: string; chores: string; points?: string }, c: ParsedChore, done: boolean, saved?: () => void, checking?: () => void): Promise<void> => {
+ *  `checking` runs when SLOW_MS has passed with no answer: a wait, said as one. The card then waits up to SLOW_MS more for the answer,
+ *  and decides from it; with none, or after a call that rejected without saying what happened, it reads the job and the points again.
+ *  The card, not the script, puts the job back (its status only), and only when it knows nothing was paid: an answer that says so
+ *  ("not paid", "missing"), or a re-read showing the points where they were and no mark. When the re-read cannot tell, or cannot be
+ *  made, nothing is put back and SlowError is thrown: it may still land. Resolves 'done', or 'already' when the house had done it
+ *  already (nothing was paid now). Throws TickRefused for a refusal ('spent': nothing was changed) or a put-back. */
+export const tickAndPay = async (hass: Hass, e: { slug: string; chores: string; points?: string }, c: ParsedChore, done: boolean, saved?: () => void, checking?: () => void): Promise<'done' | 'already'> => {
   const want: Chore['status'] = done ? 'needs_action' : 'completed', data = awardData(e.slug, c, done ? -1 : 1);
-  const pe = e.points ?? `input_number.${e.slug}_points`, before = Number(hass.states[pe]?.state) || 0;
+  const pe = e.points ?? `input_number.${e.slug}_points`, before = Number(hass.states[pe]?.state), n = Number(data?.points ?? 0);
   const viaScript = tickScript(hass, e);
-  const putBack = (): Promise<unknown> => inTime(hass.callService('todo', 'update_item', { item: c.uid, status: c.status }, { entity_id: e.chores })).catch(() => undefined);
-  const act = viaScript
-    ? (async (): Promise<void> => {
-      const r = await hass.callWS<{ response?: TickAnswer }>({ type: 'call_service', domain: 'script', service: TICK_SCRIPT, return_response: true,
-        service_data: { list: e.chores, item: c.uid, done: !done, kid: e.slug, points: Number(data?.points ?? 0), lifetime: data?.lifetime ?? true, jar: Number(data?.jar ?? 0), grow: Number(data?.grow ?? 0), reason: String(data?.reason ?? c.summary) } });
-      const a = r?.response;
-      if (!a?.ok) throw new TickRefused(a?.reason ?? 'none');
-    })()
-    : (async (): Promise<void> => {
+  const putBack = async (reason: string): Promise<never> => {
+    await inTime(hass.callService('todo', 'update_item', { item: c.uid, status: c.status }, { entity_id: e.chores })).catch(() => undefined);
+    throw new TickRefused(reason);
+  };
+  // the act, as one promise: what the house answered, or the call's own error
+  const act: Promise<TickAnswer> = viaScript
+    ? hass.callWS<{ response?: TickAnswer }>({ type: 'call_service', domain: 'script', service: TICK_SCRIPT, return_response: true,
+      service_data: { list: e.chores, item: c.uid, done: !done, kid: e.slug, points: n, lifetime: data?.lifetime ?? true, jar: Number(data?.jar ?? 0), grow: Number(data?.grow ?? 0), reason: String(data?.reason ?? c.summary) } })
+      .then((r) => r?.response ?? { ok: false, reason: 'none' })
+    : (async (): Promise<TickAnswer> => {
       await hass.callService('todo', 'update_item', { item: c.uid, status: want }, { entity_id: e.chores });
-      try { if (data) await hass.callService('script', 'fh_add_points', data); }
-      catch { throw new TickRefused('not paid'); }
+      if (data) await hass.callService('script', 'fh_add_points', data);
+      return { ok: true, reason: 'done' };
     })();
-  const timer = new Promise<'slow'>((yes) => { window.setTimeout(() => yes('slow'), SLOW_MS); });
-  try {
-    if (await Promise.race([act.then(() => 'done' as const), timer]) === 'done') { saved?.(); return; }
-  } catch (err) {
-    // a refusal below zero changed nothing; any other refusal or failure may have left the job set: it is put back
-    if (!(err instanceof TickRefused && err.reason === 'spent')) await putBack();
-    throw err instanceof TickRefused ? err : new TickRefused(err instanceof SlowError ? 'slow' : 'failed');
+  const wait = (ms: number): Promise<'late'> => new Promise((yes) => { window.setTimeout(() => yes('late'), ms); });
+  let ans: TickAnswer | 'late' | 'lost';
+  try { ans = await Promise.race([act, wait(SLOW_MS)]); } catch { ans = 'lost'; }
+  if (ans === 'late') {
+    checking?.();
+    try { ans = await Promise.race([act, wait(SLOW_MS)]); } catch { ans = 'lost'; }
   }
-  // no answer in SLOW_MS: a wait, said as one, then the job and the points read again before saying either way
-  act.catch(() => undefined); checking?.();
-  let job: Chore | undefined, pts = before;
+  if (ans !== 'late' && ans !== 'lost') {
+    // the house said what happened
+    if (ans.ok) { saved?.(); return ans.reason === 'already' ? 'already' : 'done'; }
+    if (ans.reason === 'spent') throw new TickRefused('spent');
+    if (ans.reason === 'not paid' || ans.reason === 'missing') return putBack(ans.reason);
+  }
+  // no answer, an answer the card does not know, or a call that rejected (a lost connection, a restart, a refused value part-way): the
+  // job and the points are read again, and the card decides only from what they show
+  act.catch(() => undefined);
+  let job: Chore | undefined, pts = NaN;
   try {
     const [items, st] = await inTime(Promise.all([
       hass.callWS<{ items: Chore[] }>({ type: 'todo/item/list', entity_id: e.chores }),
-      hass.callApi<{ state: string }>('GET', `states/${pe}`).catch(() => null)]));
-    job = items.items.find((x) => x.uid === c.uid); pts = Number(st?.state ?? before);
+      hass.callApi<{ state: string }>('GET', `states/${pe}`)]));
+    job = items.items.find((x) => x.uid === c.uid); pts = Number(st?.state);
   } catch { throw new SlowError('no answer, and the job could not be read again'); }
-  const marked = paidOn(job?.description) === houseDay();
-  // with the script the job's own mark is the proof; with two calls, the points helper moved by the job's points
-  // (a job worth nothing to pay is never marked: its status is the whole act)
-  const paidNow = !data ? job?.status === want : viaScript
-    ? (done ? job?.status === 'needs_action' && !marked : job?.status === 'completed' && marked)
-    : job?.status === want && (!data || !Number(data.points) || (done ? pts <= before + Number(data.points) : pts >= before + Number(data.points)));
-  if (paidNow) { saved?.(); return; }
-  await putBack();
-  throw new TickRefused('not paid');
+  const marked = paidOn(job?.description) === houseDay(), moved = Number.isFinite(pts) && Number.isFinite(before) ? pts - before : NaN;
+  // paid: the mark (a tick by the script), or the points moved by exactly the job's (floored at zero), or nothing to pay and the job as asked
+  const paid = job?.status === want && (!data || !n ? true : (!done && viaScript && marked) || moved === Math.max(0, before + n) - before);
+  if (paid) { saved?.(); return 'done'; }
+  // nothing moved and no mark: nothing was paid, so the job is put back
+  if (moved === 0 && !(!done && marked)) return putBack('not paid');
+  throw new SlowError('the job and the points do not say whether it went through');
 };
 
 /** Timers being ended now, by child: one end at a time for each, across a card made afresh (module state, not the card's). */
@@ -111,5 +118,7 @@ export const ending = new Set<string>();
 /** Jobs whose tick is on its way now, from his page, the board or the card: none of them sends a second one meanwhile (a tap on the job
  *  in the second its timer ends would otherwise pay twice). */
 export const paying = new Set<string>();
+/** (batch 35) How many times an end has been put back, by job: tried again five times at most. */
+export const endTries = new Map<string, number>();
 /** After a failed end, when to try again, by child (so a refused call is not sent every second). */
 export const retryAt = new Map<string, number>();

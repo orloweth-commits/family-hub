@@ -51,7 +51,7 @@ import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
 import { afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
-import { LATE_MS, SOFT, SOUND_LEVEL, ending, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, type Practice } from './practice';
+import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
 const FREE_DAY = html`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1872,8 +1872,14 @@ export class FamilyHubCard extends LitElement {
       if (kind === 'practice' && c && c.status !== 'completed') {
         // (batch 35, R-028) one act: ticked and paid, or put back (the card, not the script, puts it back). Not done: the timer is kept
         // (unless a new one has been started meanwhile) and the end tried again in 30 s; a repeat that finds it done and paid does nothing
-        try { await tickAndPay(h, e, c, false); }
-        catch { if (!keptTimer(e.slug)) keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); return; }
+        // A put-back (nothing was paid) is tried again in 30 s, five times at most; an end that may still land (SlowError) is not tried
+        // again: his list will show it either way
+        try { await tickAndPay(h, e, c, false); endTries.delete(p.uid); }
+        catch (err) {
+          const n = (endTries.get(p.uid) ?? 0) + 1; endTries.set(p.uid, n);
+          if (err instanceof TickRefused && n < 5) { if (!keptTimer(e.slug)) keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); }
+          return;
+        }
         ticked = true; markTicked(c.uid, false);
       }
       // a song's end is the music stopping: the pause is sent (not when found late: something else may be playing there by then), and nothing is added to it

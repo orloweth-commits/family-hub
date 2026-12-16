@@ -3,7 +3,7 @@
 # and since batch 3 the nightly artwork's, nightly.ts, up to what it sends the cloud model). The real thing is tried on the live system
 # when the piece is deployed. An automation's own `variables` are set first, as Home Assistant does.
 # In: JSON on stdin, { automation, scenarios: [{ name, now, states, responses }] }. Out: JSON, one { name, title, message, sent, error } each.
-import ast, json, sys
+import ast, json, re, sys
 from datetime import datetime, timedelta, timezone
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
@@ -54,10 +54,13 @@ def make_env(now, S):
     def render(t, v):
         if not isinstance(t, str) or '{' not in t: return t
         out = env.from_string(t).render(**v)
-        # Home Assistant turns a result that reads as a number, list or map into one
+        # Home Assistant turns a result that reads as a number, list or map into one. (batch 35) As Home Assistant does: a number only
+        # when the text reads as one with no leading zero ("+10" and "10" are 10; "007" and "1e3" stay text)
         try:
             lit = ast.literal_eval(out)
-            if not isinstance(lit, str): return lit
+            if isinstance(lit, (str, complex)): return out
+            if isinstance(lit, (int, float)) and not isinstance(lit, bool) and not re.match(r'^[+-]?(?!0\d)\d*(?:\.\d*)?$', out): return out
+            return lit
         except Exception: pass
         return out
     def deep(x, v): return {k: deep(y, v) for k, y in x.items()} if isinstance(x, dict) else [deep(y, v) for y in x] if isinstance(x, list) else render(x, v)
@@ -118,11 +121,16 @@ def run_script(job):
     out = []
     class Stop(Exception): pass
     class Crash(Exception): pass
+    class HAError(Exception): pass
+    class Invalid(Exception): pass
     for call in job['calls']:
         v = dict(call); sent = []; ans = {'answer': None, 'stopped': None, 'crashed': False, 'sent': sent}
         def num(e): return float(S[e]['state']) if e in S else None
         def add_points(d):
-            if W.get('fail', 0) > 0: W['fail'] -= 1; raise RuntimeError('script.fh_add_points failed')
+            # `fail`: a HomeAssistantError (continue_on_error carries on); `invalid`: a value Home Assistant refuses (an input_number past
+            # its max), which continue_on_error does not catch: it ends the run with no answer, after what was already written
+            if W.get('fail', 0) > 0: W['fail'] -= 1; raise HAError('script.fh_add_points failed')
+            if W.get('invalid', 0) > 0: W['invalid'] -= 1; raise Invalid('value must be at most 100')
             kid = d['kid']; p, l, g = f'input_number.{kid}_points', f'input_number.{kid}_lifetime_points', f'input_number.{kid}_grow'
             if p not in S: return
             def is_n(e): return e in S and render('{{ x | is_number }}', {'x': S[e]['state']}) is True
@@ -163,7 +171,7 @@ def run_script(job):
                     raise Stop(a['stop'])
                 elif 'action' in a:
                     try: r = service(a)
-                    except Crash: raise
+                    except (Crash, Invalid): raise
                     except Exception:
                         if a.get('continue_on_error'): r = None
                         else: raise

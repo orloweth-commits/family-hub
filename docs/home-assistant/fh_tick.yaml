@@ -1,16 +1,18 @@
 # Family Hub: tick a job and pay for it, as one act (batch 35, R-028).
 #
-# Paste into Settings > Automations & scenes > Scripts > (new script) > Edit in YAML, saved with the id fh_tick, so the panel finds
-# script.fh_tick. The panel uses it only when it is there, available and takes every field below; otherwise it makes its two older calls
+# Its id must be fh_tick, so the panel finds script.fh_tick: in scripts.yaml put it under a line "fh_tick:" (indented), or, in
+# Settings > Automations & scenes > Scripts, make a new script, Edit in YAML, paste this, save, then in its settings set the entity ID
+# to script.fh_tick (the new-script dialog names it from the alias). The panel uses it only when it is there, available and takes every field below; otherwise it makes its two older calls
 # (the to-do list, then script.fh_add_points). It calls it with return_response and reads the answer; it never relies on an error.
 # Nothing that exists is changed: it calls script.fh_add_points as it is, and the nightly reset of the jobs is left as it is.
 #
 # A job's own line (its description) is where every screen reads its points. Once a payment is confirmed this script writes
 # "@paid:YYYY-MM-DD" at its end, after a space (it holds no "+", and a bare number such as "10" keeps its number first: "10 @paid:…").
+# A take-back makes a mark "@paid:-", or takes it away (a line that is not only a number).
 # The day is the house's: it turns at 3 am, as the nightly reset does. Yesterday's mark never counts.
 #
 # Every path ends in `stop` with an answer: { ok, reason }.
-#   ok: true,  reason: done     -> set as asked, and paid (or taken back); the mark written (or cleared)
+#   ok: true,  reason: done     -> set as asked, and paid (or taken back); the mark written (or made "@paid:-", which never counts)
 #   ok: true,  reason: already  -> already as asked (a tick already paid today, or a take-back of a job not ticked): nothing was paid again
 #   ok: false, reason: spent    -> a take-back that would take the points below zero: nothing was changed
 #   ok: false, reason: not paid -> the job was set, but the points did not move as asked: no mark; the panel puts the job back
@@ -129,11 +131,12 @@ sequence:
             reason: missing
       - stop: The job is not on that list
         response_variable: answer
-  # (the line is read inline each time: Home Assistant turns a result that reads as a number, such as a bare "10", into a number)
+  # (the line is never kept in a variable or written whole from one: Home Assistant turns a result that reads as a number, such as "10"
+  # or "+10", into a number, and "+10" would come back as "10". Each write builds its text inline, with something after the number)
   - variables:
       st: "{{ row[0].status }}"
       marked: "{{ ('@paid:' ~ day) in (row[0].description | default('', true) | string) }}"
-      base: "{{ row[0].description | default('', true) | string | regex_replace('\\s*@paid:\\S*', '') | trim }}"
+      hasmark: "{{ '@paid:' in (row[0].description | default('', true) | string) }}"
   # a tick already as asked and paid today; a take-back of a job not ticked: nothing to do
   - if:
       - condition: template
@@ -173,14 +176,26 @@ sequence:
             reason: spent
       - stop: Those points are spent
         response_variable: answer
-  # set it, clearing any old mark
-  - action: todo.update_item
-    target:
-      entity_id: "{{ list }}"
-    data:
-      item: "{{ item }}"
-      status: "{{ want }}"
-      description: "{{ base }}"
+  # set it. A tick leaves the line alone (an old mark never counts, and the paid mark below replaces it); a take-back clears a mark, as
+  # "@paid:-" when the line is a number and nothing else (so it is not written back as a number)
+  - if:
+      - condition: template
+        value_template: "{{ not tick and hasmark }}"
+    then:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          status: needs_action
+          description: "{% set b = row[0].description | default('', true) | string | regex_replace('\\s*@paid:\\S*', '') | trim %}{{ (b ~ ' @paid:-') if (b is match('^[+-]?[0-9.]+$')) else b }}"
+    else:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          status: "{{ want }}"
   - variables:
       before: "{{ states(watch) | float(0) if (watch != '' and states(watch) | is_number) else 0 }}"
       watched: "{{ watch != '' and states(watch) | is_number }}"
@@ -222,7 +237,7 @@ sequence:
           entity_id: "{{ list }}"
         data:
           item: "{{ item }}"
-          description: "{{ (base ~ ' @paid:' ~ day) | trim }}"
+          description: "{{ ((row[0].description | default('', true) | string | regex_replace('\\s*@paid:\\S*', '') | trim) ~ ' @paid:' ~ day) | trim }}"
   - variables:
       answer:
         ok: true

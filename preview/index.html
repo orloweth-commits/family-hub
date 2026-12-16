@@ -426,10 +426,10 @@ window.__tickScriptRun = async (d) => {
     const day = new Date(now.getTime() - 3 * 3600_000), dd = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`, W = world, L = W.lists[d.list], it = L.find((x) => x.uid === d.item), p = `input_number.${d.kid}_points`;
     const say = (ok, reason) => ({ answers: [{ answer: { ok, reason } }], world: W });
     const n = Number(d.points) || 0, jn = Number(d.jar) || 0, gn = Number(d.grow) || 0, watch = n ? p : jn ? 'input_number.family_jar' : gn ? `input_number.${d.kid}_grow` : '', delta = n || jn || gn;
-    const marked = String(it?.description ?? '').includes(`@paid:${dd}`), base = String(it?.description ?? '').replace(/\s*@paid:\S*/g, '').trim();
+    const marked = String(it?.description ?? '').includes(`@paid:${dd}`), hasmark = String(it?.description ?? '').includes('@paid:'), base = String(it?.description ?? '').replace(/\s*@paid:\S*/g, '').trim();
     out = !W.states[p] ? say(false, 'missing') : !it ? say(false, 'missing') : (d.done && it.status === 'completed' && marked) || (!d.done && it.status === 'needs_action') ? say(true, 'already')
       : d.done && marked ? (it.status = 'completed', say(true, 'already')) : !d.done && n < 0 && Number(W.states[p].state) + n < 0 ? say(false, 'spent') : null;
-    if (!out) { it.status = d.done ? 'completed' : 'needs_action'; it.description = base;
+    if (!out) { it.status = d.done ? 'completed' : 'needs_action'; if (!d.done && hasmark) it.description = /^[+-]?[0-9.]+$/.test(base) ? `${base} @paid:-` : base;
       const before = W.states[watch] ? Number(W.states[watch].state) : 0, bump = (e, by) => { if (W.states[e] && by) W.states[e].state = String(Math.max(0, Number(W.states[e].state) + by)); };
       if (n || jn || gn) { if (W.fail > 0) W.fail--; else { bump(p, n); if (d.lifetime !== false) bump(`input_number.${d.kid}_lifetime_points`, n); bump('input_number.family_jar', jn); bump(`input_number.${d.kid}_grow`, gn); } }
       if (watch && W.states[watch] && Number(W.states[watch].state) !== Math.max(0, before + delta)) out = say(false, 'not paid');

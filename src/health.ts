@@ -20,7 +20,7 @@ import { lastReload, loadedFrom, buildShort, watchdog, WAIT_SAY, WHY_SAY, type W
 import { houseVoice, voiceCap, voiceInUse, voiceUsed } from './voice';
 import { fmtTime, sameDay } from './dates';
 import { accentOf, ownVoice } from './util';
-import type { FamilyHubConfig, Hass, HassEntity } from './types';
+import { kidEntities, type FamilyHubConfig, type Hass, type HassEntity } from './types';
 import { camState, readMedia, seenDevice, type MediaRead } from './presence';
 import { autoStates, readAutos, type AutoKey, type HeldAutos } from './autos';
 
@@ -325,6 +325,9 @@ export function tickRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolea
   const st = hass.states[`script.${TICK_SCRIPT}`], f = (hass.services?.script?.[TICK_SCRIPT] as { fields?: Record<string, unknown> } | undefined)?.fields;
   if (!st) return { id: 'tick', name, mark: 'warn', words: `Each tick is two calls, so a failed second one can leave a job ticked without its points. In Home Assistant: add the script ${TICK_SCRIPT} from the panel’s instructions (docs/home-assistant/${TICK_SCRIPT}.yaml).` };
   if (st.state === 'unavailable' || !f || !TICK_FIELDS.every((k) => k in f)) return { id: 'tick', name, mark: 'warn', words: `The script ${TICK_SCRIPT} is there but can’t be used, so each tick is two calls. In Home Assistant: paste the script again from the panel’s instructions (docs/home-assistant/${TICK_SCRIPT}.yaml).` };
+  // a child whose points are kept in a helper of another name is not the script's (it reads input_number.<id>_points): his ticks stay two calls
+  const other = cfg.kids.filter((k) => { const e = kidEntities(k); return e.points !== `input_number.${e.slug}_points`; }).map((k) => k.name);
+  if (other.length) return { id: 'tick', name, mark: 'warn', words: `A tick and its points are one act (the script ${TICK_SCRIPT}), except for ${other.join(' and ')}: his points are kept in a helper the script does not read, so his ticks are two calls.` };
   return { id: 'tick', name, mark: 'ok', words: `A tick and its points are one act (the script ${TICK_SCRIPT}).` };
 }
 

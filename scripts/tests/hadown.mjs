@@ -188,7 +188,36 @@ const down = (page, d) => page.evaluate((d) => window.__haDown(d), d);
     ok('35 (R-028): a tick Home Assistant has not answered in 12 s says “Not sure that went through. Checking…”, reads the job again, finds it paid, and keeps it ticked with no failure said (+10 once, one call)',
       at12 === fold('Not sure that went through. Checking…') && !/didn|not ticked|Look again/.test(after) && st === 'completed' && p1 === p0 + 10 && c === 1, { at12, after, st, p0, p1, c });
     await page.context().close();
-  } catch (e) { ok(`35: the slow tick (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+  } catch (e) { ok(`35: the slow tick (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+  // the run still queued at 12 s (window.__tickHang: it starts 15 s late): the card waits for its answer, never puts the job back on a guess;
+  // the youngest is told the wait in his own line, and the wait line goes once the answer is in
+  try {
+    const page = await open('page=kid&kid=2&tickscript=1'); await page.exposeFunction('__tickEngine', tickEngine(ROOT));
+    const fold = (t) => String(t ?? '').replace(/[’‘]/g, '\'').replace(/\s+/g, ' ').trim();
+    const toast = () => R(page, () => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.shadowRoot.querySelector('.says .toast:not([data-closing])')?.textContent ?? '').then(fold);
+    const pts = () => R(page, () => Number(document.querySelector('family-hub-card').hass.states['input_number.max_points'].state));
+    const p0 = await pts(); await R(page, () => { window.__tickHang = 15000; window.__calls = []; if (window.__fhSaid) window.__fhSaid.length = 0; });
+    await page.locator('family-hub-card').locator('fh-kid').locator('.pic.big').first().click(); await page.waitForTimeout(400);
+    await run(page, 12500); await page.waitForTimeout(600); const at12 = await toast(), heard = await R(page, () => (window.__fhSaid ?? []).map((l) => l.text));
+    await run(page, 4000); await page.waitForTimeout(600); const after = await toast(), p1 = await pts();
+    const ticked = await R(page, () => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.filter((c) => c.status === 'completed').length);
+    const c = (await calls(page, /fh_tick|fh_add_points|update_item/)).length;
+    ok('35 (R-028, the break-it review): with the run still queued at 12 s, the youngest’s page shows “Not sure that went through. Checking…”, his voice is handed “Just a moment. I’m checking.”, and once the answer is in the wait line has gone (no failure said), the job is ticked and paid once (one call, nothing put back)',
+      at12 === fold('Not sure that went through. Checking…') && heard.some((t) => fold(t) === fold('Just a moment. I’m checking.')) && after !== at12 && !/didn|not ticked|Look again|not sure/i.test(after) && p1 > p0 && c === 1 && ticked > 0, { at12, heard, after, p0, p1, c });
+    await page.context().close();
+  } catch (e) { ok(`35: the queued tick (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+  // the morning board: its column says the wait, then nothing once the answer is in (07:20 on a school morning)
+  try {
+    const page = await open('page=morning&tickscript=1', { time: '2026-11-10T07:20' }); await page.exposeFunction('__tickEngine', tickEngine(ROOT));
+    const msg = () => R(page, () => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning')?.shadowRoot.querySelector('.kcol[data-kid="Riley"] .jmsg')?.textContent?.trim() ?? '');
+    await R(page, () => { window.__tickHang = 15000; window.__calls = []; });
+    await page.locator('family-hub-card').locator('fh-morning').locator('.kcol[data-kid="Riley"] [data-part="job"]').first().click(); await page.waitForTimeout(400);
+    await run(page, 12500); await page.waitForTimeout(400); const at12 = await msg();
+    await run(page, 4000); await page.waitForTimeout(400); const after = await msg(), c = (await calls(page, /fh_tick/)).length;
+    ok('35 (R-028): on the morning board a tick with no answer in 12 s says “Not sure that went through. Checking…” in his column, and nothing once the answer is in (one call)',
+      at12 === 'Not sure that went through. Checking…' && after === '' && c === 1, { at12, after, c });
+    await page.context().close();
+  } catch (e) { ok(`35: the board's wait (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
 // ---- end batch 35 ----
 
 console.log(`\nerrors: ${errs.length ? '\n' + [...new Set(errs)].map((e) => ' - ' + e).join('\n') : 'none'}`);

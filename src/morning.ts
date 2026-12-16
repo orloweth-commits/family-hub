@@ -411,16 +411,17 @@ export class FhMorning extends LitElement {
       // (batch 30a) the same tick-and-pay as his page and the card (practice.ts): a family job adds its marble and a growing job its count here too
       // (batch 27) the tick's time is kept as the list takes it, before the points: the column's Undo arrow and his page read it
       // (batch 35, R-028) one act; no answer in 12 s is a wait, said in his column, then the job and his points are read again
-      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); markTicked(c.uid, done); this.requestUpdate(); },
+      const r = await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); markTicked(c.uid, done); this.requestUpdate(); },
         () => { this._msg = { ...this._msg, [k.name]: CHECKING_SHOW }; if (pic) say(CHECKING_SAY); });
       if (this._msg[k.name] === CHECKING_SHOW) this._msg = { ...this._msg, [k.name]: '' };
-      if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
+      // (batch 35) the house had done it already: nothing was paid now
+      if (r !== 'already' && c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his last morning job says the morning's end with it, as one line
       // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
       if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
         let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
         try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
-        say(doneSay(c.summary, starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
+        say(doneSay(c.summary, r === 'already' ? '' : starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
       // (batch 35) a take-back the house refused: its points are spent (batch 16's words; the board has no pad)

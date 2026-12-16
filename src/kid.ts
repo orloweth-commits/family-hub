@@ -1161,7 +1161,8 @@ export class FhKid extends LitElement {
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
     this._pending.set(c.uid, to);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it and the job's own points, never read back afterwards
-    const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0), adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
+    const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0);
+    let adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
     // (batch 37, R-032) a family job ticked in wind-down's quiet line: the plain tap only, no spark, burst or flying marble
     const hush = this._wind && c.lane === 'job';
     if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
@@ -1178,8 +1179,11 @@ export class FhKid extends LitElement {
     try {
       // (batch 30a) one tick-and-pay for his page, the morning board and the card (practice.ts); once the list has it, Home Assistant's list is the truth for this job
       // (batch 35, R-028) one act: ticked and paid together, or put back. No answer in 12 s is a wait, said as one, then read again
-      await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); }, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
-      if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
+      const r = await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); }, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
+      if (this._msg === CHECKING_SHOW) this._say(''); // (the wait is over: said either way, here by saying nothing more)
+      // (batch 35) the house had done it already: nothing was paid now, so no points are counted ahead and no stars are claimed
+      if (r === 'already') adds = '';
+      else if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       this._lost.delete(c.uid); // (batch 31) put right: nothing to hand on
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
