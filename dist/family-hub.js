@@ -12947,10 +12947,10 @@ gl.styles = [ie, c2, ht`
     .rwlist > .rw .cost { flex-shrink: 0; }
     :host(:not([data-pic])) .side > .tabcard[data-rw] { gap: 6px; padding-top: 12px; padding-bottom: 12px; }
     .rw[data-asking] { outline: 3px solid var(--accent); outline-offset: -3px; }
-    .tabcard > .rw.ask.rwq { background: var(--sel-bg); }
     :host([data-phone]) .side > .tabcard[data-rw] { overflow: visible; }
     :host([data-phone]) .tabcard > .rwq { bottom: calc(92px + var(--sab, 0px)); } /* above the phone's dock, as its toasts are */
-    .tabcard > .rwq { flex-shrink: 0; position: sticky; bottom: 0; z-index: 2; box-shadow: var(--sel-ring), 0 10px 28px -14px rgba(0, 0, 0, .45); animation: rwqin var(--m-3, 240ms) var(--e-out, ease) 1; }
+    /* (its colours are each look's, as the question's were in the row; frosted, so where it sticks over rows on a phone they do not show through) */
+    .tabcard > .rwq { flex-shrink: 0; position: sticky; bottom: 0; z-index: 2; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--sel-ring), 0 10px 28px -14px rgba(0, 0, 0, .45); animation: rwqin var(--m-3, 240ms) var(--e-out, ease) 1; }
     .tabcard > .rw.ask.rwq .q { flex: 1 1 0; min-width: 62%; }
     .tabcard[data-q] > .rwlist { -webkit-mask-image: none; mask-image: none; }
     @keyframes rwqin { from { opacity: 0; transform: translateY(calc(10px * var(--m-d, 1))); } }
