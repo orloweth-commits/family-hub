@@ -53,7 +53,10 @@ const open = async (qs, { net = true, before = null, time = '2026-11-10T16:20', 
 const run = async (page, ms) => { await page.clock.runFor(ms); await page.waitForTimeout(250); };
 const S = (page, fn, arg) => page.evaluate(([src, arg]) => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings'); return new Function('s', 'arg', `return (${src})(s, arg)`)(s, arg); }, [fn.toString(), arg]);
 /** Open Settings on Health straight away (the getting-there is tested once, by hand, in 1) and wait for the reads. */
-const health = async (page) => {
+/** (batch 25) The preview's house has its automations written, as the real house has, unless `seed` is false: Health's "Scripts and
+ *  automations" row is then quiet, and the rows the other sections read are as before. */
+const health = async (page, { seed = true } = {}) => {
+  if (seed) await page.evaluate(() => window.__seedAutos(document.querySelector('family-hub-card').automationsNow?.() ?? {}));
   await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'settings'; await c.updateComplete; const s = c.shadowRoot.querySelector('fh-settings'); s._pane = 'health'; await s.updateComplete; });
   await settled(page);
 };
@@ -87,7 +90,7 @@ const again = async (page) => { await S(page, (s) => s.shadowRoot.querySelector(
   await page.evaluate(() => { window.__calls = []; });
   await health(page);
   const g = await groups(page), r = await rows(page), s = await summary(page);
-  ok('the groups: Home Assistant and the internet, calendars, speakers, the voice, phones, backups, this screen and every screen', g.join(',') === 'house,cals,speakers,voice,phones,backup,screen,log', g);
+  ok('the groups: Home Assistant and the internet, calendars, speakers, the voice, phones, backups, scripts and automations (batch 25), this screen and every screen', g.join(',') === 'house,cals,speakers,voice,phones,backup,autos,screen,log', g);
   ok('every row is a tick', r.every((x) => x.mark === 'ok'), r.filter((x) => x.mark !== 'ok'));
   ok('the summary says everything is answering, with a tick', s?.mark === 'ok' && /Everything the panel needs is answering/.test(s.text), s);
   ok('Home Assistant and the internet are answering', /^Answering/.test((await row(page, 'ha')).words) && (await row(page, 'net')).words === 'Answering.');
@@ -215,7 +218,7 @@ for (const [label, qs, media, id, mark, re] of [
   await page.context().close(); }
 { const page = await open('page=planner'); await health(page);
   const g = await groups(page);
-  ok('a house without the snapshot, the health log or a voice: those groups are simply not there', g.join(',') === 'house,cals,speakers,phones,screen', g);
+  ok('a house without the snapshot, the health log or a voice: those groups are simply not there (its note reminders still have batch 25’s row)', g.join(',') === 'house,cals,speakers,phones,autos,screen', g);
   await page.context().close(); }
 { const page = await open(`page=planner&${WIRED}&admin=0`); await health(page);
   ok('on a screen that cannot save, Health is still open to read', await S(page, (s) => s._pane === 'health' && !s.shadowRoot.querySelector('fieldset.spane').disabled && s.shadowRoot.querySelectorAll('.hrow').length > 10));
@@ -277,6 +280,74 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
   const words = await wall.locator('family-hub-card fh-settings .hrow[data-row="frames"]').innerText().catch(() => '');
   ok('batch 18: without the wall’s mark there is no frame count; on the wall, after ten presses, its row shows nine readings', none && (words.match(/ a second\)/g) ?? []).length === 9, { none, n: (words.match(/ a second\)/g) ?? []).length });
   await wall.context().close(); }
+
+// ---- batch 25: "Scripts and automations": one row names each automation the card writes that is no longer what it would write now (R-040) ----
+{ const STAMPED = (b, v) => ({ ...b, description: `${String(b.description ?? '').replace(/ \(written by Family Hub [\d.]+\)$/, '')} (written by Family Hub ${v})` });
+  const wantNow = (page) => page.evaluate(() => document.querySelector('family-hub-card').automationsNow?.() ?? {});
+  const cfgSet = (page, fn) => page.evaluate((src) => { const c = document.querySelector('family-hub-card'); c.setConfig(new Function('c', `return (${src})(c)`)(JSON.parse(JSON.stringify(c._config)))); }, fn.toString());
+  const links = (page) => S(page, (s) => [...s.shadowRoot.querySelectorAll('.hrow[data-row="autos"] .hlink')].map((b) => ({ key: b.dataset.auto, name: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
+  const writeBtn = (page) => S(page, (s) => { const b = s.shadowRoot.querySelector('.hrow[data-row="autos"] [data-act="auto-sync"]'); return b ? b.textContent.trim() : null; });
+  const TERM_ON = (c) => ({ ...c, jar: { ...(c.jar ?? {}), term_points: 10 } });
+  try {
+  const page = await open(`page=planner&${WIRED}&terms=1&cues=1`);
+  await cfgSet(page, TERM_ON);
+  const w = await wantNow(page);
+  // 1. nothing changed: the row is a tick and makes no write
+  await health(page);
+  await page.evaluate(() => { window.__calls = []; });
+  let a = await row(page, 'autos');
+  ok('batch 25: nothing changed: the row is a tick, and says every one the card writes is as this build would write it', a?.mark === 'ok' && /^All 5 the card writes are as this build would write them\./.test(a.words) && Object.keys(w).sort().join() === 'family_hub_approve,family_hub_cues,family_hub_digest,family_hub_notes,family_hub_term', [a, Object.keys(w)]);
+  await again(page);
+  ok('batch 25: nothing changed: reading them again writes nothing, and the summary stays a tick', !(await page.evaluate(() => (window.__calls ?? []).filter((c) => /api\.POST/.test(c)))).length && (await summary(page)).mark === 'ok', await page.evaluate(() => (window.__calls ?? []).filter((c) => /api\./.test(c))));
+  // 2. the stamp: copies written by an earlier build that say the same read the same, here and on their own cards
+  await page.evaluate((m) => window.__seedAutos(m), Object.fromEntries(Object.entries(w).map(([k, b]) => [k, STAMPED(b, '0.38.80')])));
+  await again(page);
+  a = await row(page, 'autos');
+  await S(page, (s) => { s._dgHeld = undefined; s._apHeld = undefined; s._go('people'); }); await run(page, 1500);
+  const people = await S(page, (s) => s.shadowRoot.querySelector('.spane')?.innerText ?? '');
+  ok('batch 25: the stamp is outside the compare: copies from an earlier build that say the same are a tick, and neither card says “have changed”', a?.mark === 'ok' && !/have changed/.test(people) && /On: every night/.test(people), [a?.mark, people.slice(0, 200)]);
+  // 3. the row: a term's last day changed in the raw editor is named within a minute, with the build that wrote it, and its name opens Rewards
+  await S(page, (s) => { s._pane = 'health'; }); await run(page, 300);
+  await cfgSet(page, (c) => ({ ...c, school_terms: [['2026-10-12', '2026-12-11'], ['2027-02-01', '2027-04-01']] }));
+  await run(page, 61_000); await settled(page);
+  a = await row(page, 'autos');
+  // (the digest and the spoken cues read the school days too: they are named with it)
+  ok('batch 25: the row: a term’s last day changed in the raw editor is named within a minute, worth a look, with the build that wrote it', a?.mark === 'warn' && /^Not as the card would write them now: .*End of term: points into the jar \(written by 0\.38\.80\)\. Each name opens its card in Settings\./.test(a.words) && !/Approve from a phone/.test(a.words), a);
+  ok('batch 25: the row: the summary names it at the top', /Worth a look: Scripts and automations\./.test((await summary(page))?.text ?? ''), await summary(page));
+  // 4. each name's section holds a visible "Update it": every one the row can name, changed at once
+  await page.evaluate((m) => window.__seedAutos(m), Object.fromEntries(Object.entries(w).filter(([k]) => k !== 'family_hub_notes').map(([k, b]) => [k, { ...b, description: 'Edited by hand in Home Assistant.' }])));
+  await again(page);
+  const ls = await links(page);
+  ok('batch 25: each name the row can show is a button of 44 px', ls.map((l) => l.key).join() === 'digest,approve,cues,term' && ls.every((l) => l.h >= 44), ls);
+  const ACT = { digest: 'dg-sync', approve: 'ap-sync', cues: 'cu-sync', term: 'term-sync' }, seen = [];
+  for (const l of ls) {
+    await S(page, (s, k) => s.shadowRoot.querySelector(`.hrow[data-row="autos"] .hlink[data-auto="${k}"]`)?.click(), l.key); await run(page, 1500);
+    seen.push(await S(page, (s, act) => { const b = s.shadowRoot.querySelector(`[data-act="${act}"]`); const r = b?.getBoundingClientRect(); return { pane: s._pane, kid: s._kid, words: b?.textContent.trim(), shown: !!b && b.offsetParent !== null && r.width > 0 }; }, ACT[l.key]));
+    await S(page, (s) => { s._pane = 'health'; }); await run(page, 400);
+  }
+  ok('batch 25: each name opens the section whose card holds a visible “Update it” (Phones and alerts twice; Children on a child whose cues are on; Rewards)', seen.map((x) => x.pane).join() === 'people,people,children,rewards' && seen.every((x) => x.shown && x.words === 'Update it') && seen[2].kid === 0, seen);
+  // 5. the note reminders: no longer written by a note's save; the row's own button writes them, with this build's stamp
+  const page2 = await open(`page=planner&${WIRED}`);
+  await page2.evaluate((m) => window.__seedAutos(m), Object.fromEntries(Object.entries(await wantNow(page2)).filter(([k]) => k !== 'family_hub_notes')));
+  await health(page2, { seed: false });
+  const n = await row(page2, 'autos'), btn = await writeBtn(page2);
+  await S(page2, (s) => s.shadowRoot.querySelector('.hrow[data-row="autos"] [data-act="auto-sync"]')?.click()); await run(page2, 1500); await settled(page2);
+  const body = await page2.evaluate(() => window.__autos?.family_hub_notes), ver = (await row(page2, 'build'))?.words.split(' ')[0];
+  ok('batch 25: the note reminders not set up: named, with the row’s own “Set it up”, which writes them stamped with this build', n?.mark === 'warn' && /Note reminders \(not set up yet\)\. Note reminders are set up from here\./.test(n.words) && btn === 'Set it up' && !!body && body.description.endsWith(`(written by Family Hub ${ver})`), [n, btn, body?.description]);
+  ok('batch 25: once written, the row is a tick again', (await row(page2, 'autos'))?.mark === 'ok', await row(page2, 'autos'));
+  await page2.context().close();
+  // 6. a screen that cannot save shows no write control; a screen that is not an administrator says it cannot check them, never a warning
+  const ro = await open(`page=planner&${WIRED}&yaml=1`);
+  await health(ro, { seed: false });
+  const rr = await row(ro, 'autos'), rb = await writeBtn(ro);
+  const na = await open(`page=planner&${WIRED}&admin=0`);
+  await health(na, { seed: false });
+  const nr = await row(na, 'autos');
+  ok('batch 25: a screen that cannot save names them but draws no write control; one that is not an administrator “cannot be checked from this screen”, not a warning', rr?.mark === 'warn' && /Note reminders/.test(rr.words) && rb === null && nr?.mark === 'wait' && /^Cannot be checked from this screen/.test(nr.words) && (await writeBtn(na)) === null, [rr?.words.slice(0, 80), rb, nr]);
+  await ro.context().close(); await na.context().close();
+  } catch (e) { ok('batch 25: the section ran to its end', false, String(e).slice(0, 200)); }
+  await page.context().close(); }
+// ---- end batch 25 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 if (fails.length) console.log('failed:\n - ' + fails.join('\n - '));

@@ -92,12 +92,21 @@ export const nightlyMissing = (hass: Hass | undefined, c: FamilyHubConfig): stri
   return '';
 };
 
-/** The automation, as Home Assistant's automation editor would save it. */
-export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig): Record<string, unknown> => {
-  const list = artListOf(c), ai = painter(hass, artOf(c).painter), kids = (c.kids ?? []).filter((k) => k.sheet);
-  const jd = artOf(c).likeness === false ? '' : judgeOf(hass, artOf(c).judge);
+/** The entity names an earlier copy was written with (batch 25): the painter, the judge and the calendars it reads. */
+export interface NightPins { painter: string; judge: string; cals: string[] }
+export const pinsOf = (held: Record<string, unknown> | null | undefined): NightPins | undefined => {
+  const v = held?.variables as { painter?: unknown; judge?: unknown; calwords?: unknown } | undefined;
+  if (!v || typeof v.painter !== 'string') return undefined;
+  return { painter: v.painter, judge: typeof v.judge === 'string' ? v.judge : '', cals: v.calwords && typeof v.calwords === 'object' ? Object.keys(v.calwords as object) : [] };
+};
+
+/** The automation, as Home Assistant's automation editor would save it. `pins`: compare with an earlier copy using the entity names it
+ *  holds (the health row and Artwork's status line), so a painter missing for a moment does not read as a change. */
+export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig, pins?: NightPins): Record<string, unknown> => {
+  const list = artListOf(c), ai = pins ? pins.painter : painter(hass, artOf(c).painter), kids = (c.kids ?? []).filter((k) => k.sheet);
+  const jd = artOf(c).likeness === false ? '' : pins ? pins.judge : judgeOf(hass, artOf(c).judge);
   const boys = kids.map((k) => ({ name: firstName(k), sheet: `media-source://media_source/local/${k.sheet}`, mime: /\.png$/i.test(k.sheet ?? '') ? 'image/png' : 'image/jpeg', about: k.about ?? '', likes: k.likes ?? '' }));
-  const cals = [...new Set([...kids.map(kidCal), ...(c.calendars ?? []).filter((x) => x.colour === 'family').map((x) => x.entity)])].filter((e) => !!hass?.states[e]);
+  const cals = [...new Set([...kids.map(kidCal), ...(c.calendars ?? []).filter((x) => x.colour === 'family').map((x) => x.entity)])].filter((e) => (pins?.cals.includes(e) || !!hass?.states[e]));
   const names = boys.map((b) => b.name).join(', ');
   const field = (description: string): Record<string, unknown> => ({ description, required: true, selector: { text: {} } });
   const structure: Record<string, unknown> = {};

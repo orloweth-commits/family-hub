@@ -12,7 +12,8 @@ import './home';
 import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
-import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
+import { NOTES_LIST, loadNotes, notesFor, notesListOf, notesNotifyOf, summaryOf, type Note, type NoteDraft } from './notes';
+import { AUTOS, autoWant, setStampVersion } from './autos';
 import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
@@ -90,7 +91,8 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.91';
+const VERSION = '0.38.92';
+setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
@@ -284,6 +286,9 @@ export class FamilyHubCard extends LitElement {
   static cues = { haCues, cueBlock, ownRoom, cueLines };
   /** the end-of-term automation (term.ts), built from this configuration; null when it is off */
   termSetup(): Record<string, unknown> | null { return haTerm(this._config); }
+  /** (batch 25) Every automation the card writes, as it would write it now, by id (none for one it writes nothing for): for the tests, and for
+   *  Claude reading a real screen. Nothing is written. */
+  automationsNow(): Record<string, Record<string, unknown>> { return Object.fromEntries(AUTOS.filter((a) => a.home !== 'hand').flatMap((a) => { const w = autoWant(a.key, this.hass, this._config); return w ? [[a.id, w]] : []; })); }
   static term = { haTerm };
   /** The snapshot record and the use counts in TypeScript, for the tests and the restore drill: `customElements.get('family-hub-card').trust`. */
   /** the brightness the screen should have for a given sun and room light (artmode.ts), for the tests and for calibrating at the wall */
@@ -2500,8 +2505,8 @@ export class FamilyHubCard extends LitElement {
    *  looks, medicine, house info and night. The dock's last place is "More", or the page from there that is open, so the dock still says where you are. */
   /** (0.38.52) the Notes page: on unless notes: false; its list, and who can write one (the parents, then the children) */
   private get _notesOn(): boolean { return this._config.notes !== false && !!this.hass?.states[this._notesList]; }
-  private get _notesList(): string { const n = this._config.notes; return (n && n.list) || NOTES_LIST; }
-  private _notesNotify(): string[] { const n = this._config.notes; return (n && n.notify?.length ? n.notify : this._config.approve?.notify ?? this._config.digest?.notify ?? []).map((x) => (x.startsWith('notify.') ? x : `notify.${x}`)); }
+  private get _notesList(): string { return notesListOf(this._config) || NOTES_LIST; }
+  private _notesNotify(): string[] { return notesNotifyOf(this._config); }
   private _notesPeople(): { name: string; colour: ColourSlot }[] {
     const c = this._config, ppl = c.people ?? [];
     const parents = (c.parents ?? []).map((name, i) => ({ name, colour: ppl.find((p) => p.name === name)?.colour ?? (i % 2 ? 4 : 'family') as ColourSlot }));

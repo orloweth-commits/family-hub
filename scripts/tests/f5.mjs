@@ -194,6 +194,16 @@ const typeKeys = async (root, word) => { for (const k of word) await root.locato
   await sw.click(); await page.waitForTimeout(250); await S2.locator('.sft [data-act="save"]').click(); await page.waitForTimeout(900);
   const made = await page.evaluate(() => ({ calls: (window.__calls ?? []).filter((c) => /api\.POST/.test(c)), body: window.__term, jar: document.querySelector('family-hub-card')._config.jar }));
   ok('switching it on and saving writes the automation, at 10 points a marble', made.calls.join() === 'api.POST config/automation/config/family_hub_term' && made.body?.id === 'family_hub_term' && made.jar.term_points === 10, [made.calls, made.jar]);
+  // ---- batch 25: end of term's status line in Rewards, and its "Update it" (R-040) ----
+  { const st = () => S2.locator('[data-card="term"]').innerText().catch(() => ''), up = () => S2.locator('[data-act="term-sync"]').count();
+    await page.waitForTimeout(300); const was = { line: (await st()).trim(), btn: await up() };
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'), n = JSON.parse(JSON.stringify(c._config)); n.school_terms = [['2026-10-12', '2026-12-11'], ['2027-02-01', '2027-04-01']]; c.setConfig(n); });
+    await S2.locator('.snav button[data-pane="morning"]').click(); await page.waitForTimeout(200); await S2.locator('.snav button[data-pane="rewards"]').click(); await page.waitForTimeout(700);
+    const stale = { line: (await st()).trim(), btn: await up() };
+    await page.evaluate(() => { window.__calls = []; }); await S2.locator('[data-act="term-sync"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(700);
+    const wrote = await page.evaluate(() => ({ calls: (window.__calls ?? []).filter((c) => /api\.POST/.test(c)), body: window.__term }));
+    ok('batch 25: Rewards: “On.” while Home Assistant’s copy is what it would write; after a term’s last day changes, the status line and “Update it”, which writes it (stamped) and clears the line', was.line === 'On.' && was.btn === 0 && /^On, but the settings or the panel’s version have changed since it was written\.\s*Update it$/.test(stale.line) && stale.btn === 1 && wrote.calls.join() === 'api.POST config/automation/config/family_hub_term' && /2026-12-11/.test(JSON.stringify(wrote.body)) && / \(written by Family Hub \d+\.\d+\.\d+\)$/.test(wrote.body?.description ?? '') && (await st()).trim() === 'On.' && await up() === 0, [was, stale, wrote.calls]); }
+  // ---- end batch 25 ----
   await page.context().close(); }
 
 // 6. polish batch 4d: Groceries keeps a short aisle whole and gives a long one "…, more" at the top of each column it carries into;

@@ -4,7 +4,7 @@ import { LookController } from './looks';
 import { icon } from './icons';
 import { keyboard, keysCss, typeKey } from './keys';
 import { FitController, getShape, linger, sfx, watched, wasSlow, SLOW_SAY } from './util';
-import { slotVar, type CalEvent, type ColourSlot, type Hass } from './types';
+import { slotVar, type CalEvent, type ColourSlot, type FamilyHubConfig, type Hass } from './types';
 import './pin';
 
 /**
@@ -94,7 +94,7 @@ export const notesFor = (all: Note[], ev: { title: string; start: Date }): Note[
 /** The automation, as Home Assistant's config API takes it. It reads the list each minute and sends what is due, once. */
 export const haNotes = (list: string, notify: string[]): Record<string, unknown> => ({
   alias: 'Family Hub: note reminders',
-  description: 'Sends a Family Hub note to the parents\' phones when its reminder time comes, once. Written by the card (Notes); the phones are the approval phones unless notes.notify names others.',
+  description: 'Sends a Family Hub note to the parents\' phones when its reminder time comes, once. Written by the card: change it from Settings, Health, Scripts and automations. The phones are the approval phones unless notes.notify names others.',
   mode: 'single',
   triggers: [{ trigger: 'time_pattern', minutes: '/1' }],
   conditions: [{ condition: 'template', value_template: `{{ states(${JSON.stringify(list)}) not in ['unavailable', 'unknown'] }}` }],
@@ -111,18 +111,11 @@ export const haNotes = (list: string, notify: string[]): Record<string, unknown>
     ] } }
   ]
 });
-/** Writes the automation if it is missing or different (a new one starts switched on). Needs an administrator; false otherwise. */
-export const syncNotesAuto = async (h: Hass, list: string, notify: string[]): Promise<boolean> => {
-  if (!notify.length) return false;
-  const want = haNotes(list, notify);
-  try {
-    const now = await h.callApi<Record<string, unknown>>('GET', `config/automation/config/${NOTES_AUTO}`).catch(() => null);
-    const strip = (x: Record<string, unknown> | null): string => JSON.stringify(x ? { ...x, id: undefined } : null);
-    if (strip(now) === strip(want)) return true;
-    await h.callApi('POST', `config/automation/config/${NOTES_AUTO}`, { id: NOTES_AUTO, ...want });
-    return true;
-  } catch { return false; }
-};
+/** The notes' list and the phones a reminder goes to (the approval phones unless notes.notify names others), from a configuration. */
+export const notesListOf = (cfg: FamilyHubConfig): string => { const n = cfg.notes; return n === false ? '' : (n && n.list) || NOTES_LIST; };
+export const notesNotifyOf = (cfg: FamilyHubConfig): string[] => { const n = cfg.notes; return (n && n.notify?.length ? n.notify : cfg.approve?.notify ?? cfg.digest?.notify ?? []).map((x) => (x.startsWith('notify.') ? x : `notify.${x}`)); };
+// (batch 25) The automation is no longer written by the first save of a note with a reminder: Settings, Health, "Scripts and automations"
+// names it when it is missing or has changed, and its button there writes it (a parent's press; nothing changes silently).
 
 /* ---------------- when ---------------- */
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -174,7 +167,6 @@ export class FhNotes extends LitElement {
   private _missing = false;
   private _stateWas = '';
   private _t?: number;
-  private _autoDone = false;
   private _draftSeen: NoteDraft | null = null;
 
   private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, 3200); }
@@ -222,7 +214,6 @@ export class FhNotes extends LitElement {
     if (!ok) { sfx('error'); this._say(wasSlow() ? SLOW_SAY : 'That didn’t save. Try again'); return; }
     sfx('done'); this._say(n.remind ? `Saved. A reminder goes to the phones ${whenWords(n.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, 'on $1')}` : 'Saved');
     this._edit = null; this._field = '';
-    if (n.remind && !this._autoDone) { this._autoDone = true; void syncNotesAuto(this.hass, this.entity, this.notify); }
     void this._load();
   }
   /** a tick on a list, straight from the board: saved at once, the board shows it before the list answers */
