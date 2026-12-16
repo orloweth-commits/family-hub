@@ -1826,7 +1826,7 @@ export class FhKid extends LitElement {
     });
     this._rwQOpen = q !== nothing;
     return html`<div class="rwhead">${purse}</div>${this._picMode
-      ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => { this._rwSliding = false; this._pagerScrolled(); }}>${lines}${rows}</div>`
+      ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => this._pagerEnded()}>${lines}${rows}</div>`
       : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
   }
   private _spendT = 0;
@@ -1853,6 +1853,11 @@ export class FhKid extends LitElement {
   private _pagerScrolled(pg = this._tiles().pg): void {
     if (!pg?.offsetParent || this._rwSliding) return;
     this._rwKey = this._tiles().t[this._pagerAt()]?.dataset.key ?? '';
+  }
+  /** a scroll has come to rest: an arrow's slide ends only on its own tile (a late end from the slide before it is not this one's) */
+  private _pagerEnded(): void {
+    if (!this._rwSliding) { this._pagerScrolled(); return; }
+    if (this._pagerAt() === this._rwIndex()) { this._rwSliding = false; clearTimeout(this._rwSlideT); }
   }
   /** (batch 32) the arrow: the next tile, round from the last to the first, and its name said */
   private _rwPage(by: Element): void {

@@ -12512,9 +12512,7 @@ const R5 = [
           <span class="n">${h.name}${this._picMode ? d`<span class="stars" style="justify-content:flex-start" aria-hidden="true">${m > 12 ? d`${Ra(c, 20)}<b style="font-size:var(--fs-2);line-height:20px;margin-left:4px">${b} / ${m}</b>` : Array.from({ length: m }, (T, R) => Ra(R < b, 18))}</span>` : g}${y ? d`<span class="muted notyetline" data-notyet>A parent said not yet. Your ${this._picMode ? "stars" : "points"} are safe.</span>` : g}</span>
           ${K ? d`<span class="cost notyet" data-asked style="margin-left:auto">⏳ Asked</span>` : v ? d`<span class="cost notyet" style="margin-left:auto">Back ${_}</span>` : this._picMode ? g : d`<span class="cost ${c ? "" : "notyet"}" style="margin-left:auto">${c ? `Spend ${h.cost}` : `${h.cost - t} to go`}</span>`}</button>`;
     });
-    return this._rwQOpen = n !== g, d`<div class="rwhead">${o}</div>${this._picMode ? d`<div class="rwpager" data-act="rw-pager" @scroll=${(h) => this._pagerScrolled(h.currentTarget)} @scrollend=${() => {
-      this._rwSliding = !1, this._pagerScrolled();
-    }}>${r}${l}</div>` : d`<div class="tabbody scrolly rwlist" @scroll=${jt}>${r}${l}</div>`}${n}`;
+    return this._rwQOpen = n !== g, d`<div class="rwhead">${o}</div>${this._picMode ? d`<div class="rwpager" data-act="rw-pager" @scroll=${(h) => this._pagerScrolled(h.currentTarget)} @scrollend=${() => this._pagerEnded()}>${r}${l}</div>` : d`<div class="tabbody scrolly rwlist" @scroll=${jt}>${r}${l}</div>`}${n}`;
   }
   /** (batch 32) how many tiles the youngest's reward pager holds: his waiting lines, then one for each reward */
   _rwTiles() {
@@ -12540,6 +12538,14 @@ const R5 = [
   }
   _pagerScrolled(t = this._tiles().pg) {
     !t?.offsetParent || this._rwSliding || (this._rwKey = this._tiles().t[this._pagerAt()]?.dataset.key ?? "");
+  }
+  /** a scroll has come to rest: an arrow's slide ends only on its own tile (a late end from the slide before it is not this one's) */
+  _pagerEnded() {
+    if (!this._rwSliding) {
+      this._pagerScrolled();
+      return;
+    }
+    this._pagerAt() === this._rwIndex() && (this._rwSliding = !1, clearTimeout(this._rwSlideT));
   }
   /** (batch 32) the arrow: the next tile, round from the last to the first, and its name said */
   _rwPage(t) {
