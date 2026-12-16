@@ -1,6 +1,6 @@
 import { DARK_MODES, getDarkMode, setDarkMode, type DarkMode } from './dark';
 import { fmtTime } from './dates';
-import { healthGroups, healthSummary, healthText, logList, readHealth, type CalSeen, type HealthReads, type Mark } from './health';
+import { healthGroups, healthSummary, healthText, logList, readHealth, type CalSeen, type HealthReads, type HealthRow, type Mark } from './health';
 import { voiceInUse, voiceList } from './voice';
 import { LitElement, html, css, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
 import { styles } from './styles';
@@ -11,7 +11,7 @@ import { keyboard, keysCss, typeKey } from './keys';
 import { isWall, setWall } from './trust';
 import { ownDevice, setOwnDevice } from './pin';
 import { APPROVE_ID, JOBS_FROM, approveEntity, approveOn, askList, haApprove, syncApprove } from './approve';
-import { haTerm, syncTerm, termEnds, termRate } from './term';
+import { TERM_ID, haTerm, syncTerm, termEnds, termEntity, termRate } from './term';
 import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers, sameCues, syncCues, warmCues } from './cues';
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig } from './types';
@@ -19,7 +19,8 @@ import { getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { backlightOk, isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
-import { nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, syncNightly, type NightStatus } from './nightly';
+import { nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, pinsOf, syncNightly, type NightStatus } from './nightly';
+import { AUTOS, sameAuto, stamped, syncNotes, type AutoKey } from './autos';
 import { CameraWatch, cameraFault, threshold, type CamFault } from './presence';
 import { decodeLook } from './avatar';
 import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNote, history, medId, noPin, onePic, paneWanted, pinMark, resumeSoon, same, saveCard, setNote, StaleError, wantPane,
@@ -56,9 +57,11 @@ const KID_IC = svg`<path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c.5-4
 const HEALTH_IC = svg`<path d="M3 12.5h4l2.5-6 4 11 2.5-5H21"></path>`;
 const paneIcon = (ic: string, size = 22): TemplateResult => ic === 'kid' || ic === 'health' ? html`<svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="--s:${size}px">${ic === 'kid' ? KID_IC : HEALTH_IC}</svg>` : icon(ic, size);
 /** each group on the health sheet carries a drawing in its heading, as every other card in Settings does */
-const HEALTH_GROUP_IC: Record<string, string> = { house: 'home', cals: 'calendar', speakers: 'music', voice: 'megaphone', phones: 'bell', backup: 'repeat', screen: 'dial', log: 'list' };
+const HEALTH_GROUP_IC: Record<string, string> = { autos: 'cog', house: 'home', cals: 'calendar', speakers: 'music', voice: 'megaphone', phones: 'bell', backup: 'repeat', screen: 'dial', log: 'list' };
 /** Panes that save nothing, and stay open to read on a screen that cannot save (or before a PIN is set). */
 const READ_ONLY_PANES: PaneId[] = ['health', 'advanced'];
+/** (batch 25) every card's status line for a copy that is no longer what the card would write: most presses follow a new build */
+const CHANGED = 'The settings or the panel’s version have changed since it was written.';
 const MARK_IC: Record<Mark, string> = { ok: 'check', warn: 'alert', bad: 'alert', wait: 'timer' };
 const MARK_SAY: Record<Mark, string> = { ok: 'Working', warn: 'Worth a look', bad: 'Not working', wait: 'Checking or waiting' };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri']] as const;
@@ -228,6 +231,9 @@ export class FhSettings extends LitElement {
     .hrow { display: contents; }
     .hrow > b { font-weight: var(--w-bold, 700); padding-top: 3px; overflow-wrap: anywhere; }
     .hrow > span { color: var(--ink2); font-weight: 500; line-height: 1.35; padding-top: 3px; overflow-wrap: anywhere; }
+    /* (batch 25) a name in the automations row that opens its section: underlined, so the colour is not the only cue; 44 px to press */
+    .hrow .hlink { font: inherit; font-weight: var(--w-semi, 600); color: var(--ink); background: none; border: 0; padding: 0 2px; margin: 0; min-height: 44px; display: inline-flex; align-items: center; vertical-align: middle; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px; }
+    .hrow .hlink:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
     .hmark { display: inline-flex; align-items: center; justify-content: center; line-height: 0; color: var(--ink3); }
     .hmark[data-mark='ok'] { color: var(--ok); } .hmark[data-mark='warn'] { color: var(--warn, var(--accent)); } .hmark[data-mark='bad'] { color: var(--danger, #c62828); }
     /* the foot: where the pane stands, and its one Save */
@@ -409,7 +415,8 @@ export class FhSettings extends LitElement {
   private _go(p: PaneId): void {
     if (p === this._pane) return;
     if (!this.config.parent_pin && !this._ro && !READ_ONLY_PANES.includes(p) && p !== 'pin') { this._say('Set a parent PIN first: Settings is for parents.'); return; }
-    this._guard(() => { this._pane = p; this._job = null; this._err = ''; this._kb = ''; this._sure = ''; this._find = ''; this._open = -1; sfx('nav'); });
+    // (batch 25) each section reads Home Assistant's copies afresh when it opens, so a card never shows an older read than the health row's
+    this._guard(() => { this._pane = p; this._job = null; this._err = ''; this._kb = ''; this._sure = ''; this._find = ''; this._open = -1; this._dgHeld = this._apHeld = this._cuHeld = this._tmHeld = this._ntHeld = undefined; sfx('nav'); });
   }
   private _close(): void { this._guard(() => { this._closed = true; this.dispatchEvent(new CustomEvent('close')); }); }
   private _discard(): void { this._draft = clone(this.config); this._pin = { cur: '', next: '', again: '' }; this._err = ''; }
@@ -502,7 +509,7 @@ export class FhSettings extends LitElement {
     // the spoken cues are an automation too: a save that changes who is spoken to, where or when rewrites it (or switches it off)
     if (JSON.stringify(haCues(from)) !== JSON.stringify(haCues(next))) void this._cuesSync(next, true);
     // so is end-of-term points into the jar (term.ts): off unless a rate is set
-    if (JSON.stringify(haTerm(from)) !== JSON.stringify(haTerm(next)) && this.hass) void syncTerm(mediaHass() ?? this.hass, next).catch(() => this._say('Saved, but Home Assistant would not set up the end-of-term change. It needs an administrator.', { bad: true }));
+    if (JSON.stringify(haTerm(from)) !== JSON.stringify(haTerm(next))) void this._termSync(next, true);
     // and the nightly artwork (nightly.ts), which reads the private words and the calendars' words (batch 3): a save that changes what it would say
     // rewrites it, only if it is there, and never switches it on or off
     { const H = mediaHass() ?? this.hass; if (H && nightlyEntity(H) && !nightlyMissing(H, next) && JSON.stringify(nightlyAutomation(H, from)) !== JSON.stringify(nightlyAutomation(H, next))) void this._nightSync(next); }
@@ -513,9 +520,49 @@ export class FhSettings extends LitElement {
     if (!this.hass || !H || !ent) return;
     const wasOff = H.states[ent]?.state === 'off';
     try {
-      await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, nightlyAutomation(H, cfg));
+      const body = stamped(nightlyAutomation(H, cfg)); await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, body); this._ntHeld = body;
       if (wasOff) { await new Promise((r) => window.setTimeout(r, 1500)); const now = mediaHass() ?? this.hass, e2 = nightlyEntity(now); if (e2 && now.states[e2]?.state === 'on') await this.hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: e2 }); }
-    } catch { this._say('Saved, but Home Assistant would not rewrite the nightly artwork. Under Artwork, press “Update it”.', { bad: true }); }
+    } catch { this._say('Saved, but Home Assistant would not rewrite the nightly artwork: Artwork says so until it is written.', { bad: true }); }
+  }
+  /* ---------------- end of term (term.ts): a status line and its "Update it", as the other cards have (batch 25) ---------------- */
+  private _tmHeld: Record<string, unknown> | null | undefined; private _tmBusy = false;
+  private async _termLoad(): Promise<void> {
+    if (!this.hass) return;
+    try { this._tmHeld = await this.hass.callApi<Record<string, unknown>>('GET', `config/automation/config/${TERM_ID}`) ?? null; } catch { this._tmHeld = null; }
+    this._tick++;
+  }
+  private async _termSync(cfg: Cfg, quiet = false): Promise<void> {
+    if (!this.hass || this._tmBusy) return; this._tmBusy = true; this._tick++;
+    try {
+      const did = await syncTerm(mediaHass() ?? this.hass, cfg);
+      this._tmHeld = haTerm(cfg);
+      if (!quiet) this._say(did === 'made' ? 'Set up. It runs at 4 pm on the last day of a term.' : did === 'updated' ? 'End of term has been updated.' : did === 'off' ? 'End of term is switched off.' : 'Switch it on first.');
+    } catch { this._say(quiet ? 'Saved, but Home Assistant would not set up the end-of-term change: Rewards says so until it is written.' : 'Home Assistant would not set up the end-of-term change. It needs an administrator.', { bad: true }); }
+    finally { this._tmBusy = false; this._tick++; }
+  }
+  /** How the end-of-term automation stands, once a rate is saved: the same line and button the spoken cues have. */
+  private _termStat(): TemplateResult | typeof nothing {
+    const H = mediaHass() ?? this.hass, ent = termEntity(H), want = haTerm(this.config);
+    if (!want || this._dirty) return nothing;
+    if (this._tmHeld === undefined && ent) { this._tmHeld = null; void this._termLoad(); }
+    const on = !!ent && H?.states[ent]?.state === 'on', stale = !!ent && !!this._tmHeld && !sameAuto(this._tmHeld, want);
+    const btn = html`<button class="pill tap" data-act="term-sync" ?disabled=${this._tmBusy} @click=${() => void this._termSync(this.config)}>${ent ? 'Update it' : 'Set it up'}</button>`;
+    return html`<div class="srow sstat" data-card="term" data-stat=${!ent || stale ? 'warn' : on ? 'ok' : 'off'}><i class="sdotk" aria-hidden="true"></i><span class="slabel" data-term="state">${!ent ? 'Not set up in Home Assistant yet.' : !on ? 'Switched off in Home Assistant.' : stale ? `On, but t${CHANGED.slice(1)}` : 'On.'}</span>
+      <span class="sctl">${!ent || !on || stale ? btn : nothing}</span></div>`;
+  }
+  /* ---------------- the nightly artwork's copy (batch 25): its status line shows only when it is no longer what the card would write ---------------- */
+  private _ntHeld: Record<string, unknown> | null | undefined;
+  private async _nightLoad(): Promise<void> {
+    if (!this.hass) return;
+    try { this._ntHeld = await this.hass.callApi<Record<string, unknown>>('GET', `config/automation/config/${NIGHTLY_ID}`) ?? null; } catch { this._ntHeld = null; }
+    this._tick++;
+  }
+  private _nightStat(ent: string): TemplateResult | typeof nothing {
+    if (this._dirty) return nothing;
+    if (this._ntHeld === undefined) { this._ntHeld = null; void this._nightLoad(); }
+    const held = this._ntHeld, H = mediaHass() ?? this.hass;
+    if (!held || sameAuto(held, nightlyAutomation(H, this.config, pinsOf(held)))) return nothing;
+    return html`<div data-card="nightly">${this._stat('warn', CHANGED, '', html`<button class="pill tap" data-act="night-update" ?disabled=${!!this._libBusy || !!nightlyMissing(this.hass, this.config)} @click=${() => void this._setUpNightly(ent)}>Update it</button>`)}</div>`;
   }
   /* ---------------- spoken cues (cues.ts) ---------------- */
   /** what Home Assistant holds for the cues: undefined before asking, null when it has none or will not say */
@@ -557,7 +604,7 @@ export class FhSettings extends LitElement {
           ${this._row('When wind-down starts', `“${k.name}, it is wind-down time. One hour until bed.” At ${t12(hhmm(wmin))}, later on Friday and Saturday.`, this._sw('Wind-down start', c.wind !== false, () => set((x) => { if (x.wind === false) delete x.wind; else x.wind = false; })))}
           ${block ? html`<span class="shint" data-cue="block" style="color:var(--warn, #b45309)">${block}</span>` : nothing}` : nothing}
         <span class="shint">Only on ${own ? nameOf(c.speaker && choices.includes(c.speaker) ? c.speaker : choices[0] ?? own) : 'his own speaker'}, never in a shared room and never after his bedtime. Nothing is said while that speaker is playing. Each cue counts towards the house voice’s daily allowance. “Start with me” on his page needs none of this: it is always there.</span>
-        ${saved && !block ? html`<div class="srow sstat" data-stat=${!ent ? 'warn' : H?.states[ent]?.state !== 'on' ? 'off' : this._cuHeld && !sameCues(this._cuHeld, want) ? 'warn' : 'ok'}><i class="sdotk" aria-hidden="true"></i><span class="slabel" data-cue="state">${!ent ? 'Not set up in Home Assistant yet.' : H?.states[ent]?.state !== 'on' ? 'Switched off in Home Assistant.' : this._cuHeld && !sameCues(this._cuHeld, want) ? 'On, but the settings have changed since it was written.' : 'On.'}</span>
+        ${saved && !block ? html`<div class="srow sstat" data-stat=${!ent ? 'warn' : H?.states[ent]?.state !== 'on' ? 'off' : this._cuHeld && !sameCues(this._cuHeld, want) ? 'warn' : 'ok'}><i class="sdotk" aria-hidden="true"></i><span class="slabel" data-cue="state">${!ent ? 'Not set up in Home Assistant yet.' : H?.states[ent]?.state !== 'on' ? 'Switched off in Home Assistant.' : this._cuHeld && !sameCues(this._cuHeld, want) ? `On, but t${CHANGED.slice(1)}` : 'On.'}</span>
           <span class="sctl">${!ent || H?.states[ent]?.state !== 'on' || (this._cuHeld && !sameCues(this._cuHeld, want)) ? html`<button class="pill tap" data-act="cu-sync" ?disabled=${this._cuBusy} @click=${() => void this._cuesSync(this.config)}>${ent ? 'Update it' : 'Set it up'}</button>` : nothing}</span></div>` : nothing}`}
     </div>`;
   }
@@ -615,7 +662,7 @@ export class FhSettings extends LitElement {
         ${this._dirty ? (to.length || saved ? html`<span class="shint" data-ap-state="unsaved">Save, and Home Assistant ${to.length ? 'is set up to hear the answer' : 'stops asking'}.</span>` : nothing)
           : !saved ? (ent && S[ent]?.state === 'on' ? this._stat('warn', 'No phone is chosen, but Home Assistant is still listening', '', html`<button class="pill tap" data-act="ap-sync" ?disabled=${this._apBusy} @click=${() => void this._approveSync(this.config)}>Switch it off</button>`) : nothing)
           : !ent || noList ? this._stat('warn', 'Not set up in Home Assistant yet', 'This makes one automation, “Family Hub: approve from a phone”, and one list, “Family Hub asks”.', html`<button class="pill tap" data-act="ap-sync" ?disabled=${this._apBusy} @click=${() => void this._approveSync(this.config)}>Set it up</button>`)
-          : this._stat(S[ent].state === 'on' ? (stale ? 'warn' : 'ok') : 'off', S[ent].state === 'on' ? 'On' : 'Switched off in Home Assistant', `${S[ent].attributes.last_triggered ? `Last answered ${new Date(String(S[ent].attributes.last_triggered)).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Nothing answered yet.'}${stale ? ' The settings have changed since it was written.' : ''}`,
+          : this._stat(S[ent].state === 'on' ? (stale ? 'warn' : 'ok') : 'off', S[ent].state === 'on' ? 'On' : 'Switched off in Home Assistant', `${S[ent].attributes.last_triggered ? `Last answered ${new Date(String(S[ent].attributes.last_triggered)).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Nothing answered yet.'}${stale ? ` ${CHANGED}` : ''}`,
               html`${S[ent].state === 'on' ? nothing : html`<button class="pill tap" data-act="ap-on" ?disabled=${this._apBusy} @click=${() => { void Promise.resolve(this.hass?.callService('automation', 'turn_on', {}, { entity_id: ent })).then(() => window.setTimeout(() => this.requestUpdate(), 600)); }}>Switch it on</button>`}
                 ${stale ? html`<button class="pill tap" data-act="ap-sync" ?disabled=${this._apBusy} @click=${() => void this._approveSync(this.config)}>Update it</button>` : nothing}`)}
       </div>`;
@@ -635,7 +682,7 @@ export class FhSettings extends LitElement {
         ${this._dirty ? (to.length || saved ? html`<span class="shint" data-dg-state="unsaved">Save, and Home Assistant ${to.length ? 'is told what to send and when' : 'stops sending it'}.</span>` : nothing)
           : !saved ? (ent && S[ent]?.state === 'on' ? this._stat('warn', 'No phone is chosen, but Home Assistant is still set to send it', '', html`<button class="pill tap" data-act="dg-sync" ?disabled=${!!this._dgBusy} @click=${() => void this._digestSync(this.config)}>Switch it off</button>`) : nothing)
           : !ent ? this._stat('warn', 'Not set up in Home Assistant yet', 'This makes one automation, “Family Hub: evening digest”.', html`<button class="pill tap" data-act="dg-sync" ?disabled=${!!this._dgBusy} @click=${() => void this._digestSync(this.config)}>Set it up</button>`)
-          : html`${this._stat(S[ent].state === 'on' ? (stale ? 'warn' : 'ok') : 'off', S[ent].state === 'on' ? `On: every night at ${timeWords(this.config.digest?.time)}` : 'Switched off in Home Assistant', `${last ? `Last sent ${last}.` : 'Not sent yet.'}${stale ? ' The settings have changed since it was written.' : ''}`,
+          : html`${this._stat(S[ent].state === 'on' ? (stale ? 'warn' : 'ok') : 'off', S[ent].state === 'on' ? `On: every night at ${timeWords(this.config.digest?.time)}` : 'Switched off in Home Assistant', `${last ? `Last sent ${last}.` : 'Not sent yet.'}${stale ? ` ${CHANGED}` : ''}`,
               html`${S[ent].state === 'on' ? nothing : html`<button class="pill tap" data-act="dg-on" ?disabled=${!!this._dgBusy} @click=${() => { void Promise.resolve(this.hass?.callService('automation', 'turn_on', {}, { entity_id: ent })).then(() => window.setTimeout(() => this.requestUpdate(), 600)); }}>Switch it on</button>`}
                 ${stale ? html`<button class="pill tap" data-act="dg-sync" ?disabled=${!!this._dgBusy} @click=${() => void this._digestSync(this.config)}>Update it</button>` : nothing}
                 <button class="pill tap" data-act="dg-now" ?disabled=${!!this._dgBusy} @click=${() => void this._digestNow(ent)}>${this._dgBusy === 'now' ? 'Sending…' : 'Send one now'}</button>`)}`}
@@ -929,6 +976,7 @@ export class FhSettings extends LitElement {
         ${this._row('Marbles to fill the jar', 'Every family job a child ticks adds one marble.', this._step('Marbles to fill the jar', jar.target ?? 200, (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), target: v }; }), { min: 10, max: 5000, step: 10, unit: 'marbles' }))}
         ${this._row('What a full jar earns', '', this._txt('jar.reward', 'What a full jar earns', jar.reward ?? '', (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), reward: v }; if (!v) delete x.jar!.reward; }), { ph: 'e.g. Family movie night' }), true)}
         ${this._row('End of term: points into the jar', termEnds(d).length ? (termRate(d) ? `At 4 pm on the last day of each term, every ${termRate(d)} unspent points become one marble. What is left over stays his.` : 'Off. Switch it on and, on the last day of each term, unspent points become marbles for everyone: points are for spending, not hoarding.') : 'Needs the school terms (Mornings) to know the last day.', html`${this._sw('End of term: points into the jar', termRate(d) > 0, () => this._edit((x) => { const jr = { ...(x.jar ?? {}) } as Record<string, unknown>; if (jr.term_points) delete jr.term_points; else jr.term_points = 10; x.jar = jr as typeof x.jar; }))}${termRate(d) ? this._step('Points for one marble', termRate(d), (v) => this._edit((x) => { x.jar = { ...(x.jar ?? {}), term_points: Math.max(1, v) } as typeof x.jar; }), { min: 5, max: 100, step: 5, unit: 'points' }) : nothing}`)}
+        ${this._termStat()}
       </div>
       <div class="scard" data-card="studio"><h3>${icon('palette', 20)}Style studio <span class="muted">the same for every child</span></h3>
         ${this._row('Opens once the day’s jobs are done', d.studio_after_jobs === false ? 'Off: each child can open his studio any time (it still shuts for the night at wind-down).' : 'Until then the button shows a padlock and how many jobs are left. It shuts for the night at wind-down either way.', this._sw('Style studio opens once the day’s jobs are done', d.studio_after_jobs !== false, () => this._edit((x) => { if (x.studio_after_jobs === false) delete x.studio_after_jobs; else x.studio_after_jobs = false; })))}
@@ -1107,7 +1155,7 @@ export class FhSettings extends LitElement {
   private async _setUpNightly(existing?: string): Promise<void> {
     if (!this.hass || this._libBusy) return; this._libBusy = 'night';
     try {
-      await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, nightlyAutomation(this.hass, this.config));
+      const body = stamped(nightlyAutomation(this.hass, this.config)); await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, body); this._ntHeld = body;
       if (!existing) { await new Promise((r) => window.setTimeout(r, 1500)); const now = mediaHass() ?? this.hass, id = Object.keys(now.states).find((e) => e.startsWith('automation.') && /family hub.*art/i.test(String(now.states[e].attributes.friendly_name ?? ''))); if (id) await this.hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: id }); }
       this._say(existing ? 'The nightly artwork has been updated.' : 'Set up. Switch it on when you are ready.');
     } catch { this._say('Home Assistant would not save the automation. Try again.'); }
@@ -1194,7 +1242,7 @@ export class FhSettings extends LitElement {
         ${this._row('A picture is reckoned at', 'An estimate: check it against your OpenAI bill.', this._step('Cost of one picture', Math.round((a.cost ?? ART_DEFAULTS.cost) * 100), (v) => set((x) => { x.cost = v / 100; }), { min: 1, max: 200, step: 1, say: (v) => `US$${(v / 100).toFixed(2)}` }))}
         ${this._row('New looks a day, each child', 'In the style studio. Looks made before are free.', this._step('New looks a day', a.looks_per_day ?? ART_DEFAULTS.looks, (v) => set((x) => { x.looks_per_day = v; }), { min: 0, max: 10 }))}
         ${nightly ? html`${this._row('Three new artworks every night', `At 2 am, about US$${(3 * (a.cost ?? ART_DEFAULTS.cost)).toFixed(2)} a night. ${S[nightly].attributes.last_triggered ? `Last ran ${new Date(String(S[nightly].attributes.last_triggered)).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Has not run yet.'}${this._night?.d ? ` ${this._night.made ?? 0} painted on ${this._night.d}. ${this._night.note ?? ''}` : ''}`, this._sw('Nightly artwork', S[nightly].state === 'on', () => { void Promise.resolve(this.hass?.callService('automation', S[nightly].state === 'on' ? 'turn_off' : 'turn_on', {}, { entity_id: nightly })).then(() => window.setTimeout(() => this.requestUpdate(), 600)); }))}
-          ${this._row('After changing the children, their sheets or their calendars', 'Save first, then rewrite the nightly automation from what is saved.', html`<button class="pill tap" data-act="night-update" ?disabled=${!!this._libBusy || !!nightlyMissing(this.hass, this.config)} @click=${() => void this._setUpNightly(nightly)}>Update it</button>`)}`
+          ${this._nightStat(nightly)}`
           : this._row('Three new artworks every night', nightlyMissing(this.hass, this.config) || `Painted in Home Assistant at 2 am from the saved character sheets, about US$${(3 * (a.cost ?? ART_DEFAULTS.cost)).toFixed(2)} a night. It is set up switched off.`, html`<button class="pill tap" data-act="night-setup" ?disabled=${!!this._libBusy || !!nightlyMissing(this.hass, this.config)} @click=${() => void this._setUpNightly()}>Set it up</button>`)}
         ${nightly ? this._row('The artwork is painted', '', this._seg('Artwork style', a.style ?? 'look', [['look', 'In the panel’s look'], ['house', 'In the house style']], (v) => set((x) => { if (v === 'look') delete x.style; else x.style = v; }))) : nothing}
       </div>
@@ -1347,8 +1395,34 @@ export class FhSettings extends LitElement {
         <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button>
         ${isWall() && logList(this.config) ? html`<button class="pill tap" data-act="frames" @click=${() => { sfx('tap'); this.dispatchEvent(new CustomEvent('fh-frames')); }}>Count frames</button>` : nothing}</div>
       ${groups.map((g) => html`<div class="scard" data-group=${g.id}><h3>${HEALTH_GROUP_IC[g.id] ? icon(HEALTH_GROUP_IC[g.id], 20) : nothing}${g.title}</h3>
-        <div class="hrows">${g.rows.map((r) => html`<div class="hrow" data-row=${r.id} data-mark=${r.mark}>${mark(r.mark)}<b>${r.name}</b><span>${r.words}</span></div>`)}</div></div>`)}
+        <div class="hrows">${g.rows.map((r) => html`<div class="hrow" data-row=${r.id} data-mark=${r.mark}>${mark(r.mark)}<b>${r.name}</b><span>${this._hwords(r)}</span></div>`)}</div></div>`)}
       <span class="shint">Read only. A screen that has stopped altogether can’t report itself: the wall’s restart and Home Assistant’s notices cover that.</span>`;
+  }
+
+  /** A row's words; (batch 25) each name it links is a button that opens the section holding that automation's "Update it", and the
+   *  note reminders' own button follows, only on a screen that can save. */
+  private _hwords(r: HealthRow): TemplateResult | string {
+    if (!r.links?.length && !r.act) return r.words;
+    const parts: (string | TemplateResult)[] = []; let rest = r.words;
+    for (const l of r.links ?? []) {
+      const at = rest.indexOf(l.name); if (at < 0) continue;
+      parts.push(rest.slice(0, at), html`<button class="hlink tap" data-auto=${l.key} @click=${() => this._autoGo(l.key)}>${l.name}</button>`); rest = rest.slice(at + l.name.length);
+    }
+    parts.push(rest);
+    return html`${parts}${r.act && !this._ro ? html` <button class="pill tap" data-act="auto-sync" data-auto=${r.act.key} ?disabled=${this._autoBusy} @click=${() => void this._notesSync()}>${r.act.label}</button>` : nothing}`;
+  }
+  /** Opens the section whose card holds the named automation's "Update it": the spoken cues on a child whose cues are on. */
+  private _autoGo(key: AutoKey): void {
+    const home = AUTOS.find((a) => a.key === key)?.home;
+    if (key === 'cues') { const i = (this.config.kids ?? []).findIndex((k) => k.cues?.on); if (i >= 0) { this._kid = i; this._ktab = 'about'; } }
+    if (home === 'people' || home === 'children' || home === 'pictures' || home === 'rewards') this._go(home);
+  }
+  private _autoBusy = false;
+  private async _notesSync(): Promise<void> {
+    if (!this.hass || this._autoBusy || this._ro) return; this._autoBusy = true; this._tick++;
+    try { const did = await syncNotes(mediaHass() ?? this.hass, this.config); this._say(did === 'made' ? 'Set up. A note’s reminder now goes to the phones at its time.' : did === 'updated' ? 'The note reminders have been updated.' : 'No phone is set for reminders.'); }
+    catch { this._say('Home Assistant would not save the note reminders. It needs an administrator.', { bad: true }); }
+    finally { this._autoBusy = false; this._tick++; void this._healthRead(); }
   }
 
   private _advanced(): TemplateResult {

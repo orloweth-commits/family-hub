@@ -351,6 +351,20 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   await page.close();
 }
 
+// ---- batch 25: Artwork's card has the status line the others have: only when Home Assistant's copy is not what it would write now (R-040) ----
+{ const p = await open('painted=1&sheet=settings&pane=pictures&artn=5');
+  await p.locator('fh-settings [data-act="night-setup"]').click(); await p.waitForTimeout(2200);
+  const S = p.locator('fh-settings'), line = () => S.locator('[data-card="nightly"] .sstat').count(), btn = () => S.locator('[data-act="night-update"]').count();
+  // go round once so Artwork reads Home Assistant's copy afresh
+  await S.locator('.snav button[data-pane="rewards"]').click(); await p.waitForTimeout(300); await S.locator('.snav button[data-pane="pictures"]').click(); await p.waitForTimeout(800);
+  const before = { line: await line(), btn: await btn() };
+  await p.evaluate(() => { const c = document.querySelector('family-hub-card'), n = JSON.parse(JSON.stringify(c._config)); n.kids[0].likes = 'kites and rock pools'; c.setConfig(n); }); await p.waitForTimeout(800);
+  const after = { line: await line(), btn: await btn(), words: await S.locator('[data-card="nightly"] .sstat').innerText().catch(() => '') };
+  await S.locator('[data-act="night-update"]').click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(800);
+  const body = await p.evaluate(() => window.__autos?.family_hub_nightly_art);
+  ok('batch 25: after a child’s likes change, Artwork shows the status line and its “Update it”, and neither before; the press writes it, stamped, and both go', before.line === 0 && before.btn === 0 && after.line === 1 && after.btn === 1 && /^The settings or the panel’s version have changed since it was written\.\s*Update it$/.test(after.words.trim()) && /kites and rock pools/.test(JSON.stringify(body)) && / \(written by Family Hub \d+\.\d+\.\d+\)$/.test(body?.description ?? '') && await line() === 0 && await btn() === 0, [before, after, body?.description]);
+  await p.context().close(); }
+// ---- end batch 25 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 if (errs.length) console.log('page errors:\n - ' + [...new Set(errs)].join('\n - '));
 await browser.close(); srv.close();

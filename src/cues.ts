@@ -1,3 +1,4 @@
+import { sameAuto, stamped } from './stamp';
 import type { FamilyHubConfig, Hass, KidConfig } from './types';
 import { hm } from './util';
 import { resolveVoice, houseVoice, voiceReady, DAILY_CHARS } from './voice';
@@ -151,17 +152,13 @@ export const haCues = (cfg: Cfg): Record<string, unknown> | null => {
 };
 
 /** Whether the automation Home Assistant holds is the one this configuration would write. */
-export const sameCues = (held: Record<string, unknown> | null | undefined, want: Record<string, unknown> | null): boolean => {
-  if (!held || !want) return false;
-  const norm = (v: unknown): unknown => Array.isArray(v) ? v.map(norm) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).filter((k) => k !== 'id' || typeof (v as Record<string, unknown>).trigger === 'string').sort().map((k) => [k, norm((v as Record<string, unknown>)[k])])) : v;
-  return JSON.stringify(norm(held)) === JSON.stringify(norm(want));
-};
+export const sameCues = (held: Record<string, unknown> | null | undefined, want: Record<string, unknown> | null): boolean => sameAuto(held, want, true);
 
 /** Writes the automation (a new one starts switched on), or switches it off when no child's cues are on any more. */
 export const syncCues = async (hass: Hass, cfg: FamilyHubConfig): Promise<'made' | 'updated' | 'off' | 'none'> => {
   const want = haCues(cfg), ent = cuesEntity(hass);
   if (!want) { if (ent && hass.states[ent].state === 'on') { await hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: ent }); return 'off'; } return 'none'; }
-  await hass.callApi('POST', `config/automation/config/${CUES_ID}`, { id: CUES_ID, ...want });
+  await hass.callApi('POST', `config/automation/config/${CUES_ID}`, { id: CUES_ID, ...stamped(want) });
   if (ent && hass.states[ent].state === 'off') await hass.callService('automation', 'turn_on', {}, { entity_id: ent });
   return ent ? 'updated' : 'made';
 };

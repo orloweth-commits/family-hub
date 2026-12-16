@@ -21,13 +21,16 @@ import { fmtTime, sameDay } from './dates';
 import { accentOf, ownVoice } from './util';
 import type { FamilyHubConfig, Hass, HassEntity } from './types';
 import { camState, readMedia, seenDevice, type MediaRead } from './presence';
+import { autoStates, readAutos, type AutoKey, type HeldAutos } from './autos';
 
 export type Mark = 'ok' | 'warn' | 'bad' | 'wait';
-export interface HealthRow { id: string; name: string; mark: Mark; words: string }
+export interface HealthRow { id: string; name: string; mark: Mark; words: string;
+  /** (batch 25) names in the words that open the section of Settings holding their "Update it" */ links?: { key: AutoKey; name: string }[];
+  /** (batch 25) the row's one write control (the note reminders, which have no section): drawn only on a screen that can save */ act?: { key: AutoKey; label: string } }
 export interface HealthGroup { id: string; title: string; rows: HealthRow[] }
 export interface LogLine { day: string; screen: string; words: string }
 /** What had to be asked for. `undefined`: not answered yet; 'error': could not be read. */
-export interface HealthReads { at: number; /** the wall's frame counts, newest first, at most nine (batch 18) */ frames?: string[] | 'error'; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error' }
+export interface HealthReads { at: number; /** the wall's frame counts, newest first, at most nine (batch 18) */ frames?: string[] | 'error'; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error'; /** (batch 25) Home Assistant's copy of each automation the card writes; 'admin': this screen may not read them */ autos?: HeldAutos | 'error' | 'admin' }
 /** What this screen knows of its calendars (the card's own record of when each was last read). */
 export interface CalSeen { seen: Record<string, number>; since: number }
 
@@ -110,6 +113,11 @@ export async function readHealth(hass: Hass | undefined, cfg: FamilyHubConfig, n
         .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, 8);
       if (isWall()) out.frames = all.map((i) => FRAMES.exec(i.summary.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => `${m[1]}, ${m[3]}`).reverse().slice(0, FRAME_KEEP);
     } catch { out.log = 'error'; if (isWall()) out.frames = 'error'; }
+  })());
+  jobs.push((async () => {
+    if (!hass || !houseUp()) { out.autos = 'error'; return; }
+    if (hass.user && !hass.user.is_admin) { out.autos = 'admin'; return; }
+    try { out.autos = await within(readAutos(hass), 8000); } catch { out.autos = 'error'; }
   })());
   jobs.push(within(readMedia(), 4000).then((m) => { out.media = m; }, () => { /* the rows say Checking… */ }));
   jobs.push((async () => {
@@ -250,6 +258,12 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     groups.push({ id: 'backup', title: 'Backups', rows: [row] });
   }
 
+  // (batch 25, R-040) the automations the card writes, and the two installed by hand from what it gives: each compared with what the card
+  // would write now. It reads and names; each name opens the section whose card holds "Update it" (the note reminders, with no section,
+  // are written from the row). Nothing is updated by itself.
+  { const row = autosRow(hass, cfg, reads?.autos, ha);
+    if (row) groups.push({ id: 'autos', title: 'Scripts and automations', rows: [row] }); }
+
   // this screen
   const screen: HealthRow[] = [];
   const mb = me.memory > 0 ? `, using ${Math.round(me.memory / 1e6)} MB` : '';
@@ -296,6 +310,30 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     groups.push({ id: 'log', title: 'Every screen, this week', rows });
   }
   return groups;
+}
+
+const AUTO_ROW = 'Scripts and automations';
+/** The row: null when the card writes nothing in this house and Home Assistant holds none of them. */
+export function autosRow(hass: Hass | undefined, cfg: FamilyHubConfig, held: HealthReads['autos'], ha: boolean): HealthRow | null {
+  const name = AUTO_ROW, id = 'autos';
+  if (!ha) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  if (held === 'admin') return { id, name, mark: 'wait', words: 'Cannot be checked from this screen: Home Assistant shows them only to an administrator.' };
+  if (held === undefined) return { id, name, mark: 'wait', words: 'Checking…' };
+  if (held === 'error') return { id, name, mark: 'wait', words: 'Couldn’t be read just now.' };
+  const all = autoStates(hass, cfg, held);
+  if (!all.length) return null;
+  const mine = all.filter((x) => x.def.home !== 'hand'), hand = all.filter((x) => x.def.home === 'hand');
+  const off = mine.filter((x) => x.state !== 'same');
+  const by = (b: string): string => (b ? `written by ${b}` : 'written by an earlier build');
+  const odd = hand.filter((x) => x.state !== 'same');
+  const handWords = odd.length ? ` Installed by hand, so checked only: ${odd.map((x) => `${x.def.name} ${x.state === 'missing' ? 'is not found under its own name' : 'differs from what the card gives now'}`).join('; ')}.` : '';
+  if (!off.length) return { id, name, mark: 'ok', words: `${mine.length === 1 ? 'The one the card writes is' : `All ${mine.length} the card writes are`} as this build would write ${mine.length === 1 ? 'it' : 'them'}.${handWords}` };
+  const list = off.map((x) => `${x.def.name} (${x.state === 'missing' ? 'not set up yet' : by(x.by)})`).join('; ');
+  const linked = off.filter((x) => x.def.home !== 'row' && x.def.home !== 'hand'), notes = off.find((x) => x.def.home === 'row');
+  return { id, name, mark: 'warn',
+    words: `${off.length === 1 ? 'Not as the card would write it now' : 'Not as the card would write them now'}: ${list}.${linked.length ? ` ${linked.length === 1 ? 'Its name opens' : 'Each name opens'} its card in Settings.` : ''}${notes ? ` ${notes.def.name} ${notes.state === 'missing' ? 'are set up' : 'are written'} from here.` : ''}${handWords}`,
+    links: linked.map((x) => ({ key: x.def.key, name: x.def.name })),
+    ...(notes ? { act: { key: notes.def.key, label: notes.state === 'missing' ? 'Set it up' : 'Update it' } } : {}) };
 }
 
 /** The sheet's summary: one line, and which rows it is about (so the problems are named at the top, wherever they sit below). */

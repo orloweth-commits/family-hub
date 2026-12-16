@@ -1,3 +1,4 @@
+import { sameAuto, stamped } from './stamp';
 import type { FamilyHubConfig, Hass } from './types';
 import { isBin, kidEntities } from './types';
 import { JAR, SNAP_PREFIX } from './trust';
@@ -177,16 +178,12 @@ export const haDigest = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.re
 };
 
 /** Whether the automation Home Assistant holds is the one this configuration would write (so Settings can say "the settings have changed"). */
-export const sameDigest = (held: Record<string, unknown> | null | undefined, want: Record<string, unknown> | null): boolean => {
-  if (!held || !want) return false;
-  const norm = (v: unknown): unknown => Array.isArray(v) ? v.map(norm) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).filter((k) => k !== 'id').sort().map((k) => [k, norm((v as Record<string, unknown>)[k])])) : v;
-  return JSON.stringify(norm(held)) === JSON.stringify(norm(want));
-};
+export const sameDigest = (held: Record<string, unknown> | null | undefined, want: Record<string, unknown> | null): boolean => sameAuto(held, want);
 
 /** Writes the automation (a new one starts switched on), or switches it off when no phone is named any more. Returns what it did. */
 export const syncDigest = async (hass: Hass, cfg: FamilyHubConfig): Promise<'made' | 'updated' | 'off' | 'none'> => {
   const want = haDigest(cfg), ent = digestEntity(hass);
   if (!want) { if (ent && hass.states[ent].state === 'on') { await hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: ent }); return 'off'; } return 'none'; }
-  await hass.callApi('POST', `config/automation/config/${DIGEST_ID}`, { id: DIGEST_ID, ...want });
+  await hass.callApi('POST', `config/automation/config/${DIGEST_ID}`, { id: DIGEST_ID, ...stamped(want) });
   return ent ? 'updated' : 'made';
 };

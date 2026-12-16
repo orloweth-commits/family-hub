@@ -74,8 +74,9 @@ for (const look of ['glass', 'fridge', 'orbit', 'obsidian', 'sports']) {
   const add = calls.find((x) => /add_item todo\.family_notes/.test(x)) ?? '';
   const rem = await N(page, (n) => n._notes.find((x) => x.title === 'Bins')?.remind ?? '');
   ok('0.38.52: the reminder is saved with its time and offset (tomorrow 7 am)', /^2026-11-11T07:00:00\+08:00$/.test(rem) && /todo\.add_item todo\.family_notes/.test(add), rem);
-  ok('0.38.52: and the reminder automation is written', calls.some((x) => /api\.POST config\/automation\/config\/family_hub_notes/.test(x)), calls.filter((x) => /api/.test(x)));
-  const auto = await page.evaluate(() => window.__apiBody);
+  // (batch 25) the save no longer writes the automation by itself: Settings, Health names it, and a parent's press there writes it
+  ok('batch 25: the save writes no automation (the note reminders are written by a parent’s press in Settings, Health)', !calls.some((x) => /api\.POST config\/automation/.test(x)), calls.filter((x) => /api/.test(x)));
+  const auto = await page.evaluate(() => document.querySelector('family-hub-card').automationsNow().family_hub_notes);
   ok('0.38.52: it sends to the notes phones and marks the note sent', JSON.stringify(auto).includes('notify.mobile_app_alex') && JSON.stringify(auto).includes('\\"sent\\":true') && auto.triggers[0].trigger === 'time_pattern', JSON.stringify(auto).slice(0, 120));
   ok('0.38.52: the card shows when it will be sent', /Tomorrow 7 am/.test(await page.locator('fh-notes .note', { hasText: 'Bins' }).textContent()));
   await shut(page); }

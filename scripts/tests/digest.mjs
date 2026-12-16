@@ -188,7 +188,7 @@ else {
   await page.evaluate(() => { window.__digest = { ...window.__digest, triggers: [{ trigger: 'time', at: '18:00:00' }] }; });
   await S(page).locator('.snav button[data-pane="advanced"]').click(); await page.waitForTimeout(200);
   await page.evaluate(() => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings'); s._dgHeld = undefined; }); await S(page).locator('.snav button[data-pane="people"]').click(); await page.waitForTimeout(500);
-  ok('an automation that no longer matches the settings is called out, with “Update it”', /The settings have changed since it was written/.test(await D(page).innerText()) && await D(page).locator('[data-act="dg-sync"]').innerText() === 'Update it', await D(page).innerText());
+  ok('an automation that no longer matches the settings is called out, with “Update it”', /The settings or the panel’s version have changed since it was written/.test(await D(page).innerText()) && await D(page).locator('[data-act="dg-sync"]').innerText() === 'Update it', await D(page).innerText());
   await D(page).locator('[data-act="dg-sync"]').click(); await page.waitForTimeout(600);
   ok('“Update it” rewrites it from the settings', await page.evaluate(() => window.__digest.triggers[0].at) === '19:30:00' && await D(page).locator('[data-act="dg-sync"]').count() === 0, await toast(page));
   // taking the last phone away and saving switches it off; it is not deleted

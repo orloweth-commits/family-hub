@@ -1,3 +1,4 @@
+import { sameAuto, stamped } from './stamp';
 import type { FamilyHubConfig, Hass } from './types';
 import { kidEntities } from './types';
 
@@ -155,6 +156,6 @@ export const syncApprove = async (hass: Hass, cfg: FamilyHubConfig): Promise<'ma
     const f = await hass.callApi<{ flow_id?: string }>('POST', 'config/config_entries/flow', { handler: 'local_todo', show_advanced_options: false });
     if (f?.flow_id) await hass.callApi('POST', `config/config_entries/flow/${f.flow_id}`, { todo_list_name: 'Family Hub asks' });
   }
-  await hass.callApi('POST', `config/automation/config/${APPROVE_ID}`, { id: APPROVE_ID, ...want });
+  await hass.callApi('POST', `config/automation/config/${APPROVE_ID}`, { id: APPROVE_ID, ...stamped(want) });
   return ent ? 'updated' : 'made';
 };

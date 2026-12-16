@@ -1,3 +1,4 @@
+import { sameAuto, stamped } from './stamp';
 import type { FamilyHubConfig, Hass } from './types';
 import { kidEntities } from './types';
 
@@ -50,7 +51,7 @@ export const haTerm = (cfg: Cfg): Record<string, unknown> | null => {
 export const syncTerm = async (hass: Hass, cfg: FamilyHubConfig): Promise<'made' | 'updated' | 'off' | 'none'> => {
   const want = haTerm(cfg), ent = termEntity(hass);
   if (!want) { if (ent && hass.states[ent].state === 'on') { await hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: ent }); return 'off'; } return 'none'; }
-  await hass.callApi('POST', `config/automation/config/${TERM_ID}`, { id: TERM_ID, ...want });
+  await hass.callApi('POST', `config/automation/config/${TERM_ID}`, { id: TERM_ID, ...stamped(want) });
   if (ent && hass.states[ent].state === 'off') await hass.callService('automation', 'turn_on', {}, { entity_id: ent });
   return ent ? 'updated' : 'made';
 };
