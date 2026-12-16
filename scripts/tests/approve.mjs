@@ -25,7 +25,7 @@ const list = (page, id) => page.evaluate((e) => document.querySelector('family-h
 const msg = async (page) => (await K(page).evaluate((k) => k._msg)) ?? '';
 const toast = async (page) => ((await S(page).locator('.toast').count()) ? (await S(page).locator('.toast span').first().innerText()).trim() : '');
 const pin = async (page) => { for (const d of '1234') await K(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
-const row = (page, name) => K(page).locator('.rw').filter({ hasText: name });
+const row = (page, name) => K(page).locator('button.rw').filter({ hasText: name }); // (batch 32: the question is a sheet of its own, also .rw)
 const ASKS = 'todo.family_hub_asks', OWED = 'todo.rewards_owed', PTS = 'input_number.riley_points';
 const rich = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { value: 300 }, { entity_id: 'input_number.riley_points' }); await c.updateComplete; });
 // what Home Assistant does when the phone answers, done here by hand on the pretend lists

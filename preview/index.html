@@ -134,7 +134,7 @@ const hass = {
     st('person.alex', 'home'), st('person.sam', 'not_home'),
     st('media_player.lounge', 'playing', { friendly_name: 'Lounge', media_title: 'ABC Jazz', media_artist: 'Radio' }),
     (q.get('timer') === '0' || q.get('art') || q.get('idle')) ? st('timer.kitchen', 'idle') : st('timer.kitchen', 'active', { finishes_at: new Date(Date.now() + (6*60+12)*1000).toISOString() }),
-    st('input_number.family_jar', 84), st('input_text.fh_panel_message', ''), st('input_datetime.fh_panel_seen', 'x', { timestamp: 0 }), st('todo.family_hub_use', 0), st('todo.family_hub_backup', 0),
+    st('input_number.family_jar', q.get('jar') ?? 84), /* (batch 32) &jar=<n> or &jar=unavailable */ st('input_text.fh_panel_message', ''), st('input_datetime.fh_panel_seen', 'x', { timestamp: 0 }), st('todo.family_hub_use', 0), st('todo.family_hub_backup', 0),
     st('calendar.family', 'off', { supported_features: q.get('calro') ? 0 : 3, friendly_name: 'Family' }), st('calendar.alex', 'off', { supported_features: q.get('calro') ? 0 : 7, friendly_name: 'Alex' }), st('calendar.sam', 'off', { supported_features: q.get('calro') ? 0 : 3, friendly_name: 'Sam' }),
     st('todo.shopping_list', TODOS['todo.shopping_list'].filter((x) => (Array.isArray(x) ? x[1] ?? 'needs_action' : 'needs_action') === 'needs_action').length), st('todo.reminders', TODOS['todo.reminders'].length), ...(q.get('notes') === 'off' ? [] : [st('todo.family_notes', TODOS['todo.family_notes'].filter((x) => (x[1] ?? 'needs_action') === 'needs_action').length, { friendly_name: 'Family notes' })]), st('todo.rewards_owed', 0),
     ...(q.get('nopainter') ? [] : [st('ai_task.demo_painter', 'unknown', { friendly_name: 'Demo painter' }), ...(q.get('judge') ? [st('ai_task.demo_evaluation', 'unknown', { friendly_name: 'Demo evaluation', supported_features: 8 })] : []), st('todo.family_hub_art', ARTN)]), st('binary_sensor.kitchen_presence', 'off', { friendly_name: 'Kitchen presence', device_class: 'occupancy' }), st('binary_sensor.front_door', 'off', { friendly_name: 'Front door', device_class: 'door' }), st('light.panel_backlight', 'on', { friendly_name: 'Panel backlight', brightness: 255 }),
@@ -322,6 +322,10 @@ if (q.get('health')) {
 }
 let el = document.createElement('family-hub-card');
 const dash = () => (window.__dash ??= { title: 'Home', views: [{ title: 'Family', type: 'sections', sections: [{ cards: [{ type: 'markdown', content: 'Sample' }, { type: 'vertical-stack', cards: [JSON.parse(JSON.stringify(el._config))] }] }] }] });
+// (batch 32) &rw8=1: each child has eight rewards, as the house's lists do (made-up names); the youngest's carry no icon, so each takes a picture by its place
+const RW8 = [{ name: 'Extra screen time', cost: 50, icon: '🎮' }, { name: 'Pick the family movie', cost: 100, icon: '🎬' }, { name: 'Choose Friday dinner', cost: 80, icon: '🍕' }, { name: 'Stay up fifteen minutes', cost: 40, icon: '🌙' },
+  { name: 'A trip to the park', cost: 60, icon: '🛝' }, { name: 'Bake a cake together', cost: 120, icon: '🧁' }, { name: 'A new paint pot', cost: 200, icon: '🎨' }, { name: 'Pick the dessert', cost: 30, icon: '🍨' }];
+const rw8 = (pics = true) => q.get('rw8') ? { rewards: RW8.map((r) => pics ? { ...r } : (({ icon, ...x }) => x)(r)) } : {};
 el.setConfig({
   type: 'custom:family-hub-card', family_name: 'everyone',
   music_map: [{ name: 'Upstairs', rooms: [{ name: 'Alex’s room', player: 'media_player.alexs_homepod', size: 2 }, { name: 'Riley’s room', player: 'media_player.rileys_homepod', kids: ['Riley'] }, { name: 'Charlie’s room', player: 'media_player.charlies_homepod', kids: ['Charlie', 'Max'] }] },
@@ -331,9 +335,9 @@ el.setConfig({
     { name: 'Riley', colour: 3, mode: 'text', age: 'teen', ...(PAINTED ? { sheet: 'sheet-riley.png', about: 'A tall twelve-year-old.', look: 'img=fhlook-riley-base.jpg' } : { look: 'h=quiff;hc=2f2118;t=hoodie;tc=0d9488' }), bedtime: '20:00', rewards: [{ name: 'Extra screen time', cost: 50, icon: '🎮', ...(q.get('weekly') ? { weekly: 1 } : {}) }, { name: 'Pick the family movie', cost: 100, icon: '🎬' }, { name: 'Warhammer paint pot', cost: 200, icon: '🎨' }],
       // the eldest's page shows the whole list unless &nownext=1 (a parent's choice here, so the list view stays tested now that Now / Next is every child's default); &older=1 is older mode
       ...(q.get('nownext') ? {} : { focus: false }), ...(q.get('older') ? { older: true } : {}), ...(q.get('cues') ? { cues: { on: true, speaker: q.get('cues') === 'twin' ? 'media_player.rileys_rileys_homepod' : 'media_player.rileys_homepod' } } : {}), ...(q.get('ask') ? { ask: 'full', ...(q.get('askmin') ? { ask_minutes: Number(q.get('askmin')) } : {}) } : {}),
-      ...(q.get('rwdraft') ? { rewards_draft: [{ name: 'Choose the bedtime story', cost: 30, icon: '📖' }, { name: 'Screen time, 20 minutes', cost: 60, icon: '🎮', weekly: 1 }] } : {}) },
-    { name: 'Charlie', colour: 4, mode: 'mixed', age: 'mid', ...(PAINTED ? { sheet: 'sheet-charlie.png', look: 'img=fhlook-charlie-base.jpg' } : { look: 'h=styled;hc=e3b85c' }), bedtime: '20:00', ...(q.get('ask') ? { ask: 'full' } : {}) },
-    { name: 'Max', colour: 5, mode: 'picture', age: 'kid', ...(PAINTED ? { sheet: 'sheet-max.png', look: 'img=fhlook-max-base.jpg' } : { look: 'h=pageboy;hc=6b4226' }), bedtime: '19:30', star: 10, leave_by: '07:30', ...(q.get('ask') ? { ask: q.get('ask') === 'off' ? 'off' : 'pictures' } : {}) }
+      ...(q.get('rwdraft') ? { rewards_draft: [{ name: 'Choose the bedtime story', cost: 30, icon: '📖' }, { name: 'Screen time, 20 minutes', cost: 60, icon: '🎮', weekly: 1 }] } : {}), ...rw8() },
+    { name: 'Charlie', colour: 4, mode: 'mixed', age: 'mid', ...(PAINTED ? { sheet: 'sheet-charlie.png', look: 'img=fhlook-charlie-base.jpg' } : { look: 'h=styled;hc=e3b85c' }), bedtime: '20:00', ...(q.get('ask') ? { ask: 'full' } : {}), ...rw8() },
+    { name: 'Max', colour: 5, mode: 'picture', age: 'kid', ...(PAINTED ? { sheet: 'sheet-max.png', look: 'img=fhlook-max-base.jpg' } : { look: 'h=pageboy;hc=6b4226' }), bedtime: '19:30', star: 10, leave_by: '07:30', ...(q.get('ask') ? { ask: q.get('ask') === 'off' ? 'off' : 'pictures' } : {}), ...rw8(false) }
   ],
   calendars: [{ entity: 'calendar.family', colour: 'family', name: 'Family' }, { entity: 'calendar.alex', colour: 1, name: 'Alex' }, { entity: 'calendar.sam', colour: 2, name: 'Sam' },
     { entity: 'calendar.riley', colour: 3, name: 'Riley' }, { entity: 'calendar.charlie', colour: 4, name: 'Charlie' }, { entity: 'calendar.max', colour: 5, name: 'Max' }],
