@@ -21151,7 +21151,7 @@ const O1 = () => Sn && Date.now() < Sn.until ? Sn : null, oh = (a) => {
         n && r.states[n]?.state === "on" && await this.hass.callService("automation", "turn_off", { stop_actions: !1 }, { entity_id: n });
       }
     } catch {
-      this._say("Saved, but Home Assistant would not rewrite the nightly artwork. Under Artwork, press “Update it”.", { bad: !0 });
+      this._say("Saved, but Home Assistant would not rewrite the nightly artwork: Artwork says so until it is written.", { bad: !0 });
     }
   }
   async _termLoad() {
@@ -21171,7 +21171,7 @@ const O1 = () => Sn && Date.now() < Sn.until ? Sn : null, oh = (a) => {
         const i = await B6(Yt() ?? this.hass, t);
         this._tmHeld = Pa(t), e || this._say(i === "made" ? "Set up. It runs at 4 pm on the last day of a term." : i === "updated" ? "End of term has been updated." : i === "off" ? "End of term is switched off." : "Switch it on first.");
       } catch {
-        this._say(e ? "Saved, but Home Assistant would not set up the end-of-term change. Under Rewards, press “Set it up”." : "Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 });
+        this._say(e ? "Saved, but Home Assistant would not set up the end-of-term change: Rewards says so until it is written." : "Home Assistant would not set up the end-of-term change. It needs an administrator.", { bad: !0 });
       } finally {
         this._tmBusy = !1, this._tick++;
       }

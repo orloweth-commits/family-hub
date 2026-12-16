@@ -288,8 +288,8 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
   const links = (page) => S(page, (s) => [...s.shadowRoot.querySelectorAll('.hrow[data-row="autos"] .hlink')].map((b) => ({ key: b.dataset.auto, name: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
   const writeBtn = (page) => S(page, (s) => { const b = s.shadowRoot.querySelector('.hrow[data-row="autos"] [data-act="auto-sync"]'); return b ? b.textContent.trim() : null; });
   const TERM_ON = (c) => ({ ...c, jar: { ...(c.jar ?? {}), term_points: 10 } });
-  try {
   const page = await open(`page=planner&${WIRED}&terms=1&cues=1`);
+  try {
   await cfgSet(page, TERM_ON);
   const w = await wantNow(page);
   // 1. nothing changed: the row is a tick and makes no write

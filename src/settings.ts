@@ -522,7 +522,7 @@ export class FhSettings extends LitElement {
     try {
       const body = stamped(nightlyAutomation(H, cfg)); await this.hass.callApi('POST', `config/automation/config/${NIGHTLY_ID}`, body); this._ntHeld = body;
       if (wasOff) { await new Promise((r) => window.setTimeout(r, 1500)); const now = mediaHass() ?? this.hass, e2 = nightlyEntity(now); if (e2 && now.states[e2]?.state === 'on') await this.hass.callService('automation', 'turn_off', { stop_actions: false }, { entity_id: e2 }); }
-    } catch { this._say('Saved, but Home Assistant would not rewrite the nightly artwork. Under Artwork, press “Update it”.', { bad: true }); }
+    } catch { this._say('Saved, but Home Assistant would not rewrite the nightly artwork: Artwork says so until it is written.', { bad: true }); }
   }
   /* ---------------- end of term (term.ts): a status line and its "Update it", as the other cards have (batch 25) ---------------- */
   private _tmHeld: Record<string, unknown> | null | undefined; private _tmBusy = false;
@@ -537,7 +537,7 @@ export class FhSettings extends LitElement {
       const did = await syncTerm(mediaHass() ?? this.hass, cfg);
       this._tmHeld = haTerm(cfg);
       if (!quiet) this._say(did === 'made' ? 'Set up. It runs at 4 pm on the last day of a term.' : did === 'updated' ? 'End of term has been updated.' : did === 'off' ? 'End of term is switched off.' : 'Switch it on first.');
-    } catch { this._say(quiet ? 'Saved, but Home Assistant would not set up the end-of-term change. Under Rewards, press “Set it up”.' : 'Home Assistant would not set up the end-of-term change. It needs an administrator.', { bad: true }); }
+    } catch { this._say(quiet ? 'Saved, but Home Assistant would not set up the end-of-term change: Rewards says so until it is written.' : 'Home Assistant would not set up the end-of-term change. It needs an administrator.', { bad: true }); }
     finally { this._tmBusy = false; this._tick++; }
   }
   /** How the end-of-term automation stands, once a rate is saved: the same line and button the spoken cues have. */
