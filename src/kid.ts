@@ -6,6 +6,7 @@ import { icon } from './icons';
 import { avatarCss, decodeLook, renderAvatar, unlocksBetween, growBetween, applyItem, type Look, type Unlock } from './avatar';
 import { confetti, fxCss } from './fx';
 import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
+import { spendAndOwe } from './spend';
 import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
@@ -1339,16 +1340,19 @@ export class FhKid extends LitElement {
       if (this._picMode && kidRest()) { say(KID_SAY); return; }
       this._pinAsk = { reason: `${this.kid.name}: ${r.name}?`, run: () => { void this._redeem(r, true); }, kid: this._picMode, quiet: said }; return;
     }
-    // one spend at a time, and no celebration until Home Assistant has taken the points
+    // one spend at a time, and no celebration until Home Assistant has taken the points and written what is owed
     this._redeeming = true; this._saving = r.name;
     try {
-      { const ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0);
-        await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }));
-        pointsAdded(this._e.points, ha0, was - r.cost); } // (batch 16) a take-back straight after a spend reads the spent balance
+      const ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0), item = `${this.kid.name}: ${r.name}`, note = needs && !this.pin ? 'needs a parent OK' : '';
+      if (this.owed && this.hass!.states[this.owed]) {
+        // (batch 36, R-028) one act: the points and the line together (the house's script, or two calls with the line first); after
+        // SLOW_MS a wait, then a re-read of both before saying either way
+        await spendAndOwe(this.hass!, this._e, this.owed, r, item, note, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
+        if (this._msg === CHECKING_SHOW) this._say('');
+      } else await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` })); // (no rewards list: only the points, as before)
+      pointsAdded(this._e.points, ha0, was - r.cost); // (batch 16) a take-back straight after a spend reads the spent balance
     } catch (err) { this._failed(err instanceof SlowError ? 'slow' : 'spend'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
-    if (this.owed && this.hass!.states[this.owed]) {
-      this.hass!.callService('todo', 'add_item', { item: `${this.kid.name}: ${r.name}`, description: `${new Date().toLocaleDateString('en-AU')} · ${r.cost} pts${needs && !this.pin ? ' · needs a parent OK' : ''}` }, { entity_id: this.owed }).catch(() => undefined);
-    }
+    void this._loadOwed(); // (the line is read back: a weekly limit counts it on this screen at once)
     if (r.weekly) { noteSpend(this._e.slug, r.name); this._spentN++; }
     this._clearNotYet((x) => x.k === 'reward' && x.name === r.name); // (batch 33's review) bought after all: the "Not yet" and its card are done with
     this._confetti++; this._jump++; this._sound('unlock');
@@ -1394,11 +1398,12 @@ export class FhKid extends LitElement {
 
   /** Days off are a parent's call: the sheet (one big button per day) opens from the child's settings, which sit behind the PIN. */
   openDays(): void { this._days = true; }
+  /** (batch 36, R-028) said only once Home Assistant has taken it; a failure says so, and the button shows what is really stored */
   private _dayOff(i: number): void {
     const w = (this.hass?.states[this._e.week]?.state ?? '-------').padEnd(7, '-').slice(0, 7);
     const n = w[i] === 'O' ? '-' : 'O';
-    this.hass!.callService('input_text', 'set_value', { entity_id: this._e.week, value: w.slice(0, i) + n + w.slice(i + 1) });
-    this._say(n === 'O' ? 'Marked as a day off.' : 'Day off removed.');
+    inTime(this.hass!.callService('input_text', 'set_value', { entity_id: this._e.week, value: w.slice(0, i) + n + w.slice(i + 1) }))
+      .then(() => { this._say(n === 'O' ? 'Marked as a day off.' : 'Day off removed.'); }, (err) => { this._failed(err instanceof SlowError ? 'slow' : 'save'); });
   }
   private _daysSheet(): TemplateResult {
     const w = (this.hass?.states[this._e.week]?.state ?? '-------').padEnd(7, '-').slice(0, 7);

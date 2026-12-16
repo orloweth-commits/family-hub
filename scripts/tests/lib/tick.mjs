@@ -10,3 +10,6 @@ export const runTick = (ROOT, job) => {
   return JSON.parse(r.stdout);
 };
 export const tickEngine = (ROOT) => (job) => runTick(ROOT, job);
+// (batch 36) the spend script the same way, for the preview's &spendscript=1: page.exposeFunction('__spendEngine', spendEngine(ROOT))
+export const SPEND_YAML = (ROOT) => path.join(ROOT, 'docs/home-assistant/fh_spend.yaml');
+export const spendEngine = (ROOT) => (job) => runTick(ROOT, { ...job, script: SPEND_YAML(ROOT) });

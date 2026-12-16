@@ -104,7 +104,7 @@ def run(auto, sc):
     except Stop as e: stopped = str(e)
     return {'name': sc['name'], 'title': v.get('title'), 'message': v.get('message'), 'sent': sent, 'asked': asked, 'stopped': stopped, 'vars': {k: v[k] for k in ('verdict', 'can', 'aid', 'who', 'msg', 'used', 'room', 'school', 'kind') if k in v}}
 
-# (batch 35) A script run as Home Assistant would run it, against kept state: to-do lists, helpers, and `script.fh_add_points` as the house
+# (batch 35; batch 36 adds todo.add_item, todo.remove_item and `addFail`, that many new lines refused) A script run as Home Assistant would run it, against kept state: to-do lists, helpers, and `script.fh_add_points` as the house
 # has it (it floors each helper at zero and does nothing when the child's points are not a number). One step can be made to fail
 # (`fail`: that many runs of script.fh_add_points raise; with continue_on_error the script carries on), and a run can be cut short
 # (`crash_after`: Home Assistant restarting after that many service calls; what was written stays). Calls are run one after another,
@@ -158,6 +158,19 @@ def run_script(job):
                 if it is None: raise RuntimeError('no such item')
                 if 'status' in d: it['status'] = d['status']
                 if 'description' in d: it['description'] = '' if d['description'] is None else str(d['description'])  # (as cv.string does)
+                return None
+            # (batch 36) a line added (its uid made here, as Home Assistant's local lists do), and a line removed by uid or words
+            if act == 'todo.add_item':
+                if ent not in L or W.get('addFail', 0) > 0:
+                    if W.get('addFail', 0) > 0: W['addFail'] -= 1
+                    raise RuntimeError('the list refused the line')
+                W['seq'] = W.get('seq', 0) + 1
+                L[ent].append({'uid': f'{ent}-new-{W["seq"]}', 'summary': str(d['item']), 'status': 'needs_action', 'description': '' if d.get('description') is None else str(d['description'])})
+                return None
+            if act == 'todo.remove_item':
+                if ent not in L: raise RuntimeError('no such list')
+                gone = [d['item']] if not isinstance(d['item'], list) else d['item']
+                L[ent] = [i for i in L[ent] if i['uid'] not in gone and i['summary'] not in gone]
                 return None
             if act == 'script.fh_add_points': return add_points(d)
             raise RuntimeError('the stand-in does not know ' + act)
