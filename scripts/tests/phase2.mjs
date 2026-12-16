@@ -1034,7 +1034,7 @@ try { const page = await open('look=glass&page=kid&kid=0');
 
 // ---- batch 36 (R-028, N7): a spend and its reward are one act ----
 // The house's script runs from its real text (docs/home-assistant/fh_spend.yaml) through the repo's stand-in, on the page's own lists and
-// helpers (&spendscript=1 and window.__spendEngine; preview/index.html). Six lines.
+// helpers (&spendscript=1 and window.__spendEngine; preview/index.html). Eight lines.
 { const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`36: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
   const { spendEngine } = await import('./lib/tick.mjs');
   const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -1121,6 +1121,28 @@ try { const page = await open('look=glass&page=kid&kid=0');
     ok('36 (N7): a weekly reward spent through the house’s script is written “10/11/2026 · 50 pts · <press>” (the date first, D/M/YYYY); a second screen with no note of its own counts it from the list: “You’ve had Extra screen time this week. It comes back on Monday.”, and no spend is offered',
       c.length === 1 && /^10\/11\/2026 · 50 pts · s[a-z0-9]{6}$/.test(d) && m === fold('You’ve had Extra screen time this week. It comes back on Monday.') && q === 0, { d, c: c.length, m, q });
     await page.context().close(); });
+
+  // 7. (the break-it review) a press given up as "slow", pressed again: the same press, so it is spent once when the slow run lands
+  await step('pressed again', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await ask(page);
+    await page.evaluate(() => { window.__spendHang = 30000; window.__calls = []; }); await still(page); await yes(page);
+    await page.clock.runFor(25000); await page.waitForTimeout(1200); const m1 = await line(page);
+    await page.clock.runFor(2000); await page.waitForTimeout(300); await ask(page); await yes(page);
+    for (let i = 0; i < 4; i++) { await page.clock.runFor(10000); await page.waitForTimeout(700); }
+    const x = await sample(page), ids = (await calls(page, 'fh_spend')).map((c) => JSON.parse(c.slice(c.indexOf('{'))).id);
+    ok('36 (the break-it review): a spend given up as “Not sure that went through. Look again in a minute.” and pressed again is the same press (one id): when the slow run lands it is spent once (70 points, one reward owed)',
+      m1 === fold('Not sure that went through. Look again in a minute.') && ids.length === 2 && ids[0] === ids[1] && x.p === 70 && x.owed === 1, { m1, ids, x });
+    await page.context().close(); });
+
+  // 8. (the break-it review) another payment landing at the same moment (the points script is queued) is not "not paid": both scripts'
+  //    own text, through the stand-in
+  await step('two at once', async () => { const { runTick } = await import('./lib/tick.mjs');
+    const W = () => ({ now: '2026-11-10T16:20:00+08:00', alsoAdd: 10, states: { 'input_number.riley_points': { state: '120' }, 'input_number.riley_lifetime_points': { state: '300' }, 'input_number.family_jar': { state: '5' } }, lists: { 'todo.rewards_owed': [], 'todo.riley_chores': [{ uid: 'c1', summary: 'Job', status: 'needs_action', description: '+20 @job' }] } });
+    const sp = runTick(ROOT, { script: path.join(ROOT, 'docs/home-assistant/fh_spend.yaml'), world: W(), calls: [{ list: 'todo.rewards_owed', item: 'Riley: Extra screen time', kid: 'riley', cost: 50, id: 'sabc123' }] });
+    const tk = runTick(ROOT, { world: W(), calls: [{ list: 'todo.riley_chores', item: 'c1', done: true, kid: 'riley', points: 20, lifetime: true, jar: 1, grow: 0 }] });
+    ok('36 (the break-it review): with another payment to the same child landing at the same moment, the spend script answers done and keeps the reward owed (120 − 50 + 10 = 80), and the tick script answers done and marks the job paid (120 + 20 + 10 = 150)',
+      sp.answers[0].answer?.reason === 'done' && sp.world.lists['todo.rewards_owed'].length === 1 && sp.world.states['input_number.riley_points'].state === '80'
+      && tk.answers[0].answer?.reason === 'done' && /@paid:2026-11-10$/.test(tk.world.lists['todo.riley_chores'][0].description) && tk.world.states['input_number.riley_points'].state === '150',
+      { sp: [sp.answers[0].answer, sp.world.states['input_number.riley_points']], tk: [tk.answers[0].answer, tk.world.lists['todo.riley_chores'][0].description] }); });
 }
 // ---- end batch 36 ----
 

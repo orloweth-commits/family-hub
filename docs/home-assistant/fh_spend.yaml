@@ -18,7 +18,8 @@
 #   ok: false, reason: no line  -> the line could not be written: nothing was spent
 #   ok: false, reason: not paid -> the points did not move as asked: the line was taken off again (undo: the line is off, the points did not come back)
 #   ok: false, reason: gone     -> undo only: that press is not on the list, or a parent has handed it over: nothing was changed
-#   ok: false, reason: missing  -> the child's points helper is not a number, or the list cannot be read: nothing was changed
+#   ok: false, reason: full     -> undo only: the points would not fit back under the helper's maximum: nothing was changed
+#   ok: false, reason: missing  -> the child's points helper is not a number, the list cannot be read, or the cost is below zero: nothing was changed
 # It is queued: the default (single) would drop a second child's spend with only a log warning, and parallel would let two runs write
 # the same points at once.
 alias: "Family Hub: spend points on a reward"
@@ -90,13 +91,13 @@ sequence:
       pid: "{{ id | default('') | string | regex_replace('[^A-Za-z0-9]', '') }}"
   - if:
       - condition: template
-        value_template: "{{ not (states(p) | is_number) or pid == '' }}"
+        value_template: "{{ not (states(p) | is_number) or pid == '' or n < 0 }}"
     then:
       - variables:
           answer:
             ok: false
             reason: missing
-      - stop: The child's points helper is not a number, or the press has no id
+      - stop: The child's points helper is not a number, the press has no id, or the cost is below zero
         response_variable: answer
   - action: todo.get_items
     target:
@@ -136,6 +137,17 @@ sequence:
                 reason: gone
           - stop: That press is not open on the list
             response_variable: answer
+      # (the points must fit back under the helper's own maximum: a value past it is refused, and that would end the run with the line gone)
+      - if:
+          - condition: template
+            value_template: "{{ state_attr(p, 'max') is number and (states(p) | float(0)) + n > state_attr(p, 'max') }}"
+        then:
+          - variables:
+              answer:
+                ok: false
+                reason: full
+          - stop: The points would not fit back
+            response_variable: answer
       - action: todo.remove_item
         target:
           entity_id: "{{ list }}"
@@ -174,8 +186,8 @@ sequence:
         continue_on_error: true
       - variables:
           answer:
-            ok: "{{ (states(p) | float(0)) == before + n }}"
-            reason: "{{ 'done' if (states(p) | float(0)) == before + n else 'not paid' }}"
+            ok: "{{ n == 0 or (states(p) | float(0)) != before }}"
+            reason: "{{ 'done' if (n == 0 or (states(p) | float(0)) != before) else 'not paid' }}"
       - stop: Taken back
         response_variable: answer
   # ---- a spend. The same press again spends nothing more
@@ -237,9 +249,11 @@ sequence:
       lifetime: false
       reason: "reward: {{ name | default(item) }}"
     continue_on_error: true
+  # (script.fh_add_points is queued: another child's or this child's own tick can land between the read and the payment, so the
+  # payment is judged by whether his points moved at all, never by an exact sum: a helper that did not move was not paid)
   - if:
       - condition: template
-        value_template: "{{ n != 0 and (states(p) | float(0)) != before - n }}"
+        value_template: "{{ n != 0 and (states(p) | float(0)) == before }}"
     then:
       # not paid: the line comes off again, so nothing is owed that was not paid for
       - action: todo.remove_item

@@ -1399,11 +1399,15 @@ export class FhKid extends LitElement {
   /** Days off are a parent's call: the sheet (one big button per day) opens from the child's settings, which sit behind the PIN. */
   openDays(): void { this._days = true; }
   /** (batch 36, R-028) said only once Home Assistant has taken it; a failure says so, and the button shows what is really stored */
+  // (the review) a second press while the first is on its way builds on the first, not on the week Home Assistant has not yet sent back
+  private _weekAhead: { w: string; n: number } | null = null;
   private _dayOff(i: number): void {
-    const w = (this.hass?.states[this._e.week]?.state ?? '-------').padEnd(7, '-').slice(0, 7);
-    const n = w[i] === 'O' ? '-' : 'O';
-    inTime(this.hass!.callService('input_text', 'set_value', { entity_id: this._e.week, value: w.slice(0, i) + n + w.slice(i + 1) }))
-      .then(() => { this._say(n === 'O' ? 'Marked as a day off.' : 'Day off removed.'); }, (err) => { this._failed(err instanceof SlowError ? 'slow' : 'save'); });
+    const w = (this._weekAhead?.w ?? this.hass?.states[this._e.week]?.state ?? '-------').padEnd(7, '-').slice(0, 7);
+    const n = w[i] === 'O' ? '-' : 'O', v = w.slice(0, i) + n + w.slice(i + 1);
+    this._weekAhead = { w: v, n: (this._weekAhead?.n ?? 0) + 1 };
+    const done = (): void => { if (this._weekAhead && --this._weekAhead.n <= 0) this._weekAhead = null; };
+    inTime(this.hass!.callService('input_text', 'set_value', { entity_id: this._e.week, value: v }))
+      .then(() => { done(); this._say(n === 'O' ? 'Marked as a day off.' : 'Day off removed.'); }, (err) => { this._weekAhead = null; this._failed(err instanceof SlowError ? 'slow' : 'save'); });
   }
   private _daysSheet(): TemplateResult {
     const w = (this.hass?.states[this._e.week]?.state ?? '-------').padEnd(7, '-').slice(0, 7);

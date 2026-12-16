@@ -134,10 +134,16 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       // (batch 36, R-028) the house's one-act scripts (docs/home-assistant/fh_tick.yaml, fh_spend.yaml), each used when it has a value (a
       // script left unavailable by a bad paste has none); without one, its own two steps as before. A script's answer decides the verdict
       // and the notice: a refused spend is never told as points spent
-      { variables: { usetick: "{{ canjob and has_value('script.fh_tick') }}", usespend: "{{ can and has_value('script.fh_spend') }}" } },
+      // (the scripts work from input_number.<child>_points: a child whose points are kept elsewhere keeps the two steps, as on the panel.
+      // `said` is declared out here, so the answer set inside an if is the one read after it)
+      { variables: { own: "{{ pe == 'input_number.' ~ (rec.kid if rec is mapping else '') ~ '_points' }}", said: {} } },
+      { variables: { usetick: "{{ canjob and own and has_value('script.fh_tick') }}", usespend: "{{ can and own and has_value('script.fh_spend') }}" } },
       { if: [{ condition: 'template', value_template: '{{ canjob }}' }], then: [
         { if: [{ condition: 'template', value_template: '{{ usetick }}' }],
-          then: [{ action: 'script.fh_tick', data: { list: '{{ cl }}', item: '{{ rec.uid }}', done: true, kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' }, response_variable: 'said', continue_on_error: true }],
+          then: [{ action: 'script.fh_tick', data: { list: '{{ cl }}', item: '{{ rec.uid }}', done: true, kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' }, response_variable: 'said', continue_on_error: true },
+            // (the script leaves a job it could not pay ticked: the caller puts it back, as the panel does)
+            { if: [{ condition: 'template', value_template: "{{ said is mapping and said.reason | default('') == 'not paid' }}" }],
+              then: [{ action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'needs_action' }, continue_on_error: true }] }],
           else: [
             { action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'completed' } },
             { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' } }
@@ -155,7 +161,7 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       // what a script said: ok, refused (short, a job gone, points spent: answered and marked), or anything else ('fail': the ask stays
       // open and the phone is asked again)
       { variables: { heard: "{{ said if (said is defined and said is mapping) else {} }}" } },
-      { variables: { verdict: "{{ verdict if not (usetick or usespend) else ('ok' if (heard.ok | default(false)) else ('short' if ((heard.reason | default('')) in ['short', 'missing', 'spent']) else 'fail')) }}" } },
+      { variables: { verdict: "{{ verdict if not (usetick or usespend) else ('ok' if (heard.ok | default(false)) else ('short' if ((heard.reason | default('')) in ['short', 'spent']) else 'fail')) }}" } },
       { if: [{ condition: 'template', value_template: "{{ verdict != 'fail' }}" }], then: [
         { action: 'todo.update_item', target: { entity_id: list }, data: { item: '{{ uid }}', status: 'completed', description: `{{ verdict }} {{ hit[0].description[${ASK_PREFIX.length}:] }}` } }
       ] },
@@ -163,7 +169,7 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       { if: [{ condition: 'template', value_template: '{{ ischat }}' }],
         then: to.map((svc) => ({ action: svc, data: { message: 'clear_notification', data: { tag: 'fh-ask-{{ aid }}' } }, continue_on_error: true })),
         else: [{ if: [{ condition: 'template', value_template: "{{ verdict == 'fail' }}" }],
-          then: to.map((svc) => ({ action: svc, data: { title: 'Not done yet', message: "{{ line }}. {{ ('That did not go through, so ' ~ ('the job stays unticked' if rec.k == 'job' else 'no points were spent') ~ '.') if (heard.reason | default('')) in ['not paid', 'no line'] else 'Home Assistant could not say whether that went through: look at the panel first.' }} Press and hold to try again.",
+          then: to.map((svc) => ({ action: svc, data: { title: 'Not done yet', message: "{{ line }}. {{ ('That did not go through, so ' ~ ('the job stays unticked' if rec.k == 'job' else 'no points were spent') ~ '.') if (heard.reason | default('')) in ['not paid', 'no line', 'missing'] else 'Home Assistant could not say whether that went through: look at the panel first.' }} Press and hold to try again.",
             data: { tag: 'fh-ask-{{ aid }}', group: 'family-hub', actions: [{ action: 'FH_OK_{{ aid }}', title: 'Approve', authenticationRequired: true }, { action: 'FH_NO_{{ aid }}', title: 'Not yet' }] } }, continue_on_error: true })),
           else: to.map((svc) => ({ action: svc, data: { title: "{{ {'ok': 'Approved', 'no': 'Not yet', 'short': ('That job has gone or is already ticked' if (rec is mapping and rec.k == 'job') else 'Not enough points now')}[verdict] }}", message: "{{ line }}. {{ ((jpts ~ ' points given.') if canjob else ((rec.cost | int) ~ ' points were spent.')) if verdict == 'ok' else ('The job stays unticked.' if (rec is mapping and rec.k == 'job') else 'No points were spent.') }}", data: { tag: 'fh-ask-{{ aid }}', group: 'family-hub' } }, continue_on_error: true })) }] }
     ]

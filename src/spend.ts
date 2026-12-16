@@ -35,7 +35,19 @@ export class SpendRefused extends Error { constructor(readonly reason: string) {
  *  up to SLOW_MS more, and with no answer reads the list and the points again. Resolves 'done' (or 'already': that press was spent
  *  already). Throws SpendRefused when the house said it was not done, or SlowError when it cannot tell (it may still land). */
 export const spendAndOwe = async (hass: Hass, e: { slug: string; points: string }, owed: string, r: { name: string; cost: number }, item: string, note = '', checking?: () => void): Promise<'done' | 'already'> => {
-  const id = newPressId(), before = Number(hass.states[e.points]?.state);
+  // (the review) a press whose outcome is not yet known keeps its id: a second press of the same reward is the same press, so a slow
+  // run that lands and the second press cannot both spend
+  // (its points as they were before that first press: the re-read compares with them)
+  const key = `${e.slug}|${r.name}`, h = unsettled.get(key), held = h && Date.now() - h.at < UNSETTLED_MS ? h : null;
+  const id = held?.id ?? newPressId(), before = held?.before ?? Number(hass.states[e.points]?.state);
+  unsettled.set(key, held ?? { id, at: Date.now(), before });
+  try { const out = await spendOnce(hass, e, owed, r, item, note, id, before, checking); unsettled.delete(key); return out; }
+  catch (err) { if (err instanceof SpendRefused) unsettled.delete(key); throw err; }
+};
+/** Presses whose outcome is not known yet (a SlowError), by child and reward: their id, and when the first was made. */
+const unsettled = new Map<string, { id: string; at: number; before: number }>();
+const UNSETTLED_MS = 10 * 60_000;
+const spendOnce = async (hass: Hass, e: { slug: string; points: string }, owed: string, r: { name: string; cost: number }, item: string, note: string, id: string, before: number, checking?: () => void): Promise<'done' | 'already'> => {
   const act: Promise<SpendAnswer> = spendScript(hass, e, owed)
     ? hass.callWS<{ response?: SpendAnswer }>({ type: 'call_service', domain: 'script', service: SPEND_SCRIPT, return_response: true,
       service_data: { list: owed, item, name: r.name, kid: e.slug, cost: r.cost, id, ...(note ? { note } : {}) } })
@@ -43,10 +55,15 @@ export const spendAndOwe = async (hass: Hass, e: { slug: string; points: string 
     : (async (): Promise<SpendAnswer> => {
       // the two calls, the line first: a failure after it leaves something owed and the points where they were, never the points gone
       // and nothing owed. A refused points call takes the line off again.
+      // (a press already on the list, from an earlier try whose outcome was not known: nothing is written or taken again; the re-read decides)
+      try { const got = await hass.callWS<{ items: { description?: string | null }[] }>({ type: 'todo/item/list', entity_id: owed }); if (got.items.some((x) => pressOf(x.description) === id)) return { ok: false, reason: 'unsure' }; } catch { /* written below as usual */ }
       try { await hass.callService('todo', 'add_item', { item, description: owedText(r.cost, id, note) }, { entity_id: owed }); } catch { return { ok: false, reason: 'no line' }; }
       try { await hass.callService('script', 'fh_add_points', { kid: e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` }); }
       catch {
+        // (the review) a call refused by a lost connection may still have run: the line comes off only if his points have not moved
         try {
+          const st = await hass.callApi<{ state: string }>('GET', `states/${e.points}`);
+          if (!(Number.isFinite(before) && Number(st?.state) === before)) return { ok: false, reason: 'unsure' };
           const got = await hass.callWS<{ items: { uid: string; description?: string | null }[] }>({ type: 'todo/item/list', entity_id: owed });
           const mine = got.items.find((x) => pressOf(x.description) === id);
           if (mine) await hass.callService('todo', 'remove_item', { item: mine.uid }, { entity_id: owed });
@@ -75,7 +92,8 @@ export const spendAndOwe = async (hass: Hass, e: { slug: string; points: string 
       hass.callApi<{ state: string }>('GET', `states/${e.points}`)]));
     owes = items.items.some((x) => pressOf(x.description) === id); pts = Number(st?.state);
   } catch { throw new SlowError('no answer, and the list could not be read again'); }
-  if (owes && Number.isFinite(before) && pts === before - r.cost) return 'done';
+  // owed, and his points moved (by the cost, or with another tick landed meanwhile: not an exact sum, as the script judges it)
+  if (owes && Number.isFinite(before) && Number.isFinite(pts) && (r.cost === 0 || pts !== before)) return 'done';
   // anything else may still be on its way (a queued run not yet started, a line written whose points are coming): said as a wait
   throw new SlowError('the list and the points do not say whether it went through');
 };

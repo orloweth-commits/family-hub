@@ -139,6 +139,8 @@ def run_script(job):
             life = d.get('lifetime', True); life = life if isinstance(life, bool) else str(life).lower() == 'true'
             def bump(e, by): S[e]['state'] = str(max(0, int(float(S[e]['state'])) + by))
             if n: bump(p, n)
+            # (batch 36's review: `alsoAdd`, another queued run of the points script landing on the same child at the same moment)
+            if W.get('alsoAdd'): bump(p, int(W.pop('alsoAdd')))
             if n and life and is_n(l): bump(l, n)
             if gn and is_n(g): bump(g, gn)
             if jn and is_n('input_number.family_jar'): bump('input_number.family_jar', jn)

@@ -507,7 +507,11 @@ else {
     { ...sc('spend-none', 'FH_OK_aabc123', [line('aabc123')], on), responses: { asks: { [ASKS]: { items: [line('aabc123')] } } } },
     { ...sc('spend-off', 'FH_OK_aabc123', [line('aabc123')], { ...on, 'script.fh_spend': st('unavailable') }), responses: { asks: { [ASKS]: { items: [line('aabc123')] } } } },
     { ...mark('10 @paid:2026-11-09'), name: 'job-mark' },
-    { ...mark('10 @paid:2026-11-09'), name: 'job-tick', states: on, responses: { ...mark('').responses, jobs: mark('10 @paid:2026-11-09').responses.jobs, said: { ok: true, reason: 'done' } } }
+    { ...mark('10 @paid:2026-11-09'), name: 'job-tick', states: on, responses: { ...mark('').responses, jobs: mark('10 @paid:2026-11-09').responses.jobs, said: { ok: true, reason: 'done' } } },
+    // (the review) the script could not pay the job; a child whose points are another helper; the script answering "missing"
+    { ...mark('+20 @job'), name: 'job-notpaid', states: on, responses: { ...mark('+20 @job').responses, said: { ok: false, reason: 'not paid' } } },
+    { ...sc('own-helper', 'FH_OK_aabc123', [{ ...line('aabc123', { kid: 'max', who: 'Max', cost: 30 }), summary: 'Max: Pick which park' }], on), responses: { asks: { [ASKS]: { items: [{ ...line('aabc123', { kid: 'max', who: 'Max', cost: 30 }), summary: 'Max: Pick which park' }] } }, said: { ok: false, reason: 'missing' } } },
+    { ...sc('spend-missing', 'FH_OK_aabc123', [line('aabc123')], on), responses: { asks: { [ASKS]: { items: [line('aabc123')] } }, said: { ok: false, reason: 'missing' } } }
   ];
   const py36 = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: AU, scenarios: S36 }), encoding: 'utf8' });
   let R = {}; try { R = Object.fromEntries(JSON.parse(py36.stdout).map((r) => [r.name, r])); } catch { /* reported below */ }
@@ -528,6 +532,12 @@ else {
   ok('36 (batch 35’s leftover): a job whose line is a bare “10” with a paid mark (“10 @paid:…”) is approved for 10 points, not 0; with script.fh_tick the job is ticked and paid through it in one act (no two calls)',
     jm?.points === 10 && jt.item === 'c-9' && jt.list === 'todo.riley_chores' && jt.done === true && Number(jt.points) === 10 && to('job-tick', 'script.fh_add_points').length === 0 && to('job-tick', 'todo.update_item').every((u) => u.target.entity_id === ASKS) && ph('job-tick').title === 'Approved',
     { jm, jt, sent: R['job-tick']?.sent?.map((x) => x.to) });
+  const np = to('job-notpaid', 'todo.update_item'), own = R['own-helper']?.sent ?? [];
+  ok('36 (the break-it review): a job the script could not pay is put back (unticked) and its ask stays open, the phone asked again (“the job stays unticked”); a child whose points are another helper is approved by the two steps, never the script; a script answering “missing” is not told as “Not enough points now”',
+    np.some((u) => u.target.entity_id === 'todo.riley_chores' && u.item === 'c-9' && u.status === 'needs_action') && marked('job-notpaid').length === 0 && /the job stays unticked/.test(ph('job-notpaid').message ?? '') && ph('job-notpaid').title === 'Not done yet'
+    && asked('own-helper', 'script.fh_spend').length === 0 && own.some((x) => x.to === 'script.fh_add_points' && x.kid === 'max' && x.points === -30) && /^ok \{/.test(marked('own-helper')[0]?.description ?? '')
+    && ph('spend-missing').title === 'Not done yet' && marked('spend-missing').length === 0,
+    { np, own: own.map((x) => x.to), miss: ph('spend-missing'), m: marked('own-helper').map((x) => x.description?.slice(0, 20)) });
 }
 // ---- end batch 36 ----
 
