@@ -399,6 +399,84 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     await page.context().close(); });
 }
 // ---- end batch 27 ----
+// ---- batch 29 (R-048, R-049, R-121): bring and wear, a quiet header, a still dock and scenery in the morning's hold ----
+// (the preview's UV is 9, so every child brings a hat; in the window the preview sends the card to the board: a page is put back by script)
+{ const line = async (name, fn) => { try { await fn(); } catch (e) { ok(`${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const at = async (qs, time, fn) => { const page = await open(qs, time); try { return await fn(page); } finally { await page.context().close(); } };
+  const go = (page, p, k) => page.evaluate(async ([p, k]) => { const c = document.querySelector('family-hub-card'); c._page = p; if (k !== undefined) c._kid = k; c._lastTouch = Date.now(); await c.updateComplete; }, [p, k]).then(() => page.waitForTimeout(900));
+  const strip = (h) => (h ?? '').replace(/<!--[^]*?-->/g, '').replace(/\s+/g, ' ').trim();
+  // R-048
+  await line('29: at 7:10 the board holds a visible label "Bring and wear"', async () => {
+    const r = await at('look=glass&page=morning', '07:10', (page) => page.evaluate(() => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot;
+      return [...m.querySelectorAll('.kcol')].map((k) => { const t = [...k.querySelectorAll('[data-part="bring"] *')].find((e) => e.children.length === 0 && /^bring and wear$/i.test((e.textContent ?? '').trim())); const b = t?.getBoundingClientRect();
+        const kb = k.getBoundingClientRect(), inside = !!b && b.top >= kb.top && b.bottom <= kb.bottom && b.left >= kb.left - 1 && b.right <= kb.right + 1;
+        return { kid: k.dataset.kid, tiles: k.querySelectorAll('.tile').length, label: !!t && !!b && b.width > 2 && b.height > 2 && inside && getComputedStyle(t).visibility !== 'hidden' && Number(getComputedStyle(t).opacity) > 0.5 }; }); }));
+    ok('29: at 7:10 every card on the board with something to bring holds a visible label "Bring and wear" over its tiles, inside the card', r.length === 3 && r.every((c) => c.tiles > 0 && c.label), r); });
+  await line('29: a swim cap is not a sun hat, and a hat or sunscreen on his list joins the UV\'s one tile', async () => {
+    const r = await at('look=glass&page=morning', '07:10', async (page) => {
+      await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 0 ? { ...k, bring: { tue: ['Swim cap', 'Sunscreen'] } } : k) }); c._page = 'morning'; await c.updateComplete; });
+      await page.waitForTimeout(900);
+      return page.evaluate(() => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot, k = m.querySelector('.kcol');
+        return [...k.querySelectorAll('.tile')].map((t) => ({ name: t.dataset.thing, drawn: !!t.querySelector('svg.tipart') })); }); });
+    const hat = r.filter((t) => t.name === 'Hat'), cap = r.find((t) => t.name === 'Swim cap');
+    ok('29: on a UV 9 day with "Swim cap" and "Sunscreen" on his list: one "Hat" tile (Weather\'s hat-and-sunscreen drawing), the swim cap kept as its own tile without the sun-hat drawing, no "Sunscreen" alone', hat.length === 1 && hat[0].drawn && !!cap && !cap.drawn && !r.some((t) => t.name === 'Sunscreen'), r); });
+  await line('29: the hat tile is Weather\'s own drawing', async () => {
+    const r = await at('look=glass&page=morning', '07:10', async (page) => {
+      const board = await page.evaluate(() => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning').shadowRoot; const t = [...m.querySelectorAll('.tile')].find((x) => /hat/i.test(x.textContent ?? '')); return { name: (t?.textContent ?? '').trim(), svg: t?.querySelector('svg')?.innerHTML ?? '', emoji: /\p{Extended_Pictographic}/u.test(t?.querySelector('.te')?.textContent ?? '') }; });
+      await go(page, 'weather');
+      const wx = await page.evaluate(() => { const w = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-weather').shadowRoot; const t = [...w.querySelectorAll('.tipone')].find((x) => /hat/i.test(x.textContent ?? '')); return { name: (t?.textContent ?? '').trim(), svg: t?.querySelector('svg')?.innerHTML ?? '' }; });
+      return { board, wx }; });
+    ok('29: the board\'s hat tile is drawn with Weather\'s own hat picture (the same drawing, no 🧢)', !!r.board.svg && strip(r.board.svg) === strip(r.wx.svg) && !r.board.emoji, { board: r.board.name, weather: r.wx.name, same: strip(r.board.svg) === strip(r.wx.svg), boardLen: r.board.svg.length }); });
+  await line('29: the middle child\'s page holds the tiles', async () => {
+    const r = await at('look=glass&page=kid&kid=1', '07:10', async (page) => { await go(page, 'kid', 1);
+      return page.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.shadowRoot; const b = k?.querySelector('[data-bring]'); const r = b?.getBoundingClientRect();
+        return { page: document.querySelector('family-hub-card')._page, words: (b?.textContent ?? '').replace(/\s+/g, ' ').trim(), tiles: b?.querySelectorAll('.tile').length ?? 0, pic: !!b?.querySelector('.tile svg'), shown: !!r && r.width > 0 && r.bottom <= innerHeight }; }); });
+    ok('29: at 7:10 the middle child\'s page holds the tiles under "Bring and wear", with Weather\'s hat', r.page === 'kid' && r.tiles > 0 && r.pic && /^Bring and wear\b/i.test(r.words) && /\bHat\b/.test(r.words) && r.shown, r);
+    const pm = await at('look=glass&page=kid&kid=1', '16:20', (page) => page.evaluate(() => !!document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')?.shadowRoot?.querySelector('[data-bring]')));
+    ok('29: at 4:20 pm his page has no "Bring and wear" (the window only)', pm === false, pm); });
+  // R-049
+  const caps = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('header .capsule > .cap')].map((c) => ({ kind: c.dataset.kind, t: (c.textContent ?? '').replace(/\s+/g, ' ').trim(), ev: c.classList.contains('evcap') })));
+  await line('29: a child\'s header holds at most three chips', async () => {
+    const r = await at('look=glass&page=kid&kid=1&hol=1&trip=1', '07:10', async (page) => { await go(page, 'kid', 1);
+      const own = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), k = c._config.kids[1], now = Date.now(); return c._soon.filter((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && (e.who === k.name || new RegExp(`\\b${k.name}\\b`, 'i').test(e.title))).length; });
+      return { own, caps: await caps(page) }; });
+    ok('29: on a child\'s page at 7:10 with the kitchen timer running, a holiday near and his own next event within the 12 hours (a fourth chip to drop), the header holds at most three chips: the leaving clock first, and "Kitchen" on the timer', r.own > 0 && r.caps.length <= 3 && r.caps[0]?.kind === 'leave' && r.caps.some((c) => c.kind === 'timer' && /^Kitchen/.test(c.t)) && r.caps.some((c) => c.kind === 'holiday'), r); });
+  await line('29: the board\'s header holds no next-event chip; the planner\'s does', async () => {
+    const b = await at('look=glass&page=morning&timer=0', '07:10', async (page) => { await go(page, 'morning'); return caps(page); });
+    const p = await at('look=glass&page=planner&timer=0', '07:10', async (page) => { await go(page, 'planner'); return caps(page); });
+    ok('29: on the board at 7:10 with the kitchen timer idle the header holds no next-event chip (.evcap), and the planner at the same minute still holds one', !b.some((c) => c.ev) && p.some((c) => c.ev), { board: b, planner: p }); });
+  // R-121
+  const WIG = () => { window.__wig = []; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { try { if (this.closest?.('nav.dock') || this.getRootNode?.()?.host?.closest?.('nav.dock')) window.__wig.push(JSON.stringify(k)); } catch { /* still record nothing */ } return a.call(this, k, o); }; };
+  const dock = async (qs, time, p, k, after) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); const page = await ctx.newPage();
+    page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
+    await page.addInitScript(HEAR); await page.addInitScript(WIG); await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) });
+    await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(600);
+    await go(page, p, k); const pre = after ? await page.evaluate(after) : undefined; if (after) await page.waitForTimeout(600);
+    const amb = await page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-ambient')].map((a) => ({ hold: !!a.hold, planned: !!a._t })));
+    await page.evaluate(() => { window.__wig = []; document.querySelector('family-hub-card')._lastTouch = Date.now(); });
+    await page.clock.runFor(45_000); await page.waitForTimeout(300);
+    const n = await page.evaluate(() => ({ all: window.__wig.length, wig: window.__wig.filter((k) => /rotate\(-9deg\)/.test(k)).length, page: document.querySelector('family-hub-card')._page }));
+    await ctx.close(); return { amb, pre, ...n }; };
+  await line('29: the scenery is held and nothing is planned in the morning\'s hold', async () => {
+    const b = await dock('look=glass&page=morning', '07:10', 'morning'), g = await dock('look=glass&page=groceries', '07:10', 'groceries'), pm = await dock('look=glass&page=planner', '16:20', 'planner');
+    ok('29: on the board and on Groceries at 7:10 (the hold) the scenery\'s hold is set and its plan timer is not', [b, g].every((x) => x.amb.length === 2 && x.amb.every((a) => a.hold && !a.planned)), { board: b.amb, groceries: g.amb });
+    ok('29: over 45 seconds on Groceries at 7:10 (the hold) the dock\'s animations hold no wiggle', g.wig === 0 && g.page === 'groceries', g);
+    ok('29: on the planner at 4:20 pm the scenery is not held and plans its next visitor (guard)', pm.amb.length === 2 && pm.amb.every((a) => !a.hold && a.planned), pm.amb);
+    ok('29: over 45 seconds on the board at 7:10 the dock\'s animations hold no wiggle', b.wig === 0 && b.page === 'morning', b);
+    ok('29: over 45 seconds on the planner at 4:20 pm the dock still wiggles (guard: the rule is not simply off)', pm.wig >= 1, pm); });
+  await line('29: no wiggle on a child\'s page with a job waiting or a timer running', async () => {
+    // every one of his jobs ticked through the stand-in, so only what the line names can hold the dock still
+    const allDone = async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid');
+      for (const x of k._chores.filter((x) => x.status !== 'completed')) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: 'todo.riley_chores' });
+      await new Promise((r) => setTimeout(r, 400)); await k.updateComplete; return k._chores.filter((x) => x.status !== 'completed').length; };
+    const j = await dock('look=glass&page=kid&kid=0', '16:20', 'kid', 0);
+    const t = await dock('look=glass&page=kid&kid=0', '16:20', 'kid', 0, `(${allDone})().then((left) => { localStorage.setItem('fh-practice-riley', JSON.stringify({ uid: 'job-riley', end: Date.now() + 20 * 60000, mins: 20 })); return left; })`);
+    const free = await dock('look=glass&page=kid&kid=0', '16:20', 'kid', 0, `(${allDone})()`);
+    const am = await dock('look=glass&page=kid&kid=0', '07:10', 'kid', 0);
+    ok('29: over 45 seconds the dock does not wiggle on a child\'s page with a job unticked (4:20 pm, out of the hold), with every job ticked and his practice timer running, or at 7:10 in the hold', j.wig === 0 && t.pre === 0 && t.wig === 0 && am.wig === 0 && [j, t, am].every((x) => x.page === 'kid'), { job: j, timer: t, morning: am });
+    ok('29: with every job ticked and no timer at 4:20 pm, his page\'s dock still wiggles (guard: the child\'s-page rule is not simply always on)', free.pre === 0 && free.wig >= 1 && free.page === 'kid', free); });
+}
+// ---- end batch 29 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

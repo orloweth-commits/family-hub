@@ -23,7 +23,9 @@ const head = (page) => page.evaluate(() => { const r = document.querySelector('f
 // 1. the header
 // (since 0.38.25 the medicine chip is amber to 8:30 am and off the header after noon: the urgent one is looked at at 8 am; since 0.38.30
 //  Ask is off the header until the morning window ends, 8:45 in the preview: it is read beside the weather at 8:46 in section 6)
-for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=planner&timer=0`, '08:00'); const h = await head(page);
+// (batch 29, R-049: the board's header leaves out the next event; in the window the preview opens on the board, so the planner is put back by script)
+for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=planner&timer=0`, '08:00');
+  await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; c._lastTouch = Date.now(); await c.updateComplete; }); await page.waitForTimeout(600); const h = await head(page);
   ok(`${look}: beside the weather the header keeps More (Ask stands down on a school morning), and nothing else`, h.right.join(',') === 'weather,more', h.right);
   ok(`${look}: two things at most in the middle: the most urgent, and what is next`, h.chips.join(',') === 'med,next', h.chips);
   ok(`${look}: the header's parts are still 52 px high`, h.h <= 52, h.h);

@@ -336,6 +336,28 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
     ok(S8, r.idle && r.alarm && r.anims.length > 0 && r.anims.every((x) => x === 'running'), r); await shut(page); });
 }
 // ---- end batch 30b ----
+// ---- batch 29 (R-042; question 4a's default): on a school morning the board wins over Music, at every other hour Music keeps its 15 seconds ----
+// (each hour in its own browser context; the kitchen alone playing, as `music_home` names it on the wall)
+{ const line = async (name, fn) => { try { await fn(); } catch (e) { ok(`${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  await line('29: at 7:10 on a school day with the kitchen playing, 36 seconds after the last touch the page is the morning board', async () => {
+    const page = await open('page=weather&home=30&timer=0', { time: '07:10' });
+    await playOnly(page, 'media_player.kitchen'); await card(page, (c) => { c._page = 'weather'; c._sheet = ''; c._lastTouch = Date.now(); }); await walk(page, 36_000);
+    const at = await card(page, (c) => c._page);
+    ok('29: at 7:10 on a school day with the kitchen playing, 36 seconds after the last touch the page is the morning board, not Music', at === 'morning', at);
+    await shut(page); });
+  await line('29: at 4:20 pm with the kitchen playing it is Music', async () => {
+    const page = await open('page=weather&home=30&timer=0', { time: '16:20' });
+    await playOnly(page, 'media_player.kitchen'); await card(page, (c) => { c._page = 'weather'; c._sheet = ''; c._lastTouch = Date.now(); }); await walk(page, 36_000);
+    const at = await card(page, (c) => c._page);
+    ok('29: at 4:20 pm with the kitchen playing, 36 seconds after the last touch the page is Music (guard: Music keeps its 15 seconds out of the window)', at === 'music', at);
+    await shut(page); });
+  await line('29: with the kitchen playing and the planner untouched from 6:28, the board 40 seconds after the window opens, drawn whole', async () => {
+    const page = await open('page=planner&home=30&timer=0', { time: '06:28' });
+    await playOnly(page, 'media_player.kitchen'); await card(page, (c) => { c._lastTouch = Date.now(); }); await walk(page, 160_000); const d = await drawn(page);
+    ok('29: with the kitchen playing and the planner untouched from 6:28, 40 seconds after the window opens the morning board is showing and its body has opacity 1', d.page === 'morning' && d.body === 1 && d.low > 0.1, d);
+    await shut(page); });
+}
+// ---- end batch 29 ----
 
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);

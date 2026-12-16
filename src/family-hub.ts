@@ -13,7 +13,7 @@ import './music';
 import { activeWarnings, warnSensor } from './weather';
 import './doodle';
 import { NOTES_LIST, loadNotes, notesFor, summaryOf, type Note, type NoteDraft } from './notes';
-import { andNames, leaveOf, namesKid, nextLeave } from './morning';
+import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY } from './pin';
@@ -90,7 +90,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.90';
+const VERSION = '0.38.91';
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
 /** Settings opens only on the deployed build (batch 3): how long it waits for the dashboard's answer, and the note a reload for it leaves. */
@@ -708,11 +708,14 @@ export class FamilyHubCard extends LitElement {
     return !f || parseFloat(getComputedStyle(f).getPropertyValue('--m-d') || '1') === 0 || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
   /** (28 Nov) a little life while someone is about: every 20 seconds one place in the dock gives a small wiggle, as a toy on a shelf would.
-   *  Not while idle, under the screensaver or a sheet, on a school morning's board, or in calm mode; never the place you are on. */
+   *  Not while idle, under the screensaver or a sheet, or in calm mode; never the place you are on. (batch 29, R-121) Not on the morning
+   *  board, not anywhere in the school morning's hold, and not on a child's page while a job waits for him or his timer runs: something
+   *  moving at the edge of the eye pulls a child off the one job in front of him. */
   private _wiggleAt = 0;
   private _wiggle(now: number): void {
     if (now - this._wiggleAt < 20_000) return; this._wiggleAt = now;
     if (this._idle || this._art.on || this._sheet || document.visibilityState !== 'visible' || Date.now() - this._lastTouch > 90_000 || this._calmMotion()) return;
+    if (this._page === 'morning' || this._morningHold() || this._kidBusy()) return;
     const items = [...this.renderRoot.querySelectorAll<HTMLElement>('nav.dock .item:not([aria-current="page"]) svg')]; if (!items.length) return;
     const pic = items[Math.floor(Math.random() * items.length)];
     try { pic.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-2px)', offset: 0.2 }, { transform: 'rotate(7deg)', offset: 0.45 }, { transform: 'rotate(-4deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' }); } catch { /* still */ }
@@ -723,6 +726,13 @@ export class FamilyHubCard extends LitElement {
    *  Looked at every second. After `idle_seconds` (30 by default) untouched, the panel goes back to the planner's week on today (the morning
    *  board on a school morning, as Planner's place in the dock is then), closing any sheet; not while the screensaver is up. Something a person
    *  is part-way through (Settings, adding an event, Ask, the PIN pad, a half-written note, a drawing not yet saved) keeps the old three minutes. */
+  /** (batch 29, R-121) a child's page with a job waiting for him (its Now) or one of his timers running */
+  private _kidBusy(): boolean {
+    if (this._page !== 'kid') return false;
+    const el = this.renderRoot.querySelector('fh-kid') as (HTMLElement & { _nowUid?: string; _practice?: Practice | null }) | null;
+    const k = this._kidOn;
+    return !!el?._nowUid || !!(el?._practice && el._practice.end > Date.now()) || (!!k && this._timers(true).some((x) => x.k === k));
+  }
   private _goHome(idleFor: number, idle: number): void {
     // (batch 16, R-033) a note written on this screen opens once the screen has gone home or the screensaver has come up: the parent has walked away
     if (this._art.on) releaseNotes();
@@ -736,9 +746,13 @@ export class FamilyHubCard extends LitElement {
     if (idleFor > idle) releaseNotes();
     // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
     // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
-    const music = this._musicPlaying();
+    // (batch 29, R-042; question 4a's default) on a school morning, while the window is open, home is the morning board whatever is
+    // playing: music in the kitchen does not take the wall away from the one screen the morning is run from. Music keeps its 15 s at every
+    // other hour
+    const morning = this._morningWindow();
+    const music = !morning && this._musicPlaying();
     if (music) this._musicHeld = Date.now();
-    const home: Page = music ? 'music' : this._morningWindow() ? 'morning' : 'planner';
+    const home: Page = morning ? 'morning' : music ? 'music' : 'planner';
     if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
     // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
@@ -1414,6 +1428,16 @@ export class FamilyHubCard extends LitElement {
     const c = this._config;
     return this._morningWindow() ? leaveOf(k, this._soon, new Date(), c.morning?.leave_by ?? '08:15', c.morning?.travel ?? 15, c.private ?? []).at : -1;
   }
+  /** (batch 29, R-048) what he brings and wears today, by the morning board's own rule, while the school morning's window is open (else none) */
+  private _kidBring(k: KidConfig): string[] {
+    const c = this._config, now = new Date();
+    const list = this._morningWindow(now) ? bringFor(k, ownEvents(k, this._soon, now, c.private ?? []), now, c.bring_rules ?? [], this._wx.uv ?? 0) : [];
+    // the same list keeps the same array, so his page is not drawn again for nothing every second
+    const was = this._bringWas.get(k.name);
+    if (was && was.join('|') === list.join('|')) return was;
+    this._bringWas.set(k.name, list); return list;
+  }
+  private _bringWas = new Map<string, string[]>();
   private _termLabel(d = new Date()): string {
     const s = ymd(d), terms = this._config.school_terms ?? [];
     const i = terms.findIndex(([a, b]) => s >= a && s <= b);
@@ -1942,11 +1966,13 @@ export class FamilyHubCard extends LitElement {
     // (in the dark the photo is already dimmed by the theme's own layer: the tint of the hour would only muddy it)
     const tod = this._darkNow ? 'transparent' : h < 5 || h >= 21 ? 'rgba(10,20,60,.28)' : h < 7 ? 'rgba(255,170,150,.16)' : h >= 17 && h < 19 ? 'rgba(255,150,60,.14)' : h >= 19 ? 'rgba(30,40,110,.2)' : 'transparent';
     const rainy = /rain|pour|storm|lightning/.test(this.hass?.states[this._config.weather ?? '']?.state ?? '');
+    // (batch 29, R-121) the scenery waits while a sheet or the alarm is up, and through the school morning's hold, when no visitor is planned
+    const amHold = this._morningHold(this._now), scenesHeld = !!(this._sheet || this._alarm || amHold);
     // things that fade out before they leave: the sheet, the toast, the PIN pad's question and the screensaver
     const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : ((l) => l ? { msg: `${l.kid}: ${l.m}`, act: null } : null)(this._lostShown())), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
     return html`
       <div lang="en-AU" class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
-        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${!!(sheet || this._alarm)} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${!!(sheet || this._alarm)} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
+        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
         ${look.themed && hasDark(theme) ? html`<div class="dkdim" aria-hidden="true"></div>` : nothing}
         ${this._header()}
         <div class="body">${this._body()}</div>
@@ -1972,7 +1998,7 @@ export class FamilyHubCard extends LitElement {
         const k = c.kids?.[this._kid];
         if (!k) break;
         const quiet = isQuiet(this._now, c.quiet?.start ?? '20:00', c.quiet?.end ?? '06:30');
-        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()} .leaveAt=${this._kidLeaveAt(k)}
+        return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()} .leaveAt=${this._kidLeaveAt(k)} .bring=${this._kidBring(k)}
           .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .nightStart=${c.night?.start ?? '21:00'} .ask=${!!c.chat?.agent && !this._morningHold() && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
       }
       case 'home': return html`<fh-home .hass=${this.hass} .pin=${String(c.parent_pin ?? '')} .kids=${c.kids ?? []} .me=${this._homeKid} .bedrooms=${c.home_bedrooms ?? {}} .sharers=${this._sharers()} .hide=${c.home_hide ?? []} .hideScripts=${c.announce_script ? [c.announce_script] : []} .panelLight=${this._panelLight() ?? ''}
@@ -2050,7 +2076,8 @@ export class FamilyHubCard extends LitElement {
     const bn = this._bins(this._now);
     if (bn && sameDay(bn.night, this._now) && bn.bins.length) { const p = this._now.getHours() >= 16 ? 3.2 : 5; chips.push([p, html`<span class="cap" data-kind="bin" data-p=${p < 4 ? 3 : 5} role="img" aria-label=${`Bin night: ${bn.bins.join(' and ')} bins go out tonight`}>${icon('bin', 20)}<span>Bins tonight</span>${this._binDots(bn.bins)}<span>${bn.bins.join(' + ')}</span></span>`]); }
     const now = Date.now();
-    const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e));
+    // (batch 29, R-049) the morning board's header leaves out the next event: its own clock is the one countdown there
+    const next = this._page === 'morning' ? undefined : this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e));
     if (next) {
       const mins = Math.round((next.start.getTime() - now) / 60000);
       // (batch 26, R-062's header line) under a minute it is "now", never "in 0 min"
@@ -2066,7 +2093,8 @@ export class FamilyHubCard extends LitElement {
     const top = chips.sort((x, y) => x[0] - y[0]).slice(0, 2);
     // (batch 30b) beside a practice chip the kitchen timer's chip carries its word ("Kitchen 5:04"): two countdowns, told apart. Not on a
     // phone, whose header has no room to spare
-    const word = !!tc && !!pc && top.some((x) => x[1] === pc) && getShape() !== 'phone';
+    // (batch 29, R-049) wherever a practice chip can show: while any child's practice runs, whether or not its chip made the two
+    const word = !!tc && !!pc && getShape() !== 'phone';
     return html`<div class="capsule" aria-live="polite">${go ?? nothing}${top.map((x) => (word && x[1] === tc ? this._timerChip(left!, true) : x[1]))}</div>`;
   }
   /** The kitchen timer's chip: red and breathing in its last minute. */
@@ -2111,20 +2139,23 @@ export class FamilyHubCard extends LitElement {
     return w ? (w.short_title ?? w.title ?? 'Weather warning') : '';
   }
 
-  /** On a child's page: the kitchen timer while it runs (second review, item 3: it outranks the next event), then only his own next event. */
+  /** On a child's page: the kitchen timer while it runs (second review, item 3: it outranks the next event), then only his own next event.
+   *  (batch 29, R-049) The shared rule: the leaving clock, then at most two by rank (the kitchen timer 1, the holiday 2.6, his next event 3).
+   *  The kitchen timer says whose it is ("Kitchen 5:04"), so it is not read as his own practice timer (not on a phone: no room). */
   private _kidCapsule(k: KidConfig): TemplateResult {
     const line = this._houseLine(); if (line) return line;
-    const now = Date.now(), chips: TemplateResult[] = [], left = this._timerLeft();
+    const now = Date.now(), ranked: [number, TemplateResult][] = [], left = this._timerLeft();
     const go = this._leaveChip();
-    if (left !== null) chips.push(this._timerChip(left));
-    { const hc = this._holChip(); if (hc) chips.push(hc); }
+    if (left !== null) ranked.push([1, this._timerChip(left, getShape() !== 'phone')]);
+    { const hc = this._holChip(); if (hc) ranked.push([2.6, hc]); }
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > now && e.start.getTime() - now < 12 * 3_600_000 && !this._private(e) && (e.who === k.name || namesKid(e.title, k.name)));
     if (next) {
       const mins = Math.round((next.start.getTime() - now) / 60000);
       // (batch 26, R-062's header line) under a minute it is "now", never "in 0 min"
       const when = next.start.getTime() - now < 60_000 ? 'now' : mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
-      chips.push(html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`);
+      ranked.push([3, html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`]);
     }
+    const chips = ranked.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
     return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}</div>`;
   }
   /**

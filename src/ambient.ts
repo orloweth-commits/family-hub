@@ -70,11 +70,15 @@ export class FhAmbient extends LitElement {
     @keyframes peek { from, to { transform: translateX(100%); } 18%, 80% { transform: translateX(34%); } 30%, 34% { transform: translateX(34%) rotate(-5deg); } }
     .foot { top: auto; bottom: 4px; }
   `, ...Object.values({ sea, reef, bush, space, fridge, sports, obsidian }).map((s) => s.css)];
-  static properties = { look: { reflect: true }, theme: { reflect: true }, tod: {}, calm: { type: Boolean }, hold: { type: Boolean }, demo: {}, front: { type: Boolean, reflect: true }, dark: { type: Boolean, reflect: true }, _guest: { state: true }, _lay: { state: true } };
+  static properties = { look: { reflect: true }, theme: { reflect: true }, tod: {}, calm: { type: Boolean }, hold: { type: Boolean }, quiet: { type: Boolean }, demo: {}, front: { type: Boolean, reflect: true }, dark: { type: Boolean, reflect: true }, _guest: { state: true }, _lay: { state: true } };
   dark = false;
   look = 'glass'; theme = 'sea'; tod: Ctx['tod'] = 'day'; calm = false;
-  /** the card sets this while a sheet, the night screen or an alarm is up: a `solo` world then sends its visitor away and waits */
+  /** the card sets this while a sheet or an alarm is up, and (batch 29, R-121) through the school morning's hold: a `solo` world then sends
+   *  its visitor away and waits */
   hold = false;
+  /** (batch 29, R-121) the school morning's hold: no visitor is planned at all while it is set (`_t` is 0), in any world; planning starts
+   *  again when it is cleared. A sheet alone keeps the older rule above. */
+  quiet = false;
   /** show one visitor straight away, by id (the preview and the tests use this) */
   demo = '';
   /** the layer in front of the page: it shows only visitors marked `front` */
@@ -126,14 +130,17 @@ export class FhAmbient extends LitElement {
     if (ch.has('demo') && this.demo) { const v = (sc?.cast ?? []).find((x) => x.id === this.demo && !!x.front === this.front); if (v) this._show(v, true); }
     if (ch.has('calm') && this.calm) this._guest = null;
     if (ch.has('hold') && this.hold && sc?.solo) this._leave();
+    if (ch.has('quiet')) { if (this.quiet) { clearTimeout(this._t); this._t = 0; this._leave(); } else if (ch.get('quiet') === true) this._plan(); }
   }
 
   /** The next visitor comes after a while: sooner the first time, then every half-minute to a minute and a half.
    *  A `solo` world is run from the back layer alone, and its gap is counted from when the last visitor has gone. */
   private _plan(first = false): void {
     clearTimeout(this._t);
+    if (this.quiet) { this._t = 0; return; }
     const gap = this._scene?.solo ? this._scene.gap : undefined;
     this._t = window.setTimeout(() => {
+      this._t = 0;
       const sc = this._scene;
       if (sc?.solo) { if (!this.front && !this._turn()) this._plan(); return; }
       if (!this._still && !document.hidden && !this._guest) { const c = this._ctx, cast = this._cast, total = cast.reduce((n, v) => n + weightOf(v, c), 0); let pick = Math.random() * total; const v = cast.find((x) => (pick -= weightOf(x, c)) < 0); if (v) this._show(v); }

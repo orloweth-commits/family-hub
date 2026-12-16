@@ -117,6 +117,14 @@ const TIP_ART: Record<TipId, TemplateResult> = {
   outside: svg`<circle cx="46" cy="18" r="9" fill="#ffc533"></circle><circle cx="26" cy="40" r="17" fill="#ef476f" stroke="#7d1535" stroke-width="2.500"></circle><path d="M12 31c9 2 17 2 28-1M11 47c10-3 20-3 30 1M26 23v34" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"></path>`
 };
 const tipPic = (id: TipId, size = 64): TemplateResult => html`<svg viewBox="0 0 64 64" width=${size} height=${size} aria-hidden="true">${TIP_ART[id]}</svg>`;
+/** (batch 29, R-048) Weather's own drawings are the pictures for the same things on the morning board and a child's page: one instruction,
+ *  one picture. A thing to bring or wear that Weather also advises (a hat or sunscreen, a raincoat, a jumper, a water bottle) is drawn so. */
+export const tipOfThing = (text: string): TipId | undefined =>
+  /\b(hats?|sun ?hat|sunscreen|sun ?cream)\b/i.test(text) && !/\bswim/i.test(text) ? 'sun' : /\b(raincoat|rain ?coat|rain ?jacket|umbrella)\b/i.test(text) ? 'rain'
+    : /\b(jumper|jacket|hoodie|coat)\b/i.test(text) ? 'jumper' : /\b(water|drink) ?bottle\b/i.test(text) ? 'water' : undefined;
+/** Weather's drawing for one of its advice pictures, sized by the text around it (1em) unless a size is given */
+export const tipArt = (id: TipId, size?: number): TemplateResult => html`<svg class="tipart" viewBox="0 0 64 64" width=${size ?? '1em'} height=${size ?? '1em'} aria-hidden="true" data-tip=${id}>${TIP_ART[id]}</svg>`;
+export type { TipId };
 const speakerIcon = svg`<svg class="i" viewBox="0 0 24 24" style="--s:26px" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"></path><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"></path></svg>`;
 
 /** How each look and world talks about the weather. */
