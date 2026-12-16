@@ -510,6 +510,8 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
     // the pager at rest (an arrow's slide runs on the real clock): the index of the one tile wholly in view, or -1
     const at = () => p.evaluate(`(() => { ${GEO} const pg = sr.querySelector('.rwpager'), sl = pg.getBoundingClientRect(); return [...pg.children].findIndex((x) => { const r = R(x); return r.left >= sl.left - 1 && r.right <= sl.right + 1; }); })()`);
     const rest = async () => { for (let k = 0; k < 40; k++) { const i = await at(); if (i >= 0) { await p.waitForTimeout(60); if ((await at()) === i) return i; } await p.waitForTimeout(80); } return -1; };
+    // after an arrow: wait for the tile in view to leave `from` (the slide can start late on a busy machine; the page's own clock ends it by 700 ms)
+    const moved = async (from) => { for (let k = 0; k < 30; k++) { await p.clock.runFor(100); await p.waitForTimeout(60); const i = await at(); if (i >= 0 && i !== from) break; } return rest(); };
     const n = await p.locator('fh-kid .rwpager > .rw').count(), tiles = [], spoke = [], back = [];
     for (let i = 0; i < Math.max(n, 1); i++) { await rest();
       tiles.push(await p.evaluate(`(() => { ${GEO} const pg = sr.querySelector('.rwpager'), card = sr.querySelector('.tabcard'), t = [...pg.children], sl = pg.getBoundingClientRect(), shown = t.filter((x) => { const r = R(x); return r.right > sl.left + 2 && r.left < sl.right - 2; });
@@ -523,7 +525,7 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
       spoke.push(await p.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text).join(' | ')));
       // its question (or a parent's pad) closed: the pager is still on his tile, not back at the first
       await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._spend = ''; k._pinAsk = null; }); await p.waitForTimeout(150); await p.clock.runFor(4000); back.push(await rest());
-      if (i < n - 1) { await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await p.clock.runFor(900); }
+      if (i < n - 1) { await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await moved(i); }
     }
     const costs = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); return k.kid.rewards.map((r) => Math.max(1, Math.round(r.cost / (k.kid.star ?? 10)))); });
     line(L3, n === 8 && tiles.length === 8 && tiles.every((t, i) => t.shown === 1 && t.whole && (costs[i] > 12 ? /\d+ \/ \d+/.test(t.count) : t.stars === costs[i])), { n, tiles: tiles.map((t) => `${t.name ?? '?'}:${t.whole ? 'whole' : 'CUT'}:${t.stars}`) });
@@ -533,7 +535,7 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
     await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._tab = 'week'; }); await p.waitForTimeout(300); await rewards(p);
     const ar = await p.evaluate(`(() => { ${GEO} return [...sr.querySelectorAll('[data-act="rw-next"], [data-act="rw-prev"], .tabrow .tab')].map((b) => { const r = R(b), s = SC(b); return { what: b.dataset.act ?? b.dataset.tab, w: Math.round(r.width / s), h: Math.round(r.height / s), cy: Math.round(r.top + r.height / 2) }; }); })()`);
     const walk = [await rest()]; let heard = '';
-    for (let i = 0; i < 8; i++) { await p.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; }); await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await p.clock.runFor(900); walk.push(await rest()); if (i === 0) heard = await p.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text).join(' | ')); }
+    for (let i = 0; i < 8; i++) { await p.evaluate(() => { if (window.__fhSaid) window.__fhSaid.length = 0; }); await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); walk.push(await moved(walk[walk.length - 1])); if (i === 0) heard = await p.evaluate(() => (window.__fhSaid ?? []).map((l) => l.text).join(' | ')); }
     const arrow = ar.filter((a) => /^rw-/.test(a.what)), tabs = ar.filter((a) => !/^rw-/.test(a.what));
     line(L5, arrow.length >= 1 && arrow.every((a) => a.w >= 72 && a.h >= 72 && a.cy > 540) && tabs.length === 2 && tabs.every((t) => t.w >= 72 && t.h >= 72) && JSON.stringify(walk) === JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 0]) && heard === `${names[1]}.`, { ar, walk, heard });
     await p.context().close();
@@ -541,7 +543,7 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
   // 6. an ask (approvals on): his waiting line comes in front of the tiles, and the pager stays on the reward he asked for
   try { const p = await openAt(1920, 1080, 'look=glass&page=kid&kid=2&rw8=1&approve=1&shuffle=0'); await rewards(p);
     const key = async () => p.evaluate(`(() => { ${GEO} const pg = sr.querySelector('.rwpager'), sl = pg.getBoundingClientRect(); return [...pg.children].find((x) => { const r = R(x); return r.left >= sl.left - 1 && r.right <= sl.right + 1; })?.dataset.key ?? ''; })()`);
-    for (let i = 0; i < 4; i++) { await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); await p.clock.runFor(900); await p.waitForTimeout(500); }
+    for (let i = 0; i < 4; i++) { await p.locator('fh-kid [data-act="rw-next"]').evaluate((b) => b.click()); for (let k = 0; k < 10; k++) { await p.clock.runFor(100); await p.waitForTimeout(60); } }
     const was = await key();
     await p.locator('fh-kid .rwpager > .rw', { hasText: 'A trip to the park' }).click(); await p.waitForTimeout(300);
     await p.locator('fh-kid .rw.ask [data-act="ask-send"]').click(); await p.waitForTimeout(800); await p.clock.runFor(1000); await p.waitForTimeout(700);

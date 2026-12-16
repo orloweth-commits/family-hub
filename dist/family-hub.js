@@ -12547,9 +12547,12 @@ const R5 = [
     if (!e || !i.length) return;
     const s = (this._rwIndex() + 1) % i.length;
     this._rwKey = i[s].dataset.key ?? "", this._rwSliding = !0, clearTimeout(this._rwSlideT), this._rwSlideT = window.setTimeout(() => {
-      this._rwSliding = !1;
       const { pg: o, t: r } = this._tiles(), n = this._rwIndex();
-      o && r[n] && this._pagerAt() !== n && (o.scrollLeft = r[n].offsetLeft - r[0].offsetLeft);
+      if (o && r[n]) {
+        const l = r[n].offsetLeft - r[0].offsetLeft;
+        Math.abs(o.scrollLeft - l) > 1 && (o.scrollLeft = l);
+      }
+      this._rwSliding = !1;
     }, 700), e.scrollTo({ left: i[s].offsetLeft - i[0].offsetLeft, behavior: qi(e).travel ? "smooth" : "auto" }), this._sound("tap"), Q(i[s].dataset.say ?? "", t);
   }
   _tabs() {

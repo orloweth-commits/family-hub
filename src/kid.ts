@@ -1861,7 +1861,8 @@ export class FhKid extends LitElement {
     const i = (this._rwIndex() + 1) % t.length;
     this._rwKey = t[i].dataset.key ?? ''; this._rwSliding = true;
     // a slide cut short (or one a busy panel never runs) still ends on the tile: after 700 ms it is put there
-    clearTimeout(this._rwSlideT); this._rwSlideT = window.setTimeout(() => { this._rwSliding = false; const { pg: g, t: u } = this._tiles(), j = this._rwIndex(); if (g && u[j] && this._pagerAt() !== j) g.scrollLeft = u[j].offsetLeft - u[0].offsetLeft; }, 700);
+    // (exactly there: a slow slide still under way is stopped on its tile, so its last scroll events cannot name the tile it left)
+    clearTimeout(this._rwSlideT); this._rwSlideT = window.setTimeout(() => { const { pg: g, t: u } = this._tiles(), j = this._rwIndex(); if (g && u[j]) { const x = u[j].offsetLeft - u[0].offsetLeft; if (Math.abs(g.scrollLeft - x) > 1) g.scrollLeft = x; } this._rwSliding = false; }, 700);
     pg.scrollTo({ left: t[i].offsetLeft - t[0].offsetLeft, behavior: motion(pg).travel ? 'smooth' : 'auto' });
     this._sound('tap');
     say(t[i].dataset.say ?? '', by);
