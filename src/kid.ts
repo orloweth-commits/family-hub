@@ -9,9 +9,9 @@ import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spentThisWeek, noteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp, keep, kept } from './house';
-import { keepTimer, keptTimer, paying, tell, told, tickAndPay, type Practice } from './practice';
+import { keepTimer, keptTimer, paying, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
@@ -1161,7 +1161,8 @@ export class FhKid extends LitElement {
     const to: Chore['status'] = done ? 'needs_action' : 'completed';
     this._pending.set(c.uid, to);
     // (batch 41, R-058) the stars a tick adds are worked out from his points before it and the job's own points, never read back afterwards
-    const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0), adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
+    const ha0 = num(this.hass, this._e.points), before = pointsNow(this._e.points, ha0);
+    let adds = done || this._wind ? '' : starsAdded(before, c.pts, this._star);
     // (batch 37, R-032) a family job ticked in wind-down's quiet line: the plain tap only, no spark, burst or flying marble
     const hush = this._wind && c.lane === 'job';
     if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
@@ -1177,8 +1178,12 @@ export class FhKid extends LitElement {
     this._sound(done ? 'untick' : hush ? 'tick' : c.lane === 'job' ? 'coin' : 'tick');
     try {
       // (batch 30a) one tick-and-pay for his page, the morning board and the card (practice.ts); once the list has it, Home Assistant's list is the truth for this job
-      await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); });
-      if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
+      // (batch 35, R-028) one act: ticked and paid together, or put back. No answer in 12 s is a wait, said as one, then read again
+      const r = await tickAndPay(this.hass!, this._e, c, done, () => { this._pending.delete(c.uid); }, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
+      if (this._msg === CHECKING_SHOW) this._say(''); // (the wait is over: said either way, here by saying nothing more)
+      // (batch 35) the house had done it already: nothing was paid now, so no points are counted ahead and no stars are claimed
+      if (r === 'already') adds = '';
+      else if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       this._lost.delete(c.uid); // (batch 31) put right: nothing to hand on
       if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
       ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
@@ -1200,6 +1205,8 @@ export class FhKid extends LitElement {
       // (batch 31) a tick that did not save says it is not ticked; an untick says it did not save; one given up (it may still land)
       // claims neither. The tick itself saved and only its points failed: its own line, which does not invite a second tick, said in
       // picture mode; it does not outlive the page (nothing he can put right)
+      // (batch 35) a take-back the house refused (its points are spent) says so as the page itself would, with the strict pad
+      if (err instanceof TickRefused && err.reason === 'spent') { this._spent(this._chores.find((x) => x.uid === c.uid) ?? c); return; }
       if (undone) this._failed(err instanceof SlowError ? 'slow' : done ? 'save' : 'tick', { id: c.uid, uid: c.uid, want: to }); else this._failed('points');
     } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); const r = rowOf(); r?.removeAttribute('data-busy'); r?.removeAttribute('aria-busy'); }
   }

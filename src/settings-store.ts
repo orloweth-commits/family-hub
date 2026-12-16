@@ -1,5 +1,5 @@
 import type { FamilyHubConfig, Hass } from './types';
-import { inTime, type Chore } from './util';
+import { inTime, paidOn, unmarked, type Chore } from './util';
 import { configError, configProblem, isPin, isTime } from './validate';
 
 /* ------------------------------------------------------------------ *
@@ -180,12 +180,13 @@ const PIC = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Ex
 const LEAD = new RegExp(`^\\s*(${PIC.source})\\s+(?=\\S)`, 'u');
 /** Reads a to-do item the way the child's page does (parseChore), keeping what it does not understand. */
 export const choreForm = (c: Pick<Chore, 'summary' | 'description'>): ChoreForm => {
-  const d = c.description ?? '', lead = LEAD.exec(c.summary), tagged = /@icon[:=]\s*(\S+)/.exec(d);
+  // (batch 35) a paid mark (script.fh_tick's) is read past, and kept at the end of what the form does not understand
+  const d = unmarked(c.description), paid = paidOn(c.description), lead = LEAD.exec(c.summary), tagged = /@icon[:=]\s*(\S+)/.exec(d);
   const p = /\+(\d+)/.exec(d) ?? /^(\d+)$/.exec(d.trim()), pts = p ? Number(p[1]) : 0;
   const lane = /@grow/.test(d) ? 'grow' : /@routine/.test(d) ? 'routine' : /@job/.test(d) || pts ? 'job' : 'routine';
   const slot = /@am/.test(d) ? 'am' : /@after/.test(d) ? 'after' : /@bed/.test(d) ? 'bed' : 'any';
   const name = lead ? c.summary.slice(lead[0].length) : c.summary, inName = /(\d+)\s*min/i.exec(name), inDesc = /(\d+)\s*min\w*/i.exec(d);
-  const rest = d.replace(/\+\d+/, '').replace(/^\s*\d+\s*$/, '').replace(/@(grow|routine|job|am|after|bed)\b/g, '').replace(/@icon[:=]\s*\S+/, '').replace(/@song\b(?![:=])/, '').replace(inName ? /$^/ : /\d+\s*min\w*/i, '').replace(/\s+/g, ' ').trim();
+  const rest = [d.replace(/\+\d+/, '').replace(/^\s*\d+\s*$/, '').replace(/@(grow|routine|job|am|after|bed)\b/g, '').replace(/@icon[:=]\s*\S+/, '').replace(/@song\b(?![:=])/, '').replace(inName ? /$^/ : /\d+\s*min\w*/i, '').replace(/\s+/g, ' ').trim(), paid ? `@paid:${paid}` : ''].filter(Boolean).join(' ');
   return { name, lane, slot, pts: lane === 'grow' ? 0 : pts, minutes: Number((inName ?? inDesc)?.[1] ?? 0), pic: tagged?.[1] ?? lead?.[1] ?? '', song: /@song/.test(d), rest };
 };
 /** Writes the form back as a to-do item: the name, and the tags in its description. */

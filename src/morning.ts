@@ -8,9 +8,9 @@ import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
 import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
-import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, type Chore, type ParsedChore } from './util';
+import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, CHECKING_SHOW, CHECKING_SAY, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
-import { markTicked, paying, tickAndPay } from './practice';
+import { markTicked, paying, tickAndPay, TickRefused } from './practice';
 import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
 import { KID_SAY, kidRest } from './pin';
 import { spark } from './sparks';
@@ -410,18 +410,25 @@ export class FhMorning extends LitElement {
     try {
       // (batch 30a) the same tick-and-pay as his page and the card (practice.ts): a family job adds its marble and a growing job its count here too
       // (batch 27) the tick's time is kept as the list takes it, before the points: the column's Undo arrow and his page read it
-      await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); markTicked(c.uid, done); this.requestUpdate(); });
-      if (c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
+      // (batch 35, R-028) one act; no answer in 12 s is a wait, said in his column, then the job and his points are read again
+      const r = await tickAndPay(this.hass, e, c, done, () => { this._pending.delete(c.uid); markTicked(c.uid, done); this.requestUpdate(); },
+        () => { this._msg = { ...this._msg, [k.name]: CHECKING_SHOW }; if (pic) say(CHECKING_SAY); });
+      if (this._msg[k.name] === CHECKING_SHOW) this._msg = { ...this._msg, [k.name]: '' };
+      // (batch 35) the house had done it already: nothing was paid now
+      if (r !== 'already' && c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his last morning job says the morning's end with it, as one line
       // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
       if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
         let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
         try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
-        say(doneSay(c.summary, starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
+        say(doneSay(c.summary, r === 'already' ? '' : starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);
-      if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); sayFailed('save', pic); }
-      this._msg = { ...this._msg, [k.name]: err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
+      // (batch 35) a take-back the house refused: its points are spent (batch 16's words; the board has no pad)
+      const spent = err instanceof TickRefused && err.reason === 'spent';
+      if (this._pending.delete(c.uid)) { this._setStatus(k, c.uid, c.status); this._unhold(k.name, c.uid); if (!spent) sayFailed('save', pic); }
+      if (spent && pic) say(SPENT_SAY_PIC);
+      this._msg = { ...this._msg, [k.name]: spent ? (pic ? SPENT_SAY_PIC : SPENT_SAY) : err instanceof SlowError ? SLOW_SAY : 'Couldn’t save that one – try again' };
       window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000);
     } finally { this._busy.delete(c.uid); paying.delete(c.uid); clearTimeout(slow); el.removeAttribute('aria-busy');
       // (batch 27) a take-back from the arrow: if the arrow has gone with it, focus goes to his job (never to the page's body)

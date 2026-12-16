@@ -792,14 +792,18 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok(`31 (the break-it review): the ${who}’s spend Home Assistant has not answered in 12 s shows “${SHOW.slow}” (it may still land)${kid === 2 ? ` and his voice is handed “${SAID.slow}”` : ' and hands the voice nothing'}`,
       m === fold(SHOW.slow) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.slow) : h.length === 0), { m, h });
     await page.context().close(); });
-  // 8. (the break-it review) a tick that saved whose points did not: its own line, which does not ask for a second tick, said to the youngest
+  // 8. (the break-it review; batch 35, R-028) a tick that saved whose points did not: since batch 35 the card puts the job back, so it is
+  //    the tick's own sentence (it is not ticked, and a second tap is a tick that pays), said to the youngest as a save
   for (const [kid, who] of [[0, 'eldest'], [2, 'youngest']]) await step(`points only, ${who}`, async () => { const page = await open(`look=glass&page=kid&kid=${kid}`);
     await refuse(page, 'script', 'fh_add_points'); await forget(page);
+    await page.evaluate(() => { window.__done0 = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.filter((c) => c.status === 'completed').length; });
     if (kid === 2) await K(page).locator('.pic.big').first().click(); else await K(page).locator('.job.row[data-uid]:not(.done)', { hasText: 'Unpack the dishwasher' }).locator('.hit').first().click(); // (a job worth points)
     await page.waitForTimeout(700);
     const m = await kidLine(page), h = await heard(page);
-    ok(`31 (the break-it review): the ${who}’s tick that saved without its points shows “${kid === 2 ? SHOW.pointsPic : SHOW.points}”${kid === 2 ? ` and his voice is handed “${SAID.points}”` : ' and hands the voice nothing'}`,
-      m === fold(kid === 2 ? SHOW.pointsPic : SHOW.points) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.points) : h.length === 0), { m, h });
+    const back = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.filter((c) => c.status === 'completed').length);
+    const back0 = await page.evaluate(() => window.__done0);
+    ok(`31, 35 (R-028): the ${who}’s tick whose points were refused is put back and shows “${SHOW.tick}”${kid === 2 ? ` and his voice is handed “${SAID.save}”` : ' and hands the voice nothing'}`,
+      m === fold(SHOW.tick) && back === back0 && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.save) : h.length === 0), { m, h, back, back0 });
     await page.context().close(); });
   // 9. (the break-it review) the Studio with no helper for his look: the setup key's sentence, no helper's name; the youngest hears its line
   for (const [kid, who, id] of [[0, 'eldest', 'input_text.riley_avatar'], [2, 'youngest', 'input_text.max_avatar']]) await step(`the Studio, no helper, ${who}`, async () => {
@@ -960,6 +964,72 @@ try { const page = await open('look=glass&page=kid&kid=0');
   await page.context().close();
 } catch (e) { ok('32 (R-039): the jar while its helper is away', false, String(e).slice(0, 200)); }
 // ---- end batch 32 ----
+
+// ---- batch 35 (R-028): a tick and its points are one act ----
+// The house's script runs from its real text (docs/home-assistant/fh_tick.yaml) through the repo's stand-in, on the page's own lists and
+// helpers (&tickscript=1 and window.__tickEngine; preview/index.html). Five lines.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`35: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const { tickEngine } = await import('./lib/tick.mjs');
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const openT = async (qs, time) => { const page = await open(`${qs}&tickscript=1`, time); await page.exposeFunction('__tickEngine', tickEngine(ROOT)); return page; };
+  const job = (page, name) => page.evaluate(async (name) => { const h = document.querySelector('family-hub-card').hass, r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.riley_chores' }); return r.items.find((i) => i.summary === name); }, name);
+  const ptsOf = (page) => page.evaluate(() => Number(document.querySelector('family-hub-card').hass.states['input_number.riley_points'].state));
+  const tap = async (page, name) => { await K(page).locator('.job.row[data-uid]', { hasText: name }).locator('.hit').first().click(); await page.waitForTimeout(700); };
+  const line = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
+  const pad = (page) => C(page).locator('fh-pin').count();
+  const tickCall = (page, data) => page.evaluate(async (d) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'call_service', domain: 'script', service: 'fh_tick', service_data: d, return_response: true })).response, data);
+  const today = '2026-11-10', yesterday = '2026-11-09';
+  const T = (item, done = true) => ({ list: 'todo.riley_chores', item, done, kid: 'riley', points: done ? 10 : -10, lifetime: true, jar: done ? 1 : -1, grow: 0, reason: 'Unpack the dishwasher' });
+
+  // 1. the points step refuses once: the job reads not done, and a second tap is a tick (no PIN pad) that pays once
+  await step('a failed payment', async () => { const page = await openT('look=glass&page=kid&kid=0'); const p0 = await ptsOf(page);
+    await page.evaluate(() => { window.__pointsFail = 1; }); await tap(page, 'Unpack the dishwasher');
+    const j1 = await job(page, 'Unpack the dishwasher'), m1 = await line(page), p1 = await ptsOf(page);
+    await page.clock.runFor(2600); await K(page).locator('.says .toast').click().catch(() => {}); await page.waitForTimeout(500); await page.evaluate(() => { window.__calls = []; });
+    await tap(page, 'Unpack the dishwasher'); const j2 = await job(page, 'Unpack the dishwasher'), p2 = await ptsOf(page), n = await pad(page), c = await calls(page, 'fh_tick|fh_add_points');
+    ok('35 (R-028): with the points step refusing once, the job reads not done and says so; the second tap shows no PIN pad and pays once (one call, +10, the job ticked and marked paid today)',
+      j1?.status === 'needs_action' && m1 === fold('That tick didn’t save, so it is not ticked.') && p1 === p0 && n === 0 && j2?.status === 'completed' && p2 === p0 + 10 && c.length === 1 && String(j2?.description).endsWith(`@paid:${today}`),
+      { j1: j1?.status, m1, p0, p1, p2, n, j2, c: c.map((x) => x.slice(0, 60)) });
+    await page.context().close(); });
+
+  // 2. the same call sent twice changes the points once (the script's own text: a repeat of a press paid today does nothing)
+  await step('sent twice', async () => { const page = await openT('look=glass&page=kid&kid=0'); const p0 = await ptsOf(page), uid = (await job(page, 'Unpack the dishwasher')).uid;
+    const a1 = await tickCall(page, T(uid)), a2 = await tickCall(page, T(uid)), p2 = await ptsOf(page);
+    ok('35 (R-028, the script’s own text): the same call sent twice changes the points once (done, then already)', a1?.ok === true && a1?.reason === 'done' && a2?.ok === true && a2?.reason === 'already' && p2 === p0 + 10, { a1, a2, p0, p2 });
+    await page.context().close(); });
+
+  // 3. the script answers "not ok" (a take-back refused below zero: another screen has spent his points): the card puts the job back,
+  //    says so from the answer, and nothing was thrown
+  await step('a refusal answered', async () => { const page = await openT('look=glass&page=kid&kid=0'); await tap(page, 'Unpack the dishwasher');
+    const j1 = await job(page, 'Unpack the dishwasher'); const e0 = errs.length;
+    await page.evaluate(() => window.__behind('input_number.riley_points', '5')); await page.clock.runFor(2600); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; });
+    await tap(page, 'Unpack the dishwasher'); const j2 = await job(page, 'Unpack the dishwasher'), m = await line(page), row = await K(page).locator('.job.row[data-uid]', { hasText: 'Unpack the dishwasher' }).first().evaluate((r) => r.classList.contains('done') || !!r.querySelector('.done')).catch(() => null);
+    const c = await calls(page, 'fh_tick|fh_add_points|update_item');
+    ok('35 (R-028): with the house’s script answering “not ok, spent”, the job stays ticked on the list and on the page, the page says “Those points are spent. Ask a parent.”, no points call is made and nothing was thrown',
+      j1?.status === 'completed' && j2?.status === 'completed' && row === true && m === fold('Those points are spent. Ask a parent.') && c.length === 1 && /fh_tick/.test(c[0]) && errs.length === e0, { j1: j1?.status, j2: j2?.status, row, m, c: c.map((x) => x.slice(0, 60)), errs: errs.slice(e0) });
+    await page.context().close(); });
+
+  // 4. a job carrying yesterday's mark, ticked and left unpaid (a restart between the tick and the payment), is paid by the repeat
+  await step('yesterday’s mark', async () => { const page = await openT('look=glass&page=kid&kid=0'); const p0 = await ptsOf(page), uid = (await job(page, 'Unpack the dishwasher')).uid;
+    await page.evaluate(async ([uid, d]) => { await document.querySelector('family-hub-card').hass.callService('todo', 'update_item', { item: uid, status: 'completed', description: `+10 @job @paid:${d}` }, { entity_id: 'todo.riley_chores' }); }, [uid, yesterday]);
+    const a = await tickCall(page, T(uid)), j = await job(page, 'Unpack the dishwasher'), p1 = await ptsOf(page);
+    ok('35 (R-028, the script’s own text): a job ticked with yesterday’s mark and left unpaid is paid by the repeat (+10 once, today’s mark in place of yesterday’s)', a?.ok === true && a?.reason === 'done' && p1 === p0 + 10 && j?.description === `+10 @job @paid:${today}`, { a, p0, p1, d: j?.description });
+    await page.context().close(); });
+
+  // 5. a job whose line is a bare "10" still reads 10 points after it is paid: on his page, on the board and in Settings' reading
+  await step('a bare number', async () => { const page = await openT('look=glass&page=kid&kid=0'); const uid = (await job(page, 'Unpack the dishwasher')).uid, p0 = await ptsOf(page);
+    // (as the nightly reset leaves it: unticked, with yesterday's mark still on its line)
+    await page.evaluate(async ([uid, d]) => { const c = document.querySelector('family-hub-card'); await c.hass.callService('todo', 'update_item', { item: uid, description: `10 @paid:${d}` }, { entity_id: 'todo.riley_chores' }); }, [uid, yesterday]); await page.waitForTimeout(400);
+    const kid0 = await page.evaluate((uid) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.uid === uid)?.pts, uid);
+    await tap(page, 'Unpack the dishwasher'); const j = await job(page, 'Unpack the dishwasher'), p1 = await ptsOf(page);
+    const kid = await page.evaluate((uid) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.uid === uid)?.pts, uid);
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'morning'; }); await page.waitForTimeout(800);
+    const board = await page.evaluate((uid) => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning'); return m ? Object.values(m._items ?? {}).flat().find((c) => c.uid === uid)?.pts : 'no board'; }, uid);
+    ok('35 (R-028): a job whose line is a bare “10” (with yesterday’s mark) reads 10 points, is paid 10, is marked “10 @paid:<today>”, and still reads 10 points on his page and on the morning board',
+      kid0 === 10 && j?.status === 'completed' && j?.description === `10 @paid:${today}` && p1 === p0 + 10 && kid === 10 && board === 10, { kid0, d: j?.description, p0, p1, kid, board });
+    await page.context().close(); });
+}
+// ---- end batch 35 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

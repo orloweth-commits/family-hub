@@ -68,6 +68,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Undo | Put back, Take back | Everywhere new. Music keeps its own "put back as it was". |
 | That didn't save. Try again. | any other wording of a failed save | A failed save. |
 | That tick didn't save, so it is not ticked. | | A failed tick. |
+| Not sure that went through. Checking… | | A wait, not a failure: a tick with no answer after 12 seconds, read again before saying either way (batch 35). Its spoken form on a picture-mode page: "Just a moment. I'm checking." A tick whose points did not go is put back and says the failed tick's words. |
 | That didn't send. Try again, or find a parent. | | A failed send. |
 
 A toast is a sentence and ends with a full stop.

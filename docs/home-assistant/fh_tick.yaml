@@ -1,0 +1,246 @@
+# Family Hub: tick a job and pay for it, as one act (batch 35, R-028).
+#
+# Its id must be fh_tick, so the panel finds script.fh_tick: in scripts.yaml put it under a line "fh_tick:" (indented), or, in
+# Settings > Automations & scenes > Scripts, make a new script, Edit in YAML, paste this, save, then in its settings set the entity ID
+# to script.fh_tick (the new-script dialog names it from the alias). The panel uses it only when it is there, available and takes every field below; otherwise it makes its two older calls
+# (the to-do list, then script.fh_add_points). It calls it with return_response and reads the answer; it never relies on an error.
+# Nothing that exists is changed: it calls script.fh_add_points as it is, and the nightly reset of the jobs is left as it is.
+#
+# A job's own line (its description) is where every screen reads its points. Once a payment is confirmed this script writes
+# "@paid:YYYY-MM-DD" at its end, after a space (it holds no "+", and a bare number such as "10" keeps its number first: "10 @paid:…").
+# A take-back makes a mark "@paid:-", or takes it away (a line that is not only a number).
+# The day is the house's: it turns at 3 am, as the nightly reset does. Yesterday's mark never counts.
+#
+# Every path ends in `stop` with an answer: { ok, reason }.
+#   ok: true,  reason: done     -> set as asked, and paid (or taken back); the mark written (or made "@paid:-", which never counts)
+#   ok: true,  reason: already  -> already as asked (a tick already paid today, or a take-back of a job not ticked): nothing was paid again
+#   ok: false, reason: spent    -> a take-back that would take the points below zero: nothing was changed
+#   ok: false, reason: not paid -> the job was set, but the points did not move as asked: no mark; the panel puts the job back
+#   ok: false, reason: missing  -> the job is not on that list, or the child's points helper is not a number: nothing was changed
+# The card, not this script, puts a job back. It is queued: the default (single) would drop a second child's tick with only a log
+# warning, and parallel would let two runs write the jar at once.
+alias: "Family Hub: tick a job and pay for it"
+description: >-
+  Ticks (or takes back) one job on a child's list and pays for it in one run, for the Family Hub panel. A repeat of the same press
+  pays nothing more. Written for the panel: change it there (the repo's docs/home-assistant/fh_tick.yaml), not here.
+mode: queued
+max: 10
+fields:
+  list:
+    name: List
+    description: The child's job list
+    required: true
+    example: todo.sample_jobs
+    selector:
+      entity:
+        domain: todo
+  item:
+    name: Job
+    description: The job's id on that list
+    required: true
+    selector:
+      text: {}
+  done:
+    name: Done
+    description: true to tick the job, false to take the tick back
+    required: true
+    selector:
+      boolean: {}
+  kid:
+    name: Child
+    description: "The child's id: his points are input_number.<id>_points, as script.fh_add_points reads them"
+    required: true
+    example: sample
+    selector:
+      text: {}
+  points:
+    name: Points
+    description: The points to add (negative to take back)
+    selector:
+      number:
+        min: -1000
+        max: 1000
+        mode: box
+  lifetime:
+    name: Lifetime
+    description: Count them in his lifetime points too
+    selector:
+      boolean: {}
+  jar:
+    name: Jar
+    description: Marbles in (1) or out (-1) of the family jar
+    selector:
+      number:
+        min: -100
+        max: 100
+        mode: box
+  grow:
+    name: Grow
+    description: The growing count (practice and reading)
+    selector:
+      number:
+        min: -100
+        max: 100
+        mode: box
+  reason:
+    name: Reason
+    description: For the logbook
+    selector:
+      text: {}
+sequence:
+  - variables:
+      day: "{{ (now() - timedelta(hours=3)).strftime('%Y-%m-%d') }}"
+      tick: "{{ done | bool(false) }}"
+      want: "{{ 'completed' if (done | bool(false)) else 'needs_action' }}"
+      p: "input_number.{{ kid }}_points"
+      n: "{{ points | default(0) | int(0) }}"
+      jn: "{{ jar | default(0) | int(0) }}"
+      gn: "{{ grow | default(0) | int(0) }}"
+  # what the payment is checked against: his points, or (for a job worth no points) the jar, or his growing count
+  - variables:
+      watch: "{{ p if n != 0 else ('input_number.family_jar' if jn != 0 else ('input_number.' ~ kid ~ '_grow' if gn != 0 else '')) }}"
+      delta: "{{ n if n != 0 else (jn if jn != 0 else gn) }}"
+  - if:
+      - condition: template
+        value_template: "{{ not (states(p) | is_number) }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: missing
+      - stop: The child's points helper is not a number
+        response_variable: answer
+  - action: todo.get_items
+    target:
+      entity_id: "{{ list }}"
+    data:
+      status:
+        - needs_action
+        - completed
+    response_variable: got
+    continue_on_error: true
+  - variables:
+      row: "{{ (got[list]['items'] | selectattr('uid', 'eq', item) | list) if (got is defined and got is mapping and list in got) else [] }}"
+  - if:
+      - condition: template
+        value_template: "{{ row | count == 0 }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: missing
+      - stop: The job is not on that list
+        response_variable: answer
+  # (the line is never kept in a variable or written whole from one: Home Assistant turns a result that reads as a number, such as "10"
+  # or "+10", into a number, and "+10" would come back as "10". Each write builds its text inline, with something after the number)
+  - variables:
+      st: "{{ row[0].status }}"
+      marked: "{{ ('@paid:' ~ day) in (row[0].description | default('', true) | string) }}"
+      hasmark: "{{ '@paid:' in (row[0].description | default('', true) | string) }}"
+  # a tick already as asked and paid today; a take-back of a job not ticked: nothing to do
+  - if:
+      - condition: template
+        value_template: "{{ (tick and st == 'completed' and marked) or (not tick and st == 'needs_action') }}"
+    then:
+      - variables:
+          answer:
+            ok: true
+            reason: already
+      - stop: Already as asked
+        response_variable: answer
+  # a tick paid today and since put back (a slow answer the panel gave up on): set again, not paid again
+  - if:
+      - condition: template
+        value_template: "{{ tick and marked }}"
+    then:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          status: completed
+      - variables:
+          answer:
+            ok: true
+            reason: already
+      - stop: Paid today already
+        response_variable: answer
+  # a take-back never goes below zero (the panel's own rule, kept here too)
+  - if:
+      - condition: template
+        value_template: "{{ not tick and n < 0 and (states(p) | int(0)) + n < 0 }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: spent
+      - stop: Those points are spent
+        response_variable: answer
+  # set it. A tick leaves the line alone (an old mark never counts, and the paid mark below replaces it); a take-back clears a mark, as
+  # "@paid:-" when the line is a number and nothing else (so it is not written back as a number)
+  - if:
+      - condition: template
+        value_template: "{{ not tick and hasmark }}"
+    then:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          status: needs_action
+          description: "{% set b = row[0].description | default('', true) | string | regex_replace('\\s*@paid:\\S*', '') | trim %}{{ (b ~ ' @paid:-') if (b is match('^[+-]?[0-9.]+$')) else b }}"
+    else:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          status: "{{ want }}"
+  - variables:
+      before: "{{ states(watch) | float(0) if (watch != '' and states(watch) | is_number) else 0 }}"
+      watched: "{{ watch != '' and states(watch) | is_number }}"
+  - if:
+      - condition: template
+        value_template: "{{ n != 0 or jn != 0 or gn != 0 }}"
+    then:
+      - action: script.fh_add_points
+        data:
+          kid: "{{ kid }}"
+          points: "{{ n }}"
+          lifetime: "{{ lifetime | default(true) | bool(true) }}"
+          jar: "{{ jn }}"
+          grow: "{{ gn }}"
+          reason: "{{ reason | default('') }}"
+        continue_on_error: true
+  # a script has no catch: the payment is read, not assumed (script.fh_add_points floors at zero)
+  - variables:
+      after: "{{ states(watch) | float(0) if watched else 0 }}"
+  - variables:
+      paid: "{{ (not watched) or (after == ([0, before + delta] | max)) }}"
+  - if:
+      - condition: template
+        value_template: "{{ not paid }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: not paid
+      - stop: The points did not move as asked
+        response_variable: answer
+  # paid: a tick worth something is marked with today's date; a take-back was written without its mark above
+  - if:
+      - condition: template
+        value_template: "{{ tick and (n != 0 or jn != 0 or gn != 0) }}"
+    then:
+      - action: todo.update_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ item }}"
+          description: "{{ ((row[0].description | default('', true) | string | regex_replace('\\s*@paid:\\S*', '') | trim) ~ ' @paid:' ~ day) | trim }}"
+  - variables:
+      answer:
+        ok: true
+        reason: done
+  - stop: Done
+    response_variable: answer

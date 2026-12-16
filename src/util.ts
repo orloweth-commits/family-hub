@@ -11,9 +11,18 @@ export interface Chore { uid: string; summary: string; status: 'needs_action' | 
 export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean }
 
 const LEAD_PIC = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s+(?=\S)/u;
-/** Description tokens: "+10 @job @after", "@routine @am", "@grow @bed". Untagged items with points are jobs. */
+/** (batch 35, R-028) A job's "paid" mark on its own line, after a space: `@paid:YYYY-MM-DD`, written by `script.fh_tick` once its payment
+ *  is confirmed and cleared whenever the script sets the job. It holds no "+" and is never the whole description. The day is the house's:
+ *  it turns at 3 am, as the nightly reset does, so a tick after midnight still belongs to the evening before. Yesterday's mark, left by
+ *  a nightly reset that knows nothing of it, never counts. */
+export const DAY_TURNS_H = 3;
+export const houseDay = (d = new Date()): string => ymd(new Date(d.getTime() - DAY_TURNS_H * 3_600_000));
+export const unmarked = (d: string | null | undefined): string => String(d ?? '').replace(/\s*@paid:\S*/g, '').trim();
+export const paidOn = (d: string | null | undefined): string => /@paid:(\d{4}-\d{2}-\d{2})/.exec(String(d ?? ''))?.[1] ?? '';
+/** Description tokens: "+10 @job @after", "@routine @am", "@grow @bed". Untagged items with points are jobs. A bare number is its points
+ *  (read without any paid mark). */
 export const parseChore = (c: Chore): ParsedChore => {
-  const d = c.description ?? '';
+  const d = unmarked(c.description);
   const m = /\+(\d+)/.exec(d) ?? /^(\d+)$/.exec(d.trim());
   const pts = m ? Number(m[1]) : 0;
   const lane: Lane = /@grow/.test(d) ? 'grow' : /@routine/.test(d) ? 'routine' : /@job/.test(d) || pts ? 'job' : 'routine';
@@ -295,6 +304,10 @@ const FAIL_SHOW_PIC: Partial<Record<keyof typeof FAIL_SHOW, string>> = {
   spend: 'That didn’t go through. No stars were spent.',
   points: 'That saved, but the stars may not have. Ask a parent.',
 };
+/** (batch 35, R-028) A wait, not a failure: a tick with no answer after SLOW_MS. The page reads the job and the points again before it
+ *  says either way (practice.ts, `tickAndPay`). Spoken on a picture-mode page as its own short line. */
+export const CHECKING_SHOW = 'Not sure that went through. Checking…';
+export const CHECKING_SAY = 'Just a moment. I’m checking.';
 /** `away`: Home Assistant is not answering, so nothing was tried; it shows the card's own words for that (house.ts). */
 export type FailKey = keyof typeof FAIL_SHOW | 'away';
 export const failShown = (k: FailKey, picMode = false): string => k === 'away' ? SLOW_SAY : (picMode && FAIL_SHOW_PIC[k]) || FAIL_SHOW[k];
