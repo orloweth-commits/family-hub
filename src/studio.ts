@@ -256,9 +256,9 @@ export class FhStudio extends LitElement {
     const id = kidEntities(this.kid).goal;
     if (!this.hass?.states[id]) return;
     const v = this._goal === it[0] ? '' : it[0];
-    this.hass.callService('input_text', 'set_value', { entity_id: id, value: v });
-    sfx('coin');
-    this._say(v ? `♥ Saving for ${it[1]}.` : 'Goal cleared.');
+    // (batch 36, R-028) said only once Home Assistant has taken it; the heart shows what is really stored
+    inTime(this.hass.callService('input_text', 'set_value', { entity_id: id, value: v }))
+      .then(() => { sfx('coin'); this._say(v ? `♥ Saving for ${it[1]}.` : 'Goal cleared.'); }, (e) => { this._failed(e); });
   }
 
   private _random(): void {

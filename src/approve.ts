@@ -125,24 +125,53 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       // (looked up only for a job: asking for a list that is not there leaves an error in every other answer's trace)
       { if: [{ condition: 'template', value_template: "{{ cl != '' }}" }], then: [{ action: 'todo.get_items', target: { entity_id: '{{ cl }}' }, data: { status: ['needs_action'] }, response_variable: 'jobs', continue_on_error: true }] },
       { variables: { jd: "{{ (jobs[cl]['items'] | selectattr('uid', 'eq', rec.uid) | map(attribute='description') | map('default', '', true) | map('string') | list) if (cl and yes and rec.list == cl and jobs is defined and jobs is mapping and cl in jobs) else [] }}" } },
-      { variables: { canjob: '{{ jd | count > 0 }}', jtext: "{{ 'job ' ~ (jd | first | default('')) }}" } },
+      // (batch 36) the job's line without its paid mark (batch 35: "10 @paid:<day>" is a job worth 10); 'job ' first, so it is never a number
+      { variables: { canjob: '{{ jd | count > 0 }}', jtext: "{{ 'job ' ~ ((jd | first | default('')) | regex_replace('\\s*@paid:\\S*', '') | trim) }}" } },
       { variables: { jpts: "{{ 0 if '@grow' in jtext else ((jtext | regex_findall_index('\\+(\\d+)') | int(0)) if jtext is search('\\+\\d+') else (jtext[4:] | trim | int(0))) }}", jjar: "{{ 0 if ('@grow' in jtext or '@routine' in jtext) else 1 }}" } },
       // a chat asked for: either answer only marks it seen; nothing is spent, ticked or given
       { variables: { ischat: "{{ rec is mapping and rec.k == 'chat' }}" } },
       { variables: { verdict: "{{ 'ok' if (can or canjob or ischat) else ('short' if yes else 'no') }}" } },
+      // (batch 36, R-028) the house's one-act scripts (docs/home-assistant/fh_tick.yaml, fh_spend.yaml), each used when it has a value (a
+      // script left unavailable by a bad paste has none); without one, its own two steps as before. A script's answer decides the verdict
+      // and the notice: a refused spend is never told as points spent
+      // (the scripts work from input_number.<child>_points: a child whose points are kept elsewhere keeps the two steps, as on the panel.
+      // `said` is declared out here, so the answer set inside an if is the one read after it)
+      { variables: { own: "{{ pe == 'input_number.' ~ (rec.kid if rec is mapping else '') ~ '_points' }}", said: {} } },
+      { variables: { usetick: "{{ canjob and own and has_value('script.fh_tick') }}", usespend: "{{ can and own and has_value('script.fh_spend') }}" } },
       { if: [{ condition: 'template', value_template: '{{ canjob }}' }], then: [
-        { action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'completed' } },
-        { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' } }
+        { if: [{ condition: 'template', value_template: '{{ usetick }}' }],
+          then: [{ action: 'script.fh_tick', data: { list: '{{ cl }}', item: '{{ rec.uid }}', done: true, kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' }, response_variable: 'said', continue_on_error: true },
+            // (the script leaves a job it could not pay ticked: the caller puts it back, as the panel does)
+            { if: [{ condition: 'template', value_template: "{{ said is mapping and said.reason | default('') == 'not paid' }}" }],
+              then: [{ action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'needs_action' }, continue_on_error: true }] }],
+          else: [
+            { action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'completed' } },
+            { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' } }
+          ] }
       ] },
       { if: [{ condition: 'template', value_template: '{{ can }}' }], then: [
-        { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ 0 - (rec.cost | int) }}', lifetime: false, reason: 'reward: {{ rec.name }}' } },
-        { action: 'todo.add_item', target: { entity_id: owedEntity }, data: { item: '{{ line }}', description: "{{ now().strftime('%d/%m/%Y') }} · {{ rec.cost | int }} pts · approved from a phone" }, continue_on_error: true }
+        { if: [{ condition: 'template', value_template: '{{ usespend }}' }],
+          then: [{ action: 'script.fh_spend', data: { list: owedEntity, item: '{{ line }}', name: '{{ rec.name }}', kid: '{{ rec.kid }}', cost: '{{ rec.cost | int }}', id: '{{ aid }}', note: 'approved from a phone' }, response_variable: 'said', continue_on_error: true }],
+          // (N7) the date first, D/M/YYYY, as every screen counts a weekly limit from it; the line before the points, so a failure leaves the points
+          else: [
+            { action: 'todo.add_item', target: { entity_id: owedEntity }, data: { item: '{{ line }}', description: "{{ now().strftime('%-d/%-m/%Y') }} · {{ rec.cost | int }} pts · approved from a phone · {{ aid }}" }, continue_on_error: true },
+            { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ 0 - (rec.cost | int) }}', lifetime: false, reason: 'reward: {{ rec.name }}' } }
+          ] }
       ] },
-      { action: 'todo.update_item', target: { entity_id: list }, data: { item: '{{ uid }}', status: 'completed', description: `{{ verdict }} {{ hit[0].description[${ASK_PREFIX.length}:] }}` } },
-      // (a chat: the notice is simply taken off every phone; anything else: it is replaced by the outcome)
+      // what a script said: ok, refused (short, a job gone, points spent: answered and marked), or anything else ('fail': the ask stays
+      // open and the phone is asked again)
+      { variables: { heard: "{{ said if (said is defined and said is mapping) else {} }}" } },
+      { variables: { verdict: "{{ verdict if not (usetick or usespend) else ('ok' if (heard.ok | default(false)) else ('short' if ((heard.reason | default('')) in ['short', 'spent']) else 'fail')) }}" } },
+      { if: [{ condition: 'template', value_template: "{{ verdict != 'fail' }}" }], then: [
+        { action: 'todo.update_item', target: { entity_id: list }, data: { item: '{{ uid }}', status: 'completed', description: `{{ verdict }} {{ hit[0].description[${ASK_PREFIX.length}:] }}` } }
+      ] },
+      // (a chat: the notice is simply taken off every phone; a failure: it is asked again; anything else: it is replaced by the outcome)
       { if: [{ condition: 'template', value_template: '{{ ischat }}' }],
         then: to.map((svc) => ({ action: svc, data: { message: 'clear_notification', data: { tag: 'fh-ask-{{ aid }}' } }, continue_on_error: true })),
-        else: to.map((svc) => ({ action: svc, data: { title: "{{ {'ok': 'Approved', 'no': 'Not yet', 'short': ('That job has gone or is already ticked' if (rec is mapping and rec.k == 'job') else 'Not enough points now')}[verdict] }}", message: "{{ line }}. {{ ((jpts ~ ' points given.') if canjob else ((rec.cost | int) ~ ' points were spent.')) if verdict == 'ok' else ('The job stays unticked.' if (rec is mapping and rec.k == 'job') else 'No points were spent.') }}", data: { tag: 'fh-ask-{{ aid }}', group: 'family-hub' } }, continue_on_error: true })) }
+        else: [{ if: [{ condition: 'template', value_template: "{{ verdict == 'fail' }}" }],
+          then: to.map((svc) => ({ action: svc, data: { title: 'Not done yet', message: "{{ line }}. {{ ('That did not go through, so ' ~ ('the job stays unticked' if rec.k == 'job' else 'no points were spent') ~ '.') if (heard.reason | default('')) in ['not paid', 'no line', 'missing'] else 'Home Assistant could not say whether that went through: look at the panel first.' }} Press and hold to try again.",
+            data: { tag: 'fh-ask-{{ aid }}', group: 'family-hub', actions: [{ action: 'FH_OK_{{ aid }}', title: 'Approve', authenticationRequired: true }, { action: 'FH_NO_{{ aid }}', title: 'Not yet' }] } }, continue_on_error: true })),
+          else: to.map((svc) => ({ action: svc, data: { title: "{{ {'ok': 'Approved', 'no': 'Not yet', 'short': ('That job has gone or is already ticked' if (rec is mapping and rec.k == 'job') else 'Not enough points now')}[verdict] }}", message: "{{ line }}. {{ ((jpts ~ ' points given.') if canjob else ((rec.cost | int) ~ ' points were spent.')) if verdict == 'ok' else ('The job stays unticked.' if (rec is mapping and rec.k == 'job') else 'No points were spent.') }}", data: { tag: 'fh-ask-{{ aid }}', group: 'family-hub' } }, continue_on_error: true })) }] }
     ]
   };
 };

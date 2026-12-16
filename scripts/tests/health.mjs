@@ -17,7 +17,7 @@ const errs = []; let pass = 0; const fails = [];
 const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
 
 // (batch 35) the house as it is wired has script.fh_tick: Health's "Ticks and points" is a tick there
-const WIRED = 'trust=1&digest=two&approve=1&voice=1&health=1&tickscript=1';
+const WIRED = 'trust=1&digest=two&approve=1&voice=1&health=1&tickscript=1&spendscript=1';
 /** `net`: whether the two sites asked for the internet answer. `before`: a script run before the page (localStorage). */
 /** `voices`: the voices this screen's browser has (0.38.28's row names the one it falls back to); by default one Australian voice,
  *  as the house's Windows Chrome has (headless Chrome may have none). `null` leaves the browser's own list. */
@@ -358,6 +358,15 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
       a?.mark === 'warn' && /^Each tick is two calls, so a failed second one can leave a job ticked without its points\. In Home Assistant: add the script fh_tick /.test(a?.words ?? '') && b?.mark === 'ok' && b?.words === 'A tick and its points are one act (the script fh_tick).' && g.includes('autos'), { a, b, g });
   } catch (e) { ok(`35: Ticks and points (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
 // ---- end batch 35 ----
+
+// ---- batch 36 (R-028): "Spending points" says whether a spend and its reward are one act ----
+{ try {
+    let page = await open(`page=planner&${WIRED.replace('&spendscript=1', '')}`); await health(page); const a = await row(page, 'spend'); await page.context().close();
+    page = await open(`page=planner&${WIRED}`); await health(page); const b = await row(page, 'spend'), g = await groups(page); await page.context().close();
+    ok('36 (R-028): without the house’s script, Health’s “Spending points” is worth a look and says what to do (“Each spend is two calls … In Home Assistant: add the script fh_spend …”); with it, a tick, “A spend and its reward are one act (the script fh_spend).”, in Scripts and automations',
+      a?.mark === 'warn' && /^Each spend is two calls, so a failed second one can leave a reward owed without its points taken\. In Home Assistant: add the script fh_spend /.test(a?.words ?? '') && b?.mark === 'ok' && b?.words === 'A spend and its reward are one act (the script fh_spend).' && g.includes('autos'), { a, b, g });
+  } catch (e) { ok(`36: Spending points (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+// ---- end batch 36 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 if (fails.length) console.log('failed:\n - ' + fails.join('\n - '));

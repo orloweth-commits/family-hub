@@ -787,9 +787,10 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     if (kid === 2) { await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => i === 2 ? { ...k, rewards: [{ name: 'Sticker', cost: 20 }] } : k) }); await c.updateComplete; }); await setPts(page, 'input_number.max_points', 100); }
     await tab(page, 'rewards'); await K(page).locator('.rw').filter({ hasText: kid === 2 ? 'Sticker' : 'Extra screen time' }).first().click(); await page.waitForTimeout(250);
     await hang(page, 'script', 'fh_add_points'); await forget(page);
-    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(300); await page.clock.runFor(12500); await page.waitForTimeout(400);
+    // (batch 36: after 12 s the wait is said, and after 12 s more, with the line owed and the points not yet moved, the outcome is unknown)
+    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(300); await page.clock.runFor(12500); await page.waitForTimeout(400); await page.clock.runFor(12500); await page.waitForTimeout(600);
     const m = await kidLine(page), h = await heard(page);
-    ok(`31 (the break-it review): the ${who}’s spend Home Assistant has not answered in 12 s shows “${SHOW.slow}” (it may still land)${kid === 2 ? ` and his voice is handed “${SAID.slow}”` : ' and hands the voice nothing'}`,
+    ok(`31 (the break-it review; batch 36): the ${who}’s spend Home Assistant has not answered in 24 s shows “${SHOW.slow}” (it may still land)${kid === 2 ? ` and his voice is handed “${SAID.slow}”` : ' and hands the voice nothing'}`,
       m === fold(SHOW.slow) && (kid === 2 ? h.length >= 1 && fold(h[h.length - 1]) === fold(SAID.slow) : h.length === 0), { m, h });
     await page.context().close(); });
   // 8. (the break-it review; batch 35, R-028) a tick that saved whose points did not: since batch 35 the card puts the job back, so it is
@@ -1030,6 +1031,120 @@ try { const page = await open('look=glass&page=kid&kid=0');
     await page.context().close(); });
 }
 // ---- end batch 35 ----
+
+// ---- batch 36 (R-028, N7): a spend and its reward are one act ----
+// The house's script runs from its real text (docs/home-assistant/fh_spend.yaml) through the repo's stand-in, on the page's own lists and
+// helpers (&spendscript=1 and window.__spendEngine; preview/index.html). Eight lines.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`36: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const { spendEngine } = await import('./lib/tick.mjs');
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const openS = async (qs, script = true) => { const page = await open(`${qs}${script ? '&spendscript=1' : ''}`); if (script) await page.exposeFunction('__spendEngine', spendEngine(ROOT)); return page; };
+  const H = (page) => page.evaluate(() => document.querySelector('family-hub-card').hass);
+  const pts = (page) => page.evaluate(() => Number(document.querySelector('family-hub-card').hass.states['input_number.riley_points'].state));
+  const set120 = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { value: 120 }, { entity_id: 'input_number.riley_points' }); await c.updateComplete; });
+  const owed = (page) => page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.rewards_owed' })).items.map((i) => ({ s: i.summary, d: i.description, st: i.status })));
+  const line = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
+  const ask = async (page, name = 'Extra screen time') => { await tab(page, 'rewards'); await K(page).locator('.rw').filter({ hasText: name }).first().click(); await page.waitForTimeout(300); };
+  const yes = async (page) => { await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(300); };
+  // a call to one service held back on the page's own clock (then made), or refused
+  const delay = (page, dom, svc, ms) => page.evaluate(([dom, svc, ms]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
+    c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? new Promise((r) => setTimeout(r, ms)).then(() => real.call(h, d, s, data, t)) : real.call(h, d, s, data, t) }; }, [dom, svc, ms]);
+  const refuse = (page, dom, svc) => page.evaluate(([dom, svc]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
+    c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('not saved')) : real.call(h, d, s, data, t) }; }, [dom, svc]);
+  const sample = async (page) => ({ p: await pts(page), owed: (await owed(page)).filter((x) => x.s === 'Riley: Extra screen time').length, m: await line(page) });
+  // (the page's clock stood still from just before the press: the samples are at 6, 12.5 and 14 s exactly)
+  const still = async (page) => { const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 500); };
+  const never70empty = (xs) => xs.every((x) => !(x.p === 70 && x.owed === 0));
+  const CHECK = fold('Not sure that went through. Checking…'), MINE = fold('Extra screen time is yours. 70 points left.'), NOSPEND = fold('That didn’t go through. No points were spent.');
+
+  // 1. a spend whose run starts 13 s late (the house's script): the wait is said at 12 s, and it ends with the reward owed and 70 points;
+  //    never 70 with nothing owed
+  await step('a slow spend, the script', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await ask(page);
+    await page.evaluate(() => { window.__spendHang = 13000; window.__calls = []; }); await still(page); await yes(page);
+    const xs = []; await page.clock.runFor(6000); await page.waitForTimeout(200); xs.push(await sample(page));
+    await page.clock.runFor(6500); await page.waitForTimeout(300); xs.push(await sample(page));
+    await page.clock.runFor(1500); await page.waitForTimeout(1500); xs.push(await sample(page));
+    const c = await calls(page, 'fh_spend|fh_add_points|add_item');
+    ok('36 (R-028): a spend through the house’s script that starts 13 s late says “Not sure that went through. Checking…” at 12 s, then “Extra screen time is yours. 70 points left.”, and ends with the reward owed and 70 points (one call, the script); at no moment 70 with nothing owed',
+      xs[0].p === 120 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && xs[2].m === MINE && never70empty(xs) && c.length === 1 && /fh_spend/.test(c[0]), { xs, c: c.map((x) => x.slice(0, 70)) });
+    await page.context().close(); });
+
+  // 2. the same with no script: the two calls, the line first, the points call answering after 13 s
+  await step('a slow spend, two calls', async () => { const page = await openS('look=glass&page=kid&kid=0', false); await set120(page); await ask(page);
+    await delay(page, 'script', 'fh_add_points', 13000); await page.evaluate(() => { window.__calls = []; }); await still(page); await yes(page);
+    const xs = []; await page.clock.runFor(6000); await page.waitForTimeout(200); xs.push(await sample(page));
+    await page.clock.runFor(6500); await page.waitForTimeout(300); xs.push(await sample(page));
+    await page.clock.runFor(1500); await page.waitForTimeout(1500); xs.push(await sample(page));
+    const d = (await owed(page)).find((x) => x.s === 'Riley: Extra screen time')?.d ?? '';
+    ok('36 (R-028): without the script the two calls write the line first (owed at 6 s, the points still 120), say the wait at 12 s, and end with the reward owed and 70 points, never 70 with nothing owed; the line carries its date first and the press last (“10/11/2026 · 50 pts · s…”)',
+      xs[0].p === 120 && xs[0].owed === 1 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && xs[2].m === MINE && never70empty(xs) && /^10\/11\/2026 · 50 pts · s[a-z0-9]{6}$/.test(d), { xs, d });
+    await page.context().close(); });
+
+  // 3. the line refused: nothing is spent, the page says so, and nothing celebrates (the script, then the two calls)
+  await step('the line refused', async () => { const out = [];
+    for (const script of [true, false]) { const page = await openS('look=glass&page=kid&kid=0', script); await set120(page); await ask(page);
+      if (script) await page.evaluate(() => { window.__todoFail = 'todo.rewards_owed'; }); else await refuse(page, 'todo', 'add_item');
+      await page.evaluate(() => { window.__fhSounds = []; }); const conf0 = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._confetti);
+      await yes(page); await page.waitForTimeout(900);
+      const conf = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._confetti);
+      out.push({ script, ...(await sample(page)), conf: conf - conf0, adds: (await calls(page, 'fh_add_points')).length }); await page.context().close(); }
+    ok('36 (R-028): when the rewards list refuses the line (through the script, and with the two calls), no points are spent, the page says “That didn’t go through. No points were spent.”, and nothing celebrates (no confetti, no “… is yours”)',
+      out.every((x) => x.p === 120 && x.owed === 0 && x.m === NOSPEND && x.conf === 0) && out[1].adds === 0, out); });
+
+  // 4. the script answers "not ok" (another screen has spent his points meanwhile): the page shows the failure from the answer, nothing
+  //    was thrown, nothing is owed and his points are as the house has them
+  await step('a refusal answered', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await ask(page);
+    await page.evaluate(() => window.__behind('input_number.riley_points', '30')); const e0 = errs.length; await page.evaluate(() => { window.__calls = []; });
+    await yes(page); await page.waitForTimeout(900); const x = await sample(page), c = await calls(page, 'fh_spend|fh_add_points|add_item');
+    ok('36 (R-028): with the house’s script answering “not ok, short” (another screen spent his points), the page says “That didn’t go through. No points were spent.”, nothing is owed, his points stay 30, one call was made and nothing was thrown',
+      x.m === NOSPEND && x.owed === 0 && x.p === 30 && c.length === 1 && /fh_spend/.test(c[0]) && errs.length === e0, { x, c: c.map((y) => y.slice(0, 70)), errs: errs.slice(e0) });
+    await page.context().close(); });
+
+  // 5. a day off says it worked only once Home Assistant has taken it; refused, it says so
+  await step('a day off', async () => { const out = {};
+    for (const how of ['slow', 'refused']) { const page = await openS('look=glass&page=kid&kid=0', false);
+      await page.evaluate(async () => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k.openDays(); await k.updateComplete; }); await page.waitForTimeout(300);
+      if (how === 'slow') await delay(page, 'input_text', 'set_value', 2000); else await refuse(page, 'input_text', 'set_value');
+      await K(page).locator('.daybtns button').nth(3).click(); await page.waitForTimeout(300); const m1 = await line(page);
+      await page.clock.runFor(2200); await page.waitForTimeout(400); out[how] = { m1, m2: await line(page) }; await page.context().close(); }
+    ok('36 (R-028): a day off says “Marked as a day off.” only once Home Assistant has taken it (nothing said while the call is on its way); refused, it says “That didn’t save. Try again.” and never “Marked as a day off.”',
+      out.slow.m1 === '' && out.slow.m2 === fold('Marked as a day off.') && out.refused.m1 === fold('That didn’t save. Try again.') && out.refused.m2 !== fold('Marked as a day off.'), out); });
+
+  // 6. (N7) a weekly reward spent through the script: its line starts with the date as D/M/YYYY, and a second screen (this page with its
+  //    own storage cleared) counts it from the list and refuses a second spend
+  await step('the date first', async () => { const page = await openS('look=glass&page=kid&kid=0&weekly=1'); await set120(page); await ask(page);
+    await page.evaluate(() => { window.__calls = []; }); await yes(page); await page.waitForTimeout(900);
+    const d = (await owed(page)).find((x) => x.s === 'Riley: Extra screen time')?.d ?? '', c = await calls(page, 'fh_spend');
+    await page.evaluate(async () => { localStorage.clear(); const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._lines = []; await k._loadOwed(); await k.updateComplete; });
+    await page.clock.runFor(6000); await page.waitForTimeout(300); await K(page).locator('.rw').filter({ hasText: 'Extra screen time' }).first().click(); await page.waitForTimeout(400);
+    const m = await line(page), q = await K(page).locator('.rw.ask [data-act="spend-yes"]').count();
+    ok('36 (N7): a weekly reward spent through the house’s script is written “10/11/2026 · 50 pts · <press>” (the date first, D/M/YYYY); a second screen with no note of its own counts it from the list: “You’ve had Extra screen time this week. It comes back on Monday.”, and no spend is offered',
+      c.length === 1 && /^10\/11\/2026 · 50 pts · s[a-z0-9]{6}$/.test(d) && m === fold('You’ve had Extra screen time this week. It comes back on Monday.') && q === 0, { d, c: c.length, m, q });
+    await page.context().close(); });
+
+  // 7. (the break-it review) a press given up as "slow", pressed again: the same press, so it is spent once when the slow run lands
+  await step('pressed again', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await ask(page);
+    await page.evaluate(() => { window.__spendHang = 30000; window.__calls = []; }); await still(page); await yes(page);
+    await page.clock.runFor(25000); await page.waitForTimeout(1200); const m1 = await line(page);
+    await page.clock.runFor(2000); await page.waitForTimeout(300); await ask(page); await yes(page);
+    for (let i = 0; i < 4; i++) { await page.clock.runFor(10000); await page.waitForTimeout(700); }
+    const x = await sample(page), ids = (await calls(page, 'fh_spend')).map((c) => JSON.parse(c.slice(c.indexOf('{'))).id);
+    ok('36 (the break-it review): a spend given up as “Not sure that went through. Look again in a minute.” and pressed again is the same press (one id): when the slow run lands it is spent once (70 points, one reward owed)',
+      m1 === fold('Not sure that went through. Look again in a minute.') && ids.length === 2 && ids[0] === ids[1] && x.p === 70 && x.owed === 1, { m1, ids, x });
+    await page.context().close(); });
+
+  // 8. (the break-it review) another payment landing at the same moment (the points script is queued) is not "not paid": both scripts'
+  //    own text, through the stand-in
+  await step('two at once', async () => { const { runTick } = await import('./lib/tick.mjs');
+    const W = () => ({ now: '2026-11-10T16:20:00+08:00', alsoAdd: 10, states: { 'input_number.riley_points': { state: '120' }, 'input_number.riley_lifetime_points': { state: '300' }, 'input_number.family_jar': { state: '5' } }, lists: { 'todo.rewards_owed': [], 'todo.riley_chores': [{ uid: 'c1', summary: 'Job', status: 'needs_action', description: '+20 @job' }] } });
+    const sp = runTick(ROOT, { script: path.join(ROOT, 'docs/home-assistant/fh_spend.yaml'), world: W(), calls: [{ list: 'todo.rewards_owed', item: 'Riley: Extra screen time', kid: 'riley', cost: 50, id: 'sabc123' }] });
+    const tk = runTick(ROOT, { world: W(), calls: [{ list: 'todo.riley_chores', item: 'c1', done: true, kid: 'riley', points: 20, lifetime: true, jar: 1, grow: 0 }] });
+    ok('36 (the break-it review): with another payment to the same child landing at the same moment, the spend script answers done and keeps the reward owed (120 − 50 + 10 = 80), and the tick script answers done and marks the job paid (120 + 20 + 10 = 150)',
+      sp.answers[0].answer?.reason === 'done' && sp.world.lists['todo.rewards_owed'].length === 1 && sp.world.states['input_number.riley_points'].state === '80'
+      && tk.answers[0].answer?.reason === 'done' && /@paid:2026-11-10$/.test(tk.world.lists['todo.riley_chores'][0].description) && tk.world.states['input_number.riley_points'].state === '150',
+      { sp: [sp.answers[0].answer, sp.world.states['input_number.riley_points']], tk: [tk.answers[0].answer, tk.world.lists['todo.riley_chores'][0].description] }); });
+}
+// ---- end batch 36 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

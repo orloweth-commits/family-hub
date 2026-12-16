@@ -13,6 +13,7 @@
  * ------------------------------------------------------------------ */
 
 import { TICK_FIELDS, TICK_SCRIPT } from './practice';
+import { SPEND_FIELDS, SPEND_SCRIPT } from './spend';
 import { houseUp, heardAt } from './house';
 import { reachable } from './online';
 import { agoWords, forWords, isWall, screenId } from './trust';
@@ -262,8 +263,8 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   // (batch 25, R-040) the automations the card writes, and the two installed by hand from what it gives: each compared with what the card
   // would write now. It reads and names; each name opens the section whose card holds "Update it" (the note reminders, with no section,
   // are written from the row). Nothing is updated by itself.
-  { const row = autosRow(hass, cfg, reads?.autos, ha), tick = tickRow(hass, cfg, ha);
-    const rows = [row, tick].filter((r): r is HealthRow => !!r);
+  { const row = autosRow(hass, cfg, reads?.autos, ha), tick = tickRow(hass, cfg, ha), spend = spendRow(hass, cfg, ha);
+    const rows = [row, tick, spend].filter((r): r is HealthRow => !!r);
     if (rows.length) groups.push({ id: 'autos', title: 'Scripts and automations', rows }); }
 
   // this screen
@@ -329,6 +330,19 @@ export function tickRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolea
   const other = cfg.kids.filter((k) => { const e = kidEntities(k); return e.points !== `input_number.${e.slug}_points`; }).map((k) => k.name);
   if (other.length) return { id: 'tick', name, mark: 'warn', words: `A tick and its points are one act (the script ${TICK_SCRIPT}), except for ${other.join(' and ')}: his points are kept in a helper the script does not read, so his ticks are two calls.` };
   return { id: 'tick', name, mark: 'ok', words: `A tick and its points are one act (the script ${TICK_SCRIPT}).` };
+}
+/** (batch 36, R-028) Whether a spend and its reward are one act: the house's `script.fh_spend` (docs/home-assistant/fh_spend.yaml),
+ *  there, available and taking every field the panel sends. Without it each spend is two calls (the line on the rewards list first). */
+export function spendRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolean): HealthRow | null {
+  if (!cfg.kids?.length) return null;
+  const name = 'Spending points';
+  if (!ha || !hass) return { id: 'spend', name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  const st = hass.states[`script.${SPEND_SCRIPT}`], f = (hass.services?.script?.[SPEND_SCRIPT] as { fields?: Record<string, unknown> } | undefined)?.fields;
+  if (!st) return { id: 'spend', name, mark: 'warn', words: `Each spend is two calls, so a failed second one can leave a reward owed without its points taken. In Home Assistant: add the script ${SPEND_SCRIPT} from the panel’s instructions (docs/home-assistant/${SPEND_SCRIPT}.yaml).` };
+  if (st.state === 'unavailable' || !f || !SPEND_FIELDS.every((k) => k in f)) return { id: 'spend', name, mark: 'warn', words: `The script ${SPEND_SCRIPT} is there but can’t be used, so each spend is two calls. In Home Assistant: paste the script again from the panel’s instructions (docs/home-assistant/${SPEND_SCRIPT}.yaml).` };
+  const other = cfg.kids.filter((k) => { const e = kidEntities(k); return e.points !== `input_number.${e.slug}_points`; }).map((k) => k.name);
+  if (other.length) return { id: 'spend', name, mark: 'warn', words: `A spend and its reward are one act (the script ${SPEND_SCRIPT}), except for ${other.join(' and ')}: his points are kept in a helper the script does not read, so his spends are two calls.` };
+  return { id: 'spend', name, mark: 'ok', words: `A spend and its reward are one act (the script ${SPEND_SCRIPT}).` };
 }
 
 export function autosRow(hass: Hass | undefined, cfg: FamilyHubConfig, held: HealthReads['autos'], ha: boolean): HealthRow | null {

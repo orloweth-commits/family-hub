@@ -1,0 +1,276 @@
+# Family Hub: spend a child's points on a reward and write it on the rewards list, as one act (batch 36, R-028).
+#
+# Its id must be fh_spend, so the panel finds script.fh_spend: in scripts.yaml put it under a line "fh_spend:" (indented), or, in
+# Settings > Automations & scenes > Scripts, make a new script, Edit in YAML, paste this, save, then in its settings set the entity ID
+# to script.fh_spend (the new-script dialog names it from the alias). The panel uses it only when it is there, available and takes every
+# field below; otherwise it makes its two older calls (the line on the rewards list, then script.fh_add_points). The approvals automation
+# ("Approve from a phone") uses it when it has a value. Both call it with a response and read the answer; neither relies on an error.
+# Nothing that exists is changed: it calls script.fh_add_points as it is.
+#
+# Each press has its own id, made by the panel (or the ask's id, from a phone). The line's description is "D/M/YYYY · N pts · <id>",
+# the date first and in the house's time zone (every screen counts a reward's weekly limit from that date), the id last (with a note
+# between, such as "approved from a phone"). A press already on the list is not spent again.
+#
+# Every path ends in `stop` with an answer: { ok, reason }.
+#   ok: true,  reason: done     -> the line written and the points taken (or, with undo, the line taken off and the points given back)
+#   ok: true,  reason: already  -> that press is on the list already: nothing was spent again
+#   ok: false, reason: short    -> not enough points now (another screen spent them): nothing was changed
+#   ok: false, reason: no line  -> the line could not be written: nothing was spent
+#   ok: false, reason: not paid -> the points did not move as asked: the line was taken off again (undo: the line is off, the points did not come back)
+#   ok: false, reason: gone     -> undo only: that press is not on the list, or a parent has handed it over: nothing was changed
+#   ok: false, reason: full     -> undo only: the points would not fit back under the helper's maximum: nothing was changed
+#   ok: false, reason: missing  -> the child's points helper is not a number, the list cannot be read, or the cost is below zero: nothing was changed
+# It is queued: the default (single) would drop a second child's spend with only a log warning, and parallel would let two runs write
+# the same points at once.
+alias: "Family Hub: spend points on a reward"
+description: >-
+  Takes a child's points for a reward and writes the reward on the rewards list in one run, for the Family Hub panel and the approvals
+  automation. A repeat of the same press spends nothing more. Written for the panel: change it there (the repo's
+  docs/home-assistant/fh_spend.yaml), not here.
+mode: queued
+max: 10
+fields:
+  list:
+    name: List
+    description: The rewards list (what is owed)
+    required: true
+    example: todo.rewards_owed
+    selector:
+      entity:
+        domain: todo
+  item:
+    name: Line
+    description: "The line's own words, as the panel writes them: \"<child's name>: <reward>\""
+    required: true
+    selector:
+      text: {}
+  name:
+    name: Reward
+    description: The reward's name, for the logbook
+    selector:
+      text: {}
+  kid:
+    name: Child
+    description: "The child's id: his points are input_number.<id>_points, as script.fh_add_points reads them"
+    required: true
+    example: sample
+    selector:
+      text: {}
+  cost:
+    name: Cost
+    description: The points the reward costs
+    required: true
+    selector:
+      number:
+        min: 0
+        max: 10000
+        mode: box
+  id:
+    name: Press
+    description: The id made for this press (letters and digits)
+    required: true
+    selector:
+      text: {}
+  note:
+    name: Note
+    description: Words kept on the line after the points, such as "approved from a phone"
+    selector:
+      text: {}
+  undo:
+    name: Undo
+    description: true to take that press back (only while its line is still open)
+    selector:
+      boolean: {}
+sequence:
+  - variables:
+      day: "{{ now().strftime('%-d/%-m/%Y') }}"
+      p: "input_number.{{ kid }}_points"
+      n: "{{ cost | default(0) | int(0) }}"
+      back: "{{ undo | default(false) | bool(false) }}"
+      # (the id is matched as the line's last word; anything but letters and digits is dropped, so it is never read as a pattern)
+      pid: "{{ id | default('') | string | regex_replace('[^A-Za-z0-9]', '') }}"
+  - if:
+      - condition: template
+        value_template: "{{ not (states(p) | is_number) or pid == '' or n < 0 }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: missing
+      - stop: The child's points helper is not a number, the press has no id, or the cost is below zero
+        response_variable: answer
+  - action: todo.get_items
+    target:
+      entity_id: "{{ list }}"
+    data:
+      status:
+        - needs_action
+        - completed
+    response_variable: got
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ not (got is defined and got is mapping and list in got) }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: missing
+      - stop: The rewards list cannot be read
+        response_variable: answer
+  - variables:
+      rows: "{{ got[list]['items'] | selectattr('description', 'string') | selectattr('description', 'search', '(^|\\s)' ~ pid ~ '\\s*$') | list }}"
+  # ---- undo: the line comes off only while it is still open, and the points go back only after that
+  - if:
+      - condition: template
+        value_template: "{{ back }}"
+    then:
+      - variables:
+          open: "{{ rows | selectattr('status', 'eq', 'needs_action') | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ open | count == 0 }}"
+        then:
+          - variables:
+              answer:
+                ok: false
+                reason: gone
+          - stop: That press is not open on the list
+            response_variable: answer
+      # (the points must fit back under the helper's own maximum: a value past it is refused, and that would end the run with the line gone)
+      - if:
+          - condition: template
+            value_template: "{{ state_attr(p, 'max') is number and (states(p) | float(0)) + n > state_attr(p, 'max') }}"
+        then:
+          - variables:
+              answer:
+                ok: false
+                reason: full
+          - stop: The points would not fit back
+            response_variable: answer
+      - action: todo.remove_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ open[0].uid }}"
+        continue_on_error: true
+      - action: todo.get_items
+        target:
+          entity_id: "{{ list }}"
+        data:
+          status:
+            - needs_action
+            - completed
+        response_variable: got2
+        continue_on_error: true
+      - variables:
+          still: "{{ (got2[list]['items'] | selectattr('uid', 'eq', open[0].uid) | list | count > 0) if (got2 is defined and got2 is mapping and list in got2) else true }}"
+      - if:
+          - condition: template
+            value_template: "{{ still }}"
+        then:
+          - variables:
+              answer:
+                ok: false
+                reason: gone
+          - stop: The line could not be taken off
+            response_variable: answer
+      - variables:
+          before: "{{ states(p) | float(0) }}"
+      - action: script.fh_add_points
+        data:
+          kid: "{{ kid }}"
+          points: "{{ n }}"
+          lifetime: false
+          reason: "undo reward: {{ name | default(item) }}"
+        continue_on_error: true
+      - variables:
+          answer:
+            ok: "{{ n == 0 or (states(p) | float(0)) != before }}"
+            reason: "{{ 'done' if (n == 0 or (states(p) | float(0)) != before) else 'not paid' }}"
+      - stop: Taken back
+        response_variable: answer
+  # ---- a spend. The same press again spends nothing more
+  - if:
+      - condition: template
+        value_template: "{{ rows | count > 0 }}"
+    then:
+      - variables:
+          answer:
+            ok: true
+            reason: already
+      - stop: That press is on the list already
+        response_variable: answer
+  - if:
+      - condition: template
+        value_template: "{{ (states(p) | float(0)) < n }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: short
+      - stop: Not enough points now
+        response_variable: answer
+  # the line first (its description is built inline, never kept in a variable: Home Assistant turns a result that reads as a number into one)
+  - action: todo.add_item
+    target:
+      entity_id: "{{ list }}"
+    data:
+      item: "{{ item }}"
+      description: "{{ day }} · {{ n }} pts{{ (' · ' ~ note) if (note is defined and note | string | trim != '') else '' }} · {{ pid }}"
+    continue_on_error: true
+  - action: todo.get_items
+    target:
+      entity_id: "{{ list }}"
+    data:
+      status:
+        - needs_action
+    response_variable: got3
+    continue_on_error: true
+  - variables:
+      mine: "{{ (got3[list]['items'] | selectattr('description', 'string') | selectattr('description', 'search', '(^|\\s)' ~ pid ~ '\\s*$') | list) if (got3 is defined and got3 is mapping and list in got3) else [] }}"
+  - if:
+      - condition: template
+        value_template: "{{ mine | count == 0 }}"
+    then:
+      - variables:
+          answer:
+            ok: false
+            reason: no line
+      - stop: The line was not written
+        response_variable: answer
+  # then the points. A script has no catch: the payment is read, not assumed
+  - variables:
+      before: "{{ states(p) | float(0) }}"
+  - action: script.fh_add_points
+    data:
+      kid: "{{ kid }}"
+      points: "{{ 0 - n }}"
+      lifetime: false
+      reason: "reward: {{ name | default(item) }}"
+    continue_on_error: true
+  # (script.fh_add_points is queued: another child's or this child's own tick can land between the read and the payment, so the
+  # payment is judged by whether his points moved at all, never by an exact sum: a helper that did not move was not paid)
+  - if:
+      - condition: template
+        value_template: "{{ n != 0 and (states(p) | float(0)) == before }}"
+    then:
+      # not paid: the line comes off again, so nothing is owed that was not paid for
+      - action: todo.remove_item
+        target:
+          entity_id: "{{ list }}"
+        data:
+          item: "{{ mine[0].uid }}"
+        continue_on_error: true
+      - variables:
+          answer:
+            ok: false
+            reason: not paid
+      - stop: The points did not move as asked
+        response_variable: answer
+  - variables:
+      answer:
+        ok: true
+        reason: done
+  - stop: Done
+    response_variable: answer
