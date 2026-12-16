@@ -12559,7 +12559,7 @@ const R5 = [
         Math.abs(o.scrollLeft - l) > 1 && (o.scrollLeft = l);
       }
       this._rwSliding = !1;
-    }, 700), e.scrollTo({ left: i[s].offsetLeft - i[0].offsetLeft, behavior: qi(e).travel ? "smooth" : "auto" }), this._sound("tap"), Q(i[s].dataset.say ?? "", t);
+    }, 700), e.scrollTo({ left: i[s].offsetLeft - i[0].offsetLeft, behavior: qi(e).travel && s > 0 ? "smooth" : "auto" }), this._sound("tap"), Q(i[s].dataset.say ?? "", t);
   }
   _tabs() {
     const t = !!this.kid.older, i = this.oneAtATime && !this._tabPicked && this._block().dayTodo.length > 0 || t && !this._tabPicked ? "week" : this._tab, s = this._picMode && i === "rewards" && this._rwTiles() > 1, o = i, r = (b, x, w, v = x) => d`<button class="tab tap ${w ? "pwb" : ""}" data-tab=${b} aria-pressed=${String(o === b)} @click=${() => {
