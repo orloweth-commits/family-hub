@@ -141,6 +141,13 @@ console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
     r.after = await page.locator('fh-notes .nsheet').count();
     ok(L, r.open === 1 && /^hiy$/i.test(r.words) && r.nudged === 1 && r.after === 0, r);
   } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+{ const L = 'batch 38: three letters typed in a new note, a tap on the dock: the page and the editor stay, the letters are there, and it has nudged'; let page;
+  try { page = await open('page=notes'); await page.getByRole('button', { name: 'New note' }).click(); await page.waitForTimeout(300);
+    await page.locator('fh-notes textarea.nfield').click(); await press(page, 'hiy'); await page.waitForTimeout(150);
+    await page.locator('family-hub-card nav [data-nav]:not([aria-current="page"]):not([data-nav="dinner"])').first().click(); await page.waitForTimeout(300);
+    const r = { page: await card(page, (c) => c._page), open: await page.locator('fh-notes .nsheet').count(), words: await page.locator('fh-notes textarea.nfield').inputValue().catch(() => ''), nudged: await page.locator('fh-notes .nsheet[data-nudge]').count() };
+    ok(L, r.page === 'notes' && r.open === 1 && /^hiy$/i.test(r.words) && r.nudged === 1, r);
+  } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
 // ---- end batch 38 ----
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

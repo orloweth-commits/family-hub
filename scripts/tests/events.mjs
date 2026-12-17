@@ -301,6 +301,14 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
       const sheet = await page.evaluate(() => document.querySelector('family-hub-card')._sheet);
       ok(L2, sheet === '', sheet);
     } catch (e) { ok(L2, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const L3 = 'batch 38 (a guard): an event opened to change, nothing changed, a tap at (140, 500) closes it as before';
+  { let page; try { page = await open('look=glass', { w: 1920, h: 1080 }); await tapEv(page, 'Pizza night'); await act(page, 'ev-edit').click(); await page.waitForTimeout(300);
+      if (await C(page).locator('fh-pin').count()) await pin(page); await page.waitForTimeout(400);
+      const was = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { sheet: c._sheet, edit: !!c._editEv }; });
+      await page.mouse.click(140, 500); await page.waitForTimeout(400);
+      const sheet = await page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+      ok(L3, was.sheet === 'add' && was.edit && sheet === '', { was, sheet });
+    } catch (e) { ok(L3, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
 }
 // ---- end batch 38 ----
 

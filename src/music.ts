@@ -704,7 +704,7 @@ export class FhMusic extends LitElement {
   private _keep = ls('fh-keep', false);
   private _callTo: string[] = [];
   private _callMsg = '';
-  /** (batch 38, R-097) the words last searched for and last called: once sent, a box's words no longer hold the panel */
+  /** (batch 38, R-097) the words last searched for and last called (each cleared by any change to its box): once sent, a box's words no longer hold the panel; a failed search or call has sent nothing */
   private _searched = ''; private _called = '';
   /** (batch 38) words typed or chosen and not yet sent, in the search box or Call a room's message, while that view shows */
   wordsHeld(): boolean { const t = this._text.trim(), m = this._callMsg.trim(); return (this._tab === 'search' && !!t && t !== this._searched) || (this._tab === 'call' && !!m && m !== this._called); }
@@ -1346,8 +1346,8 @@ export class FhMusic extends LitElement {
   /* ---------------- search ---------------- */
   private async _search(): Promise<void> {
     const text = this._text.trim(); if (!text || this._busy) return;
-    this._busy = true; this._sel = ''; this._searched = text;
-    try { this._hits = await search(this.hass!, text, this._cur?.entity_id); this._keys = false; }
+    this._busy = true; this._sel = '';
+    try { this._hits = await search(this.hass!, text, this._cur?.entity_id); this._keys = false; if (this._text.trim() === text) this._searched = text; }
     catch (e: unknown) { this._hits = []; this._oops('Search didn’t work', e); }
     finally { this._busy = false; }
   }
@@ -1471,7 +1471,7 @@ export class FhMusic extends LitElement {
     // by day anyone may call any room (the parents' room too) with a ready message. After bedtime a call wakes people, so it asks a parent. A message typed in is always a parent's.
     const late = this._late, abed = to.filter((id) => this._abed(id)), typed = line < 0;
     if (!checked && this.pin && (late || abed.length || typed)) { this._pinAsk = { reason: abed.length ? `It is after bedtime. ${this._name(this.hass!.states[abed[0]])} is asleep.` : late ? 'It is after bedtime. A call now could wake someone.' : 'A typed message is spoken out loud. That needs a parent.', run: () => void this._call(true) }; return; }
-    this._lastCall = Date.now(); this._calling = true; this._called = msg;
+    this._lastCall = Date.now(); this._calling = true;
     const h = this._h, lang = this.callLanguage, voice = this.callVoice ? { options: { voice: this.callVoice } } : {}, vol = Math.max(0, Math.min(100, Math.round(this.callVolume)));
     // The house voice (voice.ts), in this order: a ready message is played from its recording when the file is there; otherwise the house
     // voice says it live, made and checked on this screen first (a speaker cannot tell us the sound never came), under the day's allowance;
@@ -1501,6 +1501,8 @@ export class FhMusic extends LitElement {
     if (ma.length) { const url = live ? Promise.resolve(live) : !tts ? Promise.resolve('') : Promise.resolve(h.callApi<{ url?: string }>('POST', 'tts_get_url', { engine_id: tts, message: msg, cache: true, ...(lang ? { language: lang } : {}), ...voice })).then((r) => r?.url ?? '', () => '');
       for (const id of ma) jobs.push(url.then((u) => u ? Promise.resolve(h.callService('music_assistant', 'play_announcement', { url: u, announce_volume: vol }, { entity_id: id })).then(() => true, () => speak(id)) : speak(id))); }
     const done = await Promise.all(jobs), okIds = to.filter((id) => done[[...to.filter((x) => !ma.includes(x)), ...ma].indexOf(id)]);
+    // (batch 38) a call that reached a room has sent its words; one that failed keeps them holding the panel, so they can be tried again
+    if (okIds.length && this._callMsg.trim() === msg) this._called = msg;
     this._calling = false;
     if (!this.isConnected) return;
     const nm = (ids: string[]): string => ids.length === 1 ? this._name(h.states[ids[0]]) : `${ids.length} rooms`;
@@ -1657,7 +1659,7 @@ export class FhMusic extends LitElement {
   private _searchBar(): TemplateResult {
     const hits = this._hits;
     return html`<div class="sbar"><input class="field" inputmode=${shp() === 'phone' ? 'text' : 'none'} aria-label="Search for music" placeholder="A song, an album, a story…" .value=${this._text}
-          @focus=${() => { this._keys = true; }} @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; }} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this._search(); }}>
+          @focus=${() => { this._keys = true; }} @input=${(e: Event) => { this._text = (e.target as HTMLInputElement).value; this._searched = ''; }} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this._search(); }}>
         <button class="pill tap primary" style="height:52px;padding:0 22px;font-size:var(--fs-3)" ?disabled=${this._busy} @click=${() => this._search()}>${this._busy ? 'Looking…' : 'Search'}</button>
         ${hits ? html`<button class="pill tap kbtn" style="height:52px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${this._keys ? 'Hide the keyboard' : 'Show the keyboard'} aria-pressed=${String(this._keys)} @click=${() => { this._keys = !this._keys; }}>Keyboard</button>` : nothing}
         <button class="round tap" style="width:52px;height:52px" aria-label="Close search" @click=${() => { this._tab = this._adding ? 'juke' : this._prev; this._adding = false; }}>${icon('close', 22)}</button></div>`;
@@ -1667,7 +1669,7 @@ export class FhMusic extends LitElement {
     const hits = this._hits, sel = hits?.find((h) => h.uri === this._sel);
     return html`${this._adding ? html`<div class="banner">🎶 Adding to the jukebox for ${this._juke.who || 'everyone'}<span style="flex:1"></span><button class="pill tap" style="height:44px;font-size:var(--fs-2)" @click=${() => { this._adding = false; this._tab = 'juke'; }}>Back</button></div>` : nothing}
       ${this._keys && !hits ? html`<div class="empty" style="flex:1"><span style="color:var(--ink2)">${icon('search', 44)}</span><span>Songs, albums, playlists, stories and radio, from every service at once.</span></div>` : nothing}
-      ${this._keys ? html`<div style="margin:auto 0">${keyboard((k) => { [this._text, this._caps] = typeKey(this._text, k, this._caps); }, this._caps, () => { this._caps = !this._caps; }, true)}</div>` : nothing}
+      ${this._keys ? html`<div style="margin:auto 0">${keyboard((k) => { [this._text, this._caps] = typeKey(this._text, k, this._caps); this._searched = ''; }, this._caps, () => { this._caps = !this._caps; }, true)}</div>` : nothing}
       ${hits && !this._keys ? (hits.length ? html`<div class="hits scrolly" data-fits @scroll=${scrollCue}>${hits.map((h) => html`<button class="hit tap" aria-pressed=${String(h.uri === this._sel)} ?data-lifted=${this._carry?.item === this._hitItems.get(h)} @pointerdown=${(e: PointerEvent) => { if (!this._adding) this._carryDown(e, { item: this._asItem(h) }); }} @click=${() => { if (Date.now() - this._carried > 400) this._sel = h.uri; }}>
           <span class="art" style=${h.img ? `--art:url(${h.img})` : ''}>${h.img ? '' : icon('music', 18)}</span>
           <span class="tx"><b>${h.name}</b><span>${h.sub ?? ''}</span></span><span class="kind">${TYPE_LABEL[h.type] ?? h.type}</span></button>`)}</div>
@@ -1833,7 +1835,7 @@ export class FhMusic extends LitElement {
     const all = this._homeList.filter((p) => !this._off(p)).map((p) => p.entity_id), every = all.length > 0 && all.every((id) => this._callTo.includes(id));
     const flip = (id: string): void => { this._callTo = this._callTo.includes(id) ? this._callTo.filter((x) => x !== id) : [...this._callTo, id]; };
     // a ready message chosen before any room: say what is missing straight away, not after "Say it"
-    const pick = (m: string): void => { this._callMsg = m; if (!this._callTo.length) this._say('Choose a room first'); };
+    const pick = (m: string): void => { this._callMsg = m; this._called = ''; if (!this._callTo.length) this._say('Choose a room first'); };
     const everyone = html`<button class="pill tap rchip" aria-pressed=${String(every)} @click=${() => { this._callTo = every ? [] : all; }}>Everyone</button>`;
     return html`${this._ckeys ? html`<div class="rchips" role="group" aria-label="Rooms to call">${this._list.map((p) => html`<button class="pill tap rchip" ?disabled=${this._off(p)} aria-pressed=${String(this._callTo.includes(p.entity_id))} @click=${() => flip(p.entity_id)}>${this._abed(p.entity_id) ? '☾ ' : ''}${this._name(p)}</button>`)}${everyone}</div>` : html`<div class="callrow">
         <div class="callside"><span class="soft" style="font-size:var(--fs-2)">Tap the rooms to call</span>
@@ -1841,10 +1843,10 @@ export class FhMusic extends LitElement {
           <span style="align-self:flex-start">${everyone}</span></div>
         <div class="bubbles">${CALLS.map((m, i) => html`<button class="bubble tap" aria-pressed=${String(this._callMsg === m)} @click=${() => pick(m)}><span class="bpic" aria-hidden="true">${CALL_PIC[i]}</span>${m}</button>`)}</div></div>`}
       <div class="sayrow">${this._ckeys ? html`<span class="qpics" role="group" aria-label="Ready messages">${CALLS.map((m, i) => html`<button class="qpic tap" aria-pressed=${String(this._callMsg === m)} aria-label=${m} @click=${() => pick(m)}>${CALL_PIC[i]}</button>`)}</span>` : nothing}
-        <input class="field" inputmode=${shp() === 'phone' ? 'text' : 'none'} aria-label="Message to say" placeholder="Or type what to say…" .value=${this._callMsg} @focus=${() => { this._ckeys = true; }} @input=${(e: Event) => { this._callMsg = (e.target as HTMLInputElement).value; }}>
+        <input class="field" inputmode=${shp() === 'phone' ? 'text' : 'none'} aria-label="Message to say" placeholder="Or type what to say…" .value=${this._callMsg} @focus=${() => { this._ckeys = true; }} @input=${(e: Event) => { this._callMsg = (e.target as HTMLInputElement).value; this._called = ''; }}>
         <button class="pill tap primary sayit" ?disabled=${this._calling} ?data-busy=${this._calling} aria-busy=${this._calling ? 'true' : nothing} @click=${() => void this._call()}>${icon('megaphone', 22)} Say it</button>
         ${this._ckeys ? html`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" aria-label="Hide the keyboard" @click=${() => { this._ckeys = false; }}>${icon('close', 22)}</button>` : nothing}</div>
-      ${this._ckeys ? html`<div style="margin:auto 0 0">${keyboard((k) => { [this._callMsg, this._caps] = typeKey(this._callMsg, k, this._caps); }, this._caps, () => { this._caps = !this._caps; }, true)}</div>`
+      ${this._ckeys ? html`<div style="margin:auto 0 0">${keyboard((k) => { [this._callMsg, this._caps] = typeKey(this._callMsg, k, this._caps); this._called = ''; }, this._caps, () => { this._caps = !this._caps; }, true)}</div>`
         : html`<span class="soft" style="font-size:var(--fs-2)">It is spoken over the music in that room, then the music carries on.</span>`}`;
   }
 }

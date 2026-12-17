@@ -306,16 +306,25 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
   const where = (page) => page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { page: c._page, sheet: c._sheet }; });
   const line = async (name, fn) => { let page; try { page = await fn((p) => { page = p; return p; }); } catch (e) { ok(name, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } };
   /* the preview's music is paused first, so home is the planner */
-  const L1 = 'batch 38: three letters typed in Groceries’ box, the panel left: at 36 s the page and the letters are still there; at 3 min 5 s it has gone home';
-  await line(L1, async (keep) => { const page = keep(await open('look=glass&page=groceries&home=30')); await hush(page); const G = page.locator('fh-groceries');
+  /* the screensaver on at three minutes and no kitchen timer (it would hold the screensaver off): on the wall the screensaver's three minutes and the words' three minutes meet, and the words still end then */
+  const L1 = 'batch 38: three letters typed in Groceries’ box on the panel’s keys, the screensaver due at three minutes, the panel left: at 36 s and at 2 min 50 s the page and the letters are still there; at 3 min 5 s it has gone home';
+  await line(L1, async (keep) => { const page = keep(await open('look=glass&page=groceries&home=30&idle=3&artn=3')); await hush(page); const G = page.locator('fh-groceries');
     await G.locator('.entry .field').dispatchEvent('pointerdown'); await page.waitForTimeout(400); await typeKeys(G, 'kiw');
-    await page.clock.runFor(36_000); await page.waitForTimeout(200); const at36 = { ...(await where(page)), words: await G.locator('.entry .field').inputValue().catch(() => '') };
-    await page.clock.runFor(149_000); await page.waitForTimeout(300); const at185 = await where(page);
-    ok(L1, at36.page === 'groceries' && at36.words === 'Kiw' && at185.page === 'planner', { at36, at185 }); });
+    const look = async () => ({ ...(await where(page)), words: await G.locator('.entry .field').inputValue().catch(() => '') });
+    await page.clock.runFor(36_000); await page.waitForTimeout(200); const at36 = await look();
+    await page.clock.runFor(134_000); await page.waitForTimeout(200); const at170 = await look();
+    await page.clock.runFor(15_000); await page.waitForTimeout(300); const at185 = await where(page);
+    ok(L1, at36.page === 'groceries' && at36.words === 'Kiw' && at170.page === 'groceries' && at170.words === 'Kiw' && at185.page === 'planner', { at36, at170, at185 }); });
   const L2 = 'batch 38 (a guard): with Groceries’ box empty, the panel goes home at the plain wait (gone by 36 s)';
-  await line(L2, async (keep) => { const page = keep(await open('look=glass&page=groceries&home=30')); await hush(page); await page.mouse.click(1900, 300);
+  await line(L2, async (keep) => { const page = keep(await open('look=glass&page=groceries&home=30&timer=0')); await hush(page);
     await page.clock.runFor(36_000); await page.waitForTimeout(300); const at36 = await where(page);
     ok(L2, at36.page === 'planner', at36); });
+  const L2b = 'batch 38 (a guard): a grocery typed and added (the box empty again): the panel goes home at the plain wait (gone by 36 s)';
+  await line(L2b, async (keep) => { const page = keep(await open('look=glass&page=groceries&home=30&timer=0')); await hush(page); const G = page.locator('fh-groceries');
+    await G.locator('.entry .field').dispatchEvent('pointerdown'); await page.waitForTimeout(400); await typeKeys(G, 'kiw'); await G.locator('.entry .lead').click(); await page.waitForTimeout(400);
+    const box = await G.locator('.entry .field').inputValue().catch(() => '?');
+    await page.clock.runFor(36_000); await page.waitForTimeout(300); const at36 = await where(page);
+    ok(L2b, box === '' && at36.page === 'planner', { box, at36 }); });
   const dinner = async (page) => { await C(page).locator('[data-act="dinner"]').click(); await page.waitForTimeout(400); const sheet = C(page).locator('.sheet[data-sheet="dinner"]');
     await sheet.locator('[data-day]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(300); await typeKeys(sheet, 'piz'); return sheet; };
   const L3 = 'batch 38: three letters typed as a dinner plan, the panel left: at 36 s the sheet and the letters are still there; at 3 min 5 s it has gone home';

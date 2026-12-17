@@ -207,7 +207,9 @@ export class FhNotes extends LitElement {
   private _was = '';
   /** (batch 38) words typed in the editor and not yet saved: they hold the panel three minutes, and a press outside nudges the sheet rather than closing it */
   wordsHeld(): boolean { return !!this._edit && (!!this._item.trim() || wordsOf(this._edit) !== this._was); }
-  private _outside(e: Event): void { if (e.target !== e.currentTarget) return; if (this.wordsHeld()) nudge(this.renderRoot.querySelector('.nsheet')); else this._close(); }
+  /** (batch 38) the editor shakes its head: a press outside it, or on the card's dock, while it holds unsent words */
+  nudgeEditor(): void { nudge(this.renderRoot.querySelector('.nsheet')); }
+  private _outside(e: Event): void { if (e.target !== e.currentTarget) return; if (this.wordsHeld()) this.nudgeEditor(); else this._close(); }
 
   private async _save(): Promise<void> {
     const n = this._edit; if (!n || !this.hass || this._busy) return;

@@ -742,7 +742,9 @@ export class FamilyHubCard extends LitElement {
   private _goHome(idleFor: number, idle: number): void {
     // (batch 16, R-033) a note written on this screen opens once the screen has gone home or the screensaver has come up: the parent has walked away
     if (this._art.on) releaseNotes();
-    if (this._art.on || this._fingerDown) return;
+    // (batch 38's review) words held in a box keep the page three minutes, the screensaver's own wait: under the screensaver they then go
+    // home with the page, so a box's words have an end and are not shown to the next person to wake the panel
+    if (this._fingerDown || (this._art.on && !(idleFor > MIDWAY_MS && this._wordsHeld()))) return;
     // (batch 18 of the December review's plan, R-105) the owner's asks of 2 to 4 Dec were for the wall: a phone-sized screen, and a screen marked
     // a parent's own, never go home by themselves. One thing still closes there: an open Medicine sheet, whose record was read when it opened,
     // so a sheet left for hours would show an old record that looks live
@@ -808,7 +810,7 @@ export class FamilyHubCard extends LitElement {
     { what: 'Settings, Add event, Ask, the wall\'s hidden sheet, House info', home: true, art: true, reload: true, on: () => ['settings', 'add', 'chat', 'wall', 'sitter'].includes(this._sheet) },
     { what: 'any other open sheet (More, Medicine, Looks…)', home: false, art: true, reload: true, on: () => !!this._sheet },
     { what: 'the PIN pad', home: true, art: true, reload: true, on: () => !!this._pinAsk },
-    { what: 'a half-written note', home: true, art: false, reload: false, on: () => !!this._nt.text },
+    { what: 'a half-written note', home: true, art: false, reload: false, on: () => this._sheet === 'noticed' && !!this._nt.text.trim() },
     // (batch 38, R-097; question 3b's default) a box with words typed and not yet sent keeps the panel three minutes, as a half-written note
     // does: Groceries, Music's search and Call a room's message, a note on Notes, a dinner plan. Going home only: nothing is stored, and the
     // screensaver and a reload are not held (Settings' unsaved changes still go at three minutes, as before: section 9.2)
@@ -827,6 +829,14 @@ export class FamilyHubCard extends LitElement {
     { what: 'a child\'s timer running', home: false, art: true, reload: false, on: () => !this._nightManual && this._timers(true, LATE_MS).length > 0 },
     { what: 'an unsaved drawing touched in the last three minutes', home: true, art: true, reload: true, on: () => { const d = this._drawingShown(); return !!d && d._blank === false && Date.now() - this._lastTouch < MIDWAY_MS && !this._nightManual; } },
   ];
+  /** (batch 38's review) the Notes editor sits over the page, not over the dock: while it holds unsent words a press on the dock nudges it
+   *  (the same as a press outside it), rather than taking the page and its words away. Its Cancel or X still closes it */
+  private _notesHold(): boolean {
+    if (this._page !== 'notes') return false;
+    const n = this.renderRoot.querySelector('fh-notes') as (HTMLElement & HoldsWords & { nudgeEditor?: () => void }) | null;
+    if (!n?.wordsHeld?.()) return false;
+    n.nudgeEditor?.(); return true;
+  }
   /** (batch 38) a page's box (Groceries, Music, Notes) or the dinner plan holds words not yet sent or saved */
   private _wordsHeld(): boolean {
     if (this._sheet === 'dinner' && this._dinnerWords()) return true;
@@ -844,7 +854,9 @@ export class FamilyHubCard extends LitElement {
   /** (batch 38) a press outside a sheet closes it, unless the sheet holds unsent words: then it nudges, so the press is answered, and stays. Its X still closes it */
   private _closeOutside(s: Sheet, close: () => void): void {
     if (!this._sheetWords(s)) { close(); return; }
-    nudge(s === 'add' ? this.renderRoot.querySelector('fh-add-event')?.shadowRoot?.querySelector('.box') : this.renderRoot.querySelector('.scrim > .sheet'));
+    const add = s === 'add' ? this.renderRoot.querySelector('fh-add-event') as (HTMLElement & { shutList?: () => void }) | null : null;
+    add?.shutList?.();
+    nudge(add ? add.shadowRoot?.querySelector('.box') : this.renderRoot.querySelector('.scrim > .sheet'));
   }
   private _held(col: 'home' | 'art' | 'reload'): boolean { return this._holds.some((h) => h[col] && h.on()); }
   private _midWay(): boolean { return this._held('home'); }
@@ -2498,7 +2510,7 @@ export class FamilyHubCard extends LitElement {
     const mp = this._config.music_player, playing = !!mp && this.hass?.states[mp]?.state === 'playing';
     const live = this._artData(playing);
     const item = (ic: string, label: string, on: () => void, current = false, nav = ic) =>
-      html`<button class="item tap" data-nav=${nav} aria-current=${current ? 'page' : 'false'} ?data-playing=${ic === 'music' && playing} @click=${() => { sfx('nav'); on(); }}>${art(ic, 26, live)}<span class="lb" data-t=${label}>${label}</span></button>`;
+      html`<button class="item tap" data-nav=${nav} aria-current=${current ? 'page' : 'false'} ?data-playing=${ic === 'music' && playing} @click=${() => { if (this._notesHold()) return; sfx('nav'); on(); }}>${art(ic, 26, live)}<span class="lb" data-t=${label}>${label}</span></button>`;
     const kids = this._config.kids ?? [];
     // on a child's page the dock is his face and the way home: nothing else to look at or press
     if (this._page === 'kid' && kids[this._kid]) { const k = kids[this._kid], e = kidEntities(k), raw = this.hass?.states[e.avatar]?.state, look = raw || k.look ? decodeLook(raw, k.look ? decodeLook(k.look) : {}) : null;
