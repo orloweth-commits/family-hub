@@ -488,6 +488,31 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
     ok('batch 19 (R-114): "Hide the player" is at least 44 card px both ways', b.length > 0 && b.every(([w, h]) => w >= 43.5 && h >= 43.5), b);
     await shut(page); }); }
 // ---- end batch 19 ----
+// ---- batch 38 (R-097 in part): words typed in Call a room's message or Music's search keep the panel three minutes ----
+{ const hush = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') c.hass.states[id] = { ...x, state: 'paused' }; c.hass = { ...c.hass }; await c.updateComplete; });
+  const where = (page) => page.evaluate(() => document.querySelector('family-hub-card')._page);
+  /* the preview's music is paused first, so home is the planner, not Music; no kitchen timer, and typed on the panel's keys, as on the wall
+     (the screensaver's three minutes and the words' three minutes meet) */
+  const keys = async (page, word) => { for (const k of word) await M(page).locator('.keys .key').filter({ hasText: new RegExp(`^${k}$`, 'i') }).first().click(); };
+  for (const [tab, box, what] of [['call', '.sayrow .field', 'a call message'], ['search', '.sbar .field', 'a Music search']]) {
+    const L = `batch 38: three letters typed as ${what} on the panel's keys, the screensaver due at three minutes, the panel left: at 36 s and at 2 min 50 s Music and the letters are still there; at 3 min 5 s it has gone home`; let page;
+    try { page = await open(`page=music&mtab=${tab}&home=30&idle=3&artn=3`); await hush(page); const f = M(page).locator(box).first();
+      await f.click(); await page.waitForTimeout(400); await keys(page, 'hel'); await page.waitForTimeout(200);
+      const look = async () => ({ page: await where(page), words: await f.inputValue().catch(() => '') });
+      await page.clock.runFor(36_000); await page.waitForTimeout(200); const at36 = await look();
+      await page.clock.runFor(134_000); await page.waitForTimeout(200); const at170 = await look();
+      await page.clock.runFor(15_000); await page.waitForTimeout(300); const at185 = await where(page);
+      ok(L, at36.page === 'music' && at36.words === 'Hel' && at170.page === 'music' && at170.words === 'Hel' && at185 === 'planner', { at36, at170, at185 });
+    } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const G = 'batch 38 (a guard): a search typed and run: its words are sent, and the panel goes home at the plain wait (gone by 36 s)'; let page;
+  try { page = await open('page=music&mtab=search&home=30&timer=0'); await hush(page); const f = M(page).locator('.sbar .field').first();
+    await f.click(); await page.waitForTimeout(400); await keys(page, 'blu'); await M(page).locator('.sbar .pill.primary').click(); await page.waitForTimeout(1500);
+    const r = { words: await f.inputValue().catch(() => '') };
+    await page.clock.runFor(36_000); await page.waitForTimeout(300); r.at36 = await where(page);
+    ok(G, r.words === 'Blu' && r.at36 === 'planner', r);
+  } catch (e) { ok(G, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); }
+}
+// ---- end batch 38 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 

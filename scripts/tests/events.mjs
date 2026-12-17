@@ -287,6 +287,30 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { page = await open(`
       ok(`26: 20 seconds before an event the next chip on ${name} says "now", never "in 0 min"`, t.includes(title) && /· now$/.test(t) && !/in 0 min/.test(t), t); await page.context().close();
     } catch (e) { ok(`26: the next chip's "now" on ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } } }
 // ---- end batch 26 ----
+// ---- batch 38 (R-097 in part): a tap outside Add event holding unsent words does not close it ----
+{ const at = async () => { const page = await open('look=glass', { w: 1920, h: 1080 }); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._editEv = null; c._sheet = 'add'; await c.updateComplete; }); await page.waitForTimeout(600); return page; };
+  const AE = (page) => page.locator('family-hub-card fh-add-event');
+  const L1 = 'batch 38: three letters typed in Add event, a tap at (140, 500): the sheet is still open, the letters are there, and it has nudged';
+  { let page; try { page = await at(); const f = AE(page).getByRole('textbox', { name: 'What’s on' }); await f.click(); await f.pressSequentially('Swi'); await page.waitForTimeout(200);
+      await page.mouse.click(140, 500); await page.waitForTimeout(150);
+      const r = { sheet: await page.evaluate(() => document.querySelector('family-hub-card')._sheet), words: await f.inputValue().catch(() => ''), nudged: await AE(page).locator('.box[data-nudge]').count() };
+      ok(L1, r.sheet === 'add' && r.words === 'Swi' && r.nudged === 1, r);
+    } catch (e) { ok(L1, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const L2 = 'batch 38 (a guard): with nothing typed, a tap at (140, 500) closes Add event as before';
+  { let page; try { page = await at(); await page.mouse.click(140, 500); await page.waitForTimeout(400);
+      const sheet = await page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+      ok(L2, sheet === '', sheet);
+    } catch (e) { ok(L2, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const L3 = 'batch 38 (a guard): an event opened to change, nothing changed, a tap at (140, 500) closes it as before';
+  { let page; try { page = await open('look=glass', { w: 1920, h: 1080 }); await tapEv(page, 'Pizza night'); await act(page, 'ev-edit').click(); await page.waitForTimeout(300);
+      if (await C(page).locator('fh-pin').count()) await pin(page); await page.waitForTimeout(400);
+      const was = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { sheet: c._sheet, edit: !!c._editEv }; });
+      await page.mouse.click(140, 500); await page.waitForTimeout(400);
+      const sheet = await page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+      ok(L3, was.sheet === 'add' && was.edit && sheet === '', { was, sheet });
+    } catch (e) { ok(L3, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+}
+// ---- end batch 38 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

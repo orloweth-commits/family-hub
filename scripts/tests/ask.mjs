@@ -97,6 +97,25 @@ const st = (page) => page.evaluate(() => ({ said: window.__said, played: window.
   } catch (e) { ok(`28 (R-046) (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
 }
 // ---- end batch 28 ----
+// ---- batch 38 (R-097 in part): Ask keeps nothing once closed; a tap outside it while a question is typed does not close it ----
+{ const sheetOf = (page) => page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+  const L1 = 'batch 38 (a guard): three letters typed in Ask, closed by its X and opened again: the box is empty';
+  { let page; try { page = await open('look=glass&page=planner', { tts: false }); const f = CH(page).locator('input.field');
+      await f.click(); await f.pressSequentially('Why'); await page.waitForTimeout(150);
+      await page.locator('family-hub-card .sheet.chatsheet .shead .xbtn').click(); await page.waitForTimeout(400); const shut = await sheetOf(page);
+      await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'chat'; }); await page.waitForTimeout(600);
+      const r = { shut, sheet: await sheetOf(page), words: await CH(page).locator('input.field').inputValue().catch(() => 'none') };
+      ok(L1, r.shut === '' && r.sheet === 'chat' && r.words === '', r);
+    } catch (e) { ok(L1, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const L2 = 'batch 38: three letters typed in Ask, a tap at (140, 500): the sheet is still open, the letters are there, and it has nudged';
+  { let page; try { page = await open('look=glass&page=planner', { tts: false }); const f = CH(page).locator('input.field');
+      await f.click(); await f.pressSequentially('Why'); await page.waitForTimeout(150);
+      await page.mouse.click(140, 500); await page.waitForTimeout(150);
+      const r = { sheet: await sheetOf(page), words: await f.inputValue().catch(() => ''), nudged: await page.locator('family-hub-card .scrim > .sheet.chatsheet[data-nudge]').count() };
+      ok(L2, r.sheet === 'chat' && r.words === 'Why' && r.nudged === 1, r);
+    } catch (e) { ok(L2, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+}
+// ---- end batch 38 ----
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

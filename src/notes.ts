@@ -6,6 +6,7 @@ import { keyboard, keysCss, typeKey } from './keys';
 import { FitController, getShape, linger, sfx, watched, wasSlow, SLOW_SAY } from './util';
 import { slotVar, type CalEvent, type ColourSlot, type FamilyHubConfig, type Hass } from './types';
 import './pin';
+import { nudge } from './nudge';
 
 /**
  * The Notes page (0.38.52): the family's noticeboard. Post-it notes, lists that tick off (packing for a trip), and reminders that
@@ -46,6 +47,8 @@ export const TEMPLATES: [string, string[]][] = [
   ['Swimming', ['Swimmers', 'Towel', 'Goggles', 'Cap', 'Thongs', 'Clothes to change into', 'Water bottle']]
 ];
 const MAX_ITEMS = 60;
+/** (batch 38) a note's typed words, to tell whether any were typed since the editor opened */
+const wordsOf = (n: Pick<Note, 'title' | 'text' | 'items'>): string => JSON.stringify([n.title.trim(), n.text.trim(), n.items.map((i) => i.t)]);
 
 /* ---------------- reading and writing the list ---------------- */
 const pad = (n: number): string => String(n).padStart(2, '0');
@@ -196,10 +199,17 @@ export class FhNotes extends LitElement {
     sfx('open');
     const me = this.people.length === 1 ? this.people[0].name : '';
     this._edit = { uid: '', title: d.title ?? '', text: '', kind, items: [], colour: kind === 'list' ? 'blue' : 'yellow', from: me, to: 'Everyone', pin: false, remind: d.remind, sent: false, event: d.event, at: Date.now(), done: false };
-    this._field = this._phone ? '' : kind === 'list' && d.title ? 'item' : 'title'; this._caps = true; this._item = ''; this._when = !!d.remind;
+    this._field = this._phone ? '' : kind === 'list' && d.title ? 'item' : 'title'; this._caps = true; this._item = ''; this._when = !!d.remind; this._was = wordsOf(this._edit);
   }
-  private _open(n: Note): void { sfx('open'); this._edit = structuredClone(n); this._field = ''; this._item = ''; this._when = false; }
+  private _open(n: Note): void { sfx('open'); this._edit = structuredClone(n); this._was = wordsOf(n); this._field = ''; this._item = ''; this._when = false; }
   private _close(): void { sfx('close'); this._edit = null; this._field = ''; }
+  /** (batch 38, R-097) the editor's words as it opened, so only words typed since hold it */
+  private _was = '';
+  /** (batch 38) words typed in the editor and not yet saved: they hold the panel three minutes, and a press outside nudges the sheet rather than closing it */
+  wordsHeld(): boolean { return !!this._edit && (!!this._item.trim() || wordsOf(this._edit) !== this._was); }
+  /** (batch 38) the editor shakes its head: a press outside it, or on the card's dock, while it holds unsent words */
+  nudgeEditor(): void { nudge(this.renderRoot.querySelector('.nsheet')); }
+  private _outside(e: Event): void { if (e.target !== e.currentTarget) return; if (this.wordsHeld()) this.nudgeEditor(); else this._close(); }
 
   private async _save(): Promise<void> {
     const n = this._edit; if (!n || !this.hass || this._busy) return;
@@ -319,7 +329,7 @@ export class FhNotes extends LitElement {
     const soon = this.events.filter((e) => e.start.getTime() > now.getTime() - 86_400_000 && e.start.getTime() < now.getTime() + 60 * 86_400_000).slice(0, 8);
     const keys = !this._phone && !!this._field;
     const set = (f: () => void): void => { f(); this.requestUpdate(); };
-    return html`<div class="nview" @click=${(e: Event) => { if (e.target === e.currentTarget) this._close(); }}>
+    return html`<div class="nview" @click=${(e: Event) => this._outside(e)}>
       <section class="glass sheet nsheet ${keys ? 'typing' : ''}" role="dialog" aria-modal="true" aria-label=${n.uid ? 'Change the note' : n.kind === 'list' ? 'A new list' : 'A new note'} style="--paper:${paper(n.colour)}">
         <div class="nshead">
           <div class="seg" role="group" aria-label="Kind">${(['note', 'list'] as const).map((k) => html`<button class="pill tap" aria-pressed=${String(n.kind === k)} @click=${() => set(() => { n.kind = k; })}>${k === 'note' ? 'Note' : 'List'}</button>`)}</div>
