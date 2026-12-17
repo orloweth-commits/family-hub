@@ -281,6 +281,8 @@ export class FhChat extends LitElement {
   private get _timed(): boolean { return !!this.who && this.minutes > 0; }
   private _bubbles: Bubble[] = [];
   private _typed = '';
+  /** (batch 38, R-097) a question typed and not yet sent: a press outside the sheet does not close it. Nothing is kept once it closes */
+  wordsHeld(): boolean { return !!this._typed.trim(); }
   private _caps = true;
   private _keys = false;
   private _busy = false;

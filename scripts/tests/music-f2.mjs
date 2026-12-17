@@ -488,6 +488,20 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
     ok('batch 19 (R-114): "Hide the player" is at least 44 card px both ways', b.length > 0 && b.every(([w, h]) => w >= 43.5 && h >= 43.5), b);
     await shut(page); }); }
 // ---- end batch 19 ----
+// ---- batch 38 (R-097 in part): words typed in Call a room's message or Music's search keep the panel three minutes ----
+{ const hush = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') c.hass.states[id] = { ...x, state: 'paused' }; c.hass = { ...c.hass }; await c.updateComplete; });
+  const where = (page) => page.evaluate(() => document.querySelector('family-hub-card')._page);
+  /* the preview's music is paused first, so home is the planner, not Music */
+  for (const [tab, box, what] of [['call', '.sayrow .field', 'a call message'], ['search', '.sbar .field', 'a Music search']]) {
+    const L = `batch 38: three letters typed as ${what}, the panel left: at 36 s Music and the letters are still there; at 3 min 5 s it has gone home`; let page;
+    try { page = await open(`page=music&mtab=${tab}&home=30`); await hush(page); const f = M(page).locator(box).first();
+      await f.click(); await page.waitForTimeout(300); await f.pressSequentially('Hel'); await page.waitForTimeout(200);
+      await page.clock.runFor(36_000); await page.waitForTimeout(200); const at36 = { page: await where(page), words: await f.inputValue().catch(() => '') };
+      await page.clock.runFor(149_000); await page.waitForTimeout(300); const at185 = await where(page);
+      ok(L, at36.page === 'music' && at36.words === 'Hel' && at185 === 'planner', { at36, at185 });
+    } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+}
+// ---- end batch 38 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 

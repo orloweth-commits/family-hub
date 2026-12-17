@@ -161,6 +161,8 @@ export class FhAddEvent extends LitElement {
   private _pickFor: 'date' | 'until' = 'date';
   private _notes = '';
   private _notes0 = '';
+  /** (batch 38, R-097) words typed and not yet added or saved (what an edit opened with does not count): a press outside the sheet then nudges it and it stays */
+  wordsHeld(): boolean { const e = this.edit; return this._t.trim() !== (e?.title ?? '').trim() || this._loc.trim() !== (e?.location ?? '').trim() || this._notes.trim() !== (e ? this._notes0 : '').trim(); }
   private _t = '';
   private _loc = '';
   private _in: 'what' | 'where' | 'notes' = 'what';

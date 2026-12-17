@@ -50,6 +50,7 @@ import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num,
 import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
+import { nudge, type HoldsWords } from './nudge';
 import { afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
@@ -91,7 +92,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.96';
+const VERSION = '0.38.97';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -808,6 +809,10 @@ export class FamilyHubCard extends LitElement {
     { what: 'any other open sheet (More, Medicine, Looks…)', home: false, art: true, reload: true, on: () => !!this._sheet },
     { what: 'the PIN pad', home: true, art: true, reload: true, on: () => !!this._pinAsk },
     { what: 'a half-written note', home: true, art: false, reload: false, on: () => !!this._nt.text },
+    // (batch 38, R-097; question 3b's default) a box with words typed and not yet sent keeps the panel three minutes, as a half-written note
+    // does: Groceries, Music's search and Call a room's message, a note on Notes, a dinner plan. Going home only: nothing is stored, and the
+    // screensaver and a reload are not held (Settings' unsaved changes still go at three minutes, as before: section 9.2)
+    { what: 'words typed and not yet sent', home: true, art: false, reload: false, on: () => this._wordsHeld() },
     { what: 'typing in a box', home: false, art: true, reload: true, on: () => { const f = this._focused(); return !!f && (f.matches('input, textarea, select') || f.isContentEditable); } },
     // someone choosing music is given longer, but only while something is actually playing
     { what: 'choosing music while something plays (ten minutes)', home: false, art: true, reload: true, on: () => this._page === 'music' && Date.now() - this._musicAt < 10 * 60_000 && Object.values(this.hass?.states ?? {}).some((x) => x.entity_id.startsWith('media_player.') && x.state === 'playing') },
@@ -822,6 +827,25 @@ export class FamilyHubCard extends LitElement {
     { what: 'a child\'s timer running', home: false, art: true, reload: false, on: () => !this._nightManual && this._timers(true, LATE_MS).length > 0 },
     { what: 'an unsaved drawing touched in the last three minutes', home: true, art: true, reload: true, on: () => { const d = this._drawingShown(); return !!d && d._blank === false && Date.now() - this._lastTouch < MIDWAY_MS && !this._nightManual; } },
   ];
+  /** (batch 38) a page's box (Groceries, Music, Notes) or the dinner plan holds words not yet sent or saved */
+  private _wordsHeld(): boolean {
+    if (this._sheet === 'dinner' && this._dinnerWords()) return true;
+    return !!(this.renderRoot.querySelector('fh-groceries, fh-music, fh-notes') as (HTMLElement & HoldsWords) | null)?.wordsHeld?.();
+  }
+  /** the dinner being edited differs from what is kept for that day (what it opened with does not count) */
+  private _dinnerWords(): boolean { const d = this._dn; return !!d.day && (d.text.trim() !== (this._dinners[d.day]?.text ?? '').trim() || !!d.buy.trim()); }
+  /** (batch 38, R-097) a sheet whose box holds words not yet sent: Add event, Ask, the note for a child, the dinner plan */
+  private _sheetWords(s: Sheet): boolean {
+    if (s === 'add' || s === 'chat') return !!(this.renderRoot.querySelector(s === 'add' ? 'fh-add-event' : 'fh-chat') as (HTMLElement & HoldsWords) | null)?.wordsHeld?.();
+    if (s === 'noticed') return !!this._nt.text.trim();
+    if (s === 'dinner') return this._dinnerWords();
+    return false;
+  }
+  /** (batch 38) a press outside a sheet closes it, unless the sheet holds unsent words: then it nudges, so the press is answered, and stays. Its X still closes it */
+  private _closeOutside(s: Sheet, close: () => void): void {
+    if (!this._sheetWords(s)) { close(); return; }
+    nudge(s === 'add' ? this.renderRoot.querySelector('fh-add-event')?.shadowRoot?.querySelector('.box') : this.renderRoot.querySelector('.scrim > .sheet'));
+  }
   private _held(col: 'home' | 'art' | 'reload'): boolean { return this._holds.some((h) => h[col] && h.on()); }
   private _midWay(): boolean { return this._held('home'); }
   private _onTick(): void {
@@ -2570,7 +2594,7 @@ export class FamilyHubCard extends LitElement {
     if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-frames=${() => void this._countFrames()} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
       @pin=${(e: CustomEvent<{ reason: string; run: () => void; cancel?: () => void; strict?: boolean; sheet?: string }>) => { this._pinAsk = { ...e.detail }; }}></fh-settings>`;
     if (s === 'add') return html`<fh-add-event .hass=${this.hass} .calendars=${this._config.calendars ?? []} .defaultCal=${this._config.add_calendar ?? ''} .edit=${this._editEv} .scope=${this._editEv ? this._editScope : ''} .places=${this._config.address_search !== false}
-      ?data-closing=${out} @click=${close} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
+      ?data-closing=${out} @click=${() => this._closeOutside('add', close)} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
       @failed=${(e: CustomEvent<string>) => this._say(`${e.detail} was not ${this._editEv ? 'changed' : 'added'}: Home Assistant did not answer`, 8000)}></fh-add-event>`;
     if (s === 'chat') { const ch = this._config.chat, hv = houseVoice(), name = ch?.name || 'Ask', kids = this._config.kids ?? [];
       if (!ch?.agent) return nothing;
@@ -2585,14 +2609,14 @@ export class FamilyHubCard extends LitElement {
           <button class="whobtn tap" data-who="parent" @click=${() => { const run = (): void => { this._asker = ''; }; sfx('tap'); if (this._config.parent_pin) this._pinAsk = { reason: 'Ask as a parent?', run, sheet: 'chat' }; else run(); }}>
             <span class="avatar" style="width:104px;height:104px;background:var(--chip-strong);color:var(--ink)">${icon('lock', 40)}</span><span class="wn">A parent</span></button>
         </div>` : nothing;
-      return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
+      return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) this._closeOutside('chat', close); }}>
         <section class="glass sheet chatsheet" tabindex="-1" role="dialog" aria-modal="true" aria-label=${name} ?data-who=${who === null}>${this._sheetHead(name, who === null ? 'Who is asking?' : pics ? 'Tap a picture.' : 'Ask a question, or tap a picture.')}
           <p class="ainote">${AI_NOTE}</p>
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
             .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { const kp = pics || this._picKid; if (kp && kidRest()) { say(KID_SAY); return; } this._pinAsk = { ...e.detail, sheet: 'chat', kid: kp }; }}></fh-chat>`)}</section></div>`; }
     if (s === 'holiday') return this._holSheet(out, close);
     const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
-    return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
+    return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) this._closeOutside(s, close); }}>
       <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
         data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
   }

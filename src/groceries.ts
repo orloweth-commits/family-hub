@@ -209,6 +209,8 @@ export class FhGroceries extends LitElement {
   recipients: GroceryRecipient[] = [];
   private _items: TodoItem[] = [];
   private _typed = '';
+  /** (batch 38, R-097) words typed in the box and not yet added hold the panel three minutes */
+  wordsHeld(): boolean { return !!this._typed.trim(); }
   private _caps = true;
   private _toast = '';
   private _unsub?: () => void;

@@ -704,6 +704,10 @@ export class FhMusic extends LitElement {
   private _keep = ls('fh-keep', false);
   private _callTo: string[] = [];
   private _callMsg = '';
+  /** (batch 38, R-097) the words last searched for and last called: once sent, a box's words no longer hold the panel */
+  private _searched = ''; private _called = '';
+  /** (batch 38) words typed or chosen and not yet sent, in the search box or Call a room's message, while that view shows */
+  wordsHeld(): boolean { const t = this._text.trim(), m = this._callMsg.trim(); return (this._tab === 'search' && !!t && t !== this._searched) || (this._tab === 'call' && !!m && m !== this._called); }
   private _pinAsk: { reason: string; run: () => void; no?: () => void; vol?: boolean } | null = null;
   /** Raises of sleeping bedrooms waiting on one "Turn … up?" pad (batch 62): what each would send. */
   private _volWait: Record<string, { v: number; from?: number }> = {};
@@ -1342,7 +1346,7 @@ export class FhMusic extends LitElement {
   /* ---------------- search ---------------- */
   private async _search(): Promise<void> {
     const text = this._text.trim(); if (!text || this._busy) return;
-    this._busy = true; this._sel = '';
+    this._busy = true; this._sel = ''; this._searched = text;
     try { this._hits = await search(this.hass!, text, this._cur?.entity_id); this._keys = false; }
     catch (e: unknown) { this._hits = []; this._oops('Search didn’t work', e); }
     finally { this._busy = false; }
@@ -1467,7 +1471,7 @@ export class FhMusic extends LitElement {
     // by day anyone may call any room (the parents' room too) with a ready message. After bedtime a call wakes people, so it asks a parent. A message typed in is always a parent's.
     const late = this._late, abed = to.filter((id) => this._abed(id)), typed = line < 0;
     if (!checked && this.pin && (late || abed.length || typed)) { this._pinAsk = { reason: abed.length ? `It is after bedtime. ${this._name(this.hass!.states[abed[0]])} is asleep.` : late ? 'It is after bedtime. A call now could wake someone.' : 'A typed message is spoken out loud. That needs a parent.', run: () => void this._call(true) }; return; }
-    this._lastCall = Date.now(); this._calling = true;
+    this._lastCall = Date.now(); this._calling = true; this._called = msg;
     const h = this._h, lang = this.callLanguage, voice = this.callVoice ? { options: { voice: this.callVoice } } : {}, vol = Math.max(0, Math.min(100, Math.round(this.callVolume)));
     // The house voice (voice.ts), in this order: a ready message is played from its recording when the file is there; otherwise the house
     // voice says it live, made and checked on this screen first (a speaker cannot tell us the sound never came), under the day's allowance;
