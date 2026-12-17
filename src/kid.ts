@@ -23,7 +23,7 @@ import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type A
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
-import { seeTerm, termFold, termFolds, termFor, termWeekLine, termWords, type TermRec } from './term';
+import { seeTerm, termFold, termFolds, termFor, termParse, termShows, termWeekLine, termWords, type TermRec } from './term';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
 interface KEvent { title: string; start: Date; end?: Date; allDay: boolean; family: boolean; priv?: boolean }
@@ -497,6 +497,7 @@ export class FhKid extends LitElement {
     .noteline { margin: 2px 0 0; max-width: 100%; font-size: var(--fs-2); line-height: 1.25; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; z-index: 1; }
     .notecard [data-act='note-thanks'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
     /* (batch 33, R-029) a parent's answer is a card of the same kind: its own button, and on the youngest's page a read-again button, both 72 px and low */
+    .notecard [data-act='term-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); } .notecard [data-act='term-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
     .notecard [data-act='answer-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); } .notecard [data-act='answer-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
     .pic .pnotyet { position: absolute; top: 6px; left: 8px; font-size: var(--fs-d1); line-height: 1; pointer-events: none; }
     .job .t .njline { display: block; margin-top: 2px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: normal; line-height: 1.2; }
@@ -515,7 +516,7 @@ export class FhKid extends LitElement {
     .undotile > button { flex: 1 1 0; min-width: 0; min-height: 72px; border: 0; background: none; color: inherit; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
     .undotile > button[data-act="spend-undo"] { flex: 0 0 88px; }
     button.noteline.tap { border: 0; background: none; color: inherit; cursor: pointer; } .owedline.tap { width: 100%; border: 0; text-align: left; cursor: pointer; }
-    :host([data-pic]) .round[data-act='answer-read'] { width: 72px; height: 72px; flex-shrink: 0; }
+    :host([data-pic]) .round[data-act='answer-read'], :host([data-pic]) .round[data-act='term-read'] { width: 72px; height: 72px; flex-shrink: 0; }
     .rw .n .notyetline { display: block; font-size: var(--fs-2); font-weight: var(--w-semi, 600); white-space: normal; line-height: 1.2; }
     :host([data-phone]) .notecard { transform: none; padding: 28px 22px 20px; }
     .unl { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -674,16 +675,18 @@ export class FhKid extends LitElement {
     try { const got = await notesFor(this.hass!, this.notes, this._e.slug); if (name !== this.kid.name) return; this._notes = got; }
     catch (e) { console.warn('Family Hub: notes not read', e); }
     // (batch 40, R-031) what end of term did with his points: the automation's line, on the same list as the notes
-    try { const t = await termFor(this.hass!, this.notes!, this._e.slug); if (name !== this.kid.name) return; this._term = t && this._term?.id === t.id && this._term.seen && !t.seen ? { ...t, seen: this._term.seen } : t; }
+    try { const t = await termFor(this.hass!, this.notes!, this._e.slug); if (name !== this.kid.name) return; this._takeTerm(t); }
     catch (e) { console.warn('Family Hub: end of term not read', e); }
   }
   /** (batch 40, R-031) his end-of-term line, if any */
   private _term?: TermRec;
+  /** A fresh read of his line; a press on this screen not yet read back keeps its mark. */
+  private _takeTerm(t: TermRec | undefined): void { this._term = t && this._term?.id === t.id && this._term.seen && !t.seen ? { ...t, seen: this._term.seen } : t; }
   /** The end-of-term card, after any note and answer (one card a visit), by the same rule: never on a parent's own screen, none in the
    *  school morning's window, not over something he is in the middle of, and gone once its own button has been pressed on any screen. */
   private _cardTerm(): TermRec | undefined {
     const t = this._term;
-    if (!t || t.seen || this._noteDone || this.morning || ownDevice() || this._cardNote() || this._cardAnswer()) return undefined;
+    if (!t || t.seen || !termShows(t, this._now.getTime()) || this._noteDone || this.morning || ownDevice() || this._cardNote() || this._cardAnswer()) return undefined;
     if (this._spend || this._practice || this._jarOpen || this._days || this._pinAsk || this._feel) return undefined;
     return t;
   }
@@ -785,6 +788,10 @@ export class FhKid extends LitElement {
       got.push({ ask: mine?.ask.seen && !seen ? { ...p.ask, seen: mine.ask.seen } : p.ask, v: p.verdict, uid: i.uid });
     }
     this._asked = open; this._answers = got.sort((a, b) => a.ask.t - b.ask.t);
+    // (batch 40's review) his end-of-term line, from the same list: a "Got it" pressed on another screen ends the card here too
+    let t: TermRec | undefined;
+    for (const i of items) { const r = termParse(i.description); if (r && r.kid === slug && (!t || r.d > t.d || (r.d === t.d && r.t > t.t))) t = { ...r, uid: i.uid }; }
+    this._takeTerm(t);
   }
   /** (batch 33's review) the asks list is followed live: a "Got it" pressed on another screen changes only a line's text, which moves no state */
   private _asksSub?: () => void; private _asksSubFor = ''; private _asksGen = 0;
@@ -1603,7 +1610,7 @@ export class FhKid extends LitElement {
         return this._picMode ? html`<button class="noteline tap pwb" data-answerline=${a.ask.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw('🎉', w)}</button>` : html`<p class="noteline muted" data-answerline=${a.ask.id}>${w}</p>`; })()}
       ${(() => { const t = this._term; if (!t || !termFolds(t) || fold || this._foldAnswer()) return nothing; const w = termFold(t);
         // (batch 40) the quiet line after his press, to the end of the next day; on the youngest's page a picture that says it
-        return this._picMode ? html`<button class="noteline tap pwb" data-termline=${t.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw('🫙', w)}</button>` : html`<p class="noteline muted" data-termline=${t.id}>${w}</p>`; })()}
+        return this._picMode ? html`<button class="noteline tap pwb" data-termline=${t.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw(jarPic(1, 40, 50, 'jq'), w)}</button>` : html`<p class="noteline muted" data-termline=${t.id}>${w}</p>`; })()}
       ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 ${this._picMode ? 'My look' : 'Studio'} opens ${this.studioWait ? 'after tomorrow’s jobs' : 'in the morning'}</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
       ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
@@ -1967,7 +1974,7 @@ export class FhKid extends LitElement {
     // (batch 40, R-031) the week before a term's last day, to 4 pm on it: one plain line with the date and the hour (not on the youngest's page)
     const wk = !this._picMode ? termWeekLine(this.termEnds, this._now) : null;
     const termLine = wk && this._term?.d !== wk.d ? html`<p class="termline muted" data-termweek=${wk.d} role="note">${wk.words}</p>` : nothing;
-    return html`<div class="rwhead">${purse}${termLine}${undoLine}</div>${this._picMode
+    return html`<div class="rwhead">${purse}${undoLine}${termLine}</div>${this._picMode
       ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => this._pagerEnded()}>${undoTiles}${lines}${rows}</div>`
       : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
   }

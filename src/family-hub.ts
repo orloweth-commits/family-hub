@@ -40,7 +40,7 @@ import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { icon, solid, weatherIcon } from './icons';
 import { haDigest } from './digest';
 import { cueBlock, cueLines, haCues, ownRoom, warmCuesOnce } from './cues';
-import { haTerm, termEnds, termOn } from './term';
+import { haTerm, termEnds, termOn, termWords } from './term';
 import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
 import { NOTE_MAX, NOTICED, holdNote, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
@@ -290,7 +290,7 @@ export class FamilyHubCard extends LitElement {
   /** (batch 25) Every automation the card writes, as it would write it now, by id (none for one it writes nothing for): for the tests, and for
    *  Claude reading a real screen. Nothing is written. */
   automationsNow(): Record<string, Record<string, unknown>> { return Object.fromEntries(AUTOS.filter((a) => a.home !== 'hand').flatMap((a) => { const w = autoWant(a.key, this.hass, this._config); return w ? [[a.id, w]] : []; })); }
-  static term = { haTerm };
+  static term = { haTerm, termWords };
   /** The snapshot record and the use counts in TypeScript, for the tests and the restore drill: `customElements.get('family-hub-card').trust`. */
   /** the brightness the screen should have for a given sun and room light (artmode.ts), for the tests and for calibrating at the wall */
   static bright = brightTarget;

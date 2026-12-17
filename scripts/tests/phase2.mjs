@@ -1295,24 +1295,31 @@ try { const page = await open('look=glass&page=kid&kid=0');
   // 2. after the sweep: the card once on his own page, in full; not on a brother's; gone once pressed (here and on the next visit), the line kept and marked seen, the quiet line
   await step('the card', async () => { const page = await open(`${ON}&kid=0`, '2027-04-01T17:00:00+08:00');
     await rec(page, 'Riley', 'riley', 110, 11, 0); await rec(page, 'Charlie', 'charlie', 20, 2, 5);
-    const riley = await card(page); await toKid(page, 1); const charlie = await card(page), charlieAll = fold(await K(page).locator('[data-termcard]').innerText().catch(() => ''));
-    await K(page).locator('[data-act="term-later"]').click(); await toKid(page, 0); const again = await card(page);
+    const riley = await card(page); await K(page).locator('[data-act="term-later"]').click(); await page.waitForTimeout(300); const later = await card(page);
+    await toKid(page, 1); const charlie = await card(page), charlieAll = fold(await K(page).locator('[data-termcard]').innerText().catch(() => ''));
+    await toKid(page, 0); const again = await card(page);
     await K(page).locator('[data-act="term-ok"]').click(); await page.waitForTimeout(800); const gone = await card(page);
     await toKid(page, 0); const next = await card(page), quiet = fold(await K(page).locator('[data-termline]').innerText().catch(() => ''));
     const line = await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' })).items.filter((i) => /^term /.test(i.description ?? '')).map((i) => ({ s: i.summary, seen: !!JSON.parse(i.description.slice(5)).seen })));
     await page.context().close();
-    ok('40 (R-031): after the sweep his page shows one card, “Your 110 points became 11 marbles for the family jar. Thank you.”; his brother’s page shows his own (“…, and 5 points stay with you.”), not Riley’s; Later keeps it; Got it ends it for good and leaves the line, marked seen, and the quiet line',
+    ok('40 (R-031): after the sweep his page shows one card, “Your 110 points became 11 marbles for the family jar. Thank you.”; his brother’s page shows his own (“…, and 5 points stay with you.”), not Riley’s; Later closes it for the visit and it is back on the next; Got it ends it for good and leaves the line, marked seen, and the quiet line',
       riley === 'Your 110 points became 11 marbles for the family jar. Thank you.' && charlie === 'Your 20 points became 2 marbles for the family jar, and 5 points stay with you. Thank you.' && !/110/.test(charlieAll)
-      && again === riley && gone === '' && next === '' && quiet === 'End of term: 11 marbles for the family jar.' && line.length === 2 && line.find((l) => /^Riley/.test(l.s))?.seen === true && line.find((l) => /^Charlie/.test(l.s))?.seen === false, { riley, charlie, again, gone, next, quiet, line }); });
+      && later === '' && again === riley && gone === '' && next === '' && quiet === 'End of term: 11 marbles for the family jar.' && line.length === 2 && line.find((l) => /^Riley/.test(l.s))?.seen === true && line.find((l) => /^Charlie/.test(l.s))?.seen === false, { riley, later, charlie, again, gone, next, quiet, line }); });
 
   // 3. the youngest: stars, never points, shown and heard; his buttons 72 px with centres below the reach line
   await step('the youngest', async () => { const page = await open(`${ON}&kid=2`, '2027-04-01T17:00:00+08:00');
     await page.evaluate(() => { window.__said = []; }); await rec(page, 'Max', 'max', 30, 3, 5); const words = await card(page);
     const heard = (await said(page)).map(fold), reach = await page.evaluate(() => innerHeight * 540 / 1080), m = (sel) => K(page).locator(sel).boundingBox();
-    const okB = await m('[data-act="term-ok"]'), later = await m('[data-act="term-later"]'), low = (b) => !!b && b.width >= 72 && b.height >= 72 && b.y + b.height / 2 > reach;
+    const okB = await m('[data-act="term-ok"]'), later = await m('[data-act="term-later"]'), read = await m('[data-act="term-read"]'), low = (b) => !!b && b.width >= 72 && b.height >= 72 && b.y + b.height / 2 > reach;
+    // (the review) whole stars, as his page counts them (floor of points over his star): 44 points at 15 a star were 2 stars, 4 marbles, 4 points left
+    const stars = await page.evaluate(() => { const W = customElements.get('family-hub-card').term.termWords; return [W({ pts: 40, m: 4, left: 4 }, true, 15), W({ pts: 10, m: 1, left: 2 }, true, 15), W({ pts: 40, m: 4, left: 20 }, true, 15)]; });
     await page.context().close();
-    ok('40 (R-031): on the youngest’s page the card says “Your 3 stars became 3 marbles for the family jar. Thank you.” (no points), and the voice is handed the same once; Got it and Later are at least 72 px, centres below the reach line',
-      words === 'Your 3 stars became 3 marbles for the family jar. Thank you.' && !/point/i.test(words) && heard.filter((h) => h === words).length === 1 && !heard.some((h) => /point/i.test(h)) && low(okB) && low(later), { words, heard, okB, later, reach }); });
+    // a parent's own screen never shows the card
+    const own = await (async () => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); await ctx.addInitScript(() => localStorage.setItem('fh-parent-device', '1'));
+      const p = await open(`${ON}&kid=0`, '2027-04-01T17:00:00+08:00', { ctx }); await rec(p, 'Riley', 'riley', 110, 11, 0); const w = await card(p); await ctx.close(); return w; })();
+    ok('40 (R-031): on the youngest’s page the card says “Your 3 stars became 3 marbles for the family jar. Thank you.” (no points), and the voice is handed the same once; Got it, Later and read-again are at least 72 px, centres below the reach line; his stars are whole ones (“Your 2 stars…”, “Your stars became 1 marble…”, “…, and 1 star stays with you.”); a parent’s own screen shows no card',
+      words === 'Your 3 stars became 3 marbles for the family jar. Thank you.' && !/point/i.test(words) && heard.filter((h) => h === words).length === 1 && !heard.some((h) => /point/i.test(h)) && low(okB) && low(later) && low(read)
+      && stars[0] === 'Your 2 stars became 4 marbles for the family jar. Thank you.' && stars[1] === 'Your stars became 1 marble for the family jar. Thank you.' && stars[2] === 'Your 3 stars became 4 marbles for the family jar, and 1 star stays with you. Thank you.' && own === '', { words, heard, okB, later, read, stars, own }); });
 }
 // ---- end batch 40 ----
 
