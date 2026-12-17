@@ -1051,11 +1051,12 @@ try { const page = await open('look=glass&page=kid&kid=0');
     c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? new Promise((r) => setTimeout(r, ms)).then(() => real.call(h, d, s, data, t)) : real.call(h, d, s, data, t) }; }, [dom, svc, ms]);
   const refuse = (page, dom, svc) => page.evaluate(([dom, svc]) => { const c = document.querySelector('family-hub-card'), h = c.hass, real = h.callService;
     c.hass = { ...h, callService: (d, s, data, t) => d === dom && s === svc ? Promise.reject(new Error('not saved')) : real.call(h, d, s, data, t) }; }, [dom, svc]);
-  const sample = async (page) => ({ p: await pts(page), owed: (await owed(page)).filter((x) => x.s === 'Riley: Extra screen time').length, m: await line(page) });
+  // (batch 34) a spend that needed no parent says it in its line under his points ("… is yours · Undo"), in place of the old toast
+  const sample = async (page) => ({ p: await pts(page), owed: (await owed(page)).filter((x) => x.s === 'Riley: Extra screen time').length, m: await line(page), u: fold(await K(page).locator('.rwhead .undoline .undo1').first().innerText({ timeout: 300 }).catch(() => '')) });
   // (the page's clock stood still from just before the press: the samples are at 6, 12.5 and 14 s exactly)
   const still = async (page) => { const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 500); };
   const never70empty = (xs) => xs.every((x) => !(x.p === 70 && x.owed === 0));
-  const CHECK = fold('Not sure that went through. Checking…'), MINE = fold('Extra screen time is yours. 70 points left.'), NOSPEND = fold('That didn’t go through. No points were spent.');
+  const CHECK = fold('Not sure that went through. Checking…'), MINE = /^Extra screen time is yours ?· ?Undo$/, NOSPEND = fold('That didn’t go through. No points were spent.');
 
   // 1. a spend whose run starts 13 s late (the house's script): the wait is said at 12 s, and it ends with the reward owed and 70 points;
   //    never 70 with nothing owed
@@ -1065,8 +1066,8 @@ try { const page = await open('look=glass&page=kid&kid=0');
     await page.clock.runFor(6500); await page.waitForTimeout(300); xs.push(await sample(page));
     await page.clock.runFor(1500); await page.waitForTimeout(1500); xs.push(await sample(page));
     const c = await calls(page, 'fh_spend|fh_add_points|add_item');
-    ok('36 (R-028): a spend through the house’s script that starts 13 s late says “Not sure that went through. Checking…” at 12 s, then “Extra screen time is yours. 70 points left.”, and ends with the reward owed and 70 points (one call, the script); at no moment 70 with nothing owed',
-      xs[0].p === 120 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && xs[2].m === MINE && never70empty(xs) && c.length === 1 && /fh_spend/.test(c[0]), { xs, c: c.map((x) => x.slice(0, 70)) });
+    ok('36 (R-028): a spend through the house’s script that starts 13 s late says “Not sure that went through. Checking…” at 12 s, then “Extra screen time is yours · Undo” under his points (batch 34), and ends with the reward owed and 70 points (one call, the script); at no moment 70 with nothing owed',
+      xs[0].p === 120 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && MINE.test(xs[2].u) && never70empty(xs) && c.length === 1 && /fh_spend/.test(c[0]), { xs, c: c.map((x) => x.slice(0, 70)) });
     await page.context().close(); });
 
   // 2. the same with no script: the two calls, the line first, the points call answering after 13 s
@@ -1077,7 +1078,7 @@ try { const page = await open('look=glass&page=kid&kid=0');
     await page.clock.runFor(1500); await page.waitForTimeout(1500); xs.push(await sample(page));
     const d = (await owed(page)).find((x) => x.s === 'Riley: Extra screen time')?.d ?? '';
     ok('36 (R-028): without the script the two calls write the line first (owed at 6 s, the points still 120), say the wait at 12 s, and end with the reward owed and 70 points, never 70 with nothing owed; the line carries its date first and the press last (“10/11/2026 · 50 pts · s…”)',
-      xs[0].p === 120 && xs[0].owed === 1 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && xs[2].m === MINE && never70empty(xs) && /^10\/11\/2026 · 50 pts · s[a-z0-9]{6}$/.test(d), { xs, d });
+      xs[0].p === 120 && xs[0].owed === 1 && xs[1].m === CHECK && xs[2].p === 70 && xs[2].owed === 1 && MINE.test(xs[2].u) && never70empty(xs) && /^10\/11\/2026 · 50 pts · s[a-z0-9]{6}$/.test(d), { xs, d });
     await page.context().close(); });
 
   // 3. the line refused: nothing is spent, the page says so, and nothing celebrates (the script, then the two calls)
@@ -1145,6 +1146,130 @@ try { const page = await open('look=glass&page=kid&kid=0');
       { sp: [sp.answers[0].answer, sp.world.states['input_number.riley_points']], tk: [tk.answers[0].answer, tk.world.lists['todo.riley_chores'][0].description] }); });
 }
 // ---- end batch 36 ----
+// ---- batch 34 (R-030): whose points, and an Undo ----
+// The spend question names whose points they are. A spend that needed no parent leaves "<reward> is yours · Undo" under his points while
+// its line on the rewards list is open: free in the visit that made it, then a parent's (the strict pad). The house's script runs from its
+// real text through the stand-in (&spendscript=1), as in batch 36. Eight lines.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`34: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const { spendEngine } = await import('./lib/tick.mjs');
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const openS = async (qs, script = true) => { const page = await open(`${qs}${script ? '&spendscript=1' : ''}`); if (script) await page.exposeFunction('__spendEngine', spendEngine(ROOT)); return page; };
+  const pts = (page) => page.evaluate(() => Number(document.querySelector('family-hub-card').hass.states['input_number.riley_points'].state));
+  const set120 = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { value: 120 }, { entity_id: 'input_number.riley_points' }); await c.updateComplete; });
+  const owedN = (page, name = 'Extra screen time') => page.evaluate(async (n) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.rewards_owed' })).items.filter((i) => i.summary === `Riley: ${n}` && i.status === 'needs_action').length, name);
+  const line = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').innerText({ timeout: 1500 }).catch(() => ''));
+  const spend = async (page, name = 'Extra screen time') => { await tab(page, 'rewards'); await K(page).locator('.rw').filter({ hasText: name }).first().click(); await page.waitForTimeout(300);
+    await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(1000); await page.clock.runFor(1600); await page.waitForTimeout(400); };
+  const undoLine = async (page) => fold(await K(page).locator('.rwhead .undoline .undo1').first().innerText({ timeout: 1000 }).catch(() => ''));
+  const undoCalls = (page) => calls(page, 'fh_spend .*"undo":true|todo.remove_item|fh_add_points .*"points":50');
+  const pad = (page) => C(page).locator('fh-pin').count();
+  // a visit ends when the page is left: the planner, then his page again (a new page element)
+  const leaveAndBack = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; await c.updateComplete; await new Promise((r) => setTimeout(r, 300)); c._page = 'kid'; c._kid = 0; await c.updateComplete; });
+  const UNDO = /^Extra screen time is yours ?· ?Undo$/;
+  const still = async (page) => { const t0 = await page.evaluate(() => Date.now()); await page.clock.pauseAt(t0 + 500); };
+
+  // 1. the question names whose points they are and shows his face; on the youngest's page it is spoken with his name
+  await step('the question', async () => { const page = await openS('look=glass&page=kid&kid=0', false); await set120(page); await tab(page, 'rewards');
+    await K(page).locator('.rw').filter({ hasText: 'Extra screen time' }).first().click(); await page.waitForTimeout(400);
+    const q = fold(await K(page).locator('.rw.ask .q').innerText()), face = await K(page).locator('.rw.ask .q .qface > *').count();
+    await page.context().close();
+    const p2 = await openS('look=glass&page=kid&kid=2&rw8=1', false); await p2.evaluate(async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); await c.hass.callService('input_number', 'set_value', { value: 400 }, { entity_id: k._e.points }); }); await tab(p2, 'rewards');
+    // (&rw8=1: eight made-up rewards; the first tile under 60 points, read from its own words, is tapped)
+    await p2.evaluate(() => { window.__said = []; });
+    const r = await p2.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'), t = [...k.shadowRoot.querySelectorAll('.rwpager button.rw')].map((b) => ({ b, name: (b.dataset.key ?? '').replace(/^r:/, ''), n: Number(/spend (\d+) stars?/.exec(b.getAttribute('aria-label') ?? '')?.[1] ?? 0) })).find((x) => x.n && x.n * k._star < 60);
+      if (!t) return null; t.b.click(); return { name: t.name, n: t.n, who: k.kid.name }; }); await p2.waitForTimeout(400);
+    const h = (await said(p2)).map(fold);
+    ok('34 (R-030): the spend question reads “Spend 50 of Riley’s points?” with his face beside it; on the youngest’s page his voice is handed “<reward>. Spend N of <name>’s stars? Yes, or not now.”',
+      /^Spend 50 of Riley's points\? ?Extra screen time$/.test(q) && face >= 1 && !!r && h.includes(fold(`${r.name}. Spend ${r.n} of ${r.who}’s ${r.n === 1 ? 'star' : 'stars'}? Yes, or not now.`)), { q, face, r, h });
+    await p2.context().close(); });
+
+  // 2. in the visit that made it, Undo takes the line off and gives the points back with no pad (the house's script, then the two calls)
+  await step('Undo in the visit', async () => { const out = [];
+    for (const script of [true, false]) { const page = await openS('look=glass&page=kid&kid=0', script); await set120(page); await spend(page);
+      const u = await undoLine(page), mid = { p: await pts(page), owed: await owedN(page) }, toast = await line(page);
+      await page.evaluate(() => { window.__calls = []; }); await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(1200);
+      out.push({ script, u, mid, toast, pad: await pad(page), p: await pts(page), owed: await owedN(page), m: await line(page), after: await undoLine(page), c: (await undoCalls(page)).map((x) => x.slice(0, 40)) }); await page.context().close(); }
+    ok('34 (R-030): after a spend of 50 the line under his points reads “Extra screen time is yours · Undo” (no toast “… is yours. 70 points left.”); in the same visit Undo opens no pad, takes the line off the rewards list and gives the 50 points back (120), says “Undone. 50 points back.” and the line goes (through the house’s script, and with the two calls)',
+      out.every((x) => UNDO.test(x.u) && x.mid.p === 70 && x.mid.owed === 1 && !/is yours\./.test(x.toast) && x.pad === 0 && x.p === 120 && x.owed === 0 && x.m === fold('Undone. 50 points back.') && x.after === '') && /fh_spend/.test(out[0].c.join(' ')) && out[1].c.some((c) => /remove_item/.test(c)), out); });
+
+  // 3. the page left and come back to inside ten minutes: the line is there, and Undo shows the strict pad and sends nothing until the PIN
+  await step('after the visit', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await spend(page);
+    await page.clock.runFor(60_000); await leaveAndBack(page); await page.waitForTimeout(500); await tab(page, 'rewards'); await page.waitForTimeout(300);
+    const u = await undoLine(page); await page.evaluate(() => { window.__calls = []; }); await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(600);
+    const shown = await pad(page), before = { c: (await undoCalls(page)).length, p: await pts(page), owed: await owedN(page) };
+    await pin(page); await page.waitForTimeout(1200);
+    ok('34 (R-030): a spend, the page left and opened again a minute later: “Extra screen time is yours · Undo” is still there; Undo shows the PIN pad and sends nothing (70 points, the line owed) until the PIN, then the line comes off and the points are 120',
+      UNDO.test(u) && shown === 1 && before.c === 0 && before.p === 70 && before.owed === 1 && (await pts(page)) === 120 && (await owedN(page)) === 0, { u, shown, before, p: await pts(page), owed: await owedN(page) });
+    await page.context().close(); });
+
+  // 4. the panel gone home (40 s untouched), his page opened at minute 5: the same
+  await step('after going home', async () => { const page = await openS('look=glass&page=kid&kid=0&home=30'); await set120(page);
+    await page.evaluate(() => { for (const p of Object.values(document.querySelector('family-hub-card').hass.states)) if (p.entity_id?.startsWith('media_player.') && p.state === 'playing') p.state = 'paused'; });
+    await spend(page); await page.clock.runFor(40_000); await page.waitForTimeout(600);
+    const home = await page.evaluate(() => document.querySelector('family-hub-card')._page);
+    await page.clock.runFor(260_000); await page.touchscreen.tap(960, 300); await page.waitForTimeout(800); await page.clock.runFor(1500); // (the screensaver is up by now: a touch brings it down)
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'kid'; c._kid = 0; await c.updateComplete; }); await page.waitForTimeout(600); await tab(page, 'rewards'); await page.waitForTimeout(300);
+    const u = await undoLine(page); await page.evaluate(() => { window.__calls = []; }); await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(600);
+    ok('34 (R-030): a spend, the panel left untouched for 40 s (it goes home), his page opened at minute 5: the line is there, and Undo shows the PIN pad and sends nothing',
+      home !== 'kid' && UNDO.test(u) && (await pad(page)) === 1 && (await undoCalls(page)).length === 0 && (await pts(page)) === 70, { home, u, pad: await pad(page), c: await undoCalls(page) });
+    await page.context().close(); });
+
+  // 5. the line handed over (a parent ticked it off): the line and its Undo go; an Undo still drawn from an older read and pressed is
+  //    refused by the house (nothing changes), and says so
+  await step('handed over', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await spend(page); const u0 = await undoLine(page);
+    const id = await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), items = (await c.hass.callWS({ type: 'todo/item/list', entity_id: 'todo.rewards_owed' })).items, it = items.find((i) => i.summary === 'Riley: Extra screen time');
+      await c.hass.callService('todo', 'update_item', { item: it.uid, status: 'completed' }, { entity_id: 'todo.rewards_owed' }); return it.description.split(' ').pop(); });
+    // the page has not read the list since: its Undo is still drawn, and pressed (its visit over: the pad) the house refuses it
+    await page.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._madeHere.clear(); });
+    await page.evaluate(() => { window.__calls = []; }); await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(500); if (await pad(page)) await pin(page); await page.waitForTimeout(1200);
+    const m = await line(page), p70 = await pts(page);
+    // then read again (the preview's stand-in keeps no count on the list's state, which is what a page follows in Home Assistant): no Undo
+    await page.evaluate(async () => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); await k._loadOwed(); await k.updateComplete; });
+    await page.waitForTimeout(400); const n = await K(page).locator('[data-act="spend-undo"]').count();
+    ok('34 (R-030): once a parent has ticked the reward’s line off, an Undo pressed before the page reads the list again is refused by the house (his points stay 70) and says “That can’t be undone now. Ask a parent.”; once the list is read the Undo is gone',
+      UNDO.test(u0) && n === 0 && p70 === 70 && m === fold('That can’t be undone now. Ask a parent.'), { u0, n, p70, m, id });
+    await page.context().close(); });
+
+  // 6. two taps 200 ms apart send one call
+  await step('two taps', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await spend(page);
+    await page.evaluate(() => { window.__calls = []; window.__spendHang = 1500; }); await still(page);
+    const b = K(page).locator('[data-act="spend-undo"]').first(); await b.click(); await page.clock.runFor(200); await b.click({ force: true }).catch(() => {});
+    await page.clock.runFor(3000); await page.waitForTimeout(1500);
+    const c = (await calls(page, 'fh_spend')).filter((x) => /"undo":true/.test(x));
+    ok('34 (R-030): two taps on Undo 200 ms apart send one call (the house’s script, once), and the points are given back once (120)', c.length === 1 && (await pts(page)) === 120, { c: c.length, p: await pts(page) });
+    await page.context().close(); });
+
+  // 7. a weekly reward: refused a second time while spent; undone, this screen and a second one (its storage cleared) can buy it again
+  await step('weekly again', async () => { const page = await openS('look=glass&page=kid&kid=0&weekly=1'); await set120(page); await spend(page);
+    const tapIt = async () => { await page.clock.runFor(6000); await page.waitForTimeout(300); await K(page).locator('.rw').filter({ hasText: 'Extra screen time' }).first().click(); await page.waitForTimeout(400);
+      const q = await K(page).locator('.rw.ask [data-act="spend-yes"]').count(), m = await line(page); if (q) await K(page).locator('.rw.ask [data-act="spend-no"]').click(); await page.waitForTimeout(200); return { q, m }; };
+    const blocked = await tapIt();
+    await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(1200);
+    const here = await tapIt();
+    await page.evaluate(async () => { localStorage.clear(); const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); k._lines = []; await k._loadOwed(); await k.updateComplete; });
+    const other = await tapIt();
+    ok('34 (R-030): a weekly reward once spent is refused (“You’ve had Extra screen time this week.”); undone, it can be bought again on this screen and on a second one with no note of its own (the spend question is offered)',
+      blocked.q === 0 && /had Extra screen time/.test(blocked.m) && here.q === 1 && other.q === 1, { blocked, here, other });
+    await page.context().close(); });
+
+  // 8. the dock turns the page to a brother: his page shows no Undo for it; back on the spender's page the visit is over (the pad); a spend
+  //    that needed a parent leaves no Undo and keeps its words
+  await step('a brother’s page', async () => { const page = await openS('look=glass&page=kid&kid=0'); await set120(page); await spend(page);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._kid = 1; await c.updateComplete; }); await page.waitForTimeout(500); await tab(page, 'rewards');
+    const other = await K(page).locator('[data-act="spend-undo"]').count();
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._kid = 0; await c.updateComplete; }); await page.waitForTimeout(500); await tab(page, 'rewards');
+    await page.evaluate(() => { window.__calls = []; }); await K(page).locator('[data-act="spend-undo"]').first().click(); await page.waitForTimeout(500);
+    const padShown = await pad(page), sent = (await undoCalls(page)).length; await page.context().close();
+    const p2 = await openS('look=glass&page=kid&kid=0&unlock=0'); await p2.evaluate(async () => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { value: 200 }, { entity_id: 'input_number.riley_points' }); });
+    await tab(p2, 'rewards'); await K(p2).locator('.rw').filter({ hasText: 'Pick the family movie' }).first().click(); await p2.waitForTimeout(400);
+    if (await K(p2).locator('.rw.ask [data-act="spend-yes"]').count()) { await K(p2).locator('.rw.ask [data-act="spend-yes"]').click(); await p2.waitForTimeout(400); }
+    if (await pad(p2)) await pin(p2); await p2.waitForTimeout(1500);
+    const big = { undo: await K(p2).locator('[data-act="spend-undo"]').count(), owed: (await owedN(p2, 'Pick the family movie')) };
+    ok('34 (R-030): after a spend the dock turned to a brother shows him no Undo; back on the spender’s page Undo shows the PIN pad and sends nothing; a spend that needed a parent’s PIN leaves no Undo (owed as before)',
+      other === 0 && padShown === 1 && sent === 0 && big.undo === 0 && big.owed === 1, { other, padShown, sent, big });
+    await p2.context().close(); });
+}
+// ---- end batch 34 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
