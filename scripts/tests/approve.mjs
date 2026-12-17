@@ -469,7 +469,7 @@ else {
   // R-036: what is his and owed, and what waits for an answer
   { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await R0(page); await page.waitForTimeout(300);
     await row(page, 'Extra screen time').click(); await page.waitForTimeout(200); await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(900);
-    const spent = fold1(await msg(page)), uline = fold1(await K(page).locator('.rwhead .undoline .undo1').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim(), ptsl = fold1(await K(page).locator('.tabcard .ptsline').innerText().catch(() => ''));
+    const spent = fold1(await msg(page)), uline = fold1(await K(page).locator('.rwhead .undoline .undo1').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim(), ptsl = fold1(await K(page).locator('.tabcard .ptsline').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
     await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('todo', 'add_item', { item: 'Riley: Warhammer paint pot', description: '10/11/2026 · 200 pts · needs a parent OK' }, { entity_id: 'todo.rewards_owed' }));
     await row(page, 'Pick the family movie').click(); await page.waitForTimeout(200); await K(page).locator('[data-act="ask-send"]').click(); await page.waitForTimeout(700);
     await K(page).evaluate((k) => k._loadOwed()); await page.waitForTimeout(400);
