@@ -40,7 +40,7 @@ import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { icon, solid, weatherIcon } from './icons';
 import { haDigest } from './digest';
 import { cueBlock, cueLines, haCues, ownRoom, warmCuesOnce } from './cues';
-import { haTerm } from './term';
+import { haTerm, termEnds, termOn, termWords } from './term';
 import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
 import { NOTE_MAX, NOTICED, holdNote, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
@@ -92,7 +92,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.97';
+const VERSION = '0.38.98';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -290,7 +290,7 @@ export class FamilyHubCard extends LitElement {
   /** (batch 25) Every automation the card writes, as it would write it now, by id (none for one it writes nothing for): for the tests, and for
    *  Claude reading a real screen. Nothing is written. */
   automationsNow(): Record<string, Record<string, unknown>> { return Object.fromEntries(AUTOS.filter((a) => a.home !== 'hand').flatMap((a) => { const w = autoWant(a.key, this.hass, this._config); return w ? [[a.id, w]] : []; })); }
-  static term = { haTerm };
+  static term = { haTerm, termWords };
   /** The snapshot record and the use counts in TypeScript, for the tests and the restore drill: `customElements.get('family-hub-card').trust`. */
   /** the brightness the screen should have for a given sun and room light (artmode.ts), for the tests and for calibrating at the wall */
   static bright = brightTarget;
@@ -303,6 +303,9 @@ export class FamilyHubCard extends LitElement {
   /* ---------------- approvals: what the children's pages need, and the bell (approve.ts) ---------------- */
   private _asksFor?: FamilyHubConfig; private _asksObj?: { notify: string[]; list: string; jobs_from?: number };
   /** one object for as long as the configuration stands, so a child's page is not redrawn for it */
+  /** (batch 40) the terms' last days for a child's page, while end of term is on: one array per configuration, so his page is not redrawn for it */
+  private _termEndsFor?: unknown; private _termEndsVal?: string[];
+  private _termEnds(): string[] | undefined { const c = this._config; if (this._termEndsFor !== c) { this._termEndsFor = c; this._termEndsVal = termOn(c) ? termEnds(c) : undefined; } return this._termEndsVal; }
   private _asksCfg(): { notify: string[]; list: string; jobs_from?: number } | undefined {
     const c = this._config;
     if (this._asksFor !== c) { this._asksFor = c; this._asksObj = approveOn(c) ? { notify: askPhones(c), list: askList(c), jobs_from: c.approve?.jobs_from } : undefined; }
@@ -2042,7 +2045,7 @@ export class FamilyHubCard extends LitElement {
         if (!k) break;
         const quiet = isQuiet(this._now, c.quiet?.start ?? '20:00', c.quiet?.end ?? '06:30');
         return html`<fh-kid .hass=${this.hass} .kid=${k} .art=${c.art ?? {}} .familyCalendars=${fam} .calRules=${c.calendars ?? []} .pin=${String(c.parent_pin ?? '')} .owed=${'todo.rewards_owed'} .asks=${this._asksCfg()} .notes=${askList(c)} .morning=${this._morningWindow()} .leaveAt=${this._kidLeaveAt(k)} .bring=${this._kidBring(k)}
-          .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .nightStart=${c.night?.start ?? '21:00'} .ask=${!!c.chat?.agent && !this._morningHold() && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
+          .jarTarget=${c.jar?.target ?? 120} .jarReward=${c.jar?.reward ?? 'a family treat'} .privateWords=${c.private ?? []} .quiet=${quiet} .oneAtATime=${kidPrefs(k).focus} .studioWait=${c.studio_after_jobs !== false} .nightStart=${c.night?.start ?? '21:00'} .termEnds=${this._termEnds()} .ask=${!!c.chat?.agent && !this._morningHold() && (!askByChild(c.kids) || askFor(k).mode !== 'off')} @ask=${() => this._openChat()} @song=${(e: CustomEvent<{ minutes: number }>) => this._tidySong(k, e.detail.minutes)}></fh-kid>`;
       }
       case 'home': return html`<fh-home .hass=${this.hass} .pin=${String(c.parent_pin ?? '')} .kids=${c.kids ?? []} .me=${this._homeKid} .bedrooms=${c.home_bedrooms ?? {}} .sharers=${this._sharers()} .hide=${c.home_hide ?? []} .hideScripts=${c.announce_script ? [c.announce_script] : []} .panelLight=${this._panelLight() ?? ''}
         @say=${(e: CustomEvent<string>) => this._say(e.detail)} @alloff=${() => void this._allOff()} @music=${(e: CustomEvent<string>) => { this._musicFocus = e.detail; this._page = 'music'; }}></fh-home>`;

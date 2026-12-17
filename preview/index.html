@@ -365,6 +365,8 @@ el.setConfig({
   // &chat=off leaves the Ask button out
   // &terms=1 gives the house school terms (end-of-term points need the last day of a term)
   ...(q.get('terms') ? { school_terms: [['2026-10-12', '2026-12-10'], ['2027-02-01', '2027-04-01']] } : {}),
+  // (batch 40) &termpts=<n> with &terms=1: end of term on, n points a marble
+  ...(q.get('termpts') ? { jar: { term_points: Number(q.get('termpts')) } } : {}),
   ...(q.get('chat') === 'off' ? {} : { chat: { agent: 'conversation.demo_chat', pipeline: 'demo' } })
 });
 // &juke=1 starts with tonight's jukebox picks waiting

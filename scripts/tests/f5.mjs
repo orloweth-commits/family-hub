@@ -184,10 +184,12 @@ const typeKeys = async (root, word) => { for (const k of word) await root.locato
     ok('the stand-in for Home Assistant ran every case', Object.keys(R).length === 4 && Object.values(R).every((r) => !r.error), Object.values(R).filter((r) => r.error).map((r) => `${r.name}: ${r.error}`).join(' | ') || String(py.stderr).slice(-300));
     const pts = (n) => (R[n]?.sent ?? []).filter((s) => s.to === 'script.fh_add_points'), jar = (n) => (R[n]?.sent ?? []).filter((s) => s.to === 'input_number.set_value');
     ok('whole marbles only: 57 points gives 5 and keeps 7; 8 points gives none; 120 gives 12', pts('last').length === 2 && pts('last')[0].kid === 'riley' && pts('last')[0].points === -50 && pts('last')[1].kid === 'sam' && pts('last')[1].points === -120 && pts('last').every((p) => p.lifetime === false && p.jar === 0), pts('last'));
-    ok('the jar gets them all at once', jar('last').length === 1 && jar('last')[0].value === 101 && jar('last')[0].target.entity_id === 'input_number.family_jar', jar('last'));
+    // (batch 40) one step per child, each after his points have moved: the jar ends at 84 + 5 + 12
+    ok('the jar gets them all', jar('last').length === 2 && jar('last').at(-1).value === 101 && jar('last').every((x) => x.target.entity_id === 'input_number.family_jar'), jar('last'));
     ok('on any other day nothing happens', R.ordinary?.skipped === true);
     ok('the jar never goes past its own top', jar('full')[0]?.value === 200, jar('full'));
-    ok('with no child holding a marble’s worth, nothing is touched', (R.none?.sent ?? []).length === 0 && !!R.none?.stopped, R.none); }
+    // (batch 40) each child is still given his dated line (which his page does not show), so a restart that evening sweeps nothing
+    ok('with no child holding a marble’s worth, no points or marbles are touched', (R.none?.sent ?? []).filter((x) => /fh_add_points|set_value/.test(x.to)).length === 0, R.none); }
   // Settings
   const S2 = page.locator('fh-settings'), sw = S2.getByRole('switch', { name: 'End of term: points into the jar', exact: true });
   ok('Settings, Rewards has the switch, off', await sw.count() === 1 && await sw.getAttribute('aria-checked') === 'false');
@@ -340,6 +342,59 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
     ok(L4, r.sheet === 'dinner' && r.words === 'Piz' && r.nudged === 1 && r.afterX === '', r); });
 }
 // ---- end batch 38 ----
+// ---- batch 40 (R-031): end of term says what happened ----
+// The automation, run through the stand-in for Home Assistant (digest_render.py, whose points script and set_value now change the kept
+// state), against made-up children: one child at a time, his points, then his marbles, then one dated line on the asks list (ticked off
+// at once); every child not yet swept gets a line, so a restart that evening sweeps nothing; a missed 4 pm is caught up once at start-up
+// (only when the list could be read); a failed points call writes no line; an earlier term's lines go; a line edited by hand stops nothing.
+{ const page = await open('look=glass&page=planner');
+  const KIDS3 = [{ name: 'Riley', colour: 3 }, { name: 'Charlie', colour: 4 }, { name: 'Max', colour: 5 }];
+  const house = (kids) => ({ type: 'x', kids, school_terms: [['2027-02-01', '2027-04-01']], jar: { target: 120, term_points: 10 } });
+  const [fwd, rev] = await page.evaluate((h) => { const F = customElements.get('family-hub-card'); return h.map((x) => F.term.haTerm(x)); }, [house(KIDS3), house([...KIDS3].reverse())]);
+  await page.context().close();
+  const st = (state, attributes = {}) => ({ state, attributes }), L = 'todo.family_hub_asks', DAY = '2027-04-01';
+  const S = (r = '110', c = '50', m = '25', jarNow = '84') => ({ 'input_number.riley_points': st(r), 'input_number.charlie_points': st(c), 'input_number.max_points': st(m), 'input_number.family_jar': st(jarNow, { max: 200 }) });
+  const line = (kid, who, d, extra = {}) => ({ uid: `u-${kid}-${d}`, summary: `${who}: end of term`, status: 'completed', description: 'term ' + JSON.stringify({ v: 1, id: `t${d.replace(/-/g, '')}${kid}`, kid, who, d, pts: 10, m: 1, left: 0, t: 1, ...extra }) });
+  const others = [{ uid: 'u-note', summary: 'Riley: a note from a parent', status: 'needs_action', description: 'note {"v":1,"id":"n1","kid":"riley","who":"Riley","text":"Well done.","t":1}' }, { uid: 'u-ask', summary: 'Max: Ice cream', status: 'needs_action', description: 'ask {"v":1,"id":"a1","k":"reward","kid":"max","who":"Max","name":"Ice cream","cost":20,"t":1}' }];
+  const kept = (items) => ({ kept: { [L]: { items } } }), start = { trigger: { id: 'start' } };
+  const today3 = [line('riley', 'Riley', DAY), line('charlie', 'Charlie', DAY), line('max', 'Max', DAY, { pts: 0, m: 0, left: 8 })];
+  const scenarios = [
+    { name: 'sweep', now: `${DAY}T16:00:00+08:00`, states: S(), responses: kept([...others, line('riley', 'Riley', '2026-12-10'), line('max', 'Max', '2026-12-10'), { uid: 'u-bad', summary: 'x', status: 'completed', description: 'term {not json' }]) },
+    { name: 'reversed', automation: rev, now: `${DAY}T16:00:00+08:00`, states: S(), responses: kept(others) },
+    { name: 'low', now: `${DAY}T16:00:00+08:00`, states: S('110', '50', '8'), responses: kept([]) },
+    { name: 'evening', now: `${DAY}T20:00:00+08:00`, vars: start, states: S('110', '50', '23'), responses: kept(today3) },
+    { name: 'part', now: `${DAY}T19:00:00+08:00`, vars: start, states: S('0', '50', '25', '95'), responses: kept([line('riley', 'Riley', DAY, { pts: 110, m: 11 })]) },
+    { name: 'unread', now: `${DAY}T19:00:00+08:00`, vars: start, states: S() },
+    { name: 'failed', now: `${DAY}T16:00:00+08:00`, states: S(), responses: kept([]), pointsFail: ['charlie'] },
+    { name: 'before four', now: `${DAY}T15:00:00+08:00`, states: S(), responses: kept([]) },
+    { name: 'next day', now: '2027-04-02T09:00:00+08:00', vars: start, states: S(), responses: kept([]) }];
+  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: fwd, scenarios }), encoding: 'utf8' });
+  let R = {}; try { R = Object.fromEntries(JSON.parse(py.stdout).map((r) => [r.name, r])); } catch { /* reported below */ }
+  const err = Object.values(R).filter((r) => r.error).map((r) => `${r.name}: ${r.error}`).join(' | ') || (Object.keys(R).length ? '' : String(py.stderr).slice(-300));
+  const sent = (n, re) => (R[n]?.sent ?? []).filter((x) => re.test(x.to));
+  const pts = (n) => sent(n, /fh_add_points/).map((x) => `${x.kid} ${x.points}`).sort().join(', ');
+  const recs = (n) => sent(n, /todo\.add_item/).map((x) => { let r = {}; try { r = JSON.parse(String(x.description).replace(/^term /, '')); } catch { /* left empty */ } return { list: x.target?.entity_id, item: x.item, ...r }; });
+  const sum = (n) => recs(n).map((r) => `${r.kid} ${r.pts}/${r.m}/${r.left}`).sort().join(', ');
+  const jar = (n) => sent(n, /set_value/).map((x) => x.value), ticked = (n) => sent(n, /todo\.update_item/).filter((x) => x.status === 'completed').map((x) => x.item).sort().join(', ');
+  const gone = (n) => sent(n, /todo\.remove_item/).map((x) => x.item).sort().join(', ');
+  const WANT = 'charlie 50/5/0, max 20/2/5, riley 110/11/0';
+  ok('40 (R-031): the stand-in ran every case', !err && Object.keys(R).length === scenarios.length, err);
+  ok('40 (R-031): it runs at 4 pm and at Home Assistant’s start, only on a term’s last day from 4 pm (not before 4, not the next day); at start-up only when the asks list was read',
+    JSON.stringify(fwd.triggers.map((t) => t.trigger)) === '["time","homeassistant"]' && fwd.triggers[1].event === 'start' && R['before four']?.skipped === true && R['next day']?.skipped === true
+    && !!R.unread?.stopped && (R.unread?.sent ?? []).length === 0, { trig: fwd.triggers, unread: R.unread?.stopped });
+  ok('40 (R-031): three children holding 110, 50 and 25 points are left 0, 0 and 5: 110, 50 and 20 taken, 11, 5 and 2 marbles recorded, one dated line each on the asks list, ticked off; the jar 84 → 95 → 100 → 102; the same in the other order',
+    pts('sweep') === 'charlie -50, max -20, riley -110' && sum('sweep') === WANT && recs('sweep').every((r) => r.list === L && r.item === `${r.who}: end of term` && r.id === `t20270401${r.kid}` && r.d === DAY && r.v === 1)
+    && ticked('sweep') === 'Charlie: end of term, Max: end of term, Riley: end of term' && JSON.stringify(jar('sweep')) === '[95,100,102]'
+    && pts('reversed') === pts('sweep') && sum('reversed') === WANT && jar('reversed').at(-1) === 102, { pts: pts('sweep'), sum: sum('sweep'), jar: jar('sweep'), rev: sum('reversed') });
+  ok('40 (R-031): a child under a marble’s worth at 4 pm gets a line with nothing taken, so a restart that evening (when he has earned more) sweeps nobody; a catch-up after a sweep cut short sweeps only the children with no line for today',
+    pts('low') === 'charlie -50, riley -110' && sum('low') === 'charlie 50/5/0, max 0/0/8, riley 110/11/0' && (R.evening?.sent ?? []).length === 0 && !!R.evening?.stopped
+    && pts('part') === 'charlie -50, max -20' && sum('part') === 'charlie 50/5/0, max 20/2/5' && JSON.stringify(jar('part')) === '[100,102]', { low: sum('low'), evening: R.evening?.sent, part: [pts('part'), jar('part')] });
+  ok('40 (R-031): a points call that fails writes no line and adds no marbles for that child (a catch-up may try him again); the others are swept',
+    sum('failed') === 'max 20/2/5, riley 110/11/0' && JSON.stringify(jar('failed')) === '[95,97]', { sum: sum('failed'), jar: jar('failed') });
+  ok('40 (R-031): an earlier term’s lines are cleared (a line edited by hand among them stops nothing); notes and asks on the same list are left alone',
+    gone('sweep') === 'u-bad, u-max-2026-12-10, u-riley-2026-12-10' && sum('sweep') === WANT && gone('reversed') === '', gone('sweep'));
+}
+// ---- end batch 40 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

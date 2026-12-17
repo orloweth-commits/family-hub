@@ -97,7 +97,16 @@ def run(auto, sc):
                 if r is not None: v[a['response_variable']] = r
                 elif not a.get('continue_on_error'): raise RuntimeError('a failed call would stop the automation: ' + a['action'])
             else:
-                sent.append({'to': a['action'], 'target': deep(a.get('target') or {}, v), **deep(a.get('data', {}), v)})
+                d = {'to': a['action'], 'target': deep(a.get('target') or {}, v), **deep(a.get('data', {}), v)}
+                sent.append(d)
+                # (batch 40) the house's points script and a helper's set_value change the kept state, as Home Assistant's would, so a later
+                # step can read whether they moved; `pointsFail` lists children whose points call fails
+                if d['to'] == 'script.fh_add_points' and d.get('kid') not in (sc.get('pointsFail') or []):
+                    e = f"input_number.{d['kid']}_points"
+                    if e in S: S[e] = {**S[e], 'state': str(max(0, int(float(S[e]['state'])) + int(float(d.get('points') or 0))))}
+                if d['to'] == 'input_number.set_value':
+                    e = d['target'].get('entity_id')
+                    if e in S: S[e] = {**S[e], 'state': str(d.get('value'))}
     stopped = None
     if not truth(auto.get('conditions') or []): return {'name': sc['name'], 'skipped': True, 'sent': [], 'asked': []}
     try: go(auto['actions'])
