@@ -123,7 +123,9 @@ export const openPresses = (items: { status: string; description?: string | null
  *  `script.fh_spend` with `undo`, or the same two steps from the card). Resolves 'done'. Throws SpendRefused: `gone` (the line is not open:
  *  handed over, or undone already; nothing changed), `full` (the points would not fit back; nothing changed), `not paid` (the line is off,
  *  the points did not come back); or SlowError when it cannot tell. `checking` as for a spend. */
-export const undoSpend = async (hass: Hass, e: { slug: string; points: string }, owed: string, r: { name: string; cost: number }, item: string, id: string, checking?: () => void): Promise<'done'> => {
+/** (batch 34's review) The visit's free Undo, on a page that never goes home (a phone, a parent's screen), lasts this long at most. */
+export const FREE_UNDO_MS = 3 * 60_000;
+export const undoSpend = async (hass: Hass, e: { slug: string; points: string }, owed: string, r: { name: string; cost: number; t?: number }, item: string, id: string, checking?: () => void): Promise<'done'> => {
   const before = Number(hass.states[e.points]?.state);
   const act: Promise<SpendAnswer> = spendScript(hass, e, owed)
     ? hass.callWS<{ response?: SpendAnswer }>({ type: 'call_service', domain: 'script', service: SPEND_SCRIPT, return_response: true,
@@ -137,7 +139,11 @@ export const undoSpend = async (hass: Hass, e: { slug: string; points: string },
       if (Number.isFinite(max) && Number.isFinite(before) && before + r.cost > max) return { ok: false, reason: 'full' };
       try { await hass.callService('todo', 'remove_item', { item: mine.uid }, { entity_id: owed }); } catch { return { ok: false, reason: 'unsure' }; }
       try { await hass.callService('script', 'fh_add_points', { kid: e.slug, points: r.cost, lifetime: false, reason: `undo reward: ${r.name}` }); }
-      catch { return { ok: false, reason: 'unsure' }; }
+      catch {
+        // a call refused by a lost connection may still have run: "not paid" only when his points have not moved
+        try { const st = await hass.callApi<{ state: string }>('GET', `states/${e.points}`); return { ok: false, reason: Number.isFinite(before) && Number(st?.state) === before ? 'not paid' : 'unsure' }; }
+        catch { return { ok: false, reason: 'unsure' }; }
+      }
       return { ok: true, reason: 'done' };
     })();
   const wait = (ms: number): Promise<'late'> => new Promise((yes) => { window.setTimeout(() => yes('late'), ms); });
@@ -146,7 +152,13 @@ export const undoSpend = async (hass: Hass, e: { slug: string; points: string },
   if (ans === 'late') { checking?.(); try { ans = await Promise.race([act, wait(SLOW_MS)]); } catch { ans = 'lost'; } }
   if (ans !== 'late' && ans !== 'lost') {
     if (ans.ok) return 'done';
-    if (ans.reason && ['gone', 'full', 'not paid', 'missing'].includes(ans.reason)) throw new SpendRefused(ans.reason);
+    if (ans.reason === 'not paid') {
+      // (the review) the line is off and his points did not come back: the line is put back as it was (the date of the spend, its press),
+      // so the reward stays owed and its Undo stays; nothing is lost without a trace
+      try { await hass.callService('todo', 'add_item', { item, description: owedText(r.cost, id, '', r.t ? new Date(r.t) : new Date()) }, { entity_id: owed }); } catch { /* the failure below says to ask a parent */ }
+      throw new SpendRefused('not paid');
+    }
+    if (ans.reason && ['gone', 'full', 'missing'].includes(ans.reason)) throw new SpendRefused(ans.reason);
   }
   act.catch(() => undefined);
   // no answer: the card decides only from what the list and the points show now

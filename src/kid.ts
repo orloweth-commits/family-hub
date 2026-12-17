@@ -6,7 +6,7 @@ import { icon } from './icons';
 import { avatarCss, decodeLook, renderAvatar, unlocksBetween, growBetween, applyItem, type Look, type Unlock } from './avatar';
 import { confetti, fxCss } from './fx';
 import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
-import { spendAndOwe, undoSpend, keepSpend, keptSpends, dropSpend, pruneSpends, openPresses, SpendRefused, type KeptSpend } from './spend';
+import { spendAndOwe, undoSpend, FREE_UNDO_MS, keepSpend, keptSpends, dropSpend, pruneSpends, openPresses, SpendRefused, type KeptSpend } from './spend';
 import { spentThisWeek, noteSpend, unnoteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
@@ -498,17 +498,16 @@ export class FhKid extends LitElement {
     .notecard [data-act='answer-ok'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); } .notecard [data-act='answer-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
     .pic .pnotyet { position: absolute; top: 6px; left: 8px; font-size: var(--fs-d1); line-height: 1; pointer-events: none; }
     .job .t .njline { display: block; margin-top: 2px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: normal; line-height: 1.2; }
-    /* (batch 34, R-030) the spends with an Undo: one line under his points, a visual 20 px (each Undo 44 px tall, its extra height above it,
-       over the points line, which is not a control); several side by side, sliding, the next peeking in */
-    .undoline { display: flex; gap: 14px; height: 20px; margin-top: -8px; overflow-x: auto; overflow-y: visible; scroll-snap-type: x proximity; scrollbar-width: none; font-size: var(--fs-2); font-weight: var(--w-semi, 600); line-height: 20px; color: var(--ink2); }
+    /* (batch 34, R-030) the spends with an Undo: one line under his points, a visual 20 px: the line and each Undo are 44 px tall, pulled up over the
+       points line (not a control), their words at the foot; several side by side, sliding, the next peeking in */
+    .undoline { display: flex; align-items: flex-end; gap: 14px; height: 44px; margin-top: -32px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; font-size: var(--fs-2); font-weight: var(--w-semi, 600); line-height: 20px; color: var(--ink2); }
     :host(:not([data-pic])) .side > .tabcard[data-rw]:has(.undoline) { padding-top: 6px; }
     .undoline::-webkit-scrollbar { display: none; }
     .undoline[data-more] { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-    .undo1 { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; scroll-snap-align: start; white-space: nowrap; }
+    .undo1 { flex: 0 0 auto; display: inline-flex; align-items: flex-end; height: 44px; gap: 6px; padding-left: 6px; scroll-snap-align: start; white-space: nowrap; }
     .undo1 .uw { overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-    .undo1 .ubtn { position: relative; min-width: 56px; height: 20px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--accent-ink, var(--accent, var(--ink))); font: inherit; font-weight: var(--w-bold, 700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-    .undo1 .ubtn::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: -24px; }
-    .undo1 .ubtn[disabled] { opacity: .55; cursor: default; }
+    .undo1 .ubtn { position: relative; min-width: 56px; height: 44px; padding: 24px 10px 0; line-height: 20px; border: 0; border-radius: 11px; background: none; color: var(--accent-ink, var(--accent, var(--ink))); font: inherit; font-weight: var(--w-bold, 700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .undo1 .ubtn[disabled] { opacity: .55; cursor: default; }
     .qface { display: inline-flex; vertical-align: middle; margin-right: 6px; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
     .undotile { gap: 12px; padding: 6px; }
     .undotile > button { flex: 1 1 0; min-width: 0; min-height: 72px; border: 0; background: none; color: inherit; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
@@ -646,7 +645,7 @@ export class FhKid extends LitElement {
   /** (batch 34, R-030) the press ids of his open lines on the rewards list, as last read; the spends made on this page in this visit (their
    *  Undo is free); the Undos on their way (a second tap sends nothing) */
   private _openP = new Set<string>();
-  private _madeHere = new Set<string>();
+  private _madeHere = new Map<string, number>();
   private _undoing = new Set<string>();
   private _undoAt = 0;
   private async _loadOwed(): Promise<void> {
@@ -1363,7 +1362,7 @@ export class FhKid extends LitElement {
   private async _redeem(r: RewardConfig, checked = false, said = false): Promise<void> {
     const have = this._have();
     this._spend = '';
-    if (have < r.cost || this._redeeming || this._capped(r)) return;
+    if (have < r.cost || this._redeeming || this._undoing.size || this._capped(r)) return;
     const needs = r.approve ?? r.cost >= 60;
     if (needs && this.pin && !checked) {
       if (this._picMode && kidRest()) { say(KID_SAY); return; }
@@ -1371,6 +1370,8 @@ export class FhKid extends LitElement {
     }
     // one spend at a time, and no celebration until Home Assistant has taken the points and written what is owed
     this._redeeming = true; this._saving = r.name; let undo = false;
+    // (batch 34's review) the dock can turn this page to a brother while the spend is on its way: what is kept is the spender's
+    const who = this.kid.name, e0 = this._e;
     try {
       const ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0), item = `${this.kid.name}: ${r.name}`, note = needs && !this.pin ? 'needs a parent OK' : '';
       const got: { id?: string } = {};
@@ -1381,12 +1382,12 @@ export class FhKid extends LitElement {
         if (this._msg === CHECKING_SHOW) this._say('');
         // (batch 34, R-030) a spend that needed no parent can be undone from his page while its line is open: free in this visit, then a
         // parent's (the strict pad). It is kept on this screen until the house's day turns.
-        if (!needs && got.id) { keepSpend(this._e.slug, { id: got.id, name: r.name, cost: r.cost, t: Date.now() }); this._madeHere.add(got.id); this._openP = new Set([...this._openP, got.id]); undo = true; }
+        if (!needs && got.id) { keepSpend(e0.slug, { id: got.id, name: r.name, cost: r.cost, t: Date.now() }); if (this.kid.name === who) { this._madeHere.set(got.id, Date.now()); this._openP = new Set([...this._openP, got.id]); } undo = true; }
       } else await inTime(this.hass!.callService('script', 'fh_add_points', { kid: this._e.slug, points: -r.cost, lifetime: false, reason: `reward: ${r.name}` })); // (no rewards list: only the points, as before)
-      pointsAdded(this._e.points, ha0, was - r.cost); // (batch 16) a take-back straight after a spend reads the spent balance
+      pointsAdded(e0.points, ha0, was - r.cost); // (batch 16) a take-back straight after a spend reads the spent balance
     } catch (err) { this._failed(err instanceof SlowError ? 'slow' : 'spend'); return; } finally { this._saving = ''; window.setTimeout(() => { this._redeeming = false; }, 1500); }
     void this._loadOwed(); // (the line is read back: a weekly limit counts it on this screen at once)
-    if (r.weekly) { noteSpend(this._e.slug, r.name); this._spentN++; }
+    if (r.weekly) { noteSpend(e0.slug, r.name); this._spentN++; }
     this._clearNotYet((x) => x.k === 'reward' && x.name === r.name); // (batch 33's review) bought after all: the "Not yet" and its card are done with
     this._confetti++; this._jump++; this._sound('unlock');
     // a DJ reward hands tonight's jukebox to this child (the Music page reads this)
@@ -1401,30 +1402,37 @@ export class FhKid extends LitElement {
 
   /** (batch 34, R-030) his spends made on this screen today whose lines are still open, newest first */
   private _undos(): KeptSpend[] { return this.owed ? keptSpends(this._e.slug, this._now).filter((x) => this._openP.has(x.id)).reverse() : []; }
-  /** An Undo pressed: free in the visit that made the spend; after it a parent's, through the strict pad (no window opens on a child's page) */
+  /** An Undo pressed: free in the visit that made the spend (and, where a page never goes home, a phone, a parent's screen, for its first
+   *  three minutes at most); after it a parent's, through the strict pad (no window opens on a child's page) */
   private _undoTap(x: KeptSpend): void {
     if (this._undoing.has(x.id) || Date.now() - this._undoAt < 400 || this._pinAsk) return; // two quick taps send one call
+    // (the review) not while a spend is on its way (each judges by whether his points moved), and only a record still kept today
+    if (this._redeeming || this._saving || !keptSpends(this._e.slug).some((y) => y.id === x.id)) return;
     this._undoAt = Date.now(); this._sound('tap');
-    if (this._madeHere.has(x.id) || !this.pin) { void this._undo(x); return; }
+    const made = this._madeHere.get(x.id);
+    if ((made !== undefined && Date.now() - made < FREE_UNDO_MS) || !this.pin) { void this._undo(x); return; }
     if (this._picMode && kidRest()) { say(KID_SAY); return; }
     // (the tap said nothing: on a picture-mode page the pad says "This one is for a parent." once)
-    this._pinAsk = { reason: `Undo ${x.name}?`, run: () => { void this._undo(x); }, strict: true, kid: this._picMode };
+    this._pinAsk = { reason: `Undo ${this.kid.name}’s ${x.name}?`, run: () => { void this._undo(x); }, strict: true, kid: this._picMode };
   }
   /** The line comes off the rewards list only while it is open, and the points go back after (the house's script, or the card's two steps). */
   private async _undo(x: KeptSpend): Promise<void> {
     if (this._undoing.has(x.id) || !this.hass || !this.owed) return;
     this._undoing.add(x.id); this._spentN++;
-    const slug = this._e.slug, ha0 = num(this.hass, this._e.points), was = pointsNow(this._e.points, ha0);
+    const e0 = this._e, slug = e0.slug, ha0 = num(this.hass, e0.points), was = pointsNow(e0.points, ha0);
     try {
-      await undoSpend(this.hass, this._e, this.owed, x, `${this.kid.name}: ${x.name}`, x.id, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
+      await undoSpend(this.hass, e0, this.owed, x, `${this.kid.name}: ${x.name}`, x.id, () => { this._say(CHECKING_SHOW); if (this._picMode) say(CHECKING_SAY); });
       if (this._msg === CHECKING_SHOW) this._say('');
-      pointsAdded(this._e.points, ha0, was + x.cost);
+      pointsAdded(e0.points, ha0, was + x.cost);
       dropSpend(slug, x.id); this._madeHere.delete(x.id); unnoteSpend(slug, x.name); this._openP.delete(x.id);
       const n = Math.max(1, Math.round(x.cost / this._star)), m = `Undone. ${this._picMode ? `${n} star${n === 1 ? '' : 's'}` : `${x.cost} points`} back.`;
       this._say(m); if (this._picMode) say(m);
+      // (the review) the pressed Undo is gone: the focus goes to his points
+      void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.rwhead .ptsline, .rwhead .stat')?.focus({ preventScroll: true }));
     } catch (err) {
-      // `gone`: handed over, or undone on another screen: the line is not drawn again. `not paid`: the line is off, the points did not come back.
-      if (err instanceof SpendRefused && (err.reason === 'gone' || err.reason === 'not paid')) { dropSpend(slug, x.id); this._openP.delete(x.id); }
+      // `gone`: handed over, or undone on another screen: the line is not drawn again. (`not paid`: the card has put the line back, so the
+      // Undo stays.)
+      if (err instanceof SpendRefused && err.reason === 'gone') { dropSpend(slug, x.id); this._openP.delete(x.id); }
       this._failed(err instanceof SlowError ? 'slow' : err instanceof SpendRefused && err.reason === 'gone' ? 'gone' : 'undo');
     } finally { this._undoing.delete(x.id); this._spentN++; void this._loadOwed(); }
   }
@@ -1872,7 +1880,7 @@ export class FhKid extends LitElement {
         <span style="display:flex;flex-direction:column;gap:2px">${(() => { const n = Math.floor(have / st); return n > 10 ? html`<b style="display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-6)">${starSvg(true, 30)} ${n}</b>` : n ? html`<span class="starjar">${Array.from({ length: n }, () => starSvg(true, 24))}</span>` : starSvg(false, 28); })()}
         <span>${Math.floor(have / st) || !again ? `${Math.floor(have / st)} star${Math.floor(have / st) === 1 ? '' : 's'} saved` : '0 stars · saving again'}</span></span></div>`
       // (batch 17, R-036) a child who has earned before and has nothing now is saving again, not starting
-      : html`<div class="ptsline" role="group" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
+      : html`<div class="ptsline" role="group" tabindex="-1" aria-label=${have ? `${have} points to spend` : again ? '0 points, saving again' : 'No points to spend yet'}>${have ? html`<b>${have}</b><span>${have === 1 ? 'point' : 'points'} to spend</span>` : html`<span>${again ? '0 points · saving again' : this.kid.older ? 'No points to spend yet' : '✨ Ready to start'}</span>`}</div>`;
     const lines = (() => {
       // (batch 33's review) on the youngest's page each of these lines is a picture with its words, and a tap says them
       // (batch 32) there each is a tile of its own in his pager, before the rewards
@@ -1908,10 +1916,10 @@ export class FhKid extends LitElement {
     // (batch 34, R-030) a spend made on this screen with its line still open: "<reward> is yours · Undo", under his points (one line high: the
     // list keeps its four whole rows; several spends sit side by side and the line slides). On the youngest's page each is a tile first.
     const undos = this._undos(), uk = (x: KeptSpend): boolean => this._undoing.has(x.id);
-    const undoTiles = this._picMode ? undos.map((x) => html`<div class="owedline undotile" data-key=${`u:${x.id}`} data-undo=${x.id} role="group" aria-label="${x.name} is yours">
+    const undoTiles = this._picMode ? undos.map((x) => html`<div class="owedline undotile" data-key=${`u:${x.id}`} data-undo=${x.id} data-say=${`${x.name} is yours. Undo?`} role="group">
         <button class="tap pwb uwords" data-say=${`${x.name} is yours.`} @click=${(e: Event) => say(`${x.name} is yours.`, e.currentTarget as Element)}>${pw('🎁', `${x.name} is yours`)}</button>
         <button class="tap pwb" data-act="spend-undo" aria-label="Undo ${x.name}" ?disabled=${uk(x)} @click=${() => this._undoTap(x)}>${pw(icon('undo', 32), 'Undo')}</button></div>`) : nothing;
-    const undoLine = !this._picMode && undos.length ? html`<div class="undoline" role="group" aria-label="Spent on this screen today" ?data-more=${undos.length > 1}>${undos.map((x) => html`<span class="undo1" data-undo=${x.id}><span class="uw">${x.name} is yours</span><span aria-hidden="true">·</span><button class="tap ubtn" data-act="spend-undo" aria-label="Undo ${x.name}" ?disabled=${uk(x)} @click=${() => this._undoTap(x)}>Undo</button></span>`)}</div>` : nothing;
+    const undoLine = !this._picMode && undos.length ? html`<div class="undoline" role="status" aria-label="Spent on this screen today" ?data-more=${undos.length > 1}>${undos.map((x) => html`<span class="undo1" data-undo=${x.id}><span class="uw">${x.name} is yours</span><span aria-hidden="true">·</span><button class="tap ubtn" data-act="spend-undo" aria-label="Undo ${x.name}" ?disabled=${uk(x)} @click=${() => this._undoTap(x)}>Undo</button></span>`)}</div>` : nothing;
     return html`<div class="rwhead">${purse}${undoLine}</div>${this._picMode
       ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => this._pagerEnded()}>${undoTiles}${lines}${rows}</div>`
       : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
@@ -1920,7 +1928,7 @@ export class FhKid extends LitElement {
   /** (batch 32) set by `_rewards()` as it draws: a question sheet is open (the tab card then marks it, `data-q`) */
   private _rwQOpen = false;
   /** (batch 32) how many tiles the youngest's reward pager holds: his waiting lines, then one for each reward */
-  private _rwTiles(): number { return (this.kid.rewards ?? DEFAULT_REWARDS).length + (this._owed.length ? 1 : 0) + (this._asked.some((a) => a.k === 'reward') ? 1 : 0); }
+  private _rwTiles(): number { return (this.kid.rewards ?? DEFAULT_REWARDS).length + this._undos().length + (this._owed.length ? 1 : 0) + (this._asked.some((a) => a.k === 'reward') ? 1 : 0); }
   /** (batch 32) the tile his pager is on, by its key (a reward's name, or his owed or asked line): a line that comes or goes before it
    *  moves every tile along, so the place is kept by what the tile is, not where it stands */
   private _rwKey = '';
