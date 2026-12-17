@@ -497,7 +497,7 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
     // Yes on a slow connection (2.5 s): the sheet says Saving… and keeps its height; nothing under it moves
     let held = [];
     if (q.sheet) { await p.locator('fh-kid .rw.ask [data-act="spend-yes"]').click(); for (let k = 0; k < 4; k++) { await p.waitForTimeout(250); held.push(await p.evaluate(`(() => { ${GEO} const a = sr.querySelector('.rw.ask'); return a ? Math.round(R(a).height) : 0; })()`)); } }
-    line(L2, q.pts && q.sheet && q.row && Math.abs(q.rowH - Math.round(before.height)) <= 1 && /^Spend 30 points\? ?Pick the dessert$/.test(q.words) && held.length === 4 && held.every((h) => Math.abs(h - q.askH) <= 1),
+    line(L2, q.pts && q.sheet && q.row && Math.abs(q.rowH - Math.round(before.height)) <= 1 && /^Spend 30 of Riley’s points\? ?Pick the dessert$/.test(q.words) && held.length === 4 && held.every((h) => Math.abs(h - q.askH) <= 1),
       { ...q, rowBefore: Math.round(before.height), held });
     await p.context().close();
   } catch (e) { line(L2, false, String(e).slice(0, 200)); }
@@ -560,5 +560,30 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
   } catch (e) { line(L7, false, String(e).slice(0, 200)); }
 });
 // ---- end batch 32 ----
+
+// ---- batch 34 (R-030): three spends with their Undo, and the list still rests on four whole rows ----
+await section('batch 34 (R-030): three spends with their Undo under the points', async () => {
+  const line = (name, pass, detail) => console.log(`34: ${name}:`, ok(pass), JSON.stringify(detail ?? ''));
+  const KS = "document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot";
+  const GEO = `const sr = ${KS}, R = (e) => e.getBoundingClientRect(), IN = (a, b) => a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5 && a.left >= b.left - 0.5 && a.right <= b.right + 0.5, LIST = () => sr.querySelector('.rwlist');`;
+  const L1 = 'with three small spends made on this screen (eight rewards, 400 points, 1920 × 1080, in each of the six looks), the line under the points holds “… is yours · Undo” for each, and at every resting place of the list the points line lies wholly inside the tab’s card and at least four whole rows lie inside the list’s box (batch 32’s rule)';
+  try { const bad = {}, info = {};
+    for (const look of ['glass', 'glass&dark=1', 'fridge', 'orbit', 'sports', 'obsidian']) { const p = await openAt(1920, 1080, `look=${look}&page=kid&kid=0&rw8=1`);
+      await p.evaluate(async () => { const c = document.querySelector('family-hub-card'); await c.hass.callService('input_number', 'set_value', { value: 400 }, { entity_id: 'input_number.riley_points' }); });
+      await p.locator('fh-kid [data-tab="rewards"]').click(); await p.waitForTimeout(600);
+      for (const name of ['Extra screen time', 'Stay up fifteen minutes', 'Pick the dessert']) { await p.locator('fh-kid button.rw', { hasText: name }).first().click(); await p.waitForTimeout(300);
+        await p.locator('fh-kid .rw.ask [data-act="spend-yes"]').click(); await p.waitForTimeout(1000); await p.clock.runFor(1600); await p.waitForTimeout(300); }
+      const items = await p.evaluate(`(() => { ${GEO} return [...sr.querySelectorAll('.rwhead .undoline .undo1')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim()); })()`);
+      const max = await p.evaluate(`(() => { ${GEO} const l = LIST(); return l.scrollHeight - l.clientHeight; })()`), seen = [];
+      for (let y = 0; y <= max + 10; y += 10) { await p.evaluate(`(() => { ${GEO} LIST().scrollTop = ${y}; })()`); await p.waitForTimeout(40);
+        seen.push(await p.evaluate(`(() => { ${GEO} const l = LIST(), card = sr.querySelector('.tabcard'), pts = sr.querySelector('.ptsline');
+          return { at: Math.round(l.scrollTop), pts: IN(R(pts), R(card)), whole: [...l.querySelectorAll('.rw')].filter((x) => IN(R(x), R(l))).length }; })()`)); }
+      info[look] = `fewest ${Math.min(...seen.map((x) => x.whole))}, ${items.length} lines`;
+      if (!(items.length === 3 && items.every((x) => /^.+ is yours ?· ?Undo$/.test(x)) && seen.length && seen.every((x) => x.pts && x.whole >= 4))) bad[look] = { items, seen: seen.filter((x) => !x.pts || x.whole < 4).slice(0, 3) };
+      await p.context().close(); }
+    line(L1, Object.keys(bad).length === 0, { info, bad });
+  } catch (e) { line(L1, false, String(e).slice(0, 200)); }
+});
+// ---- end batch 34 ----
 
 await finish();

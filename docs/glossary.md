@@ -70,6 +70,10 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | That tick didn't save, so it is not ticked. | | A failed tick. |
 | Not sure that went through. Checking… | | A wait, not a failure: a tick with no answer after 12 seconds, read again before saying either way (batch 35). Its spoken form on a picture-mode page: "Just a moment. I'm checking." A tick whose points did not go is put back and says the failed tick's words. |
 | That didn't send. Try again, or find a parent. | | A failed send. |
+| Spend (N) of (name)'s points? | Spend (N) points? | The spend question names whose points they are, with his face beside it (batch 34). "stars" on a picture-mode page, where it is spoken: "(Reward). Spend (N) of (name)'s stars? Yes, or not now." |
+| (Reward) is yours · Undo | Put it back | A spend that needed no parent, made on this screen: one line under his points while its line on the rewards list is open (a parent's tick, or the house's day turning at 3 am, ends it). Undo is free in the visit that made the spend; after it, the strict pad "Undo (reward)?". On a picture-mode page a tile, "(Reward) is yours", and an Undo picture. It takes the place of "(Reward) is yours. (N) points left." (batch 34). |
+| Undone. (N) points back. | | After an Undo ("stars" on a picture-mode page, spoken there). |
+| That didn't undo. Ask a parent. · That can't be undone now. Ask a parent. | | An Undo that did not go through; one whose line is no longer open (handed over, or undone on another screen). Spoken the same on a picture-mode page. |
 
 A toast is a sentence and ends with a full stop.
 

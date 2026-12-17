@@ -44,7 +44,7 @@ const revisit = async (page, re = /Riley$/) => { await dockTo(page, /(Everyone|H
 { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await rich(page); await page.waitForTimeout(300);
   const big = row(page, 'Pick the family movie'), small = row(page, 'Extra screen time');
   await small.click(); await page.waitForTimeout(250);
-  ok('a small reward is as before: “Spend 50 points?”, no phone', await K(page).locator('.rw.ask[data-ask]').count() === 0 && /Spend 50 points/.test(await K(page).locator('.rw.ask').innerText()), await K(page).locator('.rw.ask').innerText().catch(() => ''));
+  ok('a small reward is as before: “Spend 50 of Riley’s points?” (batch 34: his name), no phone', await K(page).locator('.rw.ask[data-ask]').count() === 0 && /Spend 50 of Riley’s points/.test(await K(page).locator('.rw.ask').innerText()), await K(page).locator('.rw.ask').innerText().catch(() => ''));
   await K(page).locator('.rw.ask .save').click(); await page.waitForTimeout(200);
   await big.click(); await page.waitForTimeout(250);
   const ask = K(page).locator('.rw.ask[data-ask]');
@@ -469,14 +469,16 @@ else {
   // R-036: what is his and owed, and what waits for an answer
   { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await R0(page); await page.waitForTimeout(300);
     await row(page, 'Extra screen time').click(); await page.waitForTimeout(200); await K(page).locator('.rw.ask [data-act="spend-yes"]').click(); await page.waitForTimeout(900);
-    const spent = fold1(await msg(page));
+    const spent = fold1(await msg(page)), uline = fold1(await K(page).locator('.rwhead .undoline .undo1').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim(), ptsl = fold1(await K(page).locator('.tabcard .ptsline').innerText().catch(() => ''));
     await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('todo', 'add_item', { item: 'Riley: Warhammer paint pot', description: '10/11/2026 · 200 pts · needs a parent OK' }, { entity_id: 'todo.rewards_owed' }));
     await row(page, 'Pick the family movie').click(); await page.waitForTimeout(200); await K(page).locator('[data-act="ask-send"]').click(); await page.waitForTimeout(700);
     await K(page).evaluate((k) => k._loadOwed()); await page.waitForTimeout(400);
     const lines = await K(page).locator('.owedline').evaluateAll((l) => l.map((x) => x.innerText.trim()));
     ok('33 (R-036): with one owed and one asked reward exactly one line says “Waiting for a parent” (the ask) and the owed one reads “Yours. A parent will sort it out: …” with the gift',
       lines.filter((x) => /Waiting for a parent/.test(x)).length === 1 && lines.some((x) => /Waiting for a parent: Pick the family movie/.test(x)) && lines.some((x) => /^🎁\s*Yours\. A parent will sort it out: .*Warhammer paint pot/.test(x)) && !lines.some((x) => /⏳.*Yours|Yours.*⏳/.test(x)), lines);
-    ok('33 (R-036): after a spend the page says “Extra screen time is yours. 250 points left.”', spent === 'Extra screen time is yours. 250 points left.', spent);
+    // (batch 34, R-030) a spend that needed no parent says it in its line under his points, with its Undo, in place of the toast
+    ok('33 (R-036; batch 34): after a spend that needed no parent, the line under his points says “Extra screen time is yours · Undo” and the points line “250 points to spend”; no toast says “… is yours. 250 points left.”',
+      /^Extra screen time is yours ?· ?Undo$/.test(uline) && ptsl === '250 points to spend' && !/is yours\./.test(spent), { uline, ptsl, spent });
     await page.context().close(); }
   { const page = await open('look=glass&page=kid&kid=2&shuffle=0'); await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); await c.hass.callService('input_number', 'set_value', { value: 120 }, { entity_id: k._e.points }); }); await page.waitForTimeout(400);
     await K(page).locator('.tab[data-tab="rewards"]').click().catch(() => {}); await page.waitForTimeout(300);

@@ -1407,7 +1407,8 @@ export class FhKid extends LitElement {
     this._undoAt = Date.now(); this._sound('tap');
     if (this._madeHere.has(x.id) || !this.pin) { void this._undo(x); return; }
     if (this._picMode && kidRest()) { say(KID_SAY); return; }
-    this._pinAsk = { reason: `Undo ${x.name}?`, run: () => { void this._undo(x); }, strict: true, kid: this._picMode, quiet: true };
+    // (the tap said nothing: on a picture-mode page the pad says "This one is for a parent." once)
+    this._pinAsk = { reason: `Undo ${x.name}?`, run: () => { void this._undo(x); }, strict: true, kid: this._picMode };
   }
   /** The line comes off the rewards list only while it is open, and the points go back after (the house's script, or the card's two steps). */
   private async _undo(x: KeptSpend): Promise<void> {
