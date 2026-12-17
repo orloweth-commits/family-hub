@@ -60,6 +60,10 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | (N) left today | (N) left this afternoon, in the evening | (Batch 17) The count once the greeting says evening (from 5 pm). |
 | Did one of these today? Tap it. | Family jobs (as a heading in wind-down); each one adds a marble (in wind-down) | (Batch 37) The quiet line of the day's family jobs under the bedtime routine, from an hour before bed until the night words. No points shown: wind-down keeps no score. |
 | One more after this | That’s the last one! (with a job still to come) | (Batch 17) The Now bar on a reading child's page when one job comes after Now. |
+| Term ends on Friday 9 April. At 4:00 pm that day your points turn into marbles for the family jar. | Term ends on Friday (alone) | (Batch 40) A reading child's Rewards tab, the week before a term's last day: the date, so "Friday" is never read as today. Not on the youngest's page. |
+| Term ends today. At 4:00 pm your points turn into marbles for the family jar. | | (Batch 40) The same line on the term's last day, until 4:00 pm. No weekday. |
+| Your 110 points became 11 marbles for the family jar. Thank you. | | (Batch 40) His end-of-term card after the sweep, once, on his own page; "…, and 5 points stay with you." when some stay; "1 marble". On the youngest's page "stars", shown and spoken. Never a word that shames. |
+| End of term: 11 marbles for the family jar. | | (Batch 40) The quiet line his card folds to, to the end of the next day. |
 
 ## Doing and undoing
 

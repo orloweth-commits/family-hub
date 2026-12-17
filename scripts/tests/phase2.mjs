@@ -1270,6 +1270,51 @@ try { const page = await open('look=glass&page=kid&kid=0');
     await p2.context().close(); });
 }
 // ---- end batch 34 ----
+// ---- batch 40 (R-031): end of term says what happened ----
+// The week before a term's last day a reading child's Rewards tab carries one line with the date and the hour; after the sweep his own
+// page shows one card, drawn from the automation's line on the asks list, until its own button is pressed; on the youngest's page it says
+// stars, is heard, and its buttons are his size, low. The preview's terms end Thursday 1 April 2027 (&terms=1; &termpts=10 turns it on).
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`40: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const week = async (qs, time) => { const page = await open(qs, time); await tab(page, 'rewards'); const t = await K(page).locator('[data-termweek]').count() ? fold(await K(page).locator('[data-termweek]').innerText()) : ''; await page.context().close(); return t; };
+  // the automation's line, as it writes it
+  const rec = (page, who, kid, pts, m, left, extra = {}) => page.evaluate(async ([who, kid, pts, m, left, extra]) => { const c = document.querySelector('family-hub-card');
+    await c.hass.callService('todo', 'add_item', { item: `${who}: end of term`, description: 'term ' + JSON.stringify({ v: 1, id: `t20270401${kid}`, kid, who, d: '2027-04-01', pts, m, left, t: Date.now(), ...extra }) }, { entity_id: 'todo.family_hub_asks' }); await c.updateComplete; }, [who, kid, pts, m, left, extra]);
+  const card = async (page) => { await page.waitForTimeout(600); return K(page).locator('[data-termcard]').count() ? fold(await K(page).locator('[data-termcard] [data-words]').innerText({ timeout: 1000 }).catch(() => '')) : ''; };
+  const toKid = (page, i) => page.evaluate(async (i) => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; await c.updateComplete; await new Promise((r) => setTimeout(r, 300)); c._page = 'kid'; c._kid = i; await c.updateComplete; }, i);
+  const ON = 'look=glass&page=kid&terms=1&termpts=10&notes=1';
+
+  // 1. the week before: the date and the hour; on the day: "today" and no weekday; none on the youngest's page, after 4 pm, or with end of term off
+  await step('the week before', async () => {
+    const first = await week(`${ON}&kid=0`, '2027-03-25T10:00:00+08:00'), early = await week(`${ON}&kid=0`, '2027-03-24T10:00:00+08:00'), day = await week(`${ON}&kid=0`, '2027-04-01T10:00:00+08:00');
+    const after = await week(`${ON}&kid=0`, '2027-04-01T16:30:00+08:00'), youngest = await week(`${ON}&kid=2`, '2027-03-29T10:00:00+08:00'), off = await week('look=glass&page=kid&terms=1&kid=0', '2027-03-29T10:00:00+08:00');
+    ok('40 (R-031): from a week before the term’s last day a reading child’s Rewards tab says “Term ends on Thursday 1 April. At 4:00 pm that day…”; on the day “Term ends today. At 4:00 pm…” with no weekday; none eight days before, after 4 pm, on the youngest’s page, or with end of term off',
+      first === 'Term ends on Thursday 1 April. At 4:00 pm that day your points turn into marbles for the family jar.' && day === 'Term ends today. At 4:00 pm your points turn into marbles for the family jar.' && !/day\b.*day\b|Thursday/.test(day)
+      && early === '' && after === '' && youngest === '' && off === '', { first, early, day, after, youngest, off }); });
+
+  // 2. after the sweep: the card once on his own page, in full; not on a brother's; gone once pressed (here and on the next visit), the line kept and marked seen, the quiet line
+  await step('the card', async () => { const page = await open(`${ON}&kid=0`, '2027-04-01T17:00:00+08:00');
+    await rec(page, 'Riley', 'riley', 110, 11, 0); await rec(page, 'Charlie', 'charlie', 20, 2, 5);
+    const riley = await card(page); await toKid(page, 1); const charlie = await card(page), charlieAll = fold(await K(page).locator('[data-termcard]').innerText().catch(() => ''));
+    await K(page).locator('[data-act="term-later"]').click(); await toKid(page, 0); const again = await card(page);
+    await K(page).locator('[data-act="term-ok"]').click(); await page.waitForTimeout(800); const gone = await card(page);
+    await toKid(page, 0); const next = await card(page), quiet = fold(await K(page).locator('[data-termline]').innerText().catch(() => ''));
+    const line = await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' })).items.filter((i) => /^term /.test(i.description ?? '')).map((i) => ({ s: i.summary, seen: !!JSON.parse(i.description.slice(5)).seen })));
+    await page.context().close();
+    ok('40 (R-031): after the sweep his page shows one card, “Your 110 points became 11 marbles for the family jar. Thank you.”; his brother’s page shows his own (“…, and 5 points stay with you.”), not Riley’s; Later keeps it; Got it ends it for good and leaves the line, marked seen, and the quiet line',
+      riley === 'Your 110 points became 11 marbles for the family jar. Thank you.' && charlie === 'Your 20 points became 2 marbles for the family jar, and 5 points stay with you. Thank you.' && !/110/.test(charlieAll)
+      && again === riley && gone === '' && next === '' && quiet === 'End of term: 11 marbles for the family jar.' && line.length === 2 && line.find((l) => /^Riley/.test(l.s))?.seen === true && line.find((l) => /^Charlie/.test(l.s))?.seen === false, { riley, charlie, again, gone, next, quiet, line }); });
+
+  // 3. the youngest: stars, never points, shown and heard; his buttons 72 px with centres below the reach line
+  await step('the youngest', async () => { const page = await open(`${ON}&kid=2`, '2027-04-01T17:00:00+08:00');
+    await page.evaluate(() => { window.__said = []; }); await rec(page, 'Max', 'max', 30, 3, 5); const words = await card(page);
+    const heard = (await said(page)).map(fold), reach = await page.evaluate(() => innerHeight * 540 / 1080), m = (sel) => K(page).locator(sel).boundingBox();
+    const okB = await m('[data-act="term-ok"]'), later = await m('[data-act="term-later"]'), low = (b) => !!b && b.width >= 72 && b.height >= 72 && b.y + b.height / 2 > reach;
+    await page.context().close();
+    ok('40 (R-031): on the youngest’s page the card says “Your 3 stars became 3 marbles for the family jar. Thank you.” (no points), and the voice is handed the same once; Got it and Later are at least 72 px, centres below the reach line',
+      words === 'Your 3 stars became 3 marbles for the family jar. Thank you.' && !/point/i.test(words) && heard.filter((h) => h === words).length === 1 && !heard.some((h) => /point/i.test(h)) && low(okB) && low(later), { words, heard, okB, later, reach }); });
+}
+// ---- end batch 40 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

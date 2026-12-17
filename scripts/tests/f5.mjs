@@ -340,6 +340,48 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
     ok(L4, r.sheet === 'dinner' && r.words === 'Piz' && r.nudged === 1 && r.afterX === '', r); });
 }
 // ---- end batch 38 ----
+// ---- batch 40 (R-031): end of term says what happened ----
+// The automation, run through the stand-in for Home Assistant (digest_render.py), against made-up children: it records for each child the
+// points taken and the marbles given as one dated line on the asks list; it runs a missed 4 pm once at start-up, the same day; a child with
+// today's line is not swept again; an earlier term's lines go. What it takes is unchanged: every child's whole-marble points.
+{ const page = await open('look=glass&page=planner');
+  const KIDS3 = [{ name: 'Riley', colour: 3 }, { name: 'Charlie', colour: 4 }, { name: 'Max', colour: 5 }];
+  const house = (kids) => ({ type: 'x', kids, school_terms: [['2027-02-01', '2027-04-01']], jar: { target: 120, term_points: 10 } });
+  const [fwd, rev] = await page.evaluate((h) => { const F = customElements.get('family-hub-card'); return h.map((x) => F.term.haTerm(x)); }, [house(KIDS3), house([...KIDS3].reverse())]);
+  await page.context().close();
+  const st = (state, attributes = {}) => ({ state, attributes }), L = 'todo.family_hub_asks';
+  const S = { 'input_number.riley_points': st('110'), 'input_number.charlie_points': st('50'), 'input_number.max_points': st('25'), 'input_number.family_jar': st('84', { max: 200 }) };
+  const line = (kid, who, d, extra = {}) => ({ uid: `u-${kid}-${d}`, summary: `${who}: end of term`, status: 'needs_action', description: 'term ' + JSON.stringify({ v: 1, id: `t${d.replace(/-/g, '')}${kid}`, kid, who, d, pts: 10, m: 1, left: 0, t: 1, ...extra }) });
+  const others = [{ uid: 'u-note', summary: 'Riley: a note from a parent', status: 'needs_action', description: 'note {"v":1,"id":"n1","kid":"riley","who":"Riley","text":"Well done.","t":1}' }, { uid: 'u-ask', summary: 'Max: Ice cream', status: 'needs_action', description: 'ask {"v":1,"id":"a1","k":"reward","kid":"max","who":"Max","name":"Ice cream","cost":20,"t":1}' }];
+  const kept = (items) => ({ kept: { [L]: { items } } });
+  const DAY = '2027-04-01';
+  const scenarios = [
+    { name: 'sweep', now: `${DAY}T16:00:00+08:00`, states: S, responses: kept([...others, line('riley', 'Riley', '2026-12-10'), line('max', 'Max', '2026-12-10')]) },
+    { name: 'reversed', automation: rev, now: `${DAY}T16:00:00+08:00`, states: S, responses: kept(others) },
+    { name: 'again', now: `${DAY}T16:05:00+08:00`, states: S, responses: kept([...others, line('riley', 'Riley', DAY), line('charlie', 'Charlie', DAY), line('max', 'Max', DAY)]) },
+    { name: 'part', now: `${DAY}T19:00:00+08:00`, states: S, responses: kept([line('riley', 'Riley', DAY)]) },
+    { name: 'before four', now: `${DAY}T15:00:00+08:00`, states: S, responses: kept([]) },
+    { name: 'next day', now: '2027-04-02T09:00:00+08:00', states: S, responses: kept([]) }];
+  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: fwd, scenarios }), encoding: 'utf8' });
+  let R = {}; try { R = Object.fromEntries(JSON.parse(py.stdout).map((r) => [r.name, r])); } catch { /* reported below */ }
+  const err = Object.values(R).filter((r) => r.error).map((r) => `${r.name}: ${r.error}`).join(' | ') || (Object.keys(R).length ? '' : String(py.stderr).slice(-300));
+  const pts = (n) => (R[n]?.sent ?? []).filter((x) => x.to === 'script.fh_add_points').map((x) => `${x.kid} ${x.points}`).sort().join(', ');
+  const recs = (n) => (R[n]?.sent ?? []).filter((x) => x.to === 'todo.add_item').map((x) => { let r = {}; try { r = JSON.parse(String(x.description).replace(/^term /, '')); } catch { /* left empty */ } return { list: x.target?.entity_id, item: x.item, ...r }; });
+  const sum = (n) => recs(n).map((r) => `${r.kid} ${r.pts}/${r.m}/${r.left} ${r.d}`).sort().join(', ');
+  const jar = (n) => (R[n]?.sent ?? []).filter((x) => x.to === 'input_number.set_value').map((x) => x.value);
+  const gone = (n) => (R[n]?.sent ?? []).filter((x) => x.to === 'todo.remove_item').map((x) => x.item).sort().join(', ');
+  const WANT = 'charlie 50/5/0 2027-04-01, max 20/2/5 2027-04-01, riley 110/11/0 2027-04-01';
+  ok('40 (R-031): the stand-in ran every case', !err && Object.keys(R).length === 6, err);
+  ok('40 (R-031): it runs at 4 pm and at Home Assistant’s start, only on a term’s last day from 4 pm (not before 4, not the next day)',
+    JSON.stringify(fwd.triggers) === JSON.stringify([{ trigger: 'time', at: '16:00:00' }, { trigger: 'homeassistant', event: 'start' }]) && R['before four']?.skipped === true && R['next day']?.skipped === true && R.part?.skipped !== true, fwd.triggers);
+  ok('40 (R-031): three children holding 110, 50 and 25 points are left 0, 0 and 5: 110, 50 and 20 taken, 11, 5 and 2 marbles recorded, one dated line each on the asks list; the jar gets 18',
+    pts('sweep') === 'charlie -50, max -20, riley -110' && sum('sweep') === WANT && recs('sweep').every((r) => r.list === L && r.item === `${r.who}: end of term` && /^t20270401/.test(r.id) && r.v === 1) && JSON.stringify(jar('sweep')) === '[102]', { pts: pts('sweep'), sum: sum('sweep'), jar: jar('sweep') });
+  ok('40 (R-031): the same with the children in the other order (one rule for every child; no limit at the jar’s target)', pts('reversed') === pts('sweep') && sum('reversed') === WANT && JSON.stringify(jar('reversed')) === '[102]', { pts: pts('reversed'), sum: sum('reversed') });
+  ok('40 (R-031): a second run on the same day changes nothing; a catch-up after a sweep cut short sweeps only the children with no line for today',
+    (R.again?.sent ?? []).length === 0 && !!R.again?.stopped && pts('part') === 'charlie -50, max -20' && sum('part') === 'charlie 50/5/0 2027-04-01, max 20/2/5 2027-04-01' && JSON.stringify(jar('part')) === '[91]', { again: R.again?.sent, part: pts('part'), jar: jar('part') });
+  ok('40 (R-031): an earlier term’s lines are cleared at the sweep; notes and asks on the same list are left alone', gone('sweep') === 'u-max-2026-12-10, u-riley-2026-12-10' && gone('reversed') === '', gone('sweep'));
+}
+// ---- end batch 40 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

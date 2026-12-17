@@ -23,6 +23,7 @@ import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type A
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
+import { seeTerm, termFold, termFolds, termFor, termWeekLine, termWords, type TermRec } from './term';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
 interface KEvent { title: string; start: Date; end?: Date; allDay: boolean; family: boolean; priv?: boolean }
@@ -492,6 +493,7 @@ export class FhKid extends LitElement {
     :host(:not([data-phone])) .notescrim:not([data-pic]) { align-items: flex-start; padding-top: 28px; }
     :host(:not([data-phone])) .notescrim[data-pic] { align-items: flex-end; padding-bottom: 28px; }
     .notecard [data-act='note-later'] { height: 52px; padding: 0 22px; font-size: var(--fs-3); }
+    .termline { margin: 0; font-size: var(--fs-2); line-height: 1.3; font-weight: var(--w-semi, 600); }
     .noteline { margin: 2px 0 0; max-width: 100%; font-size: var(--fs-2); line-height: 1.25; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; z-index: 1; }
     .notecard [data-act='note-thanks'] { height: 52px; padding: 0 26px; font-size: var(--fs-3); }
     /* (batch 33, R-029) a parent's answer is a card of the same kind: its own button, and on the youngest's page a read-again button, both 72 px and low */
@@ -557,7 +559,7 @@ export class FhKid extends LitElement {
   private _saidAll = '';
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, bring: { attribute: false }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
-    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, nightStart: {}, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
+    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, nightStart: {}, termEnds: { attribute: false }, _term: { state: true }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
     _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
@@ -594,6 +596,8 @@ export class FhKid extends LitElement {
   studioWait = true;
   /** (batch 17, R-059) when the night screen starts (the card's `night.start`, "21:00" when none is set): a child's page says "Night time." from then, not from his bedtime */
   nightStart = '21:00';
+  /** (batch 40, R-031) the school terms' last days (YYYY-MM-DD), passed only while end of term is on: the week-ahead line on a reader's Rewards tab */
+  termEnds?: string[];
   private _showAll = false;
   private _tabPicked = false;
   private _chores: ParsedChore[] = [];
@@ -669,6 +673,41 @@ export class FhKid extends LitElement {
     if (!notesReady(this.hass, this.notes)) { if (this._notes.length) this._notes = []; return; }
     try { const got = await notesFor(this.hass!, this.notes, this._e.slug); if (name !== this.kid.name) return; this._notes = got; }
     catch (e) { console.warn('Family Hub: notes not read', e); }
+    // (batch 40, R-031) what end of term did with his points: the automation's line, on the same list as the notes
+    try { const t = await termFor(this.hass!, this.notes!, this._e.slug); if (name !== this.kid.name) return; this._term = t && this._term?.id === t.id && this._term.seen && !t.seen ? { ...t, seen: this._term.seen } : t; }
+    catch (e) { console.warn('Family Hub: end of term not read', e); }
+  }
+  /** (batch 40, R-031) his end-of-term line, if any */
+  private _term?: TermRec;
+  /** The end-of-term card, after any note and answer (one card a visit), by the same rule: never on a parent's own screen, none in the
+   *  school morning's window, not over something he is in the middle of, and gone once its own button has been pressed on any screen. */
+  private _cardTerm(): TermRec | undefined {
+    const t = this._term;
+    if (!t || t.seen || this._noteDone || this.morning || ownDevice() || this._cardNote() || this._cardAnswer()) return undefined;
+    if (this._spend || this._practice || this._jarOpen || this._days || this._pinAsk || this._feel) return undefined;
+    return t;
+  }
+  private _termWords(t: TermRec): string { return termWords(t, this._picMode, this._star); }
+  /** His press on the card's own button: the line is marked seen in its own text, so it does not come back here or on any screen. */
+  private async _termSeen(t: TermRec): Promise<void> {
+    this._noteDone = true; const at = Date.now();
+    this._term = { ...t, seen: at }; this._sound('coin'); this._jump++;
+    if (this._picMode) say('Got it!');
+    if (!t.uid || !this.notes) return;
+    try { await inTime(seeTerm(this.hass!, this.notes, t, at)); }
+    catch (err) { if (this._term?.id === t.id) this._term = { ...t, seen: undefined }; this._failed(err instanceof SlowError ? 'slow' : 'save'); }
+  }
+  private _termCard(t: TermRec): TemplateResult {
+    const words = this._termWords(t);
+    return html`<div class="celebrate notescrim" data-termcard=${t.id} ?data-pic=${this._picMode} @click=${(e: Event) => { if (e.target === e.currentTarget) this._noteLater(false); }}>
+      <div class="glass cbox notecard" role="dialog" aria-label="End of term" @click=${(e: Event) => { if (this._picMode && !(e.target as Element).closest('button')) say(words, e.currentTarget as Element); }}>
+        <span class="nfrom">${jarPic(1, 18, 22, 'jt')} End of term</span>
+        <p class="t-title nwords" data-words>${words}</p>
+        <div class="nfoot">
+          ${this._picMode ? html`<button class="round tap" data-act="term-read" style="font-size:var(--fs-4)" aria-label="Read it again" @click=${(e: Event) => say(words, e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}
+          <button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="term-later" @click=${() => this._noteLater(true)}>${this._picMode ? pw('⏳', 'Later') : 'Later'}</button>
+          <button class="pill tap primary ${this._picMode ? 'pwb' : ''}" data-act="term-ok" @click=${() => { void this._termSeen(t); }}>${this._picMode ? pw('👍', 'Got it') : 'Got it'}</button></div>
+      </div></div>`;
   }
   /** (batch 16, R-033) a card has been used or passed on this visit: one card a visit, and none again until he comes back */
   private _noteDone = false;
@@ -957,6 +996,8 @@ export class FhKid extends LitElement {
     { const n = this._picMode && !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-noticed]') ? this._cardNote() : undefined; if (n && !noteSaidHere(n.id)) say(n.text); }
     // (batch 33, R-029) a parent's answer: its sound, burst and spoken line once on this screen, when its card comes up
     { const a = !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-answered]') ? this._cardAnswer() : undefined; if (a) this._answerUp(a); }
+    // (batch 40, R-031) the end-of-term card is heard once on this screen (a child who cannot read), when it comes up on a page someone can see
+    { const t = this._picMode && !this._studio && !this._pinAsk && !this._days && document.visibilityState !== 'hidden' && this.renderRoot.querySelector('[data-termcard]') ? this._cardTerm() : undefined; if (t && !noteSaidHere(t.id)) say(this._termWords(t)); }
     // a question that opens in a row ("Ask a parent?", "Spend 50 points?") is brought wholly into view: at the wall's size its last button was under the card's bottom edge
     // (batch 32) the question is a sheet under the list: the row it is about is brought into the list's view first, then the sheet into the page's
     if (ch.has('_spend') && this._spend) { const row = this.renderRoot.querySelector<HTMLElement>('.rwlist .rw[data-asking]'), l = row?.parentElement;
@@ -990,7 +1031,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
@@ -1531,7 +1572,7 @@ export class FhKid extends LitElement {
     const [msg, msgOut] = linger(this, 'msg', this._msg);
     if (this._studio) return html`<fh-studio .hass=${this.hass} .kid=${this.kid} .art=${this.art} .look=${this._look} .life=${this._life} .grow=${this._grow} @close=${() => { this._studio = false; this._jump++; }} @fh-lost=${(e: CustomEvent<string>) => { if (e.detail) this._lost.set('look', { id: 'look', m: e.detail }); else this._lost.delete('look'); }}></fh-studio>`;
     const e = this._e, h = this.hass;
-    const missing = !h.states[e.points] || !h.states[e.chores], note = this._cardNote(), answer = note ? undefined : this._cardAnswer();
+    const missing = !h.states[e.points] || !h.states[e.chores], note = this._cardNote(), answer = note ? undefined : this._cardAnswer(), term = note || answer ? undefined : this._cardTerm();
     return html`<div style="display:contents;--kid:${slotVar(this.kid.colour)}">
       ${this._hero()}
       ${missing ? html`<section class="glass jobs"><div class="empty"><h2 class="t-sub">Set up ${this.kid.name}’s page</h2>
@@ -1541,7 +1582,7 @@ export class FhKid extends LitElement {
         : this._picMode ? html`${this._jar()}${this._feelCard()}${this._tabs()}` : html`${this._tabs()}${this._jar()}${this.kid.older ? this._chatCard() : this._feelCard()}`}</div>
       ${this._bursts.map((b) => html`<span class="burst" style="left:150px;top:260px">${b.text}</span>`)}
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
-      ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : nothing}
+      ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : term ? this._termCard(term) : nothing}
       ${this._days ? this._daysSheet() : nothing}
       ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
       <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}</div>
@@ -1560,6 +1601,9 @@ export class FhKid extends LitElement {
       ${(() => { const a = this._foldAnswer(); if (!a || this._cardAnswer()) return nothing; const w = this._answerWords(a);
         // (batch 33's review) on the youngest's page the quiet line is a picture with its words, and a tap says them
         return this._picMode ? html`<button class="noteline tap pwb" data-answerline=${a.ask.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw('🎉', w)}</button>` : html`<p class="noteline muted" data-answerline=${a.ask.id}>${w}</p>`; })()}
+      ${(() => { const t = this._term; if (!t || !termFolds(t) || fold || this._foldAnswer()) return nothing; const w = termFold(t);
+        // (batch 40) the quiet line after his press, to the end of the next day; on the youngest's page a picture that says it
+        return this._picMode ? html`<button class="noteline tap pwb" data-termline=${t.id} @click=${(e: Event) => say(w, e.currentTarget as Element)}>${pw('🫙', w)}</button>` : html`<p class="noteline muted" data-termline=${t.id}>${w}</p>`; })()}
       ${this._wind ? html`<div class="nextup"><span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);padding:6px">🌙 ${this._picMode ? 'My look' : 'Studio'} opens ${this.studioWait ? 'after tomorrow’s jobs' : 'in the morning'}</span></div>` : nothing}
       ${this.kid.special_time && !this._picMode ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">💛 Your time: ${this.kid.special_time}</span>` : nothing}
       ${this._wind && this._picMode && this.ask ? html`<div class="lowrow" style="margin-top:auto"><button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button></div>` : nothing /* in the evening the studio is shut, but his Ask button stays where he can reach it */}
@@ -1920,7 +1964,10 @@ export class FhKid extends LitElement {
         <button class="tap pwb uwords" data-say=${`${x.name} is yours.`} @click=${(e: Event) => say(`${x.name} is yours.`, e.currentTarget as Element)}>${pw('🎁', `${x.name} is yours`)}</button>
         <button class="tap pwb" data-act="spend-undo" aria-label="Undo ${x.name}" ?disabled=${uk(x)} @click=${() => this._undoTap(x)}>${pw(icon('undo', 32), 'Undo')}</button></div>`) : nothing;
     const undoLine = !this._picMode && undos.length ? html`<div class="undoline" role="status" aria-label="Spent on this screen today" ?data-more=${undos.length > 1}>${undos.map((x) => html`<span class="undo1" data-undo=${x.id}><span class="uw">${x.name} is yours</span><span aria-hidden="true">·</span><button class="tap ubtn" data-act="spend-undo" aria-label="Undo ${x.name}" ?disabled=${uk(x)} @click=${() => this._undoTap(x)}>Undo</button></span>`)}</div>` : nothing;
-    return html`<div class="rwhead">${purse}${undoLine}</div>${this._picMode
+    // (batch 40, R-031) the week before a term's last day, to 4 pm on it: one plain line with the date and the hour (not on the youngest's page)
+    const wk = !this._picMode ? termWeekLine(this.termEnds, this._now) : null;
+    const termLine = wk && this._term?.d !== wk.d ? html`<p class="termline muted" data-termweek=${wk.d} role="note">${wk.words}</p>` : nothing;
+    return html`<div class="rwhead">${purse}${termLine}${undoLine}</div>${this._picMode
       ? html`<div class="rwpager" data-act="rw-pager" @scroll=${(e: Event) => this._pagerScrolled(e.currentTarget as HTMLElement)} @scrollend=${() => this._pagerEnded()}>${undoTiles}${lines}${rows}</div>`
       : html`<div class="tabbody scrolly rwlist" @scroll=${scrollCue}>${lines}${rows}</div>`}${q}`;
   }

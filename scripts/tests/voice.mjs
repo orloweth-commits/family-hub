@@ -433,6 +433,9 @@ const WALK = (k, [st, base]) => { const c = document.querySelector('family-hub-c
   const A41 = (v, seen, name = 'Choose Friday dinner') => [{ ask: { v: 1, id: 'a41', k: 'reward', kid: 'max', who: 'Max', name, cost: 80, t: 1, ...(seen ? { seen: Date.now() } : {}) }, v }];
   k._answers = st === 'answer' ? A41('ok', false) : st === 'answer folded' ? A41('ok', true) : st === 'not yet' ? A41('no', true) : [];
   if (st === 'answer') k._noteDone = false;
+  // (batch 40, R-031) end of term: his card (its words, read-again, Later, Got it), then its quiet line once he has pressed it
+  k._term = st === 'end of term' ? { v: 1, id: 't41max', kid: 'max', who: 'Max', d: '2027-04-01', pts: 30, m: 3, left: 5, t: 1 } : st === 'end of term folded' ? { v: 1, id: 't41max', kid: 'max', who: 'Max', d: '2027-04-01', pts: 30, m: 3, left: 5, t: 1, seen: Date.now() } : undefined;
+  if (st === 'end of term') k._noteDone = false;
   if (st === 'not yet' || st === 'owed and asked') { k._tab = 'rewards'; k._tabPicked = true; }
   k._owed = st === 'owed and asked' ? ['Choose Friday dinner'] : []; k._asked = st === 'owed and asked' ? [{ v: 1, id: 'a42', k: 'reward', kid: 'max', who: 'Max', name: 'Pick a story', cost: 20, t: 1 }] : [];
   if (st === 'parent’s list') { k._visit = true; k._showAll = true; k._showAllByParent = true; }
@@ -464,7 +467,7 @@ const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button')
 const EMOJI = /[\p{Extended_Pictographic}️]/u;
 const STATES41 = [['by day', '2026-11-10T16:20'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']], ['the morning done in the window (batch 28)', '2026-11-10T07:20', ['Breakfast']],
   ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
-  ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20'], ['a wait shown (batch 35)', '2026-11-10T16:20'], ['a spend to undo (batch 34)', '2026-11-10T16:20', null, 90]];
+  ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20'], ['a wait shown (batch 35)', '2026-11-10T16:20'], ['a spend to undo (batch 34)', '2026-11-10T16:20', null, 90], ['end of term', '2026-11-10T16:20'], ['end of term folded', '2026-11-10T16:20']];
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
   for (const [st, time, pre, base] of STATES41) {
     const page = await open14('look=glass&page=kid&kid=2&calm=1', { time, before: SPOKE });
