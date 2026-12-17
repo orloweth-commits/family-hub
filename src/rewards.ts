@@ -20,6 +20,10 @@ const notes = (slug: string): Note[] => { try { const l = JSON.parse(localStorag
 export const noteSpend = (slug: string, name: string, now = Date.now()): void => {
   try { localStorage.setItem(key(slug), JSON.stringify([...notes(slug).filter((x) => x.t >= weekStart(new Date(now))), { n: name, t: now }])); } catch { /* storage unavailable */ }
 };
+/** (batch 34) A spend undone: this screen's newest note of it this week goes, so a weekly reward can be had again. */
+export const unnoteSpend = (slug: string, name: string, now = Date.now()): void => {
+  try { const l = notes(slug), i = l.map((x) => x.n).lastIndexOf(name); if (i >= 0 && l[i].t >= weekStart(new Date(now))) { l.splice(i, 1); localStorage.setItem(key(slug), JSON.stringify(l)); } } catch { /* storage unavailable */ }
+};
 /** The date a rewards-list line was written on: its description starts with it, as "14/11/2026 · 50 pts". */
 const lineDate = (description: string): number => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(description.trim()); return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime() : NaN; };
 /** How many times each reward has been had this week: the larger of what the list says and what this screen noted. */

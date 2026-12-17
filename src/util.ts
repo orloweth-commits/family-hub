@@ -267,6 +267,9 @@ export const FAIL_SAY = {
   slow: 'I’m not sure that worked. Ask a parent.',
   points: 'That worked, but your stars may not have. Ask a parent.',
   setup: 'I can’t keep your look yet. Ask a parent.',
+  // (batch 34, R-030) an Undo of a spend that did not go through; one that cannot be undone now (handed over, or undone on another screen)
+  undo: 'That didn’t undo. Ask a parent.',
+  gone: 'That can’t be undone now. Ask a parent.',
 } as const;
 /** Speak a failure on a picture-mode child's page (and his Studio); nothing on a reader's. While Home Assistant is away a save or a
  *  send says so; the others keep their own lines (a spend says his stars are safe; a call given up claims nothing). */
@@ -298,6 +301,8 @@ export const FAIL_SHOW = {
   setup: 'Looks can’t be saved here yet. Ask a parent.',
   full: 'The fridge is full. Clear a few doodles first.',
   down: 'Some drawings could not be taken down. Sign in to Home Assistant as an administrator and try again.',
+  undo: 'That didn’t undo. Ask a parent.',
+  gone: 'That can’t be undone now. Ask a parent.',
 } as const;
 /** In picture mode his points are stars. */
 const FAIL_SHOW_PIC: Partial<Record<keyof typeof FAIL_SHOW, string>> = {
