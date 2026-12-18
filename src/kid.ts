@@ -1914,7 +1914,8 @@ export class FhKid extends LitElement {
       : html`<span class="bnone">No routine today.</span>`;
     const n = 1 + (grow.length ? 1 : 0) + (jobs.length ? 1 : 0);
     // Routines a little wider: its rows are the longest
-    const bt = n === 3 ? 'minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr)' : n === 2 ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : 'minmax(0, 1fr)';
+    // (batch 75) Practice holds one or two short rows: a narrower column, so Family jobs' names wrap less (all three still fit the wall)
+    const bt = n === 3 ? 'minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr)' : n === 2 ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : 'minmax(0, 1fr)';
     // (`data-fit`: each look's own tighter rows for a long list, as the list's second step uses)
     return html`<div class="board" data-board data-fit style="--bt:${bt}">
       ${col('routines', html`Routines`, routines)}
