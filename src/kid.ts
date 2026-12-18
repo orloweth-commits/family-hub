@@ -1273,7 +1273,7 @@ export class FhKid extends LitElement {
       const id = Date.now();
       // (batch 41, R-058) a picture-mode child sees the stars this tick really added: each whole star more, or the part of one
       const st = this._star, more = Math.floor((before + c.pts) / st) - Math.floor(before / st);
-      const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
+      const text = c.lane === 'grow' && !(c.pts && !this._wind && !this._picMode) ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
       if ((this._picMode || !c.pts) && !hush) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
       // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
       if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, adds, end?.slot, this.kid.name)); }
@@ -1902,7 +1902,7 @@ export class FhKid extends LitElement {
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
       ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
-      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
+      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
     </div>`;
   }
 

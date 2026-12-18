@@ -40,11 +40,16 @@ export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as con
 const dayOf = (w: string): number => WEEKDAYS.indexOf(w.slice(0, 3).toLowerCase() as typeof WEEKDAYS[number]);
 /** Reads a description's day rule. One rule an item: `@weekly` wins over `@school`, which wins over `@days`. */
 export const dayRule = (d: string): { days: number[]; school: boolean; weekly: number | null } => {
-  const w = /@weekly(?::([a-z]{3}))?\b/i.exec(d), ds = /@days:([a-z,]+)/i.exec(d);
-  const weekly = w ? (w[1] ? Math.max(0, dayOf(w[1])) : 1) : null;
-  const days = ds ? [...new Set(ds[1].split(',').map(dayOf).filter((n) => n >= 0))].sort() : [];
-  return { weekly, school: weekly === null && /@school\b/i.test(d), days: weekly === null && !/@school\b/i.test(d) ? days : [] };
+  // a tag stands on its own: at the start or after a space, and ends at a space or the end ("@school-run" and "k@school.wa…" are not tags)
+  const w = /(?:^|\s)@weekly(?::([a-z]+))?(?=\s|$)/i.exec(d), ds = /(?:^|\s)@days:([a-z]+(?:\s*,\s*[a-z]+)*)(?=\s|$)/i.exec(d);
+  // a weekday not understood reads as Monday, the week's first day (the rule then shows all week, never hides the job)
+  const weekly = w ? (w[1] && dayOf(w[1]) >= 0 ? dayOf(w[1]) : 1) : null;
+  const school = weekly === null && /(?:^|\s)@school(?=\s|$)/i.test(d);
+  const days = weekly === null && !school && ds ? [...new Set(ds[1].split(/\s*,\s*/).map(dayOf).filter((n) => n >= 0))].sort(byWeek) : [];
+  return { weekly, school, days: days.length === 7 ? [] : days };
 };
+/** Monday first, Sunday last: the house's week. */
+export const byWeek = (a: number, b: number): number => ((a + 6) % 7) - ((b + 6) % 7);
 /** The tags for a rule, as a description carries them ("" for every day). */
 export const ruleTags = (r: { days?: number[]; school?: boolean; weekly?: number | null }): string =>
   r.weekly !== null && r.weekly !== undefined ? (r.weekly === 1 ? '@weekly' : `@weekly:${WEEKDAYS[r.weekly]}`) : r.school ? '@school' : r.days?.length ? `@days:${r.days.map((n) => WEEKDAYS[n]).join(',')}` : '';

@@ -1363,6 +1363,14 @@ try { const page = await open('look=glass&page=kid&kid=0');
     ok('70: “@weekly:sat” is not on his page on Friday, is on Saturday and Sunday until ticked; paid on Saturday it reads done on Sunday and at 2:30 am Monday, though the night unticked it, and from Monday after 3 am waits for Saturday again',
       !has(fri, t) && has(sat, t) && !done(sat, t) && has(sun, t) && done(sunDone, t) && done(monEarly, t) && !has(mon, t), { fri: has(fri, t), sat: has(sat, t), sunDone: done(sunDone, t), monEarly: done(monEarly, t), mon: has(mon, t) });
     ok('70: a weekly item already done this week refuses a second tick (no call is made)', again === 0, again); });
+
+  // 5. (the break-it review) tags written by hand: a space after a comma, a whole weekday, a word that only starts like a tag
+  await step('hand-written tags', async () => { const page = await open(`${P}&kid=1`, '2026-11-14T10:00:00+08:00');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), L = 'todo.charlie_chores';
+      for (const [item, description] of [['Rota A', '+5 @job @days:sat, sun'], ['Weekly B', '+5 @job @weekly:saturday'], ['Weekly C', '+5 @job @weekly:friday'], ['School run D', '+5 @job @school-run'], ['Email E', '+5 @job k@school.example']])
+        await c.hass.callService('todo', 'add_item', { item, description }, { entity_id: L }); });
+    await page.waitForTimeout(600); const l = await names(page); await page.context().close();
+    ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show)', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)), l.filter((x) => /^(Rota|Weekly|School run|Email)/.test(x))); });
 }
 // ---- end batch 70 ----
 

@@ -51,7 +51,7 @@ import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
 import { nudge, type HoldsWords } from './nudge';
-import { setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { dueToday, setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
@@ -1908,6 +1908,8 @@ export class FamilyHubCard extends LitElement {
       // stopped, or started afresh, while the list was being read: that timer is no longer this one
       const still = keptTimer(e.slug); if (!still || still.uid !== p.uid || still.end !== p.end) return;
       keepTimer(e.slug, null); retryAt.delete(e.slug);
+      // (batch 70) a practice that is no longer today's (its day rule) or already done this week is not ticked or paid by its timer
+      if (c && dueToday(c) !== 'show') return;
       let ticked = false;
       if (kind === 'practice' && c && c.status !== 'completed') {
         // (batch 35, R-028) one act: ticked and paid, or put back (the card, not the script, puts it back). Not done: the timer is kept

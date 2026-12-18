@@ -1,5 +1,5 @@
 import type { FamilyHubConfig, Hass } from './types';
-import { dayRule, inTime, paidOn, ruleTags, unmarked, type Chore } from './util';
+import { byWeek, dayRule, inTime, paidOn, ruleTags, unmarked, type Chore } from './util';
 import { configError, configProblem, isPin, isTime } from './validate';
 
 /* ------------------------------------------------------------------ *
@@ -187,7 +187,7 @@ export const choreForm = (c: Pick<Chore, 'summary' | 'description'>): ChoreForm 
   const slot = /@am/.test(d) ? 'am' : /@after/.test(d) ? 'after' : /@bed/.test(d) ? 'bed' : 'any';
   const name = lead ? c.summary.slice(lead[0].length) : c.summary, inName = /(\d+)\s*min/i.exec(name), inDesc = /(\d+)\s*min\w*/i.exec(d);
   const r = dayRule(d), rule: ChoreForm['rule'] = r.weekly !== null ? 'weekly' : r.school ? 'school' : r.days.length ? 'days' : 'every';
-  const rest = [d.replace(/@weekly(?::[a-z]{3})?\b/gi, '').replace(/@school\b/gi, '').replace(/@days:[a-z,]+/gi, '').replace(/\+\d+/, '').replace(/^\s*\d+\s*$/, '').replace(/@(grow|routine|job|am|after|bed)\b/g, '').replace(/@icon[:=]\s*\S+/, '').replace(/@song\b(?![:=])/, '').replace(inName ? /$^/ : /\d+\s*min\w*/i, '').replace(/\s+/g, ' ').trim(), paid ? `@paid:${paid}` : ''].filter(Boolean).join(' ');
+  const rest = [d.replace(/(^|\s)@weekly(?::[a-z]+)?(?=\s|$)/gi, '$1').replace(/(^|\s)@school(?=\s|$)/gi, '$1').replace(/(^|\s)@days:[a-z]+(?:\s*,\s*[a-z]+)*(?=\s|$)/gi, '$1').replace(/\+\d+/, '').replace(/^\s*\d+\s*$/, '').replace(/@(grow|routine|job|am|after|bed)\b/g, '').replace(/@icon[:=]\s*\S+/, '').replace(/@song\b(?![:=])/, '').replace(inName ? /$^/ : /\d+\s*min\w*/i, '').replace(/\s+/g, ' ').trim(), paid ? `@paid:${paid}` : ''].filter(Boolean).join(' ');
   return { name, lane, slot, pts, minutes: Number((inName ?? inDesc)?.[1] ?? 0), pic: tagged?.[1] ?? lead?.[1] ?? '', song: /@song/.test(d), rule, days: r.days, from: r.weekly ?? 6, rest };
 };
 /** Writes the form back as a to-do item: the name, and the tags in its description. */
@@ -197,7 +197,7 @@ export const choreItem = (f: ChoreForm): { summary: string; description: string 
   const inName = /(\d+)\s*min\w*/i.exec(name);
   if (inName && Number(inName[1]) !== f.minutes) name = f.minutes ? name.replace(/\d+(\s*min)/i, `${f.minutes}$1`) : name.replace(/\s*\d+\s*min\w*/i, '').trim();
   const mins = f.minutes && !/(\d+)\s*min/i.test(name) ? `${f.minutes} min` : '';
-  const tags = f.rule === 'weekly' ? ruleTags({ weekly: f.from }) : f.rule === 'school' ? '@school' : f.rule === 'days' && f.days.length && f.days.length < 7 ? ruleTags({ days: f.days }) : '';
+  const tags = f.rule === 'weekly' ? ruleTags({ weekly: f.from }) : f.rule === 'school' ? '@school' : f.rule === 'days' && f.days.length && f.days.length < 7 ? ruleTags({ days: [...f.days].sort(byWeek) }) : '';
   const parts = [f.pts > 0 ? `+${f.pts}` : '', `@${f.lane}`, f.slot === 'any' ? '' : `@${f.slot}`, tags, mins, f.pic ? `@icon:${f.pic}` : '', f.song && !/@song[:=]/.test(f.rest) ? '@song' : '', f.rest];
   return { summary: name, description: parts.filter(Boolean).join(' ') };
 };
