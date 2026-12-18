@@ -61,9 +61,11 @@ export const schoolCalKey = (): string => JSON.stringify(schoolCal);
 const houseDate = (d: Date): Date => { const [y, m, dd] = houseDay(d).split('-').map(Number); return new Date(y, m - 1, dd, 12); };
 /** The first house day of the house week (Monday) as YYYY-MM-DD: the week turns on Monday at 3 am. */
 export const houseWeek = (d = new Date()): string => { const h = houseDate(d); h.setDate(h.getDate() - ((h.getDay() + 6) % 7)); return ymd(h); };
-/** Is this item for today? 'show', 'hide' (not his day), or 'done' (a weekly item paid this week, whatever its tick says). */
+/** Is this item for today? 'show', 'hide' (not his day, or `@off`), or 'done' (a weekly item paid this week, whatever its tick says). */
 export const dueToday = (c: Pick<ParsedChore, 'days' | 'school' | 'weekly' | 'description'>, d = new Date()): 'show' | 'hide' | 'done' => {
   const h = houseDate(d), wd = h.getDay();
+  // `@off`: kept on the list but shown on no day (a job a parent has stopped without deleting it)
+  if (/(?:^|\s)@off(?=\s|$)/i.test(unmarked(c.description))) return 'hide';
   if (c.weekly !== null && c.weekly !== undefined) {
     const paid = paidOn(c.description);
     if (paid && paid >= houseWeek(d)) return 'done';

@@ -1367,10 +1367,10 @@ try { const page = await open('look=glass&page=kid&kid=0');
   // 5. (the break-it review) tags written by hand: a space after a comma, a whole weekday, a word that only starts like a tag
   await step('hand-written tags', async () => { const page = await open(`${P}&kid=1`, '2026-11-14T10:00:00+08:00');
     await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), L = 'todo.charlie_chores';
-      for (const [item, description] of [['Rota A', '+5 @job @days:sat, sun'], ['Weekly B', '+5 @job @weekly:saturday'], ['Weekly C', '+5 @job @weekly:friday'], ['School run D', '+5 @job @school-run'], ['Email E', '+5 @job k@school.example']])
+      for (const [item, description] of [['Rota A', '+5 @job @days:sat, sun'], ['Weekly B', '+5 @job @weekly:saturday'], ['Weekly C', '+5 @job @weekly:friday'], ['School run D', '+5 @job @school-run'], ['Email E', '+5 @job k@school.example'], ['Stopped F', '+20 @job @off']])
         await c.hass.callService('todo', 'add_item', { item, description }, { entity_id: L }); });
     await page.waitForTimeout(600); const l = await names(page); await page.context().close();
-    ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show)', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)), l.filter((x) => /^(Rota|Weekly|School run|Email)/.test(x))); });
+    ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show); a job tagged “@off” shows on no day', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)) && !has(l, 'Stopped F'), l.filter((x) => /^(Rota|Weekly|School run|Email|Stopped)/.test(x))); });
 }
 // ---- end batch 70 ----
 
