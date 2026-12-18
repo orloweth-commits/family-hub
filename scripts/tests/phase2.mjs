@@ -1450,6 +1450,96 @@ try { const page = await open('look=glass&page=kid&kid=0');
 }
 // ---- end batch 71 ----
 
+// ---- batch 72 (the points plan): first the routine, then the jobs ----
+// While the part of the day he is in has routine steps left, his practice and family jobs wait (dimmed, one line: "First your routine: 2 to go");
+// a tap on one ticks nothing and nudges the routine. A missed earlier part never locks a later one; `@open` jobs, rewards, a running timer and a
+// job a parent sent back never wait; a parent's "Open jobs today" (a parent's window or own screen) opens them on that screen for the day; the
+// card's `routine_first: false` leaves the page as batch 71 made it. The youngest's strip: a padlock, and his line said once. &first=1 is the
+// card's default (on); the preview's children have it off otherwise. The sample plan: 10 Nov 2026 a term Tuesday; 14 Nov a Saturday.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`72: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const P = 'page=kid&plan=1&terms=1&first=1', TUE = '2026-11-10T16:20:00+08:00', SAT = '2026-11-14T08:30:00+08:00';
+  const LOCK = (k) => { const r = k.shadowRoot; return { line: r.querySelector('[data-first]')?.querySelector('.bft')?.textContent ?? '', openBtn: !!r.querySelector('[data-act="open-jobs"]'),
+    cols: [...r.querySelectorAll('.bcol[data-locked]')].map((c) => c.dataset.col), locked: [...r.querySelectorAll('.job.row[data-locked]')].map((x) => x.querySelector('.t').textContent.trim()),
+    open: [...r.querySelectorAll('.board .bcol:not([data-col="routines"]) .job.row:not([data-locked])')].map((x) => x.querySelector('.t').textContent.trim()) }; };
+  const lock = (page) => page.evaluate(`(${LOCK})(${kidEl})`);
+  // ticks a part's routine steps through Home Assistant (as another screen would), all of them or all but `leave`
+  const tickRoutine = (page, list, slot, leave = 0) => page.evaluate(`(async () => { const k = ${kidEl}, h = document.querySelector('family-hub-card').hass;
+    const xs = k._chores.filter((x) => x.lane === 'routine' && x.slot === '${slot}' && x.status !== 'completed'); for (const c of xs.slice(0, xs.length - ${leave})) await h.callService('todo', 'update_item', { item: c.uid, status: 'completed' }, { entity_id: '${list}' }); })()`);
+  const rowClick = async (page, name) => { await K(page).locator('.job.row', { hasText: name }).locator('.hit').click({ force: true }); await page.waitForTimeout(500); };
+
+  // 1. after school, two routine steps left: the practice and the jobs wait; a tap ticks nothing and nudges the routine; the last step opens them
+  await step('locked, then open', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE); await tickRoutine(page, 'todo.charlie_chores', 'after', 2); await page.waitForTimeout(800);
+    const a = await lock(page), n0 = (await calls(page, 'update_item')).length;
+    await rowClick(page, 'Read Max a story'); const nudged = await page.evaluate(`!!(${kidEl}).shadowRoot.querySelector('.bcol[data-col="routines"][data-nudge]')`);
+    const n1 = (await calls(page, 'update_item')).length, snd = await page.evaluate(() => (window.__fhSounds ?? []).slice(-1)[0]?.s);
+    ok('72: after school with two routine steps left, Practice and Family jobs are dimmed under “First your routine: 2 to go”, every practice and job but the `@open` one waits, and a tap on one ticks nothing, plays the locked sound and nudges the routine',
+      a.line === 'First your routine: 2 to go' && a.cols.join() === 'practice,jobs' && a.locked.includes('Read Max a story (10 min)') && a.locked.includes('Reading (20 min)') && !a.locked.includes('Set the table for dinner') && n1 === n0 && nudged && snd === 'locked', { a, n0, n1, nudged, snd });
+    // the routine's two last steps, ticked on this page: the lock lifts with the last, and that tick plays one sound (its own)
+    const r = await page.evaluate(`(${kidEl})._chores.filter((x) => x.lane === 'routine' && x.slot === 'after' && x.status !== 'completed').map((x) => x.summary)`);
+    await rowClick(page, r[0]); await page.clock.runFor(2500); await page.waitForTimeout(300);
+    const before = await page.evaluate(() => (window.__fhSounds ?? []).length);
+    await rowClick(page, r[1]); await page.waitForTimeout(200); const opening = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.bcol[data-opening]')].map((c) => c.dataset.col).join()`);
+    await page.clock.runFor(1600); await page.waitForTimeout(300);
+    const after = await page.evaluate((b) => (window.__fhSounds ?? []).slice(b).map((x) => x.s), before), b = await lock(page);
+    const m0 = (await calls(page, 'update_item')).length; await rowClick(page, 'Read Max a story'); const m1 = (await calls(page, 'update_item')).length;
+    await page.context().close();
+    ok('72: the routine’s last tick opens Practice and Family jobs (they spring once) with that tick’s one sound, never a second; then a tap on a job ticks it',
+      opening === 'practice,jobs' && after.length === 1 && b.line === '' && b.locked.length === 0 && b.cols.length === 0 && m1 === m0 + 1, { opening, after, b, m0, m1 }); });
+
+  // 2. a missed morning never locks the afternoon
+  await step('missed morning', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE); await tickRoutine(page, 'todo.charlie_chores', 'after'); await page.waitForTimeout(800);
+    const a = await lock(page), folds = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.fold')].map((f) => f.textContent.replace(/\\s+/g, ' ').trim())`); await page.context().close();
+    ok('72: with the after-school routine done and the whole morning missed (“Morning · 4 to do”), nothing waits', a.line === '' && a.locked.length === 0 && folds.some((f) => /Morning · 4 to do/.test(f)), { a, folds }); });
+
+  // 3. `@open` never waits; rewards stay open
+  await step('open and rewards', async () => { const page = await open(`look=glass&${P}&kid=0`, TUE);
+    const a = await lock(page), n0 = (await calls(page, 'update_item')).length; await rowClick(page, 'Bins out and back'); const n1 = (await calls(page, 'update_item')).length;
+    await tab(page, 'rewards'); await K(page).locator('button.rw', { hasText: 'Extra screen time' }).click(); await page.waitForTimeout(500);
+    const q = await K(page).locator('.rwq').count(); await page.context().close();
+    ok('72: with his routine left, a job tagged `@open` (“Bins out and back”) is not dimmed and a tap ticks it; his Rewards tab still spends (the question opens)',
+      a.line !== '' && !a.locked.includes('Bins out and back') && a.open.includes('Bins out and back') && n1 === n0 + 1 && q === 1, { a, n0, n1, q }); });
+
+  // 4. a parent's way through: "Open jobs today" only in a parent's window, and it holds on this screen for the day
+  await step('open jobs today', async () => { const page = await open(`look=glass&${P}&kid=0&unlock=5`, TUE); const a = await lock(page);
+    const opened = await parentOpen(page); await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'kid'; c._kid = 0; }); await page.waitForTimeout(600);
+    const b = await lock(page); await K(page).locator('[data-act="open-jobs"]').click(); await page.waitForTimeout(500); const c = await lock(page);
+    const kept = await page.evaluate(() => localStorage.getItem('fh-jobs-open-riley'));
+    const ctx = page.context(); await page.close();
+    const p2 = await open(`look=glass&${P}&kid=0`, '2026-11-10T18:00:00+08:00', { ctx }); const d = await lock(p2); await p2.close();
+    const p3 = await open(`look=glass&${P}&kid=0`, '2026-11-11T16:20:00+08:00', { ctx }); const e = await lock(p3); await ctx.close();
+    ok('72: “Open jobs today” is not offered on a locked shared screen, is in a parent’s window, and opens his jobs on this screen until the house day turns (still open at 6 pm; waiting again the next afternoon)',
+      !a.openBtn && opened && b.openBtn && c.line === '' && c.locked.length === 0 && kept === '"2026-11-10"' && d.line === '' && e.line !== '', { a: a.openBtn, opened, b: b.openBtn, c, kept, d: d.line, e: e.line }); });
+
+  // 5. a running timer, and a job a parent sent back, never wait
+  await step('timer and not yet', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE);
+    // (batch 30a) a timer is kept per browser and followed from there: seeded as his page would keep it
+    await page.evaluate(`(() => { const k = ${kidEl}; const c = k._chores.find((x) => x.summary.startsWith('Reading')); localStorage.setItem('fh-practice-charlie', JSON.stringify({ uid: c.uid, end: Date.now() + 600000, mins: 20 })); })()`);
+    await page.clock.runFor(2000); await page.waitForTimeout(400);
+    const a = await lock(page); await page.context().close();
+    ok('72: the practice whose timer runs does not wait, with his routine left', a.line !== '' && !a.locked.includes('Reading (20 min)') && a.locked.includes('Read Max a story (10 min)'), a); });
+
+  // 6. the youngest: his strip's waiting jobs carry a padlock, and a tap says his line once (never the job's name); an `@open` job says its name
+  await step('youngest', async () => { const page = await open(`look=glass&${P}&kid=2`, SAT);
+    const st = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.strip [data-strip]')].map((b) => ({ n: b.getAttribute('aria-label'), lk: b.hasAttribute('data-locked'), pad: !!b.querySelector('.slock') }))`);
+    await page.evaluate(() => { window.__said = []; }); await K(page).locator('.strip [data-strip][data-locked]').first().click(); await page.waitForTimeout(400); const s1 = await said(page);
+    await page.clock.runFor(4000); await page.evaluate(() => { window.__said = []; });
+    await K(page).locator('.strip [data-strip][aria-label^="Help set the table"]').click(); await page.waitForTimeout(400); const s2 = await said(page);
+    await page.context().close();
+    const lk = st.filter((x) => x.lk);
+    ok('72: on a Saturday morning with his routine left the youngest’s strip has a padlock on each job that waits (not on `@open` ones), and a tap on one says “First, your routine. Then jobs!” once',
+      lk.length === 2 && lk.every((x) => x.pad && /after your routine/.test(x.n)) && st.some((x) => !x.lk && /set the table/i.test(x.n)) && s1.length === 1 && s1[0] === 'First, your routine. Then jobs!' && s2.length === 1 && s2[0] === 'Help set the table.', { st, s1, s2 }); });
+
+  // 7. the switch off: the page as batch 71 made it
+  await step('switch off', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE); const on = await lock(page);
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'); const cfg = structuredClone(c._config); cfg.kids[1].routine_first = false; c.setConfig(cfg); c._page = 'kid'; c._kid = 1; }); await page.waitForTimeout(800);
+    const off = await lock(page), n0 = (await calls(page, 'update_item')).length; await rowClick(page, 'Read Max a story'); const n1 = (await calls(page, 'update_item')).length;
+    const p2 = await open(`look=glass&page=kid&plan=1&terms=1&kid=1`, TUE); const b71 = await p2.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.board .job, .board .fold')].length`);
+    const b72 = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.board .job, .board .fold')].length`); await p2.context().close(); await page.context().close();
+    ok('72: “Routine first” is on with nothing set (the card’s default); `routine_first: false` leaves the board as batch 71 made it (no line, nothing dimmed, a tap ticks)',
+      on.line !== '' && off.line === '' && off.locked.length === 0 && off.cols.length === 0 && n1 === n0 + 1 && b71 === b72, { on: on.line, off, n0, n1, b71, b72 }); });
+}
+// ---- end batch 72 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

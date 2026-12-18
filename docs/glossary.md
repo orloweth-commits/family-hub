@@ -58,6 +58,10 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Morning · 3 to do; Bedtime · done | Morning (3), Later: Bedtime (3) | (Batch 71) A part of the day folded to one line on the day board; a tap opens it. Its heading when open reads the same. |
 | N left today | N remaining | (Batch 71) The day board's count: every item of his day, routines, practice and jobs. |
 | N more ↓ | Scroll for more | (Batch 71) The foot of a day board column that must scroll. |
+| First your routine: 2 to go | Locked, Jobs locked, Finish your routine first | (Batch 72) The one line, with a padlock, over a reading child's practice and family jobs while this part of the day's routine has steps left. |
+| Open jobs today | Unlock, Override | (Batch 72) A parent's button on that line, in a parent's window or on a parent's own screen: his jobs stay open on that screen until 3 am. |
+| Routine first | Lock jobs, Routine lock | (Batch 72) The per-child switch in Settings, Children: on by default. |
+| Before the routine | Unlocked, Exempt | (Batch 72) The job editor's switch for a job that never waits (`@open`: setting the table, the bins); its tag in the list reads "Any time". |
 | Those points are spent. Ask a parent. | | (Batch 16) Shown when a child takes back a tick whose points he has already spent; a parent's PIN still takes it back. On a picture-mode page "Those stars are spent. Ask a parent.", shown and spoken. A balance under zero is shown as none. |
 | A parent noticed: (the note) | | (Batch 16) The quiet line an "I noticed" note folds to once he has tapped Thanks, on his page to the end of the next day. "Later" puts the card by until his next visit. |
 | 0 points · saving again; 0 stars · saving again | Ready to start (for a child who has earned before) | (Batch 17) The Rewards card when a child who has earned before has nothing to spend; "Ready to start" stays for a child who never has. |
@@ -96,6 +100,7 @@ A toast is a sentence and ends with a full stop.
 | After that, (the job). | | Spoken when he taps Next, e.g. "After that, Teeth." |
 | One more after this. | | Spoken when he taps the bar under Next on a shared screen: how many jobs come after the one in the Now place, as a word up to ten ("Two more after this."). |
 | That’s the last one! | | Shown on the bar, and spoken from it, when nothing comes after. |
+| First, your routine. Then jobs! | | (Batch 72) Spoken when he taps a job in his strip that waits for this part of the day's routine (it has a padlock); said once a tap, never with the job's name. |
 | Show all | | On his page only for a parent: on a parent's own screen, or inside a parent's unlock. |
 | That didn’t work. Try again soon, or ask a parent. | | Spoken on a picture-mode child's page when Home Assistant is not answering and his tap could not be kept. Failures are spoken in picture mode only, one short line that ends on what he can do; the printed words are batch 31's. |
 | That didn’t work. Try again, or ask a parent. | | Spoken there when a tick or a save failed. |

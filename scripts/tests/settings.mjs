@@ -815,6 +815,35 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await pg.close(); }
 // ---- end batch 70 ----
 
+// ---- batch 72 (the points plan): "Routine first", and a job that never waits ----
+{ const pg = await open('look=glass&sheet=settings&pane=children&first=1');
+  try {
+    // the switch: on with nothing set (&first=1: the preview's children otherwise have it off); off writes routine_first: false; on again takes the key away
+    const sw = S(pg).getByRole('switch', { name: 'Routine first' }), was = await sw.getAttribute('aria-checked');
+    await sw.click(); await pg.waitForTimeout(150); await save(pg); const off = await cfg(pg, '(c) => c.kids[0].routine_first');
+    await sw.click(); await pg.waitForTimeout(150); await save(pg); const on = await cfg(pg, '(c) => "routine_first" in c.kids[0]');
+    ok('72: Settings, Children has “Routine first”, on with nothing set; off saves `routine_first: false`, on again takes it away', was === 'true' && off === false && on === false, { was, off, on });
+  } catch (e) { ok(`72: Routine first (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+{ const pg = await open('look=glass&sheet=settings&pane=children&stab=jobs');
+  const last = (re) => pg.evaluate((src) => window.__calls.filter((c) => new RegExp(src).test(c)).pop() ?? '', re);
+  try {
+    // a job: "Before the routine" writes @open and reads back; a routine has no such row
+    await S(pg).getByRole('button', { name: 'Change Set the table' }).click(); await pg.waitForTimeout(200);
+    const row = await S(pg).getByRole('switch', { name: 'Before the routine' }).getAttribute('aria-checked');
+    await S(pg).getByRole('switch', { name: 'Before the routine' }).click(); await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    const w = await last('^todo\\.update_item');
+    const tag = await S(pg).getByRole('button', { name: 'Change Set the table' }).locator('[data-open]').count();
+    await S(pg).getByRole('button', { name: 'Change Set the table' }).click(); await pg.waitForTimeout(200);
+    const back = await S(pg).getByRole('switch', { name: 'Before the routine' }).getAttribute('aria-checked'); await S(pg).locator('[data-act="job-cancel"]').click();
+    await S(pg).getByRole('button', { name: 'Change Homework' }).click(); await pg.waitForTimeout(200);
+    const routine = await S(pg).getByRole('switch', { name: 'Before the routine' }).count(); await S(pg).locator('[data-act="job-cancel"]').click();
+    ok('72: the job editor’s “Before the routine” writes `@open` (“+10 @job @after @open”), its list shows “Any time”, it reads back on, and a routine has no such switch',
+      row === 'false' && /"description":"\+10 @job @after @open"/.test(w) && tag === 1 && back === 'true' && routine === 0, { row, w, tag, back, routine });
+  } catch (e) { ok(`72: Before the routine (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+// ---- end batch 72 ----
+
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');
 await browser.close(); srv.close();
