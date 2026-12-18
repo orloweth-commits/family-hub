@@ -52,7 +52,7 @@ export interface KidConfig {
   speaker?: string; tidy_song?: string;
   /** to-do list of chores; each item's description holds its points, e.g. "+10" */
   chores?: string; points?: string; lifetime?: string; streak?: string; avatar?: string; calendar?: string;
-  /** picture = big icons and stars (pre-readers), mixed, or text */
+  /** picture = big icons and stars (pre-readers); mixed or text = a reading child (since 0.38.104 the two are one page: each job with its small picture) */
   mode?: 'picture' | 'mixed' | 'text';
   rewards?: RewardConfig[];
   /** a list being worked on in Settings, Rewards: the child's page never shows it. "Put this draft live" there makes it his `rewards`. */
@@ -99,7 +99,9 @@ export interface KidConfig {
   /** (batch 73) which of his ticks wait for a parent's yes (a phone's Approve, or the PIN here) before they count: `big` (default) jobs worth
    *  approve.jobs_from points or more; `jobs` every family job too; `all` every job and routine step. Practice never waits. */
   sign_off?: SignOff;
-  /** older mode: a plainer page for a child who has outgrown stars and ranks. No rank names, no pictures on his jobs, his week first, and a private "ask for a chat" in place of the feelings faces */
+  /** older mode: plainer words for a child who has outgrown stars and ranks: no rank names in his studio, his week open first, no pictures on the morning board,
+   *  and his "Talk to a parent" never shows on the wall. Since 0.38.104 (batch 75) it no longer changes the layout of his page: every reading child has the
+   *  same page (job pictures, the feelings faces and "Talk to a parent") */
   older?: boolean;
   /** Ask (the AI helper) for this child: `pictures` (picture prompts only: no typing, no talking), `full`, or `off`. Unset: pictures for a child in picture mode, full otherwise.
    *  As soon as any child has `ask` or `ask_minutes`, the Ask button asks who is asking, and each child gets his own kind of Ask and his own daily time. */

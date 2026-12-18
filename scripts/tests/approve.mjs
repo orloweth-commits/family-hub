@@ -260,7 +260,7 @@ else {
   await revisit(page, /Charlie$/); ok('(batch 33) …nor on the next visit', await K(page).locator('[data-answered]').count() === 0);
   await page.context().close(); }
 { const page = await open('look=glass&page=kid&kid=0&older=1&approve=1&shuffle=0'); const C = page.locator('family-hub-card');
-  await K(page).locator('[data-act="chat-note"]').click(); await page.waitForTimeout(700);
+  await K(page).locator('[data-act="talk"]').click(); await page.waitForTimeout(700); // (batch 75) his “Talk to a parent” (older mode's own card is gone)
   ok('older mode: the note goes to the phone and the list, and the page says nothing shows on the wall', (await list(page, ASKS)).length === 1 && (await calls(page, /^notify\.mobile_app_alex/)).length === 1 && /Nothing shows on the wall/.test(await msg(page)), await msg(page));
   ok('his own page shows nothing waiting', await K(page).locator('[data-asks]').count() === 0 && await K(page).locator('[data-asked]').count() === 0);
   await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Everyone|Home)$/ }).first().click(); await page.waitForTimeout(600);
@@ -609,6 +609,31 @@ else {
   } catch (e) { ok(`73: stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 120)}`, false); }
 }
 // ---- end batch 73 ----
+// ---- batch 75 (R-064): "Talk to a parent", one name for a child's request ----
+// Every reading child's feelings card has "Talk to a parent" under the faces (older mode's own card is gone): it sends the chat request with no
+// feeling picked first. Its picture (a speech bubble) is not the header's Ask (the helper), and wind-down's pill carries the same words and picture.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`75: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  await step('sends', async () => { const out = {};
+    for (const [kid, qs, id] of [[0, '&older=1', 'riley'], [1, '', 'charlie']]) { const page = await open(`look=glass&page=kid&kid=${kid}${qs}&approve=1&shuffle=0`);
+      const b = K(page).locator('.feelcard [data-act="talk"]'), there = await b.count(), feel0 = await K(page).evaluate((k) => k._feel);
+      if (there) { await b.click(); await page.waitForTimeout(700); }
+      const items = await list(page, ASKS), rec = JSON.parse((items[0]?.description ?? 'ask {}').slice(4)), sent = await calls(page, /^notify\./);
+      out[id] = { there, feel0, text: there ? (await b.innerText()).trim() : '', n: items.length, k: rec.k, kid: rec.kid, sum: items[0]?.summary, sent: sent.join(' ').slice(0, 160), msg: await msg(page) };
+      await page.context().close(); }
+    ok('75 (R-064): the eldest in older mode and the middle child each have “Talk to a parent” under the faces; a press with no face picked sends the chat request (one line on the asks list, one notice to the phone, no feeling named)',
+      ['riley', 'charlie'].every((id) => { const o = out[id]; return o.there === 1 && o.feel0 === '' && /parent/.test(o.text) && o.n === 1 && o.k === 'chat' && o.kid === id && /would like a chat$/.test(o.sum ?? '') && /would like a chat/.test(o.sent) && !/is feeling/.test(o.sent); }), out); });
+  await step('one name', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0');
+    const day = await K(page).locator('.feelcard [data-act="talk"]').evaluate((b) => ({ t: b.textContent.replace(/\s+/g, ' ').trim(), svg: b.querySelectorAll('svg').length }));
+    const ask = await page.locator('family-hub-card header [data-act="ask"]').evaluate((b) => ({ svg: b.querySelectorAll('svg').length, t: b.textContent.replace(/\s+/g, ' ').trim() }));
+    await page.clock.setSystemTime(new Date('2026-11-10T19:10:00+08:00')); await page.clock.runFor(2500); await page.waitForTimeout(600);
+    const wind = await K(page).locator('[data-act="wind-chat"]').evaluate((b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+    await page.context().close();
+    const p2 = await open('look=glass&page=kid&kid=2&approve=1&shuffle=0'); await p2.clock.setSystemTime(new Date('2026-11-10T18:45:00+08:00')); await p2.clock.runFor(2500); await p2.waitForTimeout(600);
+    const small = await K(p2).locator('[data-act="wind-chat"]').evaluate((b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => ''); await p2.context().close();
+    ok('75 (R-064): “Talk to a parent” is a speech bubble, not the header’s Ask (a drawing), and wind-down’s pill reads the same, words and picture, on a reading child’s page and the youngest’s',
+      day.t === '💬Talk to a parent' && day.svg === 0 && ask.svg >= 1 && ask.t === 'Ask' && wind === day.t && /💬/.test(small) && /Talk to a parent/.test(small), { day, ask, wind, small }); });
+}
+// ---- end batch 75 ----
 
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
