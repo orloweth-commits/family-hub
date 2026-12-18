@@ -54,6 +54,10 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Every day · School days · On these days · Once a week, from … | Daily, Weekdays, Rota, Recurring | (Batch 70) The job editor's day rules (Settings, Children). "School days" means the card's own term days: not weekends, holidays or public holidays. A weekly job shows from its day until it is done, then again from Monday. |
 | Not offered (a job kept with `@off`) | Disabled, Archived | (Batch 70) A job a parent has stopped but not deleted: it stays on his list in Home Assistant and shows on no day. |
 | Practice: its points, never a marble | Growing mark only, practice pays nothing | (Batch 70) Practice pays its points to the child; the jar's marbles stay for family jobs. |
+| Routines · Practice · Jobs | Tasks, Chores, Growing | (Batch 71) The day board's three columns on a reading child's page. |
+| Morning · 3 to do; Bedtime · done | Morning (3), Later: Bedtime (3) | (Batch 71) A part of the day folded to one line on the day board; a tap opens it. Its heading when open reads the same. |
+| N left today | N remaining | (Batch 71) The day board's count: every item of his day, routines, practice and jobs. |
+| N more ↓ | Scroll for more | (Batch 71) The foot of a day board column that must scroll. |
 | Those points are spent. Ask a parent. | | (Batch 16) Shown when a child takes back a tick whose points he has already spent; a parent's PIN still takes it back. On a picture-mode page "Those stars are spent. Ask a parent.", shown and spoken. A balance under zero is shown as none. |
 | A parent noticed: (the note) | | (Batch 16) The quiet line an "I noticed" note folds to once he has tapped Thanks, on his page to the end of the next day. "Later" puts the card by until his next visit. |
 | 0 points · saving again; 0 stars · saving again | Ready to start (for a child who has earned before) | (Batch 17) The Rewards card when a child who has earned before has nothing to spend; "Ready to start" stays for a child who never has. |
