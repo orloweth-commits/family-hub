@@ -610,20 +610,20 @@ else {
 }
 // ---- end batch 73 ----
 // ---- batch 75 (R-064): "Talk to a parent", one name for a child's request ----
-// Every reading child's feelings card has "Talk to a parent" under the faces (older mode's own card is gone): it sends the chat request with no
+// Every reading child's own card has "Talk to a parent" (older mode's chat card is gone): it sends the chat request with no
 // feeling picked first. Its picture (a speech bubble) is not the header's Ask (the helper), and wind-down's pill carries the same words and picture.
 { const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`75: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
   await step('sends', async () => { const out = {};
     for (const [kid, qs, id] of [[0, '&older=1', 'riley'], [1, '', 'charlie']]) { const page = await open(`look=glass&page=kid&kid=${kid}${qs}&approve=1&shuffle=0`);
-      const b = K(page).locator('.feelcard [data-act="talk"]'), there = await b.count(), feel0 = await K(page).evaluate((k) => k._feel);
+      const b = K(page).locator('.hero [data-act="talk"]'), there = await b.count(), feel0 = await K(page).evaluate((k) => k._feel);
       if (there) { await b.click(); await page.waitForTimeout(700); }
       const items = await list(page, ASKS), rec = JSON.parse((items[0]?.description ?? 'ask {}').slice(4)), sent = await calls(page, /^notify\./);
       out[id] = { there, feel0, text: there ? (await b.innerText()).trim() : '', n: items.length, k: rec.k, kid: rec.kid, sum: items[0]?.summary, sent: sent.join(' ').slice(0, 160), msg: await msg(page) };
       await page.context().close(); }
-    ok('75 (R-064): the eldest in older mode and the middle child each have “Talk to a parent” under the faces; a press with no face picked sends the chat request (one line on the asks list, one notice to the phone, no feeling named)',
+    ok('75 (R-064): the eldest in older mode and the middle child each have “Talk to a parent” on his own card; a press with no face picked sends the chat request (one line on the asks list, one notice to the phone, no feeling named)',
       ['riley', 'charlie'].every((id) => { const o = out[id]; return o.there === 1 && o.feel0 === '' && /parent/.test(o.text) && o.n === 1 && o.k === 'chat' && o.kid === id && /would like a chat$/.test(o.sum ?? '') && /would like a chat/.test(o.sent) && !/is feeling/.test(o.sent); }), out); });
   await step('one name', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0');
-    const day = await K(page).locator('.feelcard [data-act="talk"]').evaluate((b) => ({ t: b.textContent.replace(/\s+/g, ' ').trim(), svg: b.querySelectorAll('svg').length }));
+    const day = await K(page).locator('.hero [data-act="talk"]').evaluate((b) => ({ t: b.textContent.replace(/\s+/g, ' ').trim(), svg: b.querySelectorAll('svg').length }));
     const ask = await page.locator('family-hub-card header [data-act="ask"]').evaluate((b) => ({ svg: b.querySelectorAll('svg').length, t: b.textContent.replace(/\s+/g, ' ').trim() }));
     await page.clock.setSystemTime(new Date('2026-11-10T19:10:00+08:00')); await page.clock.runFor(2500); await page.waitForTimeout(600);
     const wind = await K(page).locator('[data-act="wind-chat"]').evaluate((b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');

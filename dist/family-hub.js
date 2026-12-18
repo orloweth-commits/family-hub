@@ -12754,16 +12754,16 @@ const P4 = [
       this._sound("tap"), this.dispatchEvent(new CustomEvent("ask", { bubbles: !0, composed: !0 }));
     }}><span class="pwi">${U("ask", 40)}</span><span>Ask</span></button></div>` : g}
       ${this._wind ? g : (() => {
-      const s = this._block().dayTodo.length, o = this.studioWait && s > 0, r = o && this._block().am != null, n = this._picMode && this.ask, l = o && !r && this._picMode;
-      return d`${l ? d`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : g}
-          <div class="lowrow" style=${l ? "" : "margin-top:auto"}>${n ? d`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => {
+      const s = this._block().dayTodo.length, o = this.studioWait && s > 0, r = o && this._block().am != null, n = this._picMode && this.ask, l = o && !r && this._picMode, h = !this._picMode;
+      return d`${h ? d`<div class="talkrow">${this._talkBtn("talk")}</div>` : g}${l ? d`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : g}
+          <div class="lowrow" style=${l || h ? "" : "margin-top:auto"}>${n ? d`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => {
         this._sound("tap"), this.dispatchEvent(new CustomEvent("ask", { bubbles: !0, composed: !0 }));
       }}><span class="pwi">${U("ask", 40)}</span><span>Ask</span></button>` : g}
-          <button class="pill tap studio ${this._picMode ? "pwb" : ""}" ?data-locked=${o} aria-label=${r ? `${this._picMode ? "My look" : "Style studio"}: opens this afternoon` : o ? this._picMode ? `My look: ${s} job${s === 1 ? "" : "s"} to go first` : U1 : g} style="height:${n || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(h) => {
+          <button class="pill tap studio ${this._picMode ? "pwb" : ""}" ?data-locked=${o} aria-label=${r ? `${this._picMode ? "My look" : "Style studio"}: opens this afternoon` : o ? this._picMode ? `My look: ${s} job${s === 1 ? "" : "s"} to go first` : U1 : g} style="height:${n || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(p) => {
         if (o) {
           this._sound("locked");
-          const p = h.currentTarget;
-          p.removeAttribute("data-nudge"), p.offsetWidth, p.setAttribute("data-nudge", ""), this._picMode && W(r ? "My look opens this afternoon." : s === 1 ? "One more job, then your look." : `${s} jobs to go.`);
+          const c = p.currentTarget;
+          c.removeAttribute("data-nudge"), c.offsetWidth, c.setAttribute("data-nudge", ""), this._picMode && W(r ? "My look opens this afternoon." : s === 1 ? "One more job, then your look." : `${s} jobs to go.`);
           return;
         }
         this._studio = !0, this._sound("tap"), this._picMode && W("My look!");
@@ -13291,11 +13291,10 @@ const P4 = [
             ${this._picMode ? d`<button class="round tap" style="font-size:var(--fs-4);flex-shrink:0" data-act="readq" aria-label="Read the question" @click=${(r) => W(s, r.currentTarget)}><span class="pwi">${gi(36)}</span></button>` : g}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${e === "up" ? d`${o("share", "📝", "Leave a note", "💬 Leave a note")}${o("ok", "👍", "All good", "👍 All good")}` : d`${o("hug", "🤗", "Hug", "🤗 Hug")}${o("chat", "💬", "Chat later", "💬 Chat later")}${o("ok", "🙂", "I’m OK", "I’m OK")}`}</div>` : d`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="label">How are you feeling?</span>
             ${this._picMode ? d`<button class="round tap" style="font-size:var(--fs-4)" data-act="readq" aria-label="Read the question" @click=${(r) => W("How are you feeling?", r.currentTarget)}><span class="pwi">${gi(36)}</span></button>` : g}</div>
-          <div class="feel ${this._picMode ? "three" : ""}">${t.map(([r, n]) => d`<button class="tap" aria-label=${n} @click=${() => this._feelPick(n)}>${r}</button>`)}</div>
-          ${this._picMode ? g : this._talkBtn("talk")}`}
+          <div class="feel ${this._picMode ? "three" : ""}">${t.map(([r, n]) => d`<button class="tap" aria-label=${n} @click=${() => this._feelPick(n)}>${r}</button>`)}</div>`}
     </section>`;
   }
-  /** (batch 75, R-064) "Talk to a parent": one name and one picture for a child's request, under the faces by day and alone in wind-down. It sends
+  /** (batch 75, R-064) "Talk to a parent": one name and one picture for a child's request, on a reading child's own card by day and alone in wind-down. It sends
    *  the chat request with no feeling picked first; the speech bubble is not the header's Ask (the helper). An older child's stays off the wall */
   _talkBtn(t) {
     return d`<button class="pill tap talk ${this._picMode ? "pwb" : ""}" data-act=${t} style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => {
@@ -13670,6 +13669,9 @@ jl.styles = [se, rb, pt`
     .sstar.lit path { fill: #f5b301; stroke: #8a5a00; stroke-width: 1.500; }
     .avph { display: block; width: 186px; max-width: 100%; aspect-ratio: 200 / 240; border-radius: 22px; background: var(--chip-soft); }
     .lowrow { display: flex; gap: 8px; width: 100%; flex-shrink: 0; z-index: 1; }
+    /* (batch 75) a reading child's "Talk to a parent", over his Studio button */
+    .talkrow { margin-top: auto; width: 100%; flex-shrink: 0; z-index: 1; display: flex; }
+    .talkrow .talk { flex: 1 1 0; min-width: 0; height: 48px !important; font-size: var(--fs-2) !important; gap: 8px; }
     .askbtn { flex: 1 1 0; min-width: 0; min-height: 72px; flex-shrink: 0; border-radius: 22px; background: var(--chip-strong); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink2); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--fs-4); font-weight: var(--w-heavy, 800); z-index: 1; }
     .studio { box-shadow: inset 0 0 0 2px var(--ink2); background: var(--chip-strong); }
     /* (4e, backlog 118) in the dark the ways on (his studio, a reward he can have) keep an edge of the second ink, a step quieter than the one thing to do now */

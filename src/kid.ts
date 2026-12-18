@@ -441,6 +441,9 @@ export class FhKid extends LitElement {
     .sstar.lit path { fill: #f5b301; stroke: #8a5a00; stroke-width: 1.500; }
     .avph { display: block; width: 186px; max-width: 100%; aspect-ratio: 200 / 240; border-radius: 22px; background: var(--chip-soft); }
     .lowrow { display: flex; gap: 8px; width: 100%; flex-shrink: 0; z-index: 1; }
+    /* (batch 75) a reading child's "Talk to a parent", over his Studio button */
+    .talkrow { margin-top: auto; width: 100%; flex-shrink: 0; z-index: 1; display: flex; }
+    .talkrow .talk { flex: 1 1 0; min-width: 0; height: 48px !important; font-size: var(--fs-2) !important; gap: 8px; }
     .askbtn { flex: 1 1 0; min-width: 0; min-height: 72px; flex-shrink: 0; border-radius: 22px; background: var(--chip-strong); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink2); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--fs-4); font-weight: var(--w-heavy, 800); z-index: 1; }
     .studio { box-shadow: inset 0 0 0 2px var(--ink2); background: var(--chip-strong); }
     /* (4e, backlog 118) in the dark the ways on (his studio, a reward he can have) keep an edge of the second ink, a step quieter than the one thing to do now */
@@ -1707,7 +1710,7 @@ export class FhKid extends LitElement {
         <span>Create <b>${e.chores}</b> and <b>${e.points}</b> in Home Assistant.</span></div></section>` : this._jobs()}
       <div class="side scrolly ${this._picMode && !this._wind ? 'low' : ''}" ?data-fits=${this._wind} @scroll=${scrollCue}>${this._wind ? html`${this._windCard()}<section class="glass card">${this._weekBody()}</section>${this._windChat()}${this._jar()}`
         // a small child's own controls sit low on a wall panel: his stars and what is coming up go under the feelings card, the jar (nothing to press) goes on top
-        // (batch 75) every reading child has the same card: the feelings faces, and under them "Talk to a parent" (R-064; older mode's own card is gone)
+        // (batch 75) every reading child has the same side column: the feelings faces (older mode's own card is gone); "Talk to a parent" is on his own card
         : this._picMode ? html`${this._jar()}${this._feelCard()}${this._tabs()}` : html`${this._tabs()}${this._jar()}${this._feelCard()}`}</div>
       ${this._bursts.map((b) => html`<span class="burst" style="left:150px;top:260px">${b.text}</span>`)}
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
@@ -1744,8 +1747,11 @@ export class FhKid extends LitElement {
         const askOn = this._picMode && this.ask;
         // (batch 75) a reading child's button says it plainly, with no count and no line over it: the day ring is the page's one count
         const line = wait && !amShut && this._picMode;
-        return html`${line ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : nothing}
-          <div class="lowrow" style=${line ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
+        // (batch 75, R-064) a reading child's "Talk to a parent" sits on his own card, over the Studio button: the side column keeps its room
+        // for the rewards list (four whole rows), and his picture gives way on a short panel
+        const talk = !this._picMode;
+        return html`${talk ? html`<div class="talkrow">${this._talkBtn('talk')}</div>` : nothing}${line ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : nothing}
+          <div class="lowrow" style=${line || talk ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
           <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? (this._picMode ? `My look: ${left} job${left === 1 ? '' : 's'} to go first` : STUDIO_AFTER) : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
@@ -2333,12 +2339,11 @@ export class FhKid extends LitElement {
           : html`${reply('hug', '🤗', 'Hug', '🤗 Hug')}${reply('chat', '💬', 'Chat later', '💬 Chat later')}${reply('ok', '🙂', 'I’m OK', 'I’m OK')}`}</div>`
         : html`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="label">How are you feeling?</span>
             ${this._picMode ? html`<button class="round tap" style="font-size:var(--fs-4)" data-act="readq" aria-label="Read the question" @click=${(e: Event) => say('How are you feeling?', e.currentTarget as Element)}><span class="pwi">${speakerSvg(36)}</span></button>` : nothing}</div>
-          <div class="feel ${this._picMode ? 'three' : ''}">${faces.map(([e, w]) => html`<button class="tap" aria-label=${w} @click=${() => this._feelPick(w)}>${e}</button>`)}</div>
-          ${this._picMode ? nothing : this._talkBtn('talk')}`}
+          <div class="feel ${this._picMode ? 'three' : ''}">${faces.map(([e, w]) => html`<button class="tap" aria-label=${w} @click=${() => this._feelPick(w)}>${e}</button>`)}</div>`}
     </section>`;
   }
 
-  /** (batch 75, R-064) "Talk to a parent": one name and one picture for a child's request, under the faces by day and alone in wind-down. It sends
+  /** (batch 75, R-064) "Talk to a parent": one name and one picture for a child's request, on a reading child's own card by day and alone in wind-down. It sends
    *  the chat request with no feeling picked first; the speech bubble is not the header's Ask (the helper). An older child's stays off the wall */
   private _talkBtn(act: 'talk' | 'wind-chat'): TemplateResult {
     return html`<button class="pill tap talk ${this._picMode ? 'pwb' : ''}" data-act=${act} style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat', TALK); }}>${this._picMode ? pw('💬', TALK) : html`<span aria-hidden="true">💬</span>${TALK}`}</button>`;

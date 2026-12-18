@@ -14,7 +14,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Ask a parent. | Get a grown-up. | A sentence, with its full stop. It may stand on the same page as the helper's "Ask" button. |
 | Needs a parent | Needs PIN, Parents only (as a row's label) | The pad's own heading names what it is for ("Change this screen?"). |
 | Also on the parents' phones | Sent to phones, Notify | |
-| Talk to a parent | Ask for a chat, Chat request | (Batch 75, R-064) A child's one name for asking for a parent: under the feelings faces on every reading child's page, and wind-down's pill (on the youngest's page too), with the same speech-bubble picture. It is not the helper's "Ask". An older child's never shows on the wall. |
+| Talk to a parent | Ask for a chat, Chat request | (Batch 75, R-064) A child's one name for asking for a parent: on every reading child's own card (over the Studio button), and wind-down's pill (on the youngest's page too), with the same speech-bubble picture. It is not the helper's "Ask". An older child's never shows on the wall. |
 
 ## The helper
 

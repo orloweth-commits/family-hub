@@ -14,7 +14,7 @@ await page.waitForTimeout(400);
 await page.getByRole('button', { name: 'Mark days off' }).click(); await page.waitForTimeout(400);
 console.log('days sheet open:', await page.getByRole('dialog', { name: 'Days off' }).count());
 const wed = page.getByRole('button', { name: /^Wed/ }); const box = await wed.boundingBox(); console.log('day button size:', Math.round(box.width) + 'x' + Math.round(box.height));
-await shot(page, 'c-days'); await page.getByRole('button', { name: 'Done' }).click();
+await shot(page, 'c-days'); await page.getByRole('button', { name: 'Done', exact: true }) /* (batch 75) exact: a part of the day that is over reads “… not done” */.click();
 
 // 3. the whole chore row ticks the job (tap the far right of the row, on the points chip)
 const row = page.locator('fh-kid .job').filter({ hasText: 'Unpack the dishwasher' }); const rb = await row.boundingBox();

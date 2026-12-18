@@ -120,7 +120,7 @@ for (const kid of [0, 1]) { const page = await open(`look=glass&page=kid&kid=${k
   const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => [b.textContent.trim().replace(/ · \d+$/, ''), b.getAttribute('aria-pressed')]));
   ok('older: My week is the first tab and the one that is open', JSON.stringify(tabs) === JSON.stringify([['My week', 'true'], ['Rewards', 'false']]), tabs);
   // (batch 75) rewritten: older mode no longer takes the faces away; the card is every reader's, the faces and "Talk to a parent"
-  ok('older (batch 75): the feelings faces and “Talk to a parent”, as every reading child has', (await K(page).locator('.feel button').count()) === 5 && (await K(page).locator('.feelcard [data-act="talk"]').count()) === 1 && (await K(page).locator('[data-private]').count()) === 0);
+  ok('older (batch 75): the feelings faces, and “Talk to a parent” on his own card, as every reading child has', (await K(page).locator('.feel button').count()) === 5 && (await K(page).locator('.hero [data-act="talk"]').count()) === 1 && (await K(page).locator('[data-private]').count()) === 0);
   await K(page).getByRole('button', { name: /Show all/ }).click(); await page.waitForTimeout(300);
   const secs = await K(page).locator('.sec').evaluateAll((l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   ok('older: plain section names (no "surprises along the way")', secs.length >= 2 && secs.every((x) => !/just what we do|surprises|fill the jar|Growing/.test(x)), secs);
@@ -1567,7 +1567,7 @@ try { const page = await open('look=glass&page=kid&kid=0');
   // what a reading child's page is made of, with his own words left out: the shape both boys must share
   const SHAPE = (k) => { const r = k.shadowRoot, rows = [...r.querySelectorAll('.board .job.row')];
     return { rows: rows.length, pics: rows.filter((x) => (x.querySelector('.jpic')?.textContent ?? '').trim()).length, parts: [...r.querySelectorAll('.bcol[data-col="routines"] .fold, .bcol[data-col="routines"] .bpart > h3')].map((x) => /\p{Extended_Pictographic}/u.test(x.textContent)),
-      faces: r.querySelectorAll('.feelcard .feel button').length, talk: (r.querySelector('.feelcard [data-act="talk"]')?.textContent ?? '').replace(/\s+/g, ' ').trim(), priv: r.querySelectorAll('[data-private]').length,
+      faces: r.querySelectorAll('.feelcard .feel button').length, talk: (r.querySelector('.hero [data-act="talk"]')?.textContent ?? '').replace(/\s+/g, ' ').trim(), priv: r.querySelectorAll('[data-private]').length,
       side: [...r.querySelectorAll('.side > *')].map((x) => x.className) }; };
 
   // 1. the Studio button: words, no count, no line over it; the youngest keeps his count (a guard)
@@ -1594,15 +1594,15 @@ try { const page = await open('look=glass&page=kid&kid=0');
   await step('one layout', async () => { const out = {};
     for (const [kid, qs] of [[0, '&older=1'], [1, '']]) { const page = await open(`look=glass&${P}&kid=${kid}${qs}`, TUE); out[kid] = await page.evaluate(`(${SHAPE})(${kidEl})`); await page.context().close(); }
     const same = (k) => out[k].rows > 5 && out[k].pics === out[k].rows && out[k].parts.length === 3 && out[k].parts.every(Boolean) && out[k].faces === 5 && out[k].talk === '💬Talk to a parent' && out[k].priv === 0;
-    ok('75: the eldest in older mode and the middle child have one page: a picture beside every job, each part of the day with its picture, the five faces with “Talk to a parent” under them, no card of their own, and the same cards down the side',
+    ok('75: the eldest in older mode and the middle child have one page: a picture beside every job, each part of the day with its picture, the five faces, “Talk to a parent” on his own card, no card of their own, and the same cards down the side',
       same(0) && same(1) && JSON.stringify(out[0].side) === JSON.stringify(out[1].side), out); });
 
-  // (the break-it review) the taller feelings card and the new button's words fit a short panel: "Talk to a parent" in view, the Studio button one line
+  // (the break-it review) the new button and words fit a short panel: "Talk to a parent" and the Studio button wholly inside his card, the Studio button one line
   await step('short panel', async () => { const out = [];
-    for (const [w, h] of [[1312, 668], [1180, 820]]) for (const q of ['&older=1&kid=0', '&kid=1']) { const page = await open(`look=glass&${P}${q}`, TUE, { w, h });
-      out.push(await page.evaluate(`(() => { const k = (${kidEl}).shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), t = k.querySelector('[data-act="talk"]')?.getBoundingClientRect(), st = k.querySelector('.hero .studio');
-        return { size: '${w}x${h}${q}', talk: t ? Math.round(t.bottom - Math.min(sb.bottom, innerHeight)) : 999, top: t ? Math.round(t.top - sb.top) : -1, studio: st.scrollHeight <= st.clientHeight + 1 && st.clientHeight <= 56 }; })()`)); await page.context().close(); }
-    ok('75: at 1312 × 668 and on the iPad “Talk to a parent” is in view in the side column, and “Studio after your jobs” is one line, for both reading boys', out.every((x) => x.talk <= 0 && x.top >= 0 && x.studio), out); });
+    for (const [w, h] of [[1312, 668], [1180, 820]]) for (const look of ['glass', 'sports']) for (const q of ['&older=1&kid=0', '&kid=1']) { const page = await open(`look=${look}&${P}${q}`, TUE, { w, h });
+      out.push(await page.evaluate(`(() => { const k = (${kidEl}).shadowRoot, hb = k.querySelector('.hero').getBoundingClientRect(), t = k.querySelector('.hero [data-act="talk"]')?.getBoundingClientRect(), st = k.querySelector('.hero .studio'), sb = st.getBoundingClientRect();
+        return { size: '${w}x${h} ${look}${q}', talk: !!t && t.top >= hb.top && t.bottom <= sb.top, studio: sb.bottom <= Math.min(hb.bottom, innerHeight) + 0.5 && st.scrollHeight <= st.clientHeight + 1 && st.clientHeight <= 56 }; })()`)); await page.context().close(); }
+    ok('75: at 1312 × 668 and on the iPad, in Glass and Home Ground, “Talk to a parent” sits on his card over the Studio button, and “Studio after your jobs” is one line wholly in the card, for both reading boys', out.every((x) => x.talk && x.studio), out); });
 
   // 4. Settings: Reading is Pictures or Words; a child on the old "Both" reads as Words
   await step('reading', async () => { const page = await open('look=glass&page=planner&sheet=settings&pane=children&skid=1');
