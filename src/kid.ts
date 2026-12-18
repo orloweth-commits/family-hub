@@ -51,6 +51,9 @@ const EVENT_PICS: [RegExp, string][] = [
 export const eventPic = (title: string): string => EVENT_PICS.find(([re]) => re.test(title))?.[1] ?? '📅';
 const t12 = (s: string): string => { const m = hm(s), h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const SLOT_NAME: Record<Slot, string> = { am: 'Morning', after: 'After school', bed: 'Bedtime', any: 'Any time' };
+/** (batch 71) the day board's parts, in the day's order, and the picture on each one's line */
+const BOARD_PARTS: Slot[] = ['am', 'after', 'bed'];
+const PART_PIC: Record<Slot, string> = { am: '☀️', after: '🎒', bed: '🌙', any: '🕐' };
 const FEELINGS: [string, string][] = [['😄', 'great'], ['🙂', 'good'], ['😐', 'okay'], ['😟', 'worried'], ['😢', 'sad']];
 /** Pre-readers get three big faces and hear the question. */
 const FEELINGS_3: [string, string][] = [['😄', 'happy'], ['😐', 'okay'], ['😢', 'sad']];
@@ -211,6 +214,62 @@ export class FhKid extends LitElement {
     .job.big .box { width: 52px; height: 52px; font-size: var(--fs-5); }
     .job.big .t { font-size: var(--fs-5); font-weight: var(--w-bold, 700); }
     .job.soonjob { opacity: .82; }
+    /* (batch 71) a reading child's day board: Routines (this part of the day open, the others one line each), Practice and Jobs, side by side.
+       Rows about 48 px, words at --fs-2 (15 px at the wall). Each column scrolls inside itself only when it must, and says how many more */
+    :host([data-board][data-shape='wide']:not([data-n1]):not([data-n2]):not([data-n3])) .hero { width: 272px; }
+    .jobs.daybd { container-type: inline-size; }
+    .board { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--bt, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+    .bcol { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+    .bcol > .bh { font-size: var(--fs-3); font-weight: var(--w-heavy, 800); padding: 0 2px; }
+    .bcol > .bh .sec { margin: 0; flex-wrap: wrap; row-gap: 0; }
+    .bcol > .bh .sec h2 { font-size: var(--fs-3); }
+    .bcol > .bh .sec span { font-size: var(--fs-1); }
+    .blist { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; margin: -2px; scrollbar-width: none; }
+    .board .job { min-height: 48px; padding: 4px 8px 4px 10px; gap: 8px; border-radius: 14px; }
+    .board .job > .hit { gap: 10px; min-height: 44px; }
+    .board .job .box { width: 26px; height: 26px; border-width: 2px; }
+    .board .job .t { font-size: var(--fs-2); font-weight: var(--w-semi, 600); line-height: 1.2; overflow-wrap: break-word; }
+    .board .job .hit > span[aria-hidden='true'] { font-size: var(--fs-3) !important; }
+    .board .job .plus { font-size: var(--fs-1); padding: 2px 8px; }
+    .board .job .play { font-size: var(--fs-1); min-height: 44px; padding: 0 10px; }
+    .board .job .play.wedge { white-space: nowrap; }
+    /* a narrow column: the timer or "Start with me" goes under the words rather than over them */
+    .board .job { flex-wrap: wrap; row-gap: 2px; }
+    .board .job > .hit { flex: 1 1 0; min-width: 0; }
+    .board .job:has(> .play) > .hit { flex-basis: calc(100% - 70px); }
+    .board .job > .play, .board .job > .plus { flex: none; }
+    .board .job > .play { margin-left: auto; }
+    .bpart { display: flex; flex-direction: column; gap: 6px; }
+    .bpart > h3 { font-size: var(--fs-2); font-weight: var(--w-heavy, 800); color: var(--ink2); padding: 2px 2px 0; display: flex; gap: 6px; }
+    .fold { min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 14px; background: color-mix(in srgb, var(--chip) 60%, transparent); font-size: var(--fs-2); font-weight: var(--w-bold, 700); text-align: left; width: 100%; flex-shrink: 0; color: var(--ink2); }
+    .fold b { color: var(--ink); font-weight: var(--w-heavy, 800); }
+    .fold .chev { margin-left: auto; opacity: .7; }
+    .bmore { font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: var(--ink2); text-align: center; min-height: 0; }
+    .bmore:empty { display: none; }
+    .bnone { font-size: var(--fs-2); color: var(--ink2); padding: 8px 4px; }
+    /* the iPad: two columns, Routines then Practice over Jobs; a phone: one column, in the wall's order, and the page scrolls */
+    @container (max-width: 600px) {
+      .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+      .bcol[data-col='routines'] { grid-column: 1; grid-row: 1 / -1; }
+      .bcol[data-col='practice'] { grid-column: 2; grid-row: 1; max-height: 300px; }
+      .board:not(:has(.bcol[data-col='jobs'])) .bcol[data-col='practice'] { grid-row: 1 / -1; max-height: none; }
+      .bcol[data-col='jobs'] { grid-column: 2; grid-row: 2; }
+      .board:not(:has(.bcol[data-col='practice'])) .bcol[data-col='jobs'] { grid-row: 1 / -1; }
+    }
+    @container (max-width: 420px) {
+      .board { display: flex; flex-direction: column; }
+      .bcol { flex: none; } .blist { overflow: visible; flex: none; }
+    }
+    :host([data-phone]) .board { display: flex !important; flex-direction: column; flex: none; }
+    :host([data-phone]) .bcol { flex: none; } :host([data-phone]) .blist { overflow: visible; flex: none; }
+    /* (batch 71) the youngest's strip: every picture of this part of the day, his jobs after a line; a done one greyed with its tick. A tap says it */
+    .strip { display: flex; flex-wrap: wrap; gap: 8px; flex: none; padding: 4px 2px; align-items: stretch; }
+    .strip .spic { position: relative; min-width: 72px; min-height: 72px; width: 72px; border-radius: 18px; background: var(--chip); display: flex; align-items: center; justify-content: center; flex: none; }
+    .strip .spic .e { font-size: var(--fs-d1); line-height: 1; }
+    .strip .spic[data-done] .e { opacity: .35; filter: grayscale(1); }
+    .strip .spic .stick { position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--ok); color: var(--on-ok, #fff); display: flex; align-items: center; justify-content: center; }
+    .strip .spic.now { box-shadow: inset 0 0 0 3px var(--kid); }
+    .strip .sdiv { width: 3px; border-radius: 2px; background: var(--track); flex: none; margin: 8px 2px; }
     /* the current picture job, with its "read it to me" button in the lower corner where a small child can reach it */
     .picwrap { position: relative; display: flex; flex: 4 1 0; min-height: 204px; max-height: 300px; }
     .picwrap > .pic { flex: 1; width: 100%; min-height: 0; }
@@ -487,7 +546,7 @@ export class FhKid extends LitElement {
     @keyframes noteIn { from { opacity: 0; transform: translateY(calc(24px * var(--m-d, 1))) rotate(calc(-5deg * var(--m-d, 1))); } }
     .notecard::before { content: ''; position: absolute; top: -13px; left: 50%; width: 132px; height: 28px; margin-left: -66px; border-radius: 3px; transform: rotate(calc(2.5deg * var(--m-d, 1))); background: color-mix(in srgb, var(--accent) 34%, var(--chip-strong)); box-shadow: 0 2px 6px rgba(0,0,0,.12); opacity: .92; }
     .notecard .nfrom { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-2); font-weight: var(--w-bold, 700); color: var(--accent); }
-    .notecard .nwords { margin: 0; text-align: left; line-height: 1.2; overflow-wrap: anywhere; }
+    .notecard .nwords { margin: 0; text-align: left; line-height: 1.2; overflow-wrap: break-word; }
     .notecard .nfoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
     /* (batch 16, R-033) a reading boy's card sits high, its buttons above the youngest's reach line; the youngest's own sits low, in his reach */
     :host(:not([data-phone])) .notescrim:not([data-pic]) { align-items: flex-start; padding-top: 28px; }
@@ -561,7 +620,7 @@ export class FhKid extends LitElement {
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, bring: { attribute: false }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, studioWait: { type: Boolean }, nightStart: {}, termEnds: { attribute: false }, _term: { state: true }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
-    _chores: { state: true }, _noList: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
+    _chores: { state: true }, _noList: { state: true }, _openPick: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
     _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
   };
@@ -600,6 +659,8 @@ export class FhKid extends LitElement {
   /** (batch 40, R-031) the school terms' last days (YYYY-MM-DD), passed only while end of term is on: the week-ahead line on a reader's Rewards tab */
   termEnds?: string[];
   private _showAll = false;
+  /** (batch 71) the part of the day he opened on the day board (a tap on its folded line), kept only while the part it was opened in lasts */
+  private _openPick: { at: Slot; s: Slot; day: string } | null = null;
   private _tabPicked = false;
   private _chores: ParsedChore[] = [];
   /** (batch 70) his whole list as read, before the day rules; `_chores` is today's */
@@ -1002,6 +1063,8 @@ export class FhKid extends LitElement {
   }
   protected updated(ch: PropertyValues): void {
     if (!this.hass || !this.kid) return;
+    // (batch 71) the day board narrows his card at the wall, and a column that must scroll says how many more
+    { const on = !!this.renderRoot.querySelector('.board'); this.toggleAttribute('data-board', on); if (on) requestAnimationFrame(() => this._boardMore()); }
     // (batch 16, R-033) a child who cannot read hears his note once on this screen, when its card comes up
     { const n = this._picMode && !this._studio && !this._pinAsk && !this._days && this.renderRoot.querySelector('[data-noticed]') ? this._cardNote() : undefined; if (n && !noteSaidHere(n.id)) say(n.text); }
     // (batch 33, R-029) a parent's answer: its sound, burst and spoken line once on this screen, when its card comes up
@@ -1041,7 +1104,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._all = items.map(parseChore); this._dueKey = `${houseDay()}|${schoolCalKey()}`; this._chores = this._withPending(todayList(this._all)); } }, () => { if (gen === this._subGen) { this._all = []; this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._openPick = null; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
@@ -1644,8 +1707,10 @@ export class FhKid extends LitElement {
     const slot = daySlot(bt, this._now);
     const list = this._chores;
     const routineNow = this._night ? [] : list.filter((c) => c.lane === 'routine' && (c.slot === slot || (c.slot === 'any' && !this._wind)));
-    const jobs = this._wind ? [] : list.filter((c) => c.lane === 'job' && (c.slot === 'any' || c.slot === slot || (slot === 'after' && c.slot === 'am')));
-    const grow = this._night ? [] : this._wind ? list.filter((c) => c.lane === 'grow' && c.slot === 'bed') : list.filter((c) => c.lane === 'grow' && c.slot !== 'bed' || (c.lane === 'grow' && slot === 'bed'));
+    // (batch 71) on the day board every job and practice of today is on the page, so they all count (the studio's lock, the end of a part, the ring)
+    const bd = this._boardOn;
+    const jobs = this._wind ? [] : list.filter((c) => c.lane === 'job' && (bd || c.slot === 'any' || c.slot === slot || (slot === 'after' && c.slot === 'am')));
+    const grow = bd ? list.filter((c) => c.lane === 'grow') : this._night ? [] : this._wind ? list.filter((c) => c.lane === 'grow' && c.slot === 'bed') : list.filter((c) => c.lane === 'grow' && c.slot !== 'bed' || (c.lane === 'grow' && slot === 'bed'));
     const later = list.filter((c) => c.lane === 'routine' && c.status !== 'completed' && c.slot !== slot && c.slot !== 'any' && ((slot === 'am') || (slot === 'after' && c.slot === 'bed')));
     // picture mode shows the routine only
     const visible = this._picMode ? routineNow : [...routineNow, ...jobs, ...grow];
@@ -1708,10 +1773,11 @@ export class FhKid extends LitElement {
       // (batch 17, R-062) once the greeting says evening, the count does not say afternoon
       : left ? `${left} left ${slot === 'am' ? 'this morning' : slot === 'after' ? (this._now.getHours() >= 17 ? 'today' : 'this afternoon') : 'tonight'}` : later.length ? 'All done for now 🎉' : 'All done – fresh start tomorrow';
     const one = this.oneAtATime && !this._showAll, plain = !!this.kid.older;
+    const board = this._boardOn;
     const toBed = this._night ? 0 : Math.min(60, hm(bt) - minsNow(this._now));
-    return html`<section class="glass jobs" aria-label="Jobs">
+    return html`<section class="glass jobs ${board ? 'daybd' : ''}" aria-label="Jobs">
       <div style="display:flex;align-items:center;gap:14px">
-        <div style="flex:1"><h1 class="t-title">${this._night ? 'Night time' : late ? (left ? 'Bedtime jobs' : 'Night time') : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
+        <div style=${board ? 'flex:1;display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap' : 'flex:1'}><h1 class="t-title">${this._night ? 'Night time' : late ? (left ? 'Bedtime jobs' : 'Night time') : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
           <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)" ?data-amdone=${am != null && !left && !!sub}>${sub}</span></div>
         ${this.oneAtATime && this._showAll ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="one-at-a-time" @click=${() => { this._showAll = false; if (this._picMode) say('One at a time.'); }}>${this._picMode ? pw('☝️', 'One at a time') : 'One at a time'}</button>` : nothing}
 
@@ -1721,7 +1787,7 @@ export class FhKid extends LitElement {
         ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
       ${lookArt(getLook(), 'steps', { done, total })}
-      ${one ? this._focusList(todo, done, later.length, held, am, after, total > 0) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
+      ${board ? this._board(slot) : one ? this._focusList(todo, done, later.length, held, am, after, total > 0) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
         ${this._picMode ? html`<div class="pics">${routineNow.map((c) => this._pic(c))}</div>${routineNow.length ? html`<div class="readrow">${this._reader()}</div>` : nothing}`
           : html`
             ${routineNow.length ? html`<div class="sec"><h2>${SLOT_NAME[slot]} routine</h2>${plain ? nothing : html`<span>just what we do</span>`}</div>${routineNow.map((c) => this._row(c))}` : nothing}
@@ -1734,6 +1800,60 @@ export class FhKid extends LitElement {
       ${this._famLine(left)}
       ${this._bringRow(am)}
     </section>`;
+  }
+
+  /** (batch 71) the day board: a reading child with one job at a time off (a parent's choice, and since 0.38.100 a reader's default) from the morning, outside the school morning's
+   *  window, until wind-down. The window (batch 28), wind-down (batches 17, 37) and the night keep their own page */
+  private get _boardOn(): boolean { return !this._picMode && !this.oneAtATime && !this._wind && !this._night && !this._late && this._amLeft == null; }
+  /** (batch 71) Routines, Practice and Jobs side by side. Routines: the part of the day he is in, open, every step a row; the other parts one
+   *  line each ("Morning · done", "Bedtime · 3 to do"), and a tap opens one (batch 42's "the bedtime line unfolds its jobs", folded in).
+   *  Practice and Jobs: every item for today (batch 70's day rules), with points and timers. A column scrolls inside itself only when it
+   *  must, and its foot says how many more */
+  private _board(slot: Slot): TemplateResult {
+    const list = this._chores, cur: Slot = slot === 'any' ? 'after' : slot;
+    const parts = BOARD_PARTS.map((s) => ({ s, items: list.filter((c) => c.lane === 'routine' && (c.slot === s || (c.slot === 'any' && s === cur))) })).filter((p) => p.items.length);
+    const day = this._now.toDateString(), pick = this._openPick && this._openPick.at === cur && this._openPick.day === day ? this._openPick.s : cur;
+    // with no routine in the part he is in, the next part that has one opens (else the last), never an earlier one that is done
+    const ahead = parts.filter((p) => BOARD_PARTS.indexOf(p.s) >= BOARD_PARTS.indexOf(cur));
+    const open = parts.some((p) => p.s === pick) ? pick : (ahead[0] ?? parts[parts.length - 1])?.s;
+    const pic = (s: Slot): TemplateResult | typeof nothing => this.kid.older ? nothing : html`<span aria-hidden="true">${PART_PIC[s]}</span>`;
+    const grow = list.filter((c) => c.lane === 'grow'), jobs = list.filter((c) => c.lane === 'job');
+    const leftOf = (xs: ParsedChore[]): number => xs.filter((c) => c.status !== 'completed').length;
+    const partWords = (s: Slot, n: number): string => `${SLOT_NAME[s]} · ${n ? `${n} to do` : 'done'}`;
+    const col = (id: string, head: TemplateResult, body: TemplateResult): TemplateResult => html`<div class="bcol" data-col=${id}><div class="bh" role="heading" aria-level="2">${head}</div>
+      <div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
+    const routines = parts.length ? html`${parts.map((p) => p.s === open
+      ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}"><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
+      : html`<button class="fold tap" data-fold=${p.s} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap'); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${leftOf(p.items) ? `${leftOf(p.items)} to do` : 'done'}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
+      : html`<span class="bnone">No routine today.</span>`;
+    const n = 1 + (grow.length ? 1 : 0) + (jobs.length ? 1 : 0);
+    // Routines a little wider: its rows are the longest
+    const bt = n === 3 ? 'minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr)' : n === 2 ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : 'minmax(0, 1fr)';
+    // (`data-fit`: each look's own tighter rows for a long list, as the list's second step uses)
+    return html`<div class="board" data-board data-fit style="--bt:${bt}">
+      ${col('routines', html`Routines`, routines)}
+      ${grow.length ? col('practice', html`Practice`, html`${grow.map((c) => this._row(c))}`) : nothing}
+      ${jobs.length ? col('jobs', html`<span class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></span>`, html`${jobs.map((c) => this._row(c))}`) : nothing}
+    </div>`;
+  }
+  /** (batch 71) a column that must scroll says how many of its rows are below its edge */
+  private _boardMore(): void {
+    for (const l of this.renderRoot.querySelectorAll<HTMLElement>('.board .blist')) {
+      const foot = l.parentElement?.querySelector<HTMLElement>('.bmore'); if (!foot) continue;
+      const b = l.getBoundingClientRect(), rows = [...l.querySelectorAll<HTMLElement>('.job, .fold')];
+      const k = l.scrollHeight - l.clientHeight > 2 ? rows.filter((r) => r.getBoundingClientRect().bottom > b.bottom + 2).length : 0;
+      const t = k ? `${k} more ↓` : ''; if (foot.textContent !== t) foot.textContent = t;
+    }
+  }
+  /** (batch 71) the youngest's strip, above Now and Next: every picture of this part of the day (his jobs after a line), a done one greyed with
+   *  its tick, so he can see how many are left. A tap says its name (and "Done!" when it is); it ticks nothing: Now does that */
+  private _strip(): TemplateResult | typeof nothing {
+    const { routineNow } = this._block(), jobs = this._wind || this._amLeft != null ? [] : this._chores.filter((c) => c.lane === 'job');
+    if (routineNow.length + jobs.length < 2) return nothing;
+    const b = (c: ParsedChore): TemplateResult => { const d = c.status === 'completed';
+      return html`<button class="spic tap ${c.uid === this._nowUid ? 'now' : ''}" data-strip=${c.uid} ?data-done=${d} aria-label=${`${c.summary}${d ? ', done' : ''}`} @pointerdown=${this._press}
+        @click=${(e: Event) => { this._sound('tap'); say(d ? `${c.summary}. Done!` : `${c.summary}.`, e.currentTarget as Element); }}><span class="e" aria-hidden="true">${picFor(c)}</span>${d ? html`<span class="stick" aria-hidden="true">${tickSvg(16)}</span>` : nothing}</button>`; };
+    return html`<div class="strip" role="group" aria-label=${jobs.length ? 'Now, and today’s jobs' : 'Now'}>${routineNow.map(b)}${jobs.length && routineNow.length ? html`<span class="sdiv" aria-hidden="true"></span>` : nothing}${jobs.map(b)}</div>`;
   }
 
   /** (batch 29, R-048) a school morning, in the window: the morning board's tiles of what to bring and wear, under the same heading. A reading
@@ -1773,7 +1893,7 @@ export class FhKid extends LitElement {
         ${this._drawn ? renderAvatar(this._look, { size: 180, jump: this._jump, label: `${this.kid.name} celebrating: all done`, age: this.kid.age }) : html`<span class="avph"></span>`}</div>
       ${am != null ? html`<button class="amsay tap pwb" data-amdone @click=${(e: Event) => { this._sound('tap'); say('Morning jobs done!', e.currentTarget as Element); }}>${pw(html`<span class="amtick">${tickSvg(44)}</span>`, 'Morning jobs done!')}</button>` : html`<h2 class="t-head">All done!</h2>`}
       <button class="seedone tap" @click=${() => { this._showAll = true; this._sound('tap'); say('Here is everything you did.'); }}>${listSvg}<span>See what I did</span></button></div></div>`;
-    if (!now) return html`<div class="focus"><div class="allset"><span class="big-e">${this._wind ? '🌙' : '🎉'}</span>
+    if (!now) return html`<div class="focus">${this._picMode ? this._strip() : nothing}<div class="allset"><span class="big-e">${this._wind ? '🌙' : '🎉'}</span>
       <h2 class="t-head">${this._night ? 'Sleep time' : this._wind ? 'All set for bed' : done ? 'All done!' : 'Nothing right now'}</h2>
       <span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${this._night ? (this.kid.older ? 'Sleep well.' : 'See you in the morning.') : this._wind ? 'Sleep well.' : done ? (laterToday ? 'More later. Enjoy your free time!' : 'Great work today.') : 'Enjoy!'}</span>
       ${done ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" @click=${() => { this._showAll = true; if (this._picMode) say('Here is everything you did.'); }}>${this._picMode ? pw(listSvg, 'See what I did') : 'See what I did'}</button>` : nothing}</div></div>`;
@@ -1799,7 +1919,7 @@ export class FhKid extends LitElement {
     const lead = after ? `${after} more after this` : held ? '' : 'That’s the last one!';
     const words = html`${lead}${done ? `${lead ? ' · ' : ''}${done} done ✓` : ''}`;
     return html`<div class="focus reach" data-fits>
-      <span class="rgap"></span>
+      ${this._strip()}<span class="rgap"></span>
       <div class="nowrow">
         <div class="nowcol"><span class="label">Now</span><div class="picwrap">${this._pic(now, 'big')}${this._reader()}</div></div>
         <div class="nextcol">
@@ -1883,7 +2003,8 @@ export class FhKid extends LitElement {
     if (!b.height || !f.offsetWidth) return;
     const z = b.width / f.offsetWidth, label = f.querySelector<HTMLElement>('.nowcol > .label');
     const gap = parseFloat(getComputedStyle(f).rowGap) || 0;
-    const foot = b.bottom - 6 * z, room = b.height - (12 + gap + (label ? label.offsetHeight + 6 : 0)) * z;
+    const strip = f.querySelector<HTMLElement>('.strip'); // (batch 71) the strip above takes its height from the room Now has
+    const foot = b.bottom - 6 * z, room = b.height - (12 + gap + (label ? label.offsetHeight + 6 : 0) + (strip ? strip.offsetHeight + gap : 0)) * z;
     const h = Math.min(room, Math.max(NOW_MIN, Math.min(NOW_TALL, foot - reachLine())));
     const v = `${Math.max(0, h / z).toFixed(2)}px`;
     if (f.style.getPropertyValue('--now-h') !== v) { f.style.setProperty('--now-h', v); fitBox(f); }

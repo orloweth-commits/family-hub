@@ -1373,6 +1373,82 @@ try { const page = await open('look=glass&page=kid&kid=0');
     ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show); a job tagged “@off” shows on no day', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)) && !has(l, 'Stopped F'), l.filter((x) => /^(Rota|Weekly|School run|Email|Stopped)/.test(x))); });
 }
 // ---- end batch 70 ----
+// ---- batch 71 (the points plan): the whole day on one page ----
+// A reading child's page is a day board: Routines (this part of the day open, the others one line each, a tap opens one), Practice and Jobs
+// (every item for today), side by side at the wall, two columns on the iPad, one on a phone. The youngest keeps Now and Next under his reach
+// line and gains a strip of every picture of this part of the day. The sample plan (&plan=1&terms=1): 10 Nov 2026 a term Tuesday.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`71: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const P = 'page=kid&plan=1&terms=1';
+  const BOARD = (k) => { const r = k.shadowRoot, b = r.querySelector('.board'); if (!b) return null;
+    const lists = [...b.querySelectorAll('.blist')].map((l) => ({ col: l.parentElement.dataset.col, over: l.scrollHeight - l.clientHeight, more: l.parentElement.querySelector('.bmore')?.textContent ?? '' }));
+    const rows = [...b.querySelectorAll('.job, .fold')].map((x) => ({ h: x.offsetHeight, t: x.querySelector('.t') ? parseFloat(getComputedStyle(x.querySelector('.t')).fontSize) : parseFloat(getComputedStyle(x).fontSize) }));
+    return { cols: getComputedStyle(b).gridTemplateColumns.split(' ').length, flex: getComputedStyle(b).display, order: [...b.querySelectorAll('.bcol')].map((c) => [c.dataset.col, Math.round(c.getBoundingClientRect().top), Math.round(c.getBoundingClientRect().left)]), lists, rows,
+      folds: [...b.querySelectorAll('.fold')].map((f) => f.textContent.replace(/\s+/g, ' ').trim()), parts: [...b.querySelectorAll('.bpart')].map((p) => p.dataset.part) }; };
+  const read = (page) => page.evaluate(`(${BOARD})(${kidEl})`);
+
+  // 1. every row of the sample plan is in view without scrolling at 1920 x 1080, in each look (a Tuesday and a Saturday, both reading boys)
+  await step('fit', async () => { const bad = [];
+    for (const look of ['glass', 'glass-dark', 'fridge', 'orbit', 'sports', 'obsidian']) for (const [kid, time] of [[0, '2026-11-10T16:20:00+08:00'], [1, '2026-11-10T16:20:00+08:00'], [0, '2026-11-14T10:00:00+08:00']]) {
+      const q = look === 'glass-dark' ? `look=glass&dark=1&${P}&kid=${kid}` : `look=${look}&${P}&kid=${kid}`;
+      const page = await open(q, time); const b = await read(page); await page.context().close();
+      if (!b) { bad.push(`${look} ${kid} ${time.slice(5, 10)}: no board`); continue; }
+      for (const l of b.lists) if (l.over > 1 || l.more) bad.push(`${look} ${kid} ${time.slice(5, 10)} ${l.col}: ${l.over} px over ${l.more}`);
+      // (the break-it review) three columns at the wall in every look, not only Glass
+      if (time.includes('11-10') && b.cols !== 3) bad.push(`${look} ${kid}: ${b.cols} columns`); }
+    ok('71: at 1920 × 1080 in all six looks every row of the sample plan’s board is in view without scrolling (both reading boys, a Tuesday and a Saturday)', bad.length === 0, bad); });
+
+  // 2. rows at least 44 px (about 48), words at least 15 px; three columns at the wall
+  await step('rows', async () => { const page = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00'); const b = await read(page); await page.context().close();
+    const low = b.rows.filter((r) => r.h < 44), small = b.rows.filter((r) => r.t < 15);
+    ok('71: at the wall the board has three columns (Routines, Practice, Jobs) and every row is at least 44 px high with words at least 15 px', b.cols === 3 && b.order.map((x) => x[0]).join() === 'routines,practice,jobs' && b.rows.length >= 8 && !low.length && !small.length, { cols: b.cols, n: b.rows.length, low, small }); });
+
+  // 3. a folded part of the day says its count, and a tap opens it (batch 42's "the bedtime line unfolds its jobs", folded in)
+  await step('folds', async () => { const page = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00'); const b1 = await read(page);
+    await K(page).locator('[data-fold="bed"]').click(); await page.waitForTimeout(400); const b2 = await read(page);
+    const rows = await K(page).locator('.bpart[data-part="bed"] .job').count(); await page.context().close();
+    ok('71: after school the board opens “After school” and folds the others, each saying its count (“Morning · 4 to do”, “Bedtime · 3 to do”); a tap on Bedtime opens its three steps and folds After school',
+      b1.parts.join() === 'after' && b1.folds.some((f) => /Morning · 4 to do/.test(f)) && b1.folds.some((f) => /Bedtime · 3 to do/.test(f)) && b2.parts.join() === 'bed' && rows === 3 && b2.folds.some((f) => /After school · 3 to do/.test(f)), { b1: [b1.parts, b1.folds], b2: [b2.parts, b2.folds], rows }); });
+
+  // 4. a done part reads "done"; the ring counts the whole day
+  await step('done part', async () => { const page = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00');
+    await page.evaluate(`(async () => { const k = ${kidEl}; const h = document.querySelector('family-hub-card').hass;
+      for (const c of k._chores.filter((x) => x.slot === 'am' && x.lane === 'routine')) await h.callService('todo', 'update_item', { item: c.uid, status: 'completed' }, { entity_id: 'todo.charlie_chores' }); })()`);
+    await page.waitForTimeout(800); const b = await read(page); const ring = await K(page).locator('.ring').getAttribute('aria-label'); await page.context().close();
+    ok('71: a part of the day with every step ticked folds to “Morning · done”; the ring counts the part he is in with every practice and job of today (0 of 9: the morning is not in it)', b.folds.some((f) => /Morning · done/.test(f)) && ring === '0 of 9 done', { folds: b.folds, ring }); });
+
+  // (the break-it review) the part he opened is his: another child's page opens at its own part; an older child's lines carry no pictures
+  await step('pick and older', async () => { const page = await open(`look=glass&${P}&kid=0&older=1`, '2026-11-10T16:20:00+08:00');
+    await K(page).locator('[data-fold="bed"]').click(); await page.waitForTimeout(300); const r0 = await read(page);
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._kid = 1; }); await page.waitForTimeout(800); const r1 = await read(page);
+    const pics = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._kid = 0; return new Promise((res) => setTimeout(() => res([...c.shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('.fold, .bpart > h3')].map((e) => e.textContent).join(' ')), 800)); });
+    await page.context().close();
+    ok('71: the part of the day one child opened does not open on the next child’s page, and an older child’s folded lines and headings carry no pictures', r0.parts.join() === 'bed' && r1.parts.join() === 'after' && !/[\p{Extended_Pictographic}]/u.test(pics), { r0: r0.parts, r1: r1.parts, pics }); });
+
+  // 5. the iPad: two columns, Routines then Practice over Jobs; a phone: one column in the wall's order
+  await step('sizes', async () => { const pi = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00', { w: 1180, h: 820 }); const bi = await read(pi); await pi.context().close();
+    const pp = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00', { w: 390, h: 844 }); const bp = await read(pp); await pp.context().close();
+    const [r, p, j] = bi.order, tops = bp.order.map((x) => x[1]);
+    ok('71: on the iPad the board has two columns (Practice above Jobs, beside Routines); on a phone one column, Routines, Practice, Jobs from the top',
+      bi.cols === 2 && p[2] > r[2] && j[2] === p[2] && j[1] > p[1] && bp.order.map((x) => x[0]).join() === 'routines,practice,jobs' && tops[0] < tops[1] && tops[1] < tops[2] && new Set(bp.order.map((x) => x[2])).size === 1, { ipad: bi.order, phone: bp.order }); });
+
+  // 6. one job at a time stays a parent's choice: the eldest with `focus: true` keeps Now and Next; the middle boy with none set has the board
+  await step('choice', async () => { const page = await open(`look=glass&${P}&kid=0&nownext=1`, '2026-11-10T16:20:00+08:00');
+    const one = await page.evaluate(`(() => { const r = (${kidEl}).shadowRoot; return { focus: !!r.querySelector('.focus'), board: !!r.querySelector('.board') }; })()`); await page.context().close();
+    ok('71: “One job at a time” switched on keeps Now and Next (no board); a reader with it unset has the board (lines 1 to 5)', one.focus && !one.board, one); });
+
+  // 7. the youngest's strip: every picture of this part of the day, his jobs after a line; a done one reads done; a tap says its name
+  await step('strip', async () => { const page = await open(`look=glass&${P}&kid=2`, '2026-11-14T08:00:00+08:00');
+    const want = await page.evaluate(`(() => { const k = ${kidEl}; return [...k._block().routineNow, ...k._chores.filter((c) => c.lane === 'job')].map((c) => c.uid); })()`);
+    const now = await page.evaluate(`(() => { const k = ${kidEl}; const c = k._block().todo[0]; k._toggle(c); return c.uid; })()`); await page.waitForTimeout(1500);
+    const st = await page.evaluate(`(() => { const r = (${kidEl}).shadowRoot; return [...r.querySelectorAll('.strip [data-strip]')].map((b) => ({ uid: b.dataset.strip, done: b.hasAttribute('data-done'), w: b.offsetWidth, h: b.offsetHeight, top: b.getBoundingClientRect().bottom <= r.querySelector('.nowrow').getBoundingClientRect().top })); })()`);
+    await page.evaluate(() => { window.__said = []; }); const other = st.find((x) => x.uid !== now);
+    await K(page).locator(`.strip [data-strip="${other.uid}"]`).click(); await page.waitForTimeout(400); const s = await said(page);
+    const name = await page.evaluate(`(${kidEl})._chores.find((c) => c.uid === ${JSON.stringify(other.uid)}).summary`); await page.context().close();
+    ok('71: the youngest’s page has a strip above Now and Next with every picture of his morning and his jobs for today, each at least 72 px; the one he ticked reads done',
+      st.map((x) => x.uid).join() === want.join() && st.every((x) => x.w >= 72 && x.h >= 72 && x.top) && st.find((x) => x.uid === now)?.done && st.filter((x) => x.done).length === 1, { want: want.length, st });
+    ok('71: a tap on a picture in his strip says its name, once, and ticks nothing', s.length === 1 && s[0] === `${name}.`, s); });
+}
+// ---- end batch 71 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

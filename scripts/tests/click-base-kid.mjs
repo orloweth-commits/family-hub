@@ -552,9 +552,9 @@ await section('batch 32 (R-034, R-114): the rewards list you can read', async ()
     await p.context().close();
   } catch (e) { line(L6, false, String(e).slice(0, 200)); }
   // (R-114) the jar's rule line under Family jobs, and today's count in the open jar: each at least 44 card px high
-  const L7 = 'the jar’s rule line (under Family jobs) and “N added today” (in the open jar) each measure at least 44 card px high, and the jobs card’s heading row keeps its height (within 4 px of main’s 20)';
+  const L7 = 'the jar’s rule line (under Family jobs) and “N added today” (in the open jar) each measure at least 44 card px high, and the jobs card’s heading keeps its height (within 4 px of main’s 20; since batch 71 its words, the day board’s column being narrower)';
   try { const p = await openAt(1920, 1080, 'look=glass&page=kid&kid=0'); await p.locator('fh-kid [data-act="jar-open"]').click(); await p.waitForTimeout(500);
-    const h = await p.evaluate(`(() => { ${GEO} return ['[data-act="jar-rule"]', '[data-act="jar-today"]'].map((q) => { const e = sr.querySelector(q); return e ? Math.round(R(e).height / SC(e) * 10) / 10 : 0; }).concat([Math.round(R(sr.querySelector('[data-act="jar-rule"]').closest('.sec')).height / SC(sr.querySelector('.sec')))]); })()`);
+    const h = await p.evaluate(`(() => { ${GEO} return ['[data-act="jar-rule"]', '[data-act="jar-today"]'].map((q) => { const e = sr.querySelector(q); return e ? Math.round(R(e).height / SC(e) * 10) / 10 : 0; }).concat([Math.round(R(sr.querySelector('[data-act="jar-rule"]').closest('.sec').querySelector('h2')).height / SC(sr.querySelector('.sec')))]); })()`);
     line(L7, h[0] >= 44 && h[1] >= 44 && h[2] <= 24, h);
     await p.context().close();
   } catch (e) { line(L7, false, String(e).slice(0, 200)); }
