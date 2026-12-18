@@ -548,7 +548,7 @@ else {
   const now = (page) => K(page).locator('button.pic.now');
   const nowName = async (page) => (await now(page).getAttribute('data-uid').catch(() => '')) ?? '';
   const named = async (page, uid) => page.evaluate((u) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.uid === u)?.summary ?? '', uid);
-  const tap = async (page) => { await now(page).click(); await page.waitForTimeout(800); };
+  const tap = async (page) => { await now(page).click(); await page.waitForTimeout(1900); }; // (the next card is deaf for the quiet after an ask)
   const MPTS = 'input_number.max_points';
   try {
     // 1. picture mode: his family jobs of this part of the day are Now and Next (main shows his routine only: "Nothing right now")
@@ -563,11 +563,22 @@ else {
     // 2. "Every job" with approvals: his 10-point job asks a parent, ticks nothing, pays nothing
     { const page = await open(MAXQ + '&approve=1&signoff=jobs'); const before = Number(await state(page, MPTS));
       await tap(page); // Toys in the tubs (big anyway): asked
+      const marks = await K(page).locator('.strip [data-strip][data-asked]').count();
       const second = await named(page, await nowName(page)); await tap(page); // Help set the table: 10 points, under 15
       const items = (await list(page, ASKS)).filter((i) => i.status === 'needs_action'), recs = items.map((i) => JSON.parse(i.description.slice(4)));
       const tbl = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Help set the table')?.status);
       ok('73: with “Every job” a 10-point job asks a parent: two asks (k job, his list), nothing ticked, no points',
         second === 'Help set the table' && recs.length === 2 && recs.every((r) => r.k === 'job' && r.kid === 'max' && r.list === 'todo.max_chores') && recs.some((r) => r.name === 'Help set the table' && r.cost === 10) && tbl === 'needs_action' && Number(await state(page, MPTS)) === before && (await calls(page, /fh_add_points/)).length === 0, { second, recs, tbl });
+      // both asked: his part is done from his side; the strip marks them, the Studio is not held for them, and his whole list (one at a time off) still shows them
+      const look = (await K(page).locator('[data-act="studio"], .studio, button').filter({ hasText: /jobs? to go/ }).count()), undo = await K(page).locator('[data-act="undo-hold"]').count();
+      await K(page).evaluate((k) => { k.oneAtATime = false; }); await page.waitForTimeout(400);
+      const pics = await K(page).evaluate((k) => [...k.shadowRoot.querySelectorAll('.pics [data-uid]')].map((b) => k._chores.find((c) => c.uid === b.getAttribute('data-uid'))?.summary));
+      ok('73 (review): an asked job is marked ⏳ in his strip; with both asked the Studio does not wait on them, no Undo arrow (nothing was ticked), and his whole list still shows his jobs', marks === 1 && look === 0 && undo === 0 && pics.includes('Help set the table') && pics.includes('Toys in the tubs'), { marks, look, undo, pics });
+      await page.close(); }
+    // a quick second tap after an ask lands on the card that came in under his finger: it is deaf for the quiet (no ask, no tick)
+    { const page = await open(MAXQ + '&approve=1&signoff=jobs'); await now(page).click(); await page.waitForTimeout(150); await now(page).click(); await page.waitForTimeout(600);
+      const recs = (await list(page, ASKS)).filter((i) => i.status === 'needs_action').length, tbl = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Help set the table')?.status);
+      ok('73 (review): a second tap 150 ms after an ask is dropped (one ask, the next job neither asked nor ticked)', recs === 1 && tbl === 'needs_action', { recs, tbl });
       await page.close(); }
     // 3. the same job without his setting ticks at once (a guard of today's rule: under 15 points nothing waits)
     { const page = await open(MAXQ + '&approve=1'); await tap(page); const n = await named(page, await nowName(page)); await tap(page);

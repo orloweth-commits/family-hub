@@ -12,7 +12,7 @@ import { todayList, changed, FitController, hm, inTime, minsNow, parseChore, say
 import { followList, houseUp } from './house';
 import { markTicked, paying, tickAndPay, TickRefused } from './practice';
 import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
-import { KID_SAY, kidRest } from './pin';
+import { KID_SAY, kidRest, ownDevice } from './pin';
 import { spark } from './sparks';
 import { icon } from './icons';
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
@@ -384,9 +384,9 @@ export class FhMorning extends LitElement {
     if (!houseUp()) { sfx('error'); this._msg = { ...this._msg, [k.name]: SLOW_SAY }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 5000); sayFailed('away', pic); return; } // (Home Assistant is not answering: nothing is ticked that could not be kept)
     // a job worth enough points waits for a parent, as on his own page: the tick and the points come with the yes
     // (batch 73) by his `sign_off`; with no phones set up, a job his setting holds for a parent is not ticked here: the board has no pad for it
-    if (!done && !askReady(this.hass, this.asks) && (k.sign_off ?? 'big') !== 'big' && waitsForParent(c, k.sign_off, this.asks)) {
+    if (!done && !ownDevice() && !askReady(this.hass, this.asks) && (k.sign_off ?? 'big') !== 'big' && waitsForParent(c, k.sign_off, this.asks)) {
       sfx('error'); this._msg = { ...this._msg, [k.name]: 'A parent ticks this one.' }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); if (pic) say(`${c.summary}. Ask a parent.`); return; }
-    if (!done && askReady(this.hass, this.asks) && waitsForParent(c, k.sign_off, this.asks)) {
+    if (!done && !ownDevice() && askReady(this.hass, this.asks) && waitsForParent(c, k.sign_off, this.asks)) {
       const e = kidEntities(k), tell = (m: string): void => { this._msg = { ...this._msg, [k.name]: m }; window.setTimeout(() => { this._msg = { ...this._msg, [k.name]: '' }; }, 4000); };
       this._busy.add(c.uid);
       try {
