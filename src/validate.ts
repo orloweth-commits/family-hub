@@ -177,6 +177,9 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
     if (!c || typeof c !== 'object' || Array.isArray(c)) return `Family Hub: ${k.name ?? 'a child'}’s cues should be a group of options, e.g. cues: { on: true, speaker: media_player.sams_room }`;
     if (c.speaker !== undefined && !/^media_player\.[a-z0-9_]+$/.test(String(c.speaker))) return `Family Hub: ${k.name ?? 'a child'}’s cues.speaker should be a speaker, e.g. media_player.sams_room`;
   }
+  for (const k of (config.kids ?? []) as { name?: string; sign_off?: unknown }[]) {
+    if (k?.sign_off !== undefined && !['big', 'jobs', 'all'].includes(String(k.sign_off))) return `Family Hub: ${k.name ?? 'a child'}’s sign_off should be big, jobs or all`;
+  }
   const ap = (config as { approve?: Record<string, unknown> }).approve;
   if (ap !== undefined) {
     if (!ap || typeof ap !== 'object' || Array.isArray(ap)) return 'Family Hub: approve should be a group of options, e.g. approve: { notify: [notify.mobile_app_my_phone] }';
