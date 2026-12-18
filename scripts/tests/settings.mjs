@@ -853,6 +853,18 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   } catch (e) { ok(`73: Jobs that wait for a parent (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
   await pg.close(); }
 // ---- end batch 73 ----
+// ---- batch 74: set times when the screens rest ----
+{ const pg = await open('look=glass&sheet=settings&pane=screen');
+  try {
+    const card = S(pg).locator('[data-card="rest"]'), had = await card.count();
+    await card.locator('[data-act="rest-add"]').click(); await pg.waitForTimeout(200); await save(pg);
+    const t = await cfg(pg, '(c) => c.screen_lock?.times ?? null');
+    await S(pg).locator('[data-card="rest"] [data-act="rest-remove"]').click(); await pg.waitForTimeout(200); await save(pg);
+    const gone = await cfg(pg, '(c) => "screen_lock" in c');
+    ok('74: Settings, Screen has “Screen rests”: Add a time saves Dinner 5:30 to 6:15 pm; Remove takes the key away', had === 1 && t?.length === 1 && t[0].start === '17:30' && t[0].end === '18:15' && t[0].name === 'Dinner' && gone === false, { had, t, gone });
+  } catch (e) { ok(`74: Screen rests (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+// ---- end batch 74 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');

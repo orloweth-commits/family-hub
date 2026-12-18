@@ -358,6 +358,73 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
     await shut(page); });
 }
 // ---- end batch 29 ----
+// ---- batch 74 (the owner's ask of 18 Dec): a parent locks the screen, now or at set times ----
+{ const C = (page) => page.locator('family-hub-card');
+  const rest = (page) => C(page).locator('[data-rest]');
+  const pinIn = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(600); };
+  const lockFor = async (page, m) => { await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(500); await C(page).locator('[data-act="rest"]').click(); await page.waitForTimeout(500);
+    await C(page).locator(`[data-rest-for="${m}"]`).click(); await page.waitForTimeout(500); if (await C(page).locator('fh-pin').count()) await pinIn(page); };
+  const asks = (page) => page.evaluate(() => document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' }).then((r) => r.items.map((i) => i.description ?? '')));
+  try {
+    { const page = await open('look=glass&page=planner');
+      await lockFor(page, 30);
+      const words = (await rest(page).innerText().catch(() => '')).replace(/\s+/g, ' '), under = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), d = c.shadowRoot.querySelector('nav.dock'), r = d.getBoundingClientRect(), e = c.shadowRoot.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e?.closest('.restv'); });
+      const sos = await rest(page).locator('.sosbtn').count();
+      ok('74: More › Lock the screen › 30 minutes asks the PIN, then the screen rests (“The screen is resting”, “until 4:50 pm”), over the dock, with the alert button', /The screen is resting/.test(words) && /until 4:50\s?pm/.test(words) && under && sos === 1, { words, under, sos });
+      await ahead(page, '30:10');
+      ok('74: the 30 minutes end by themselves', await rest(page).count() === 0);
+      await shut(page); }
+    { const page = await open('look=glass&page=planner');
+      await lockFor(page, 0); const on = await rest(page).count(), words = (await rest(page).innerText().catch(() => '')).replace(/\s+/g, ' ');
+      await ahead(page, '01:30:00'); const still = await rest(page).count();
+      const art = await up(page); if (art) { await C(page).locator('.artm').click({ position: { x: 900, y: 500 } }); await page.waitForTimeout(1200); } // (the screensaver comes over a resting screen; a touch lifts it)
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); const strict = await C(page).locator('fh-pin').count(); await pinIn(page);
+      ok('74: “Until a parent opens it” stays (90 minutes on); its button asks the PIN, and the PIN opens the screen', on === 1 && /until a parent opens it/.test(words) && still === 1 && strict === 1 && await rest(page).count() === 0, { on, words, still, strict });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&approve=1');
+      await lockFor(page, 60); const lines = (await asks(page)).filter((d) => d.startsWith('lock '));
+      ok('74: with the asks list, a lock is one `lock {…}` line there, so every shared screen follows it', lines.length === 1 && /"until":\d+/.test(lines[0]), lines);
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&approve=1');
+      await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('todo', 'add_item', { item: 'Family Hub: the screen is resting', description: 'lock ' + JSON.stringify({ until: 0, at: Date.now() }) }, { entity_id: 'todo.family_hub_asks' }));
+      await ahead(page, '00:35'); const on = await rest(page).count();
+      await page.evaluate(async () => { const h = document.querySelector('family-hub-card').hass, r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' }); for (const i of r.items) if ((i.description ?? '').startsWith('lock ')) await h.callService('todo', 'remove_item', { item: i.uid }, { entity_id: 'todo.family_hub_asks' }); });
+      await ahead(page, '00:35'); const off = await rest(page).count();
+      ok('74: a lock written by another screen (a parent’s phone) locks this one, and taking it away opens it', on === 1 && off === 0, { on, off });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:31' });
+      const words = (await rest(page).innerText().catch(() => '')).replace(/\s+/g, ' ');
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      await ahead(page, '20:00'); const open1 = await rest(page).count();
+      await page.clock.fastForward('24:00:00'); await page.waitForTimeout(1500); const next = await rest(page).count();
+      ok('74: a set time (Dinner, 5:30 to 6:15 pm) rests the screen (“Dinner. The screen is resting”, “until 6:15 pm”); the PIN opens it to that time’s end; the next day it rests again', /Dinner\. The screen is resting/.test(words) && /until 6:15\s?pm/.test(words) && open1 === 0 && next === 1, { words, open1, next });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:20' }); await page.evaluate(() => localStorage.setItem('fh-parent-device', '1'));
+      await ahead(page, '15:00');
+      ok('74: a parent’s own screen never rests', await rest(page).count() === 0);
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:29' }); await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(400);
+      await ahead(page, '01:30'); const on = await rest(page).count(), vis = await page.evaluate(() => { const sc = document.querySelector('family-hub-card').shadowRoot.querySelector('.scrim'); return sc ? getComputedStyle(sc).visibility : 'none'; });
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      ok('74 (review): when a set time starts, an open sheet is hidden under the resting screen (not lost), and is back after the PIN', on === 1 && vis === 'hidden' && await card(page, (c) => c._sheet) === 'more' && await rest(page).count() === 0, { on, vis });
+      await shut(page); }
+    // (the review) a lift on this screen beats an older line read later; a line ticked off in Home Assistant's own list is a lift; what is behind is out of reach
+    { const page = await open('look=glass&page=planner&approve=1');
+      const add = (l, done = false) => page.evaluate(async ([l, done]) => { const h = document.querySelector('family-hub-card').hass; l = { until: l.until, at: Date.now() + l.ago }; /* the page's own clock */ await h.callService('todo', 'add_item', { item: 'Family Hub: the screen is resting', description: 'lock ' + JSON.stringify(l) }, { entity_id: 'todo.family_hub_asks' });
+        if (done) { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' }); const it = r.items.filter((i) => (i.description ?? '').startsWith('lock ')).pop(); await h.callService('todo', 'update_item', { item: it.uid, status: 'completed' }, { entity_id: 'todo.family_hub_asks' }); } }, [l, done]);
+      await lockFor(page, 0); const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('nav.dock')).visibility);
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      await add({ until: 0, ago: -60_000 }); await ahead(page, '00:35'); const stale = await rest(page).count();
+      await add({ until: 0, ago: 1000 }, true); await ahead(page, '00:35'); const done = await rest(page).count();
+      ok('74 (review): while resting the dock is hidden; a parent’s open beats an older lock line read later; a lock line ticked off in Home Assistant’s list is a lift', hidden === 'hidden' && stale === 0 && done === 0, { hidden, stale, done });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:20' }); await lockFor(page, 0); await ahead(page, '15:00');
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      ok('74 (review): a lock made now inside a set time opens with one PIN (both are opened)', await rest(page).count() === 0);
+      await shut(page); }
+  } catch (e) { ok(`74: stopped: ${String(e?.message ?? e).slice(0, 700)}`, false); }
+}
+// ---- end batch 74 ----
 
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);

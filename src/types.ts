@@ -132,6 +132,8 @@ export const calShows = (c: Pick<CalendarConfig, 'only' | 'hide'>, title: string
  * and scripts) is changed here in YAML and is shown read-only under Settings, Advanced.
  */
 export interface FamilyHubConfig {
+  /** (batch 74) set times when the shared screens rest (meals): `{ times: [{ start: '17:30', end: '18:15', name: 'Dinner' }] }` */
+  screen_lock?: { times?: import('./rest').RestTime[] };
   /** UI scale. Omit for automatic (1280×800 design, scaled up on bigger screens). */
   scale?: number;
   type: string;

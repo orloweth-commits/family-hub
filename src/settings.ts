@@ -734,6 +734,19 @@ export class FhSettings extends LitElement {
       inputmode=${osk ? 'none' : o.digits ? 'numeric' : 'text'} aria-label=${label} aria-invalid=${o.bad ? 'true' : 'false'} placeholder=${o.ph ?? ''} .value=${value}
       @focus=${() => { if (osk) { this._kb = id; this._caps = !value.length; } }} @input=${(e: Event) => { const el = e.target as HTMLInputElement; const v = o.digits ? el.value.replace(/\D/g, '') : o.pic ? onePic(el.value) : el.value; if (v !== el.value) el.value = v; set(v); }}>`;
   }
+  /** (batch 74) set times when the shared screens rest (meals): a name, a start and an end each; a parent's PIN opens one early on a screen */
+  private _restCard(): TemplateResult {
+    const times = this._draft.screen_lock?.times ?? [];
+    const setT = (fn: (l: NonNullable<NonNullable<Cfg['screen_lock']>['times']>) => void): void => this._edit((x) => { const l = [...(x.screen_lock?.times ?? [])].map((t) => ({ ...t })); fn(l); if (l.length) x.screen_lock = { ...(x.screen_lock ?? {}), times: l }; else delete x.screen_lock; });
+    return html`<div class="scard" data-card="rest"><h3>${icon('lock', 20)}Screen rests</h3>
+      <span class="shint">At these times the shared screens rest: the children can’t use them, the alert button still works, and a parent opens one with the PIN. A parent can also lock the screen now from More.</span>
+      ${times.map((t, n) => this._row(t.name || `Time ${n + 1}`, '', html`<span class="schips">${this._txt(`rest.${n}.name`, 'Name', t.name ?? '', (v) => setT((l) => { if (v) l[n].name = v; else delete l[n].name; }), { ph: 'e.g. Dinner', max: 20 })}
+        ${this._tm(`${t.name || 'Rest'} starts`, () => this._draft.screen_lock?.times?.[n]?.start, (v) => setT((l) => { l[n].start = v; }), '17:30')}
+        ${this._tm(`${t.name || 'Rest'} ends`, () => this._draft.screen_lock?.times?.[n]?.end, (v) => setT((l) => { l[n].end = v; }), '18:15')}
+        <button class="pill tap" data-act="rest-remove" aria-label=${`Remove ${t.name || `time ${n + 1}`}`} @click=${() => setT((l) => { l.splice(n, 1); })}>Remove</button></span>`, true))}
+      ${times.length < 6 ? html`<button class="pill tap" data-act="rest-add" @click=${() => setT((l) => { l.push({ start: '17:30', end: '18:15', name: 'Dinner' }); })}>Add a time</button>` : nothing}
+    </div>`;
+  }
   private _tm(title: string, get: () => string | undefined, set: (v: string) => void, fallback = ''): TemplateResult {
     const v = get() ?? fallback;
     return html`<button class="stime tap" aria-haspopup="dialog" aria-label=${`${title}: ${t12(v)}. Change`} aria-invalid=${v && !isTime(v) ? 'true' : 'false'} @click=${() => { this._kb = ''; this._time = { title, get: () => get() ?? fallback, set }; }}>${t12(v)}</button>`;
@@ -1487,7 +1500,7 @@ export class FhSettings extends LitElement {
     if (!this._draft) return nothing;
     this._fields.clear();
     const p = PANES.find((x) => x.id === this._pane)!, ro = this._ro, a = this._access, locked = !this.config.parent_pin && !ro;
-    const body = this._pane === 'children' ? this._children() : this._pane === 'rewards' ? this._rewards() : this._pane === 'morning' ? this._morning() : this._pane === 'medicines' ? html`${this._medicines()}${this._people('parents')}` : this._pane === 'pin' ? this._pinPane() : this._pane === 'house' ? html`${this._house('home')}${this._people('ask')}` : this._pane === 'screen' ? html`${this._pictures('screen')}${this._house('screen')}` : this._pane === 'pictures' ? this._pictures('art') : this._pane === 'music' ? html`${this._house('sound')}${this._music()}` : this._pane === 'people' ? this._people('phones') : this._pane === 'info' ? this._people('info') : this._pane === 'health' ? this._health() : this._advanced();
+    const body = this._pane === 'children' ? this._children() : this._pane === 'rewards' ? this._rewards() : this._pane === 'morning' ? this._morning() : this._pane === 'medicines' ? html`${this._medicines()}${this._people('parents')}` : this._pane === 'pin' ? this._pinPane() : this._pane === 'house' ? html`${this._house('home')}${this._people('ask')}` : this._pane === 'screen' ? html`${this._pictures('screen')}${this._house('screen')}${this._restCard()}` : this._pane === 'pictures' ? this._pictures('art') : this._pane === 'music' ? html`${this._house('sound')}${this._music()}` : this._pane === 'people' ? this._people('phones') : this._pane === 'info' ? this._people('info') : this._pane === 'health' ? this._health() : this._advanced();
     const note = getNote(); void this._tick;
     const dirty = this._dirty;
     return html`<div class="glass sheet sbox" ?data-kb=${!!this._kb && this._osk && this._fields.size > 0} role="dialog" aria-modal="true" aria-label="Settings" @click=${(e: Event) => e.stopPropagation()}>
