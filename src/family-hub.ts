@@ -51,7 +51,7 @@ import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
 import { nudge, type HoldsWords } from './nudge';
-import { afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
@@ -92,7 +92,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.98';
+const VERSION = '0.38.99';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -456,6 +456,7 @@ export class FamilyHubCard extends LitElement {
     const bad = configError(config); if (bad) throw new Error(bad);
     if (this._page === 'kid' && !(config.kids ?? [])[this._kid]) this._page = 'planner';
     setWeekendExtra(config.bedtime_weekend_extra);
+    setSchoolCal(config.school_terms, config.public_holidays); // (batch 70) the day rule @school reads the card's own term days
     setVoice(config.voice, () => this.hass); forgetLines(); this._voiceSynced = false; this._cuesWarmed = false;
     setPinShuffle(config.pin_shuffle !== false); setUnlockMinutes(config.pin_minutes ?? 5);
     this._config = config;

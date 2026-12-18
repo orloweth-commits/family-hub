@@ -51,6 +51,8 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | the family jar | our jar | "marbles" for what goes in it. |
 | Morning jobs done | Morning done | For a finished morning, on the board and on a child's page alike. |
 | Practice and reading | Growing | The heading of practice jobs. |
+| Every day · School days · On these days · Once a week, from … | Daily, Weekdays, Rota, Recurring | (Batch 70) The job editor's day rules (Settings, Children). "School days" means the card's own term days: not weekends, holidays or public holidays. A weekly job shows from its day until it is done, then again from Monday. |
+| Practice: its points, never a marble | Growing mark only, practice pays nothing | (Batch 70) Practice pays its points to the child; the jar's marbles stay for family jobs. |
 | Those points are spent. Ask a parent. | | (Batch 16) Shown when a child takes back a tick whose points he has already spent; a parent's PIN still takes it back. On a picture-mode page "Those stars are spent. Ask a parent.", shown and spoken. A balance under zero is shown as none. |
 | A parent noticed: (the note) | | (Batch 16) The quiet line an "I noticed" note folds to once he has tapped Thanks, on his page to the end of the next day. "Later" puts the card by until his next visit. |
 | 0 points · saving again; 0 stars · saving again | Ready to start (for a child who has earned before) | (Batch 17) The Rewards card when a child who has earned before has nothing to spend; "Ready to start" stays for a child who never has. |

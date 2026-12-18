@@ -8,7 +8,7 @@ import { DOWN_SAY, houseUp, onHouse } from './house';
 export type Lane = 'routine' | 'job' | 'grow';
 export type Slot = 'am' | 'after' | 'bed' | 'any';
 export interface Chore { uid: string; summary: string; status: 'needs_action' | 'completed'; description?: string }
-export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean }
+export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** (batch 70) the day rule: `@days:mon,thu` (weekdays, 0 = Sunday), `@school`, `@weekly[:sat]` (the weekday it starts showing, Monday when none) */ days: number[]; school: boolean; weekly: number | null; /** shown done because it was paid this house week (its tick was reset at night) */ weekDone?: boolean; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean }
 
 const LEAD_PIC = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s+(?=\S)/u;
 /** (batch 35, R-028) A job's "paid" mark on its own line, after a space: `@paid:YYYY-MM-DD`, written by `script.fh_tick` once its payment
@@ -29,8 +29,48 @@ export const parseChore = (c: Chore): ParsedChore => {
   const slot: Slot = /@am/.test(d) ? 'am' : /@after/.test(d) ? 'after' : /@bed/.test(d) ? 'bed' : 'any';
   const mins = /(\d+)\s*min/i.exec(`${c.summary} ${d}`);
   const lead = LEAD_PIC.exec(c.summary), tagged = /@icon[:=]\s*(\S+)/.exec(d);
-  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), lane, slot, pts: lane === 'grow' ? 0 : pts, minutes: mins ? Number(mins[1]) : 0 };
+  const r = dayRule(d);
+  // (batch 70) practice pays its points too (its +N); it still adds no marble to the jar (practice.ts' tickData)
+  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), lane, slot, pts, minutes: mins ? Number(mins[1]) : 0, ...r };
 };
+
+/* ---------------- (batch 70) day rules ---------------- */
+
+export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const dayOf = (w: string): number => WEEKDAYS.indexOf(w.slice(0, 3).toLowerCase() as typeof WEEKDAYS[number]);
+/** Reads a description's day rule. One rule an item: `@weekly` wins over `@school`, which wins over `@days`. */
+export const dayRule = (d: string): { days: number[]; school: boolean; weekly: number | null } => {
+  const w = /@weekly(?::([a-z]{3}))?\b/i.exec(d), ds = /@days:([a-z,]+)/i.exec(d);
+  const weekly = w ? (w[1] ? Math.max(0, dayOf(w[1])) : 1) : null;
+  const days = ds ? [...new Set(ds[1].split(',').map(dayOf).filter((n) => n >= 0))].sort() : [];
+  return { weekly, school: weekly === null && /@school\b/i.test(d), days: weekly === null && !/@school\b/i.test(d) ? days : [] };
+};
+/** The tags for a rule, as a description carries them ("" for every day). */
+export const ruleTags = (r: { days?: number[]; school?: boolean; weekly?: number | null }): string =>
+  r.weekly !== null && r.weekly !== undefined ? (r.weekly === 1 ? '@weekly' : `@weekly:${WEEKDAYS[r.weekly]}`) : r.school ? '@school' : r.days?.length ? `@days:${r.days.map((n) => WEEKDAYS[n]).join(',')}` : '';
+/** The school calendar the day rules read: the card's terms and public holidays (set with its configuration). */
+let schoolCal: { terms: [string, string][]; holidays: string[] } = { terms: [], holidays: [] };
+export const setSchoolCal = (terms: [string, string][] | undefined, holidays: string[] | undefined): void => { schoolCal = { terms: terms ?? [], holidays: holidays ?? [] }; };
+export const schoolCalKey = (): string => JSON.stringify(schoolCal);
+/** The house's day as a date at noon (it turns at 3 am, as the nightly reset does). */
+const houseDate = (d: Date): Date => { const [y, m, dd] = houseDay(d).split('-').map(Number); return new Date(y, m - 1, dd, 12); };
+/** The first house day of the house week (Monday) as YYYY-MM-DD: the week turns on Monday at 3 am. */
+export const houseWeek = (d = new Date()): string => { const h = houseDate(d); h.setDate(h.getDate() - ((h.getDay() + 6) % 7)); return ymd(h); };
+/** Is this item for today? 'show', 'hide' (not his day), or 'done' (a weekly item paid this week, whatever its tick says). */
+export const dueToday = (c: Pick<ParsedChore, 'days' | 'school' | 'weekly' | 'description'>, d = new Date()): 'show' | 'hide' | 'done' => {
+  const h = houseDate(d), wd = h.getDay();
+  if (c.weekly !== null && c.weekly !== undefined) {
+    const paid = paidOn(c.description);
+    if (paid && paid >= houseWeek(d)) return 'done';
+    // Monday is the week's first day: a rule from Saturday shows on Saturday and Sunday
+    return (wd + 6) % 7 >= (c.weekly + 6) % 7 ? 'show' : 'hide';
+  }
+  if (c.school) return isSchoolDay(h, schoolCal.terms, schoolCal.holidays) ? 'show' : 'hide';
+  if (c.days?.length) return c.days.includes(wd) ? 'show' : 'hide';
+  return 'show';
+};
+/** A child's list as it stands today: items not for today left out, weekly items done this week shown as done. */
+export const todayList = <T extends ParsedChore>(cs: T[], d = new Date()): T[] => cs.flatMap((c) => { const v = dueToday(c, d); return v === 'hide' ? [] : v === 'done' && c.status !== 'completed' ? [{ ...c, status: 'completed' as const, weekDone: true }] : [c]; });
 
 export const hm = (s: string | undefined): number => { const [h, m] = String(s ?? '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 export const minsNow = (d = new Date()): number => d.getHours() * 60 + d.getMinutes();
