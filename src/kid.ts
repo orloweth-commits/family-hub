@@ -220,8 +220,10 @@ export class FhKid extends LitElement {
     .jobs.daybd { container-type: inline-size; }
     .board { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--bt, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 10px; }
     .bcol { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
-    .bcol > .bh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: var(--fs-3); font-weight: var(--w-heavy, 800); padding: 0 2px; }
-    .bcol > .bh span { font-size: var(--fs-1); color: var(--ink2); font-weight: var(--w-semi, 600); }
+    .bcol > .bh { font-size: var(--fs-3); font-weight: var(--w-heavy, 800); padding: 0 2px; }
+    .bcol > .bh .sec { margin: 0; flex-wrap: wrap; row-gap: 0; }
+    .bcol > .bh .sec h2 { font-size: var(--fs-3); }
+    .bcol > .bh .sec span { font-size: var(--fs-1); }
     .blist { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; margin: -2px; scrollbar-width: none; }
     .board .job { min-height: 48px; padding: 4px 8px 4px 10px; gap: 8px; border-radius: 14px; }
     .board .job > .hit { gap: 10px; min-height: 44px; }
@@ -233,7 +235,8 @@ export class FhKid extends LitElement {
     .board .job .play.wedge { white-space: nowrap; }
     /* a narrow column: the timer or "Start with me" goes under the words rather than over them */
     .board .job { flex-wrap: wrap; row-gap: 2px; }
-    .board .job > .hit { flex: 1 0 150px; }
+    .board .job > .hit { flex: 1 1 0; min-width: 0; }
+    .board .job:has(> .play) > .hit { flex-basis: calc(100% - 70px); }
     .board .job > .play, .board .job > .plus { flex: none; }
     .board .job > .play { margin-left: auto; }
     .bpart { display: flex; flex-direction: column; gap: 6px; }
@@ -248,7 +251,8 @@ export class FhKid extends LitElement {
     @container (max-width: 600px) {
       .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
       .bcol[data-col='routines'] { grid-column: 1; grid-row: 1 / -1; }
-      .bcol[data-col='practice'] { grid-column: 2; grid-row: 1; }
+      .bcol[data-col='practice'] { grid-column: 2; grid-row: 1; max-height: 300px; }
+      .board:not(:has(.bcol[data-col='jobs'])) .bcol[data-col='practice'] { grid-row: 1 / -1; max-height: none; }
       .bcol[data-col='jobs'] { grid-column: 2; grid-row: 2; }
       .board:not(:has(.bcol[data-col='practice'])) .bcol[data-col='jobs'] { grid-row: 1 / -1; }
     }
@@ -259,7 +263,7 @@ export class FhKid extends LitElement {
     :host([data-phone]) .board { display: flex !important; flex-direction: column; flex: none; }
     :host([data-phone]) .bcol { flex: none; } :host([data-phone]) .blist { overflow: visible; flex: none; }
     /* (batch 71) the youngest's strip: every picture of this part of the day, his jobs after a line; a done one greyed with its tick. A tap says it */
-    .strip { display: flex; gap: 8px; flex: none; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; align-items: stretch; }
+    .strip { display: flex; flex-wrap: wrap; gap: 8px; flex: none; padding: 4px 2px; align-items: stretch; }
     .strip .spic { position: relative; min-width: 72px; min-height: 72px; width: 72px; border-radius: 18px; background: var(--chip); display: flex; align-items: center; justify-content: center; flex: none; }
     .strip .spic .e { font-size: var(--fs-d1); line-height: 1; }
     .strip .spic[data-done] .e { opacity: .35; filter: grayscale(1); }
@@ -656,7 +660,7 @@ export class FhKid extends LitElement {
   termEnds?: string[];
   private _showAll = false;
   /** (batch 71) the part of the day he opened on the day board (a tap on its folded line), kept only while the part it was opened in lasts */
-  private _openPick: { at: Slot; s: Slot } | null = null;
+  private _openPick: { at: Slot; s: Slot; day: string } | null = null;
   private _tabPicked = false;
   private _chores: ParsedChore[] = [];
   /** (batch 70) his whole list as read, before the day rules; `_chores` is today's */
@@ -1100,7 +1104,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._all = items.map(parseChore); this._dueKey = `${houseDay()}|${schoolCalKey()}`; this._chores = this._withPending(todayList(this._all)); } }, () => { if (gen === this._subGen) { this._all = []; this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._openPick = null; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
@@ -1703,8 +1707,10 @@ export class FhKid extends LitElement {
     const slot = daySlot(bt, this._now);
     const list = this._chores;
     const routineNow = this._night ? [] : list.filter((c) => c.lane === 'routine' && (c.slot === slot || (c.slot === 'any' && !this._wind)));
-    const jobs = this._wind ? [] : list.filter((c) => c.lane === 'job' && (c.slot === 'any' || c.slot === slot || (slot === 'after' && c.slot === 'am')));
-    const grow = this._night ? [] : this._wind ? list.filter((c) => c.lane === 'grow' && c.slot === 'bed') : list.filter((c) => c.lane === 'grow' && c.slot !== 'bed' || (c.lane === 'grow' && slot === 'bed'));
+    // (batch 71) on the day board every job and practice of today is on the page, so they all count (the studio's lock, the end of a part, the ring)
+    const bd = this._boardOn;
+    const jobs = this._wind ? [] : list.filter((c) => c.lane === 'job' && (bd || c.slot === 'any' || c.slot === slot || (slot === 'after' && c.slot === 'am')));
+    const grow = bd ? list.filter((c) => c.lane === 'grow') : this._night ? [] : this._wind ? list.filter((c) => c.lane === 'grow' && c.slot === 'bed') : list.filter((c) => c.lane === 'grow' && c.slot !== 'bed' || (c.lane === 'grow' && slot === 'bed'));
     const later = list.filter((c) => c.lane === 'routine' && c.status !== 'completed' && c.slot !== slot && c.slot !== 'any' && ((slot === 'am') || (slot === 'after' && c.slot === 'bed')));
     // picture mode shows the routine only
     const visible = this._picMode ? routineNow : [...routineNow, ...jobs, ...grow];
@@ -1767,21 +1773,20 @@ export class FhKid extends LitElement {
       // (batch 17, R-062) once the greeting says evening, the count does not say afternoon
       : left ? `${left} left ${slot === 'am' ? 'this morning' : slot === 'after' ? (this._now.getHours() >= 17 ? 'today' : 'this afternoon') : 'tonight'}` : later.length ? 'All done for now 🎉' : 'All done – fresh start tomorrow';
     const one = this.oneAtATime && !this._showAll, plain = !!this.kid.older;
-    // (batch 71) a reading child's whole day on one page: its own count and ring (every item of today's routines, practice and jobs)
-    const board = this._boardOn ? this._boardCount() : null;
+    const board = this._boardOn;
     const toBed = this._night ? 0 : Math.min(60, hm(bt) - minsNow(this._now));
     return html`<section class="glass jobs ${board ? 'daybd' : ''}" aria-label="Jobs">
       <div style="display:flex;align-items:center;gap:14px">
         <div style=${board ? 'flex:1;display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap' : 'flex:1'}><h1 class="t-title">${this._night ? 'Night time' : late ? (left ? 'Bedtime jobs' : 'Night time') : this._wind ? 'Wind down' : this._picMode ? (slot === 'am' ? 'My morning' : slot === 'bed' ? 'My bedtime' : 'My jobs') : 'Today'}</h1>
-          <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)" ?data-amdone=${am != null && !left && !!sub}>${board ? (board.left ? `${board.left} left today` : 'All done today 🎉') : sub}</span></div>
+          <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)" ?data-amdone=${am != null && !left && !!sub}>${sub}</span></div>
         ${this.oneAtATime && this._showAll ? html`<button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="one-at-a-time" @click=${() => { this._showAll = false; if (this._picMode) say('One at a time.'); }}>${this._picMode ? pw('☝️', 'One at a time') : 'One at a time'}</button>` : nothing}
 
         ${this._wind && toBed > 0 ? html`<span class="bedclock" role="img" aria-label="${toBed} minutes until bed">${lookArt(getLook(), 'timer', { frac: toBed / 60, size: 52 })}<b>${toBed}<span>min</span></b></span>` : nothing}
-        ${this._night || late ? nothing : html`<div class="ring" role="img" aria-label="${board?.done ?? done} of ${board?.total ?? total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
-          <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - (board ? (board.total ? board.done / board.total : 0) : frac))} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${board?.done ?? done}/${board?.total ?? total}</b></div>`}
+        ${this._night || late ? nothing : html`<div class="ring" role="img" aria-label="${done} of ${total} done"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--track)" stroke-width="6"></circle>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frac)} style="transition:stroke-dashoffset var(--mt-5, 900ms) cubic-bezier(.2,.8,.2,1)"></circle></svg><b>${done}/${total}</b></div>`}
         ${this._picMode && done && !parentUnlocked() && !this._visit ? this._undoArrow() : nothing}
       </div>
-      ${lookArt(getLook(), 'steps', board ?? { done, total })}
+      ${lookArt(getLook(), 'steps', { done, total })}
       ${board ? this._board(slot) : one ? this._focusList(todo, done, later.length, held, am, after, total > 0) : html`<div class="list scrolly" data-fits @scroll=${scrollCue}>
         ${this._picMode ? html`<div class="pics">${routineNow.map((c) => this._pic(c))}</div>${routineNow.length ? html`<div class="readrow">${this._reader()}</div>` : nothing}`
           : html`
@@ -1797,14 +1802,9 @@ export class FhKid extends LitElement {
     </section>`;
   }
 
-  /** (batch 71) the day board: a reading child (not one job at a time, or "Show all" pressed) from the morning, outside the school morning's
+  /** (batch 71) the day board: a reading child with one job at a time off (a parent's choice, and since 0.38.100 a reader's default) from the morning, outside the school morning's
    *  window, until wind-down. The window (batch 28), wind-down (batches 17, 37) and the night keep their own page */
-  private get _boardOn(): boolean { return !this._picMode && (!this.oneAtATime || this._showAll) && !this._wind && !this._night && !this._late && this._amLeft == null; }
-  /** (batch 71) the whole day's count: every routine of today, every practice and every job */
-  private _boardCount(): { done: number; total: number; left: number } {
-    const all = this._chores.filter((c) => c.lane === 'routine' || c.lane === 'grow' || c.lane === 'job'), done = all.filter((c) => c.status === 'completed').length;
-    return { done, total: all.length, left: all.length - done };
-  }
+  private get _boardOn(): boolean { return !this._picMode && !this.oneAtATime && !this._wind && !this._night && !this._late && this._amLeft == null; }
   /** (batch 71) Routines, Practice and Jobs side by side. Routines: the part of the day he is in, open, every step a row; the other parts one
    *  line each ("Morning · done", "Bedtime · 3 to do"), and a tap opens one (batch 42's "the bedtime line unfolds its jobs", folded in).
    *  Practice and Jobs: every item for today (batch 70's day rules), with points and timers. A column scrolls inside itself only when it
@@ -1812,16 +1812,19 @@ export class FhKid extends LitElement {
   private _board(slot: Slot): TemplateResult {
     const list = this._chores, cur: Slot = slot === 'any' ? 'after' : slot;
     const parts = BOARD_PARTS.map((s) => ({ s, items: list.filter((c) => c.lane === 'routine' && (c.slot === s || (c.slot === 'any' && s === cur))) })).filter((p) => p.items.length);
-    const pick = this._openPick && this._openPick.at === cur ? this._openPick.s : cur;
-    const open = parts.some((p) => p.s === pick) ? pick : parts.some((p) => p.s === cur) ? cur : parts[0]?.s;
+    const day = this._now.toDateString(), pick = this._openPick && this._openPick.at === cur && this._openPick.day === day ? this._openPick.s : cur;
+    // with no routine in the part he is in, the next part that has one opens (else the last), never an earlier one that is done
+    const ahead = parts.filter((p) => BOARD_PARTS.indexOf(p.s) >= BOARD_PARTS.indexOf(cur));
+    const open = parts.some((p) => p.s === pick) ? pick : (ahead[0] ?? parts[parts.length - 1])?.s;
+    const pic = (s: Slot): TemplateResult | typeof nothing => this.kid.older ? nothing : html`<span aria-hidden="true">${PART_PIC[s]}</span>`;
     const grow = list.filter((c) => c.lane === 'grow'), jobs = list.filter((c) => c.lane === 'job');
     const leftOf = (xs: ParsedChore[]): number => xs.filter((c) => c.status !== 'completed').length;
     const partWords = (s: Slot, n: number): string => `${SLOT_NAME[s]} · ${n ? `${n} to do` : 'done'}`;
-    const col = (id: string, head: TemplateResult, body: TemplateResult): TemplateResult => html`<div class="bcol" data-col=${id}><h2 class="bh">${head}</h2>
+    const col = (id: string, head: TemplateResult, body: TemplateResult): TemplateResult => html`<div class="bcol" data-col=${id}><div class="bh" role="heading" aria-level="2">${head}</div>
       <div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
     const routines = parts.length ? html`${parts.map((p) => p.s === open
-      ? html`<div class="bpart" data-part=${p.s}><h3>${PART_PIC[p.s]} ${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
-      : html`<button class="fold tap" data-fold=${p.s} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s }; this._sound('tap'); }}><span aria-hidden="true">${PART_PIC[p.s]}</span><span><b>${SLOT_NAME[p.s]}</b> · ${leftOf(p.items) ? `${leftOf(p.items)} to do` : 'done'}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
+      ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}"><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
+      : html`<button class="fold tap" data-fold=${p.s} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap'); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${leftOf(p.items) ? `${leftOf(p.items)} to do` : 'done'}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
       : html`<span class="bnone">No routine today.</span>`;
     const n = 1 + (grow.length ? 1 : 0) + (jobs.length ? 1 : 0);
     // Routines a little wider: its rows are the longest
@@ -1830,7 +1833,7 @@ export class FhKid extends LitElement {
     return html`<div class="board" data-board data-fit style="--bt:${bt}">
       ${col('routines', html`Routines`, routines)}
       ${grow.length ? col('practice', html`Practice`, html`${grow.map((c) => this._row(c))}`) : nothing}
-      ${jobs.length ? col('jobs', html`Jobs<span data-act="jar-rule">each one adds a marble to the jar</span>`, html`${jobs.map((c) => this._row(c))}`) : nothing}
+      ${jobs.length ? col('jobs', html`<span class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></span>`, html`${jobs.map((c) => this._row(c))}`) : nothing}
     </div>`;
   }
   /** (batch 71) a column that must scroll says how many of its rows are below its edge */
@@ -1845,12 +1848,12 @@ export class FhKid extends LitElement {
   /** (batch 71) the youngest's strip, above Now and Next: every picture of this part of the day (his jobs after a line), a done one greyed with
    *  its tick, so he can see how many are left. A tap says its name (and "Done!" when it is); it ticks nothing: Now does that */
   private _strip(): TemplateResult | typeof nothing {
-    const { routineNow } = this._block(), jobs = this._wind ? [] : this._chores.filter((c) => c.lane === 'job');
+    const { routineNow } = this._block(), jobs = this._wind || this._amLeft != null ? [] : this._chores.filter((c) => c.lane === 'job');
     if (routineNow.length + jobs.length < 2) return nothing;
     const b = (c: ParsedChore): TemplateResult => { const d = c.status === 'completed';
       return html`<button class="spic tap ${c.uid === this._nowUid ? 'now' : ''}" data-strip=${c.uid} ?data-done=${d} aria-label=${`${c.summary}${d ? ', done' : ''}`} @pointerdown=${this._press}
         @click=${(e: Event) => { this._sound('tap'); say(d ? `${c.summary}. Done!` : `${c.summary}.`, e.currentTarget as Element); }}><span class="e" aria-hidden="true">${picFor(c)}</span>${d ? html`<span class="stick" aria-hidden="true">${tickSvg(16)}</span>` : nothing}</button>`; };
-    return html`<div class="strip" role="group" aria-label="This part of the day">${routineNow.map(b)}${jobs.length && routineNow.length ? html`<span class="sdiv" aria-hidden="true"></span>` : nothing}${jobs.map(b)}</div>`;
+    return html`<div class="strip" role="group" aria-label=${jobs.length ? 'Now, and today’s jobs' : 'Now'}>${routineNow.map(b)}${jobs.length && routineNow.length ? html`<span class="sdiv" aria-hidden="true"></span>` : nothing}${jobs.map(b)}</div>`;
   }
 
   /** (batch 29, R-048) a school morning, in the window: the morning board's tiles of what to bring and wear, under the same heading. A reading
