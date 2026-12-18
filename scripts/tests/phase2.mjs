@@ -1533,10 +1533,23 @@ try { const page = await open('look=glass&page=kid&kid=0');
   await step('switch off', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE); const on = await lock(page);
     await page.evaluate(() => { const c = document.querySelector('family-hub-card'); const cfg = structuredClone(c._config); cfg.kids[1].routine_first = false; c.setConfig(cfg); c._page = 'kid'; c._kid = 1; }); await page.waitForTimeout(800);
     const off = await lock(page), n0 = (await calls(page, 'update_item')).length; await rowClick(page, 'Read Max a story'); const n1 = (await calls(page, 'update_item')).length;
-    const p2 = await open(`look=glass&page=kid&plan=1&terms=1&kid=1`, TUE); const b71 = await p2.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.board .job, .board .fold')].length`);
-    const b72 = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.board .job, .board .fold')].length`); await p2.context().close(); await page.context().close();
+    // (the break-it review) the whole board compared, row by row: its words, ticks and what waits (the row ticked above is put back first)
+    const ROWS = `[...(${kidEl}).shadowRoot.querySelectorAll('.board .job, .board .fold')].map((x) => [x.textContent.replace(/\\s+/g, ' ').trim(), x.classList.contains('done'), x.hasAttribute('data-locked')].join('|')).join('/')`;
+    await page.evaluate(`(async () => { const k = ${kidEl}, h = document.querySelector('family-hub-card').hass; const c = k._chores.find((x) => x.summary.startsWith('Read Max')); await h.callService('todo', 'update_item', { item: c.uid, status: 'needs_action' }, { entity_id: 'todo.charlie_chores' }); })()`); await page.waitForTimeout(800);
+    const p2 = await open(`look=glass&page=kid&plan=1&terms=1&kid=1`, TUE); const b71 = await p2.evaluate(ROWS);
+    const b72 = await page.evaluate(ROWS); await p2.context().close(); await page.context().close();
     ok('72: “Routine first” is on with nothing set (the card’s default); `routine_first: false` leaves the board as batch 71 made it (no line, nothing dimmed, a tap ticks)',
-      on.line !== '' && off.line === '' && off.locked.length === 0 && off.cols.length === 0 && n1 === n0 + 1 && b71 === b72, { on: on.line, off, n0, n1, b71, b72 }); });
+      on.line !== '' && off.line === '' && off.locked.length === 0 && off.cols.length === 0 && n1 === n0 + 1 && b71 === b72 && b71.length > 100, { on: on.line, off, n0, n1, same: b71 === b72 }); });
+
+  // 8. (the break-it review) one job at a time keeps the line under Now and Next; a parent's own screen never waits; nor does the school morning's window
+  await step('other pages', async () => { const p1 = await open(`look=glass&${P}&kid=0&nownext=1`, TUE);
+    const one = await p1.evaluate(`(() => { const r = (${kidEl}).shadowRoot; return { focus: !!r.querySelector('.focus'), line: r.querySelector('[data-first] .bft')?.textContent ?? '' }; })()`); await p1.context().close();
+    const p2 = await open(`look=glass&${P}&kid=0`, TUE); await p2.evaluate(() => localStorage.setItem('fh-parent-device', '1')); const ctx = p2.context(); await p2.close();
+    const p3 = await open(`look=glass&${P}&kid=0`, TUE, { ctx }); const own = await lock(p3); await ctx.close();
+    const p4 = await open(`look=glass&${P}&kid=1`, '2026-11-10T07:20:00+08:00'); await p4.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'kid'; c._kid = 1; }); await p4.waitForTimeout(800);
+    const am = await p4.evaluate(`(() => { const r = (${kidEl}).shadowRoot; return { later: !!r.querySelector('[data-latertoday]'), line: !!r.querySelector('[data-first]'), locked: r.querySelectorAll('.job.row[data-locked]').length }; })()`); await p4.context().close();
+    ok('72: with one job at a time on, the line shows under Now and Next; on a parent’s own screen nothing waits; in the school morning’s window “Later today” is as it was, with nothing waiting',
+      one.focus && one.line === 'First your routine: 3 to go' && own.line === '' && own.locked.length === 0 && am.later && !am.line && am.locked === 0, { one, own, am }); });
 }
 // ---- end batch 72 ----
 

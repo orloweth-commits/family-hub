@@ -273,8 +273,8 @@ export class FhKid extends LitElement {
     /* (batch 72) first the routine, then the jobs: a job that waits is dimmed (its words in the second ink, never faded below it), with one line and a padlock */
     .job.row[data-locked] { background: color-mix(in srgb, var(--chip) 45%, transparent); box-shadow: none; }
     .job.row[data-locked] .t { color: var(--ink2); }
-    .job.row[data-locked] .box { border-style: dashed; opacity: .6; }
-    .job.row[data-locked] .plus, .job.row[data-locked] .play { opacity: .7; }
+    .job.row[data-locked] .box { border-style: dashed; border-color: var(--ink2); }
+    .job.row[data-locked] .plus, .job.row[data-locked] .play { color: var(--ink2); border-color: var(--ink2); }
     .bfirst { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; line-height: 1.2; flex: none; padding: 4px 10px; min-height: 44px; border-radius: 14px; font-size: var(--fs-2); font-weight: var(--w-bold, 700); background: color-mix(in srgb, var(--chip-strong, var(--chip)) 85%, transparent); }
     .bfirst .bflock { display: inline-flex; color: var(--ink2); flex: none; }
     .bfirst .bft { flex: 1 1 0; min-width: 8em; text-wrap: balance; }
@@ -671,7 +671,7 @@ export class FhKid extends LitElement {
    *  of the day he is in has routine steps left */
   routineFirst = true;
   /** (batch 72) the routine's last tick has just opened his practice and jobs: the lock lifts (1.4 s), with the tick's own sound */
-  private _opening = false;
+  private _opening = '';
   private _openingT?: number;
   private _firstT?: number;
   /** the style studio waits for the day's jobs (the card's `studio_after_jobs`, one rule for every child: 0.38.31) */
@@ -1043,7 +1043,7 @@ export class FhKid extends LitElement {
     // (batch 31) a failure he has not put right outlives the page: the card keeps it until it is pressed
     if (this.kid) this._handOn(this.kid); showLine(this, this._put, '');
     this._madeHere.clear(); // (batch 34) the page is left: its spends' Undo now asks for the PIN
-    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); clearTimeout(this._firstT); clearTimeout(this._openingT); this._opening = false; this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = ''; document.removeEventListener('visibilitychange', this._seenAgain); }
+    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); clearTimeout(this._firstT); clearTimeout(this._openingT); this._opening = ''; this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = ''; document.removeEventListener('visibilitychange', this._seenAgain); }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -1126,7 +1126,7 @@ export class FhKid extends LitElement {
       this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._all = items.map(parseChore); this._dueKey = `${houseDay()}|${schoolCalKey()}`; this._chores = this._withPending(todayList(this._all)); } }, () => { if (gen === this._subGen) { this._all = []; this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
-    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._openPick = null; this._opening = false; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
+    if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._openPick = null; this._opening = ''; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
     { const key = `${this.kid.name}|${this.hass.states[this.owed]?.state ?? ''}`; if (key !== this._owedSeen) { this._owedSeen = key; void this._loadOwed(); } }
     this._followAsks();
     { const l = this.hass.states[this.asks?.list ?? 'todo.family_hub_asks'], key = `${this.kid.name}|${this._askOn}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._asksSeen) { this._asksSeen = key; void this._loadAsks(); } }
@@ -1337,9 +1337,9 @@ export class FhKid extends LitElement {
     if (!done && this._focusOn() && c.uid === this._nowUid) this._holdNow(c.uid);
     else if (!done && this._focusOn() && c.uid === this._nextUid) this._nextAt = Date.now();
     // (batch 72) the routine's last tick of this part opens his practice and jobs: the tick's own sound and sparks, then the lock lifts, never a second sound
-    const opens = !done && c.lane === 'routine' && this._chores.some((x) => this._locked(x));
+    const opens = !done && c.lane === 'routine' ? [...new Set(this._chores.filter((x) => this._locked(x)).map((x) => x.lane === 'grow' ? 'practice' : 'jobs'))] : [];
     this._chores = this._chores.map((x) => x.uid === c.uid ? { ...x, status: to } : x);
-    if (opens && !this._firstLeft()) this._opened();
+    if (opens.length && !this._firstLeft()) this._opened(opens);
     // the sound and the spark answer the touch, not Home Assistant
     if (!done && !hush) { const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(c.uid)}"]`), at = row?.querySelector('.check') ?? row;
       if (at) { spark('tick', at); const words = c.summary.toLowerCase();
@@ -1827,6 +1827,7 @@ export class FhKid extends LitElement {
         ${later.length && !this._wind && am == null ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
         ${!visible.length && !(am != null && after.length) ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}
+      ${!board && one && [...jobs, ...grow].some((c) => this._locked(c)) && (!this._picMode || parentUnlocked()) ? this._firstLine(this._firstLeft()) : nothing}
       ${this._famLine(left)}
       ${this._bringRow(am)}
     </section>`;
@@ -1836,13 +1837,13 @@ export class FhKid extends LitElement {
    *  window, until wind-down. The window (batch 28), wind-down (batches 17, 37) and the night keep their own page */
   private get _boardOn(): boolean { return !this._picMode && !this.oneAtATime && !this._wind && !this._night && !this._late && this._amLeft == null; }
   /** (batch 72) "First the routine, then the jobs": is the rule in force now? Not in the school morning's window (batch 28's "Later today"
-   *  orders that page), late or at night; not once a parent has opened his jobs for the day here. In wind-down a bedtime practice waits for the
+   *  orders that page), late or at night, or on a parent's own screen; not once a parent has opened his jobs for the day here. In wind-down a bedtime practice waits for the
    *  bedtime routine, and batch 37's family-jobs line never does */
-  private get _firstOn(): boolean { return this.routineFirst && !this._night && !this._late && this._amLeft == null && lsGet<string>(this._openKey, '') !== houseDay(this._now); }
+  private get _firstOn(): boolean { return this.routineFirst && !ownDevice() && !this._night && !this._late && this._amLeft == null && lsGet<string>(this._openKey, '') !== houseDay(this._now); }
   private get _openKey(): string { return `fh-jobs-open-${this._e.slug}`; }
   /** (batch 72) the routine steps left in the part of the day he is in while the rule is in force (0 when nothing waits). Only this part
-   *  counts: a missed earlier part never locks a later one */
-  private _firstLeft(): number { return this._firstOn ? this._block().routineNow.filter((c) => c.status !== 'completed').length : 0; }
+   *  counts: a missed earlier part never locks a later one. A step already sent to a parent does not count (it waits on the parent, not him) */
+  private _firstLeft(): number { return this._firstOn ? this._block().routineNow.filter((c) => c.status !== 'completed' && !this._jobAsked(c)).length : 0; }
   /** (batch 72) does this job wait for his routine? Practice and family jobs only; never a done one, an `@open` one (a job that happens at a set
    *  moment), the one whose timer runs, one a parent sent back ("Not yet: have another go") or one already asked about */
   private _locked(c: ParsedChore): boolean {
@@ -1851,25 +1852,28 @@ export class FhKid extends LitElement {
   /** (batch 72) a tap on a job that waits: the locked sound, the routine nudged (his Now on a picture-mode page), and his line spoken there */
   private _firstNudge(c: ParsedChore, by?: Element): void {
     this._sound('locked'); this._nope(c.uid);
-    const els = [...this.renderRoot.querySelectorAll<HTMLElement>(this._picMode ? '.focus .pic.big' : '.bcol[data-col="routines"], [data-first]')];
+    // (the break-it review) the part he is in opens again (he may have opened another), and its first step left comes into view (a phone, the iPad)
+    if (this._openPick) { this._openPick = null; }
+    void this.updateComplete.then(() => { const r = this.renderRoot.querySelector<HTMLElement>('.bcol[data-col="routines"] .bpart .job:not(.done), .focus .now'); r?.scrollIntoView({ block: 'nearest', behavior: motion(this, '--m-4').travel ? 'smooth' : 'auto' }); });
+    const els = [...this.renderRoot.querySelectorAll<HTMLElement>(this._picMode ? '.focus .pic.big' : '.bcol[data-col="routines"], [data-first], .focus .job.now')];
     for (const el of els) { el.removeAttribute('data-nudge'); void el.offsetWidth; el.setAttribute('data-nudge', ''); }
     clearTimeout(this._firstT); this._firstT = window.setTimeout(() => { for (const el of els) el.removeAttribute('data-nudge'); }, 900);
     if (this._picMode) say(FIRST_SAY, by);
   }
   /** (batch 72) the lock lifts: the opened columns (his strip's jobs) spring once, with the sparks; the sound was the tick's */
-  private _opened(): void {
-    this._opening = true; clearTimeout(this._openingT);
-    this._openingT = window.setTimeout(() => { this._opening = false; }, 1400);
+  private _opened(lanes: string[]): void {
+    this._opening = lanes.join(); clearTimeout(this._openingT);
+    this._openingT = window.setTimeout(() => { this._opening = ''; }, 1400);
     void this.updateComplete.then(() => { for (const h of this.renderRoot.querySelectorAll<HTMLElement>('.bcol[data-opening] > .bh, .strip .spic[data-opening]')) spark('tick', h); });
   }
   /** (batch 72) a parent's way through: his jobs open on this screen until the house day turns (3 am) */
   private _openJobs(): void {
-    if (!parentUnlocked() && !ownDevice()) return;
-    lsSet(this._openKey, houseDay(this._now)); this._sound('unlock'); this._say(`${this.kid.name}’s jobs are open today.`); this.requestUpdate();
+    if (!parentUnlocked()) return;
+    lsSet(this._openKey, houseDay(this._now)); this._sound('unlock'); this._say(`${this.kid.name}’s jobs are open on this screen today.`); this.requestUpdate();
   }
   /** (batch 72) the one line over what waits: a padlock, "First your routine: 2 to go", and a parent's "Open jobs today" */
   private _firstLine(n: number): TemplateResult {
-    return html`<div class="bfirst" data-first role="note"><span class="bflock" aria-hidden="true">${icon('lock', 18)}</span><span class="bft">${firstWords(n)}</span>${parentUnlocked() || ownDevice() ? html`<button class="pill tap" data-act="open-jobs" @click=${() => this._openJobs()}>Open jobs today</button>` : nothing}</div>`;
+    return html`<div class="bfirst" data-first role="note"><span class="bflock" aria-hidden="true">${icon('lock', 18)}</span><span class="bft" id="bfirst-words">${firstWords(n)}</span>${parentUnlocked() ? html`<button class="pill tap" data-act="open-jobs" @click=${() => this._openJobs()}>Open jobs today</button>` : nothing}</div>`;
   }
   /** (batch 71) Routines, Practice and Jobs side by side. Routines: the part of the day he is in, open, every step a row; the other parts one
    *  line each ("Morning · done", "Bedtime · 3 to do"), and a tap opens one (batch 42's "the bedtime line unfolds its jobs", folded in).
@@ -1888,7 +1892,7 @@ export class FhKid extends LitElement {
     const partWords = (s: Slot, n: number): string => `${SLOT_NAME[s]} · ${n ? `${n} to do` : 'done'}`;
     // (batch 72) a column whose jobs wait for the routine is dimmed; the first such column carries the one line
     const firstN = this._firstLeft(), lockG = firstN > 0 && grow.some((c) => this._locked(c)), lockJ = firstN > 0 && jobs.some((c) => this._locked(c));
-    const col = (id: string, head: TemplateResult, body: TemplateResult, lock = false, line = false): TemplateResult => html`<div class="bcol" data-col=${id} ?data-locked=${lock} ?data-opening=${this._opening && id !== 'routines'}><div class="bh" role="heading" aria-level="2">${head}</div>
+    const col = (id: string, head: TemplateResult, body: TemplateResult, lock = false, line = false): TemplateResult => html`<div class="bcol" data-col=${id} ?data-locked=${lock} ?data-opening=${this._opening.split(',').includes(id)}><div class="bh" role="heading" aria-level="2">${head}</div>
       ${line ? this._firstLine(firstN) : nothing}<div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
     const routines = parts.length ? html`${parts.map((p) => p.s === open
       ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}"><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
@@ -1920,7 +1924,7 @@ export class FhKid extends LitElement {
     if (routineNow.length + jobs.length < 2) return nothing;
     // (batch 72) a job that waits for his routine has a padlock, and a tap says his line ("First, your routine. Then jobs!") in place of its name
     const b = (c: ParsedChore): TemplateResult => { const d = c.status === 'completed', lk = this._locked(c);
-      return html`<button class="spic tap ${c.uid === this._nowUid ? 'now' : ''}" data-strip=${c.uid} ?data-done=${d} ?data-locked=${lk} ?data-opening=${this._opening && c.lane !== 'routine'} aria-label=${`${c.summary}${d ? ', done' : lk ? ', after your routine' : ''}`} @pointerdown=${this._press}
+      return html`<button class="spic tap ${c.uid === this._nowUid ? 'now' : ''}" data-strip=${c.uid} ?data-done=${d} ?data-locked=${lk} ?data-opening=${c.lane !== 'routine' && this._opening.split(',').includes(c.lane === 'grow' ? 'practice' : 'jobs')} aria-label=${`${c.summary}${d ? ', done' : lk ? ', after your routine' : ''}`} @pointerdown=${this._press}
         @click=${(e: Event) => { if (lk) { this._firstNudge(c, e.currentTarget as Element); return; } this._sound('tap'); say(d ? `${c.summary}. Done!` : `${c.summary}.`, e.currentTarget as Element); }}><span class="e" aria-hidden="true">${picFor(c)}</span>${d ? html`<span class="stick" aria-hidden="true">${tickSvg(16)}</span>` : lk ? html`<span class="slock" aria-hidden="true">${icon('lock', 16)}</span>` : nothing}</button>`; };
     return html`<div class="strip" role="group" aria-label=${jobs.length ? 'Now, and today’s jobs' : 'Now'}>${routineNow.map(b)}${jobs.length && routineNow.length ? html`<span class="sdiv" aria-hidden="true"></span>` : nothing}${jobs.map(b)}</div>`;
   }
@@ -2083,12 +2087,12 @@ export class FhKid extends LitElement {
     const d = c.status === 'completed', p = this._practice?.uid === c.uid ? this._practice : null;
     const left = p ? Math.max(0, p.end - this._now.getTime()) : 0, lk = this._locked(c);
     return html`<div class="job row ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${big ? 'big' : ''} ${soon ? 'soonjob' : ''}" data-uid=${c.uid} ?data-locked=${lk} style="padding-right:10px" @pointerdown=${this._press} @click=${() => this._toggle(c)}>
-      <button class="tap hit" aria-pressed=${String(d)} aria-disabled=${lk ? 'true' : nothing}>
+      <button class="tap hit" aria-pressed=${String(d)} aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing}>
         <span class="box check">${d ? tickSvg(big ? 26 : 18) : nothing}</span>
         ${this.kid.mode === 'mixed' && !this.kid.older ? html`<span style="font-size:${big ? 40 : 28}px" aria-hidden="true">${picFor(c)}</span>` : nothing}
         <span class="t content">${c.summary}${this._jobNotYet(c) ? html`<span class="njline" data-notyet>Not yet for ${c.summary}. Have another go, then tick it again.</span>` : nothing}</span></button>
       ${d ? nothing : p ? html`<button class="play tap going" ?data-wedge=${!!p.wedge} aria-label="Stop the timer, ${Math.max(1, Math.round(left / 60000))} minutes left" @click=${(e: Event) => { e.stopPropagation(); this._stopPractice(); }}>${lookArt(getLook(), 'timer', { frac: left / (p.mins * 60_000), size: big ? 56 : 36 })}<span>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</span></button>`
-        : (c.lane === 'grow' || c.song) && c.minutes && this._mayStart(c) ? html`<button class="play tap" aria-label="Start ${c.minutes} minute timer" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startPractice(c); }}>▶ ${c.minutes} min</button>`
+        : (c.lane === 'grow' || c.song) && c.minutes && this._mayStart(c) ? html`<button class="play tap" aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing} aria-label="Start ${c.minutes} minute timer" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startPractice(c); }}>▶ ${c.minutes} min</button>`
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
       ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
