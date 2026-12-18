@@ -8,7 +8,7 @@ import { DOWN_SAY, houseUp, onHouse } from './house';
 export type Lane = 'routine' | 'job' | 'grow';
 export type Slot = 'am' | 'after' | 'bed' | 'any';
 export interface Chore { uid: string; summary: string; status: 'needs_action' | 'completed'; description?: string }
-export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** (batch 70) the day rule: `@days:mon,thu` (weekdays, 0 = Sunday), `@school`, `@weekly[:sat]` (the weekday it starts showing, Monday when none) */ days: number[]; school: boolean; weekly: number | null; /** shown done because it was paid this house week (its tick was reset at night) */ weekDone?: boolean; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean }
+export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** (batch 70) the day rule: `@days:mon,thu` (weekdays, 0 = Sunday), `@school`, `@weekly[:sat]` (the weekday it starts showing, Monday when none) */ days: number[]; school: boolean; weekly: number | null; /** shown done because it was paid this house week (its tick was reset at night) */ weekDone?: boolean; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean; /** (batch 72) `@open`: never waits for the routine (a job that happens at a set moment: setting the table, the bins) */ open?: boolean }
 
 const LEAD_PIC = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s+(?=\S)/u;
 /** (batch 35, R-028) A job's "paid" mark on its own line, after a space: `@paid:YYYY-MM-DD`, written by `script.fh_tick` once its payment
@@ -31,7 +31,7 @@ export const parseChore = (c: Chore): ParsedChore => {
   const lead = LEAD_PIC.exec(c.summary), tagged = /@icon[:=]\s*(\S+)/.exec(d);
   const r = dayRule(d);
   // (batch 70) practice pays its points too (its +N); it still adds no marble to the jar (practice.ts' tickData)
-  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), lane, slot, pts, minutes: mins ? Number(mins[1]) : 0, ...r };
+  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), open: /(?:^|\s)@open(?=\s|$)/i.test(d), lane, slot, pts, minutes: mins ? Number(mins[1]) : 0, ...r };
 };
 
 /* ---------------- (batch 70) day rules ---------------- */
@@ -394,6 +394,10 @@ export const doneSay = (job: string, star: 'whole' | 'half' | '', end?: Exclude<
 export const askedSay = (job: string, sent: boolean): string => sent ? `${job.trim()}. I have asked a parent to check.` : 'Find a parent.';
 /** (batch 14b, R-038's default part) His tap on the family jar: no count, and no promise of a marble (question 16a is unanswered). */
 export const JAR_SAY = 'This is the family jar. When it is full, we all get the treat.';
+/** (batch 72) a picture-mode child's tap on a job that waits for his routine */
+export const FIRST_SAY = 'First, your routine. Then jobs!';
+/** (batch 72) a reading child's line over his practice and jobs while this part of the day's routine has steps left */
+export const firstWords = (n: number): string => `First your routine: ${n} to go`;
 
 /** Stops whatever `say` is reading out. */
 export const hush = (): void => { if (line && beingSaid(Date.now())) { line.cut = true; line.end = Date.now(); } line = null; saying++; stopSound(); speaker?.removeAttribute('data-speaking'); speaker = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* speech unavailable */ } };

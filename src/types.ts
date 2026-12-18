@@ -91,6 +91,9 @@ export interface KidConfig {
   sound_level?: 'full' | 'soft' | 'off';
   /** one job at a time (Now / Next, with "Show all" one tap away); default true for every child. Only the job list: whether the style studio waits for jobs is `studio_after_jobs`, one rule for every child (0.38.31) */
   focus?: boolean;
+  /** (batch 72) "First the routine, then the jobs": his practice and family jobs wait while the part of the day he is in has routine steps left (a missed
+   *  earlier part never locks a later one; `@open` jobs, a running timer and a job a parent sent back never wait). Default true */
+  routine_first?: boolean;
   /** older mode: a plainer page for a child who has outgrown stars and ranks. No rank names, no pictures on his jobs, his week first, and a private "ask for a chat" in place of the feelings faces */
   older?: boolean;
   /** Ask (the AI helper) for this child: `pictures` (picture prompts only: no typing, no talking), `full`, or `off`. Unset: pictures for a child in picture mode, full otherwise.
