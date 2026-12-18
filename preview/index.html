@@ -65,6 +65,27 @@ const TODOS = {
   'todo.max_chores': [['Get dressed','completed','+10 @routine @am'],['Shoes on','completed','+10 @routine @am'],['Breakfast','needs_action','+10 @routine @am'],['Toys away','needs_action','+10 @routine @after'],['Wash hands','completed','+10 @routine @after'],
     ['Bath','needs_action','+10 @routine @bed'],['Teeth','needs_action','+10 @routine @bed'],['Story time','needs_action','+10 @routine @bed']]
 };
+// (batch 70) &plan=1: a sample family's points plan, shaped like the house's (day rules, practice that pays, weekly jobs). Sample names only.
+if (q.get('plan')) {
+  const R = (t, d) => [t, 'needs_action', d];
+  TODOS['todo.riley_chores'] = [R('Make my bed','+2 @routine @am'),R('Breakfast dishes in the dishwasher','+2 @routine @am'),R('Clean teeth (morning)','+2 @routine @am'),
+    R('Homework: check planner, write what’s due, timer on','+5 @routine @after @school'),R('Make my lunch for tomorrow','+5 @routine @after @school'),R('Room reset: clothes in hamper, floor and desk clear (5 min)','+2 @routine @after'),
+    R('Dinner dishes in the dishwasher','+2 @routine @bed'),R('Shower','+2 @routine @bed'),R('Bag packed, timetable checked, device on charge','+2 @routine @bed @school'),R('Clean teeth (bedtime)','+2 @routine @bed'),
+    R('Clarinet (20 min)','+10 @grow @after @school'),R('Reading (20 min)','+10 @grow @after @school'),
+    R('Water the pots by the back door','+5 @job @days:tue,fri'),R('Empty the dishwasher','+5 @job'),R('Read Max a story (10 min)','+5 @job'),
+    R('Vacuum the whole house','+30 @job @weekly:sat'),R('Clean the toilets (gloves, one mild product)','+20 @job @weekly:sat'),R('Bins out and back','+10 @job @weekly:mon'),
+    R('Hang out or fold a load of washing','+10 @job @weekly'),R('Cook a simple dinner','+30 @job @weekly'),R('Bonus: every morning routine done this week','+15 @job @weekly:sun')];
+  TODOS['todo.charlie_chores'] = [R('Get dressed, hat and sunscreen on','+2 @routine @am @school'),R('Make my bed (doona up, blanket folded)','+2 @routine @am'),R('Bowl in the dishwasher','+2 @routine @am'),R('Clean teeth (morning)','+2 @routine @am'),
+    R('Home routine: shoes on rack, lunchbox on bench, notes to a parent','+2 @routine @after @school'),R('Start homework by 4:30 (timer on)','+5 @routine @after @school'),R('Room reset: my side and my things off the stairs (5 min)','+2 @routine @after'),
+    R('Shower','+2 @routine @bed'),R('Pack my bag for tomorrow (hat, bottle, library bag)','+2 @routine @bed @school'),R('Clean teeth (bedtime)','+2 @routine @bed'),
+    R('Reading (20 min)','+10 @grow @after @school'),
+    R('Water the pots by the back door','+5 @job @days:mon,thu'),R('Set the table for dinner','+5 @job @after'),R('Read Max a story (10 min)','+5 @job'),
+    R('Vacuum bedrooms and hall','+15 @job @weekly:sat'),R('Wipe the bathroom basins and toilet seat (with a parent, gloves)','+10 @job @weekly:sat'),R('Leaves into the green bin (15 min, gloves and shoes)','+15 @job @weekly'),
+    R('Help make dinner (with a parent)','+20 @job @weekly'),R('Put my clean washing away','+5 @job @weekly'),R('Bonus: every morning routine done this week','+15 @job @weekly:sun')];
+  TODOS['todo.max_chores'] = [R('Pull my doona up','+10 @routine @am @icon:🛏️'),R('Get dressed','+20 @routine @am @icon:👕'),R('Teeth with Mum or Dad (morning)','+10 @routine @am @icon:🪥'),R('Shoes on','+10 @routine @am @school @icon:👟'),R('Hat and bottle in my bag','+10 @routine @am @school @icon:🧢'),
+    R('Pyjamas on','+10 @routine @bed @icon:🌙'),R('Dirty clothes in the basket','+10 @routine @bed @icon:🧺'),R('Teeth with Mum or Dad (bedtime)','+10 @routine @bed @icon:🪥'),
+    R('Toys in the tubs','+20 @job @song 5 min @icon:🧸'),R('Water the plants with Mum or Dad','+10 @job @days:wed,sat,sun @icon:🪴'),R('Help set the table','+10 @job @after @icon:🥄'),R('Plate to the bench after dinner','+10 @job @bed @icon:🍽️')];
+}
 // (0.38.52) the Notes page's list: a note, a packing list for an event, a reminder; &notes=empty for none, &notes=many for a full board
 { const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const iso = (n, h) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); const o = -d.getTimezoneOffset(); return `${day(n)}T${String(h).padStart(2, '0')}:00:00${o >= 0 ? '+' : '-'}${String(Math.floor(Math.abs(o) / 60)).padStart(2, '0')}:${String(Math.abs(o) % 60).padStart(2, '0')}`; };

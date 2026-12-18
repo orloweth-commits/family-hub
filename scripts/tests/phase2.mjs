@@ -1322,6 +1322,57 @@ try { const page = await open('look=glass&page=kid&kid=0');
       && stars[0] === 'Your 2 stars became 4 marbles for the family jar. Thank you.' && stars[1] === 'Your stars became 1 marble for the family jar. Thank you.' && stars[2] === 'Your 3 stars became 4 marbles for the family jar, and 1 star stays with you. Thank you.' && own === '', { words, heard, okB, later, read, stars, own }); });
 }
 // ---- end batch 40 ----
+// ---- batch 70 (the points plan): practice pays; day rules ----
+// Practice (@grow +N) pays its points and no marble; @days, @school and @weekly decide which of his items are today's. The preview's sample
+// plan is &plan=1; &terms=1 gives terms 12 Oct to 10 Dec 2026. 10 Nov 2026 is a Tuesday; the house day turns at 3 am.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`70: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const P = 'look=glass&page=kid&plan=1&terms=1';
+  const names = (page) => page.evaluate(`(${kidEl})._chores.map((c) => c.summary + (c.status === 'completed' ? ' ✓' : ''))`);
+  const has = (l, t) => l.some((x) => x.replace(/ ✓$/, '') === t), done = (l, t) => l.includes(`${t} ✓`);
+  const at = async (kid, time) => { const page = await open(`${P}&kid=${kid}`, time); const l = await names(page); await page.context().close(); return l; };
+
+  // 1. practice pays its points and no marble
+  await step('practice pays', async () => { const page = await open(`${P}&kid=1`, '2026-11-10T16:20:00+08:00');
+    await page.evaluate(() => { window.__calls = []; });
+    await page.evaluate(`(() => { const k = ${kidEl}; k._toggle(k._chores.find((c) => c.summary === 'Reading (20 min)')); })()`); await page.waitForTimeout(1500);
+    const pay = (await calls(page, 'fh_add_points')).join(' | '); await page.context().close();
+    ok('70: a practice item “+10 @grow” pays 10 points to him and adds no marble to the jar (grow 1)', /"points":10\b/.test(pay) && /"jar":0\b/.test(pay) && /"grow":1\b/.test(pay), pay); });
+
+  // 2. @days: his rota days only
+  await step('days', async () => { const tue = await at(1, '2026-11-10T16:20:00+08:00'), thu = await at(1, '2026-11-12T16:20:00+08:00'), thuEarly = await at(1, '2026-11-13T02:30:00+08:00');
+    ok('70: “@days:mon,thu” is not on his page on a Tuesday, is on a Thursday, and still is at 2:30 am that night (the house day turns at 3 am)', !has(tue, 'Water the pots by the back door') && has(thu, 'Water the pots by the back door') && has(thuEarly, 'Water the pots by the back door'), { tue: tue.length, thu: thu.length }); });
+
+  // 3. @school: not at a weekend or in the holidays
+  await step('school', async () => { const tue = await at(1, '2026-11-10T16:20:00+08:00'), sat = await at(1, '2026-11-14T16:20:00+08:00'), hol = await at(1, '2026-12-15T16:20:00+08:00');
+    const t = 'Start homework by 4:30 (timer on)';
+    ok('70: “@school” is on his page on a term Tuesday, not on a Saturday, not on a Tuesday in the holidays; an item with no rule is on all three', has(tue, t) && !has(sat, t) && !has(hol, t) && [tue, sat, hol].every((l) => has(l, 'Room reset: my side and my things off the stairs (5 min)')), { tue: has(tue, t), sat: has(sat, t), hol: has(hol, t) }); });
+
+  // 4. @weekly:sat: from Saturday until ticked; done (whatever the night did to its tick) until Monday 3 am; refuses a second tick
+  await step('weekly', async () => { const t = 'Vacuum bedrooms and hall';
+    const fri = await at(1, '2026-11-13T16:20:00+08:00'), sat = await at(1, '2026-11-14T10:00:00+08:00'), sun = await at(1, '2026-11-15T10:00:00+08:00');
+    // paid on Saturday, then unticked by the night: Sunday shows it done, Monday 2:30 am still, Monday 10 am back to do
+    const paidThen = async (time) => { const page = await open(`${P}&kid=1`, time);
+      await page.evaluate(async (t) => { const c = document.querySelector('family-hub-card'); const it = (await c.hass.callWS({ type: 'todo/item/list', entity_id: 'todo.charlie_chores' })).items.find((i) => i.summary === t);
+        await c.hass.callService('todo', 'update_item', { item: it.uid, status: 'needs_action', description: `${it.description} @paid:2026-11-14` }, { entity_id: 'todo.charlie_chores' }); }, t);
+      await page.waitForTimeout(500); return page; };
+    const p1 = await paidThen('2026-11-15T10:00:00+08:00'), sunDone = await names(p1);
+    await p1.evaluate(() => { window.__calls = []; }); await p1.evaluate(`(() => { const k = ${kidEl}; k._toggle(k._chores.find((c) => c.summary === ${JSON.stringify(t)})); })()`); await p1.waitForTimeout(800);
+    const again = (await calls(p1, 'todo\\.update_item|fh_add_points|fh_tick')).length; await p1.context().close();
+    const p2 = await paidThen('2026-11-16T02:30:00+08:00'), monEarly = await names(p2); await p2.context().close();
+    const p3 = await paidThen('2026-11-16T10:00:00+08:00'), mon = await names(p3); await p3.context().close();
+    ok('70: “@weekly:sat” is not on his page on Friday, is on Saturday and Sunday until ticked; paid on Saturday it reads done on Sunday and at 2:30 am Monday, though the night unticked it, and from Monday after 3 am waits for Saturday again',
+      !has(fri, t) && has(sat, t) && !done(sat, t) && has(sun, t) && done(sunDone, t) && done(monEarly, t) && !has(mon, t), { fri: has(fri, t), sat: has(sat, t), sunDone: done(sunDone, t), monEarly: done(monEarly, t), mon: has(mon, t) });
+    ok('70: a weekly item already done this week refuses a second tick (no call is made)', again === 0, again); });
+
+  // 5. (the break-it review) tags written by hand: a space after a comma, a whole weekday, a word that only starts like a tag
+  await step('hand-written tags', async () => { const page = await open(`${P}&kid=1`, '2026-11-14T10:00:00+08:00');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), L = 'todo.charlie_chores';
+      for (const [item, description] of [['Rota A', '+5 @job @days:sat, sun'], ['Weekly B', '+5 @job @weekly:saturday'], ['Weekly C', '+5 @job @weekly:friday'], ['School run D', '+5 @job @school-run'], ['Email E', '+5 @job k@school.example'], ['Stopped F', '+20 @job @off']])
+        await c.hass.callService('todo', 'add_item', { item, description }, { entity_id: L }); });
+    await page.waitForTimeout(600); const l = await names(page); await page.context().close();
+    ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show); a job tagged “@off” shows on no day', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)) && !has(l, 'Stopped F'), l.filter((x) => /^(Rota|Weekly|School run|Email|Stopped)/.test(x))); });
+}
+// ---- end batch 70 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

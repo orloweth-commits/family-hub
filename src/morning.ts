@@ -8,7 +8,7 @@ import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { addDays, fmtTime, sameDay, startOfDay, whenOn } from './dates';
 import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
-import { changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, CHECKING_SHOW, CHECKING_SAY, type Chore, type ParsedChore } from './util';
+import { todayList, changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, CHECKING_SHOW, CHECKING_SAY, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
 import { markTicked, paying, tickAndPay, TickRefused } from './practice';
 import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
@@ -318,7 +318,8 @@ export class FhMorning extends LitElement {
     if (!this.isConnected) { this._subKey = ''; return; }
     for (const id of ids) this._unsubs.push(followList<Chore>(this.hass.connection, id, (items) => { this._items = { ...this._items, [id]: items.map(parseChore).map((c) => this._pending.has(c.uid) ? { ...c, status: this._pending.get(c.uid)! } : c) }; }));
   }
-  private _list(k: KidConfig): ParsedChore[] { return this._items[kidEntities(k).chores] ?? []; }
+  /** (batch 70) today's list: items not for today left out, weekly items paid this week done (judged at each read, so the day turning counts) */
+  private _list(k: KidConfig): ParsedChore[] { return todayList(this._items[kidEntities(k).chores] ?? []); }
   protected willUpdate(ch: PropertyValues): void { if (ch.has('kids') && this._subKey) void this._sub(); }
 
   private _bring(k: KidConfig, evs: CalEvent[]): string[] { return bringFor(k, evs, this._now, this.rules, this.uv); }

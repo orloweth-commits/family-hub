@@ -10,7 +10,7 @@ import { spendAndOwe, undoSpend, FREE_UNDO_MS, keepSpend, keptSpends, dropSpend,
 import { spentThisWeek, noteSpend, unnoteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, showLine, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp, keep, kept } from './house';
 import { keepTimer, keptTimer, paying, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
@@ -602,6 +602,9 @@ export class FhKid extends LitElement {
   private _showAll = false;
   private _tabPicked = false;
   private _chores: ParsedChore[] = [];
+  /** (batch 70) his whole list as read, before the day rules; `_chores` is today's */
+  private _all: ParsedChore[] = [];
+  private _dueKey = '';
   private _events: KEvent[] = [];
   private _jump = 0;
   private _bursts: { id: number; text: string | TemplateResult }[] = [];
@@ -1032,10 +1035,10 @@ export class FhKid extends LitElement {
     clearTimeout(this._lapseT); if (this._picMode && unlockLeft() > 0) this._lapseT = window.setTimeout(() => this.requestUpdate(), unlockLeft() + 50);
     const e = this._e;
     if (this._subFor !== e.chores && this.hass.connection) {
-      this._unsub?.(); this._unsub = undefined; this._subFor = e.chores; this._chores = [];
+      this._unsub?.(); this._unsub = undefined; this._subFor = e.chores; this._chores = []; this._all = [];
       const gen = ++this._subGen, list = e.chores;
       // followed live; while Home Assistant is away his jobs stay as they were last read (house.ts)
-      this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._chores = this._withPending(items.map(parseChore)); } }, () => { if (gen === this._subGen) { this._chores = []; this._noList = true; } });
+      this._unsub = followList<Chore>(this.hass.connection, list, (items) => { if (gen === this._subGen) { this._noList = false; this._all = items.map(parseChore); this._dueKey = `${houseDay()}|${schoolCalKey()}`; this._chores = this._withPending(todayList(this._all)); } }, () => { if (gen === this._subGen) { this._all = []; this._chores = []; this._noList = true; } });
       this._practice = keptTimer(e.slug);
     }
     if (this._evFor !== this.kid.name) { this._evFor = this.kid.name; this._rwKey = ''; this._tab = 'rewards'; this._tabPicked = false; this._showAll = false; this._feel = ''; this._days = false; this._spend = ''; this._held = ''; this._owed = []; this._owedSeen = ''; this._asked = []; this._answers = []; this._asksSeen = ''; this._notes = []; this._notesSeen = ''; this._term = undefined; this._noteDone = false; this._heldVisit.clear(); this._lines = []; this._lookSaid = false; clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._nextAt = 0; this._visit = false; this._uhStop(); this._loadWeek(); }
@@ -1051,6 +1054,8 @@ export class FhKid extends LitElement {
 
   private _drawWait = false;
   protected willUpdate(ch: PropertyValues): void {
+    // (batch 70) the day rules are judged on the house day: when it turns (3 am) or the school calendar changes, the list is read again
+    if (this._all.length && this._dueKey !== `${houseDay()}|${schoolCalKey()}`) { this._dueKey = `${houseDay()}|${schoolCalKey()}`; this._chores = this._withPending(todayList(this._all)); }
     // (batch 13) set before FitController measures this draw: the 72 px floor changes what fits
     if (this.kid) this.toggleAttribute('data-pic', this._picMode);
     // (batch 13, R-051) his "Show all" is a parent's: it closes when the parent's window ends (a list he cannot leave strands him), and a
@@ -1208,6 +1213,8 @@ export class FhKid extends LitElement {
     if (this._busy.has(c.uid) || paying.has(c.uid)) { this._nope(c.uid); return; }
     // Home Assistant is not answering: the tick is not shown as done (it could not be kept), and he is told why
     if (!houseUp()) { this._nope(c.uid); this._sound('error'); this._failed('away'); return; }
+    // (batch 70) a weekly job paid this week is done until the week turns: it cannot be ticked again, or taken back once the night has passed
+    if (c.weekDone) { this._nope(c.uid); return; }
     const done = c.status === 'completed';
     const ticks = lsGet<Record<string, number>>('fh-ticks', {});
     if (done && Date.now() - (ticks[c.uid] ?? 0) < 2000) { this._nope(c.uid); return; } // double-tap guard: a fresh tick can't be undone by the same flurry, but the tap still gets an answer
@@ -1266,7 +1273,7 @@ export class FhKid extends LitElement {
       const id = Date.now();
       // (batch 41, R-058) a picture-mode child sees the stars this tick really added: each whole star more, or the part of one
       const st = this._star, more = Math.floor((before + c.pts) / st) - Math.floor(before / st);
-      const text = c.lane === 'grow' ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
+      const text = c.lane === 'grow' && !(c.pts && !this._wind && !this._picMode) ? '🌱' : c.pts && !this._wind ? (this._picMode ? html`<span class="bstars" data-adds=${adds || 'part'}>${adds === 'whole' ? Array.from({ length: more }, () => starSvg(true, 40)) : partStar(Math.min(1, c.pts / st), 40)}</span>` : `+${c.pts}`) : '✓';
       if ((this._picMode || !c.pts) && !hush) { this._bursts = [...this._bursts, { id, text }]; setTimeout(() => { this._bursts = this._bursts.filter((b) => b.id !== id); }, 1300); }
       // (batch 14b) the last job of his block says its own line and the block's end as one, so neither cuts the other off
       if (this._picMode) { const end = this._endsBlock(); this._saidAll = end?.key ?? ''; say(doneSay(c.summary, adds, end?.slot, this.kid.name)); }
@@ -1895,7 +1902,7 @@ export class FhKid extends LitElement {
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
       ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
-      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
+      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
     </div>`;
   }
 

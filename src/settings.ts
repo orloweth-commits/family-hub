@@ -15,7 +15,7 @@ import { TERM_ID, haTerm, syncTerm, termEnds, termEntity, termRate } from './ter
 import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers, sameCues, syncCues, warmCues } from './cues';
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig } from './types';
-import { getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
+import { byWeek, getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { backlightOk, isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
@@ -857,14 +857,20 @@ export class FhSettings extends LitElement {
     const placeOf = (uid: string): { g: typeof shown; at: number } => { for (const g of groups) { const at = g.findIndex((x) => x.c.uid === uid); if (at >= 0) return { g, at }; } return { g: [], at: -1 }; };
     const moveTo = (uid: string, to: number): void => { const { g, at } = placeOf(uid), x = g[at], y = g[to]; if (x && y) void this._moveJob(entity, list, x.i, y.i); };
     const form = (j: JobEdit): TemplateResult => { const f = j.form, set = (p: Partial<ChoreForm>): void => { this._job = { ...j, form: { ...f, ...p } }; };
-      const kindSay = f.lane === 'routine' ? 'A step in his day, like brushing teeth. Points are optional.' : f.lane === 'job' ? 'Earns points and a marble in the jar.' : 'Earns a growth mark, not points.';
+      const kindSay = f.lane === 'routine' ? 'A step in his day, like brushing teeth. Points are optional.' : f.lane === 'job' ? 'Earns points and a marble in the jar.' : 'Earns its points and a growth mark, never a marble.';
+      // (batch 70) the day rule, said plainly
+      const WEEK: [number, string][] = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
+      const ruleSay = f.rule === 'school' ? 'Only on school days: not at weekends, in the holidays or on public holidays.' : f.rule === 'days' ? `Only on ${WEEK.filter(([n]) => f.days.includes(n)).map(([, w]) => w).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : f.rule === 'weekly' ? `Once a week: shows from ${WEEK.find(([n]) => n === f.from)?.[1]} until it is done, then again from the next Monday.${f.pts ? '' : ' Give it points: the week counts it done only once it has paid.'}` : '';
       const whenSay = f.slot !== 'am' ? '' : onBoard(f) ? 'Also shows on the Out the door board.' : 'Shows on his page, not on the Out the door board: only routines go there.';
       const place = j.uid ? placeOf(j.uid) : null;
       return html`<div class="sform" role="group" aria-label=${j.uid ? `Change ${f.name}` : 'New job'}>
         ${this._row('Name', '', html`${this._txt('job.pic', 'Picture (an emoji)', f.pic, (v) => set({ pic: v }), { cls: 'pic', ph: '🙂', pic: true, max: 16 })}${this._txt('job.name', 'Job name', f.name, (v) => set({ name: v }), { ph: only ? 'e.g. Shoes on' : 'e.g. Feed the fish' })}`, true)}
         ${only ? nothing : this._row('Kind', kindSay, this._seg('Kind', f.lane, [['routine', 'Routine'], ['job', 'Job'], ['grow', 'Practice']], (v) => set({ lane: v })))}
         ${only ? nothing : this._row('When', whenSay, this._seg('When', f.slot, SLOTS, (v) => set({ slot: v })))}
-        ${f.lane === 'grow' ? nothing : this._row('Points', only ? 'Optional: most morning steps have none.' : '', this._step('Points', f.pts, (v) => set({ pts: v }), { max: 500, step: 5 }))}
+        ${only ? nothing : this._row('Which days', ruleSay, html`${this._seg('Which days', f.rule, [['every', 'Every day'], ['school', 'School days'], ['days', 'On these days'], ['weekly', 'Once a week, from …']], (v) => set({ rule: v, days: v === 'days' && !f.days.length ? [1] : f.days }))}
+          ${f.rule === 'days' ? html`<div class="seg" role="group" aria-label="On these days" data-days>${WEEK.map(([n, w]) => html`<button class="tap" aria-pressed=${String(f.days.includes(n))} aria-label=${w} @click=${() => { const d = f.days.includes(n) ? f.days.filter((x) => x !== n) : [...f.days, n].sort(byWeek); if (d.length) set({ days: d }); }}>${w.slice(0, 3)}</button>`)}</div>` : nothing}
+          ${f.rule === 'weekly' ? html`<div data-from>${this._seg('Once a week, from', f.from, WEEK.map(([n, w]) => [n, w.slice(0, 3)] as [number, string]), (v) => set({ from: v }))}</div>` : nothing}`)}
+        ${this._row('Points', only ? 'Optional: most morning steps have none.' : '', this._step('Points', f.pts, (v) => set({ pts: v }), { max: 500, step: 5 }))}
         ${this._row('Timer', 'A timed job shows a start button.', this._step('Timer minutes', f.minutes, (v) => set({ minutes: v, song: v ? f.song : false }), { max: 120, step: 5, say: (v) => (v ? `${v} min` : 'None') }))}
         ${f.minutes ? this._row('Music while the timer runs', 'The music stops when time is up.', this._sw('Music while the timer runs', f.song, () => set({ song: !f.song }))) : nothing}
         ${j.uid && canMove && phone && place && place.at >= 0 ? html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" ?disabled=${place.at <= 0 || !!this._busy} @click=${() => moveTo(j.uid!, place.at - 1)}>Move up</button><button class="pill tap" ?disabled=${place.at >= place.g.length - 1 || !!this._busy} @click=${() => moveTo(j.uid!, place.at + 1)}>Move down</button></div>` : nothing}
@@ -875,10 +881,10 @@ export class FhSettings extends LitElement {
       if (this._job?.uid === c.uid && this._job.entity === entity) return form(this._job);
       return html`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${ro} aria-label=${`Change ${f.name}`} @click=${() => this._guardJob(() => { this._job = { entity, uid: c.uid, form: f, was: f }; })}>
         <span class="spic" aria-hidden="true">${f.pic || '•'}</span><span class="sname sgrow">${f.name}</span>
-        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}${only ? nothing : html`<span class="stag">${LANE[f.lane]}</span>`}${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}${ro ? nothing : html`<span class="sgo" aria-hidden="true">${icon('right', 18)}</span>`}</button>
+        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}${only ? nothing : html`<span class="stag">${LANE[f.lane]}</span>`}${f.rule === 'every' ? nothing : html`<span class="stag" data-rule>${f.rule === 'school' ? 'School days' : f.rule === 'weekly' ? 'Weekly' : [...f.days].sort(byWeek).map((n) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][n]).join(' ')}</span>`}${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}${ro ? nothing : html`<span class="sgo" aria-hidden="true">${icon('right', 18)}</span>`}</button>
         ${canMove && !ro && !phone ? this._move(f.name, at, g.length, (to) => moveTo(c.uid, to)) : nothing}</div>`; };
     const adding = this._job && this._job.uid === null && this._job.entity === entity ? form(this._job) : nothing;
-    const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rest: '' } }; this._focusSoon('job.name'); };
+    const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rule: 'every', days: [], from: 6, rest: '' } }; this._focusSoon('job.name'); };
     return html`<div class="sjobs">
       ${ro ? nothing : html`<span class="shint">${only ? 'These steps show on the Out the door board, in this order. ' : ''}${shown.length ? `Tap ${only ? 'one' : 'a job'} to change or remove it. ` : ''}Changes here are saved straight away: no need to press Save.</span>`}
       ${this._job?.entity === entity || ro ? nothing : html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${newJob}>${icon('plus', 18)}${only ? 'Add a morning step' : 'Add a job or routine'}</button>

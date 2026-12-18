@@ -774,6 +774,46 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   });
   await cctx.close(); }
 // ---- end batch 23 ----
+// ---- batch 70 (the points plan): the job editor's day rules, and practice's points ----
+{ const pg = await open('look=glass&sheet=settings&pane=children&stab=jobs');
+  const last = (re) => pg.evaluate((src) => window.__calls.filter((c) => new RegExp(src).test(c)).pop() ?? '', re);
+  const days = S(pg).getByRole('group', { name: 'Which days' });
+  try {
+    // practice: points can be set, and a day rule chosen
+    await S(pg).getByRole('button', { name: 'Change Clarinet practice 15 min' }).click(); await pg.waitForTimeout(200);
+    await S(pg).getByRole('button', { name: 'Points: more' }).click(); await S(pg).getByRole('button', { name: 'Points: more' }).click();
+    await days.getByRole('button', { name: 'School days' }).click(); await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    const grow = await last('^todo\\.update_item');
+    ok('70: practice has a Points row; “School days” writes @school: “+10 @grow @after … @school”', /"description":"\+10 @grow @after @school/.test(grow), grow);
+    // read back: the same job opens on School days, with its 10 points
+    await S(pg).getByRole('button', { name: 'Change Clarinet practice 15 min' }).click(); await pg.waitForTimeout(300);
+    const back = { rule: await days.locator('button[aria-pressed="true"]').innerText(), pts: await S(pg).getByRole('group', { name: 'Points' }).locator('output').innerText() };
+    await S(pg).locator('[data-act="job-cancel"]').click();
+    ok('70: the job editor reads the rule back (School days, 10 points)', back.rule === 'School days' && back.pts === '10', back);
+    // once a week, from Saturday
+    await S(pg).locator('[data-act="job-add"]').click(); await pg.waitForTimeout(200); await pg.keyboard.type('Vacuum the hall');
+    await days.getByRole('button', { name: 'Once a week, from …' }).click(); await pg.waitForTimeout(150);
+    const from = await S(pg).getByRole('group', { name: 'Once a week, from' }).locator('button[aria-pressed="true"]').innerText();
+    await S(pg).getByRole('group', { name: 'Once a week, from' }).getByRole('button', { name: 'Sun' }).click(); await S(pg).getByRole('group', { name: 'Once a week, from' }).getByRole('button', { name: 'Sat' }).click();
+    await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    const wk = await last('^todo\\.add_item');
+    ok('70: “Once a week, from …” starts on Saturday and writes “@weekly:sat”', from === 'Sat' && /"item":"Vacuum the hall","description":"\+10 @job @weekly:sat"/.test(wk), { from, wk });
+    // on these days: Monday is chosen to start with; adding Thursday writes both; the last day cannot be taken away
+    await S(pg).locator('[data-act="job-add"]').click(); await pg.waitForTimeout(200); await pg.keyboard.type('Water the pots');
+    await days.getByRole('button', { name: 'On these days' }).click(); await pg.waitForTimeout(150);
+    const pick = S(pg).getByRole('group', { name: 'On these days' });
+    await pick.getByRole('button', { name: 'Thursday' }).click(); await pick.getByRole('button', { name: 'Friday' }).click(); await pick.getByRole('button', { name: 'Friday' }).click();
+    await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    const rota = await last('^todo\\.add_item');
+    ok('70: “On these days” writes the days chosen, in week order: “@days:mon,thu”', /"item":"Water the pots","description":"\+10 @job @days:mon,thu"/.test(rota), rota);
+    // back to every day: the rule is taken off, the rest of the line kept
+    await S(pg).getByRole('button', { name: 'Change Clarinet practice 15 min' }).click(); await pg.waitForTimeout(200);
+    await days.getByRole('button', { name: 'Every day' }).click(); await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    const every = await last('^todo\\.update_item');
+    ok('70: “Every day” takes the rule off and keeps the rest (“+10 @grow @after”, no @school)', /"description":"\+10 @grow @after"/.test(every) && !/@school/.test(every), every);
+  } catch (e) { ok(`70: the job editor's day rules (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+// ---- end batch 70 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');
