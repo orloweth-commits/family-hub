@@ -41,7 +41,7 @@ const noMeds = async (page) => { await page.evaluate(async () => { const c = doc
 { const page = await open('look=glass&page=planner'); const card = C(page);
   await card.locator('header .hb[data-act="more"]').click(); await page.waitForTimeout(400);
   const acts = await card.locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => `${e.dataset.act}:${e.querySelector('b').textContent}`));
-  ok('More holds Looks, Medicine, House info and Night, each with its name', acts.join(',') === 'looks:Looks,meds:Medicine,info:House info,night:Night', acts);
+  ok('More holds Looks, Medicine, House info, Lock the screen (batch 74) and Night, each with its name', acts.join(',') === 'looks:Looks,meds:Medicine,info:House info,rest:Lock the screen,night:Night', acts);
   ok('More says who is home', await card.locator('.sheet[data-sheet="more"] .presence').count() === 1);
   ok('every button in More is 12 mm or more on the wall', (await card.locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => Math.min(...els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))))) * 531.4 / 1920 >= 12);
   for (const [act, want] of [['looks', 'pin:Change the look?'], ['meds', 'meds'], ['info', 'sitter']]) { await page.evaluate(() => { document.querySelector('family-hub-card')._pinAsk = null; }); if ((await head(page)).sheet !== 'more') { await card.locator('header .hb[data-act="more"]').click({ force: true }).catch(() => {}); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(350); }
@@ -57,7 +57,7 @@ const noMeds = async (page) => { await page.evaluate(async () => { const c = doc
   ok('More, night: the screensaver comes up at its night level (and stays past the next tick)', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._nightManual === true && c._sheet === '' && c._art.on && !!c.shadowRoot.querySelector('.artm[data-night]'); }));
   await page.context().close();
   const nomed = await open('look=glass&page=planner&meds=missing'); await nomed.evaluate(async () => { const c = document.querySelector('family-hub-card'); const { meds, med_log, ...rest } = c._config; c.setConfig(rest); c._sheet = 'more'; await c.updateComplete; }); await nomed.waitForTimeout(400);
-  ok('a house with no medicines set up has no Medicine in More', (await C(nomed).locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => e.dataset.act))).join(',') === 'looks,info,night'); await nomed.context().close(); }
+  ok('a house with no medicines set up has no Medicine in More', (await C(nomed).locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => e.dataset.act))).join(',') === 'looks,info,rest,night'); /* (batch 74: Lock the screen) */ await nomed.context().close(); }
 
 // 3. a child's page: his face and Home
 for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=kid&kid=1`); const card = C(page);
