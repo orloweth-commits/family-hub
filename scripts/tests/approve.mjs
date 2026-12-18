@@ -543,6 +543,62 @@ else {
 }
 // ---- end batch 36 ----
 
+// ---- batch 73 (the owner's ask of 18 Dec): the youngest's jobs are on his page, and every one waits for a parent ----
+{ const MAXQ = 'look=glass&page=kid&kid=2&plan=1&terms=1&shuffle=0';
+  const now = (page) => K(page).locator('button.pic.now');
+  const nowName = async (page) => (await now(page).getAttribute('data-uid').catch(() => '')) ?? '';
+  const named = async (page, uid) => page.evaluate((u) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.uid === u)?.summary ?? '', uid);
+  const tap = async (page) => { await now(page).click(); await page.waitForTimeout(800); };
+  const MPTS = 'input_number.max_points';
+  try {
+    // 1. picture mode: his family jobs of this part of the day are Now and Next (main shows his routine only: "Nothing right now")
+    { const page = await open(MAXQ); const first = await named(page, await nowName(page));
+      ok('73: the youngest’s page at 4:20 pm offers his family jobs (Now “Toys in the tubs”), not “Nothing right now”', first === 'Toys in the tubs', first);
+      // without his setting, a 10-point job ticks at once (approvals off): the job is his to tick
+      await page.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); const c = k._chores.find((x) => x.summary === 'Toys in the tubs'); k._asked = [...k._asked, { v: 1, id: 'aaaaaaa', k: 'job', kid: 'max', who: 'Max', name: c.summary, cost: 20, t: Date.now(), uid: c.uid }]; k.requestUpdate(); });
+      await page.waitForTimeout(400);
+      const moved = await named(page, await nowName(page));
+      ok('73: a job already asked about goes to the end, so Now moves on (“Help set the table”)', moved === 'Help set the table', moved);
+      await page.close(); }
+    // 2. "Every job" with approvals: his 10-point job asks a parent, ticks nothing, pays nothing
+    { const page = await open(MAXQ + '&approve=1&signoff=jobs'); const before = Number(await state(page, MPTS));
+      await tap(page); // Toys in the tubs (big anyway): asked
+      const second = await named(page, await nowName(page)); await tap(page); // Help set the table: 10 points, under 15
+      const items = (await list(page, ASKS)).filter((i) => i.status === 'needs_action'), recs = items.map((i) => JSON.parse(i.description.slice(4)));
+      const tbl = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Help set the table')?.status);
+      ok('73: with “Every job” a 10-point job asks a parent: two asks (k job, his list), nothing ticked, no points',
+        second === 'Help set the table' && recs.length === 2 && recs.every((r) => r.k === 'job' && r.kid === 'max' && r.list === 'todo.max_chores') && recs.some((r) => r.name === 'Help set the table' && r.cost === 10) && tbl === 'needs_action' && Number(await state(page, MPTS)) === before && (await calls(page, /fh_add_points/)).length === 0, { second, recs, tbl });
+      await page.close(); }
+    // 3. the same job without his setting ticks at once (a guard of today's rule: under 15 points nothing waits)
+    { const page = await open(MAXQ + '&approve=1'); await tap(page); const n = await named(page, await nowName(page)); await tap(page);
+      const tbl = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Help set the table')?.status);
+      ok('73: with “Big jobs” (nothing set) the same 10-point job ticks at once, only the 20-point one asks', n === 'Help set the table' && tbl === 'completed' && (await list(page, ASKS)).filter((i) => i.status === 'needs_action').length === 1, { n, tbl });
+      await page.close(); }
+    // 4. "Every job" with no phones set up: a parent's pad (his own), nothing ticked
+    { const page = await open(MAXQ + '&signoff=jobs'); await tap(page);
+      const pad = await K(page).locator('fh-pin').count(), toys = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Toys in the tubs')?.status);
+      await pin(page); await page.waitForTimeout(600);
+      const after = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === 'Toys in the tubs')?.status);
+      ok('73: with no phones set up, “Every job” opens a parent’s pad and ticks nothing until the PIN; the PIN ticks it', pad === 1 && toys === 'needs_action' && after === 'completed', { pad, toys, after });
+      await page.close(); }
+    // 5. "Jobs and routine": a routine step at wind-down asks too
+    { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const page = await ctx.newPage();
+      page.on('pageerror', (e) => errs.push(String(e))); await page.clock.install({ time: new Date('2026-11-10T18:50:00+08:00') });
+      await page.goto('http://localhost:' + PORT + '/?' + MAXQ + '&approve=1&signoff=all'); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(900);
+      const n = await named(page, await nowName(page)); await tap(page);
+      const recs = (await list(page, ASKS)).filter((i) => i.status === 'needs_action').map((i) => JSON.parse(i.description.slice(4)));
+      ok('73: with “Jobs and routine” a bedtime routine step (10 points) asks a parent too', !!n && recs.length === 1 && recs[0].name === n, { n, recs });
+      await ctx.close(); }
+    // 6. a parent's own screen is a parent's yes: it ticks at once
+    { const page = await open(MAXQ + '&approve=1&signoff=jobs'); await page.evaluate(() => localStorage.setItem('fh-parent-device', '1')); await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(900);
+      const n = await named(page, await nowName(page)); await tap(page);
+      const st = await page.evaluate((nm) => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._chores.find((c) => c.summary === nm)?.status, n);
+      ok('73: on a parent’s own screen the youngest’s job ticks at once (no ask)', st === 'completed' && (await list(page, ASKS)).filter((i) => i.status === 'needs_action').length === 0, { n, st });
+      await page.close(); }
+  } catch (e) { ok(`73: stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 120)}`, false); }
+}
+// ---- end batch 73 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

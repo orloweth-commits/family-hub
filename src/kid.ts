@@ -18,7 +18,7 @@ import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
-import { answerToldHere, askParse, askReady, jobsFrom, newAskId, sendAsk, type Answer, type Ask, type Verdict } from './approve';
+import { answerToldHere, askParse, askReady, newAskId, sendAsk, waitsForParent, type Answer, type Ask, type Verdict } from './approve';
 /** a line of the asks list, as Home Assistant gives it */
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
@@ -634,7 +634,7 @@ export class FhKid extends LitElement {
   private _saidAll = '';
   static properties = {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, bring: { attribute: false }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
-    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, routineFirst: { type: Boolean }, _opening: { state: true }, studioWait: { type: Boolean }, nightStart: {}, termEnds: { attribute: false }, _term: { state: true }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
+    privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, routineFirst: { type: Boolean }, signOff: {}, _opening: { state: true }, studioWait: { type: Boolean }, nightStart: {}, termEnds: { attribute: false }, _term: { state: true }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _openPick: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
     _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
@@ -670,6 +670,8 @@ export class FhKid extends LitElement {
   /** (batch 72) "First the routine, then the jobs" (the card's `routine_first`, default on): his practice and family jobs wait while the part
    *  of the day he is in has routine steps left */
   routineFirst = true;
+  /** (batch 73) the card's `sign_off` for this child: which ticks wait for a parent (approve.ts' `waitsForParent`) */
+  signOff: 'big' | 'jobs' | 'all' = 'big';
   /** (batch 72) the routine's last tick has just opened his practice and jobs: the lock lifts (1.4 s), with the tick's own sound */
   private _opening = '';
   private _openingT?: number;
@@ -985,7 +987,9 @@ export class FhKid extends LitElement {
     finally { this._asking = false; }
   }
   /** A job worth enough points waits for a parent (approve.jobs_from, 15 unless set): ticking it asks; the tick and the points come with the yes. */
-  private _jobWaits(c: ParsedChore): boolean { return this._askOn && c.lane !== 'grow' && c.pts >= jobsFrom(this.asks); }
+  /** (batch 73) by his `sign_off`: big jobs (approve.jobs_from, 15 unless set), every family job, or every job and routine step. With no phones
+   *  set up only the wider settings wait (for the PIN here); a parent's own screen is a parent's yes. */
+  private _jobWaits(c: ParsedChore): boolean { return !ownDevice() && waitsForParent(c, this.signOff, this.asks) && (this._askOn || this.signOff !== 'big'); }
   private _jobAsked(c: ParsedChore): boolean { return this._asked.some((a) => a.k === 'job' && a.uid === c.uid); }
   private async _askJob(c: ParsedChore): Promise<void> {
     if (this._asking || !this.hass) return;
@@ -1317,7 +1321,9 @@ export class FhKid extends LitElement {
     if (!done && !viaPin && this._jobWaits(c)) {
       // asked already: a second tap is for a parent who is standing there
       if (this._jobAsked(c)) { if (this.pin && this._picMode && kidRest()) { say(KID_SAY); return; } if (this.pin) this._pinAsk = { reason: `A parent is here: tick “${c.summary}”?`, run: () => this._tickHere(c), kid: this._picMode }; else this._say(`Asked. Waiting for a parent: ${c.summary}.`); return; }
-      void this._askJob(c); return;
+      // (batch 73) no phones to ask: a parent ticks it here with the PIN (his own pad in picture mode); with no PIN set nothing guards it
+      if (!this._askOn) { if (this.pin) { if (this._picMode && kidRest()) { say(KID_SAY); return; } if (this._picMode) say(`${c.summary}. Ask a parent.`); this._pinAsk = { reason: `A parent ticks “${c.summary}”.`, run: () => void this._doToggle(c, false, lsGet<Record<string, number>>('fh-ticks', {})), kid: this._picMode }; return; } }
+      else { void this._askJob(c); return; }
     }
     this._doToggle(c, done, ticks);
   }
@@ -1741,9 +1747,13 @@ export class FhKid extends LitElement {
     const jobs = this._wind ? [] : list.filter((c) => c.lane === 'job' && (bd || c.slot === 'any' || c.slot === slot || (slot === 'after' && c.slot === 'am')));
     const grow = bd ? list.filter((c) => c.lane === 'grow') : this._night ? [] : this._wind ? list.filter((c) => c.lane === 'grow' && c.slot === 'bed') : list.filter((c) => c.lane === 'grow' && c.slot !== 'bed' || (c.lane === 'grow' && slot === 'bed'));
     const later = list.filter((c) => c.lane === 'routine' && c.status !== 'completed' && c.slot !== slot && c.slot !== 'any' && ((slot === 'am') || (slot === 'after' && c.slot === 'bed')));
-    // picture mode shows the routine only
-    const visible = this._picMode ? routineNow : [...routineNow, ...jobs, ...grow];
-    const todo = visible.filter((c) => c.status !== 'completed');
+    // picture mode shows the routine, then (batch 73) his family jobs of this part of the day (at wind-down those of bedtime: a plate to the
+    // bench), so he can tick them himself and a parent says yes; practice stays off his page
+    const picJobs = this._night ? [] : this._wind ? list.filter((c) => c.lane === 'job' && c.slot === 'bed') : jobs;
+    const visible = this._picMode ? [...routineNow, ...picJobs] : [...routineNow, ...jobs, ...grow];
+    // (batch 73) a job already asked about waits at the end, so Now moves on to what he can still do
+    const open = visible.filter((c) => c.status !== 'completed');
+    const todo = [...open.filter((c) => !this._jobAsked(c)), ...open.filter((c) => this._jobAsked(c))];
     const base = { bt, slot, routineNow, jobs, grow, later, visible, todo, done: visible.length - todo.length, total: visible.length, dayTodo: todo, am: null as number | null, after: [] as ParsedChore[] };
     // (batch 28, R-043) a school morning before he leaves: Now, Next, the count and the heading are the morning routine's; family jobs and
     // practice wait under "Later today" (still tickable there), and once the routine is done only a job that fits before he leaves is offered

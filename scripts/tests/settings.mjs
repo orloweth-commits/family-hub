@@ -843,6 +843,16 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   } catch (e) { ok(`72: Before the routine (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
   await pg.close(); }
 // ---- end batch 72 ----
+// ---- batch 73: which of a child's ticks wait for a parent ----
+{ const pg = await open('look=glass&sheet=settings&pane=children');
+  try {
+    const grp = S(pg).getByRole('group', { name: 'Jobs that wait for a parent' }), was = await grp.getByRole('button', { name: 'Big jobs' }).getAttribute('aria-pressed');
+    await grp.getByRole('button', { name: 'Every job' }).click(); await pg.waitForTimeout(150); await save(pg); const jobs = await cfg(pg, '(c) => c.kids[0].sign_off');
+    await S(pg).getByRole('group', { name: 'Jobs that wait for a parent' }).getByRole('button', { name: 'Big jobs' }).click(); await pg.waitForTimeout(150); await save(pg); const gone = await cfg(pg, '(c) => "sign_off" in c.kids[0]');
+    ok('73: Settings, Children has “Jobs that wait for a parent” (Big jobs with nothing set); “Every job” saves `sign_off: jobs`, Big jobs takes the key away', was === 'true' && jobs === 'jobs' && gone === false, { was, jobs, gone });
+  } catch (e) { ok(`73: Jobs that wait for a parent (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+// ---- end batch 73 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');

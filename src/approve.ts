@@ -30,6 +30,11 @@ export interface ApproveConfig {
 export const JOBS_FROM = 15;
 /** The points from which a ticked job waits for a parent; Infinity when no job does. */
 export const jobsFrom = (a: { jobs_from?: number } | undefined): number => { const n = a?.jobs_from ?? JOBS_FROM; return Number.isFinite(n) && n > 0 ? n : Infinity; };
+/** (batch 73) Whether a tick of this item waits for a parent, by the child's `sign_off` (big: worth `jobs_from` or more; jobs: every family job
+ *  too; all: every job and routine step). Practice never waits. Whether it can ask a phone is `askReady`'s question; a caller with no phones
+ *  set up waits for the PIN only when the child's own setting asked for more than big jobs. */
+export const waitsForParent = (c: { lane: string; pts: number }, signOff: string | undefined, a: { jobs_from?: number } | undefined): boolean =>
+  c.lane !== 'grow' && (signOff === 'all' || (signOff === 'jobs' && c.lane === 'job') || c.pts >= jobsFrom(a));
 export const APPROVE_ID = 'family_hub_approve';
 export const ASK_LIST = 'todo.family_hub_asks';
 export const ASK_PREFIX = 'ask ';
