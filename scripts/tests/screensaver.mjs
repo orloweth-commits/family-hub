@@ -404,8 +404,23 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
       ok('74: a parent’s own screen never rests', await rest(page).count() === 0);
       await shut(page); }
     { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:29' }); await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(400);
-      await ahead(page, '01:30');
-      ok('74: when a set time starts, an open sheet closes under the resting screen', await rest(page).count() === 1 && await card(page, (c) => c._sheet) === '');
+      await ahead(page, '01:30'); const on = await rest(page).count(), vis = await page.evaluate(() => { const sc = document.querySelector('family-hub-card').shadowRoot.querySelector('.scrim'); return sc ? getComputedStyle(sc).visibility : 'none'; });
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      ok('74 (review): when a set time starts, an open sheet is hidden under the resting screen (not lost), and is back after the PIN', on === 1 && vis === 'hidden' && await card(page, (c) => c._sheet) === 'more' && await rest(page).count() === 0, { on, vis });
+      await shut(page); }
+    // (the review) a lift on this screen beats an older line read later; a line ticked off in Home Assistant's own list is a lift; what is behind is out of reach
+    { const page = await open('look=glass&page=planner&approve=1');
+      const add = (l, done = false) => page.evaluate(async ([l, done]) => { const h = document.querySelector('family-hub-card').hass; l = { until: l.until, at: Date.now() + l.ago }; /* the page's own clock */ await h.callService('todo', 'add_item', { item: 'Family Hub: the screen is resting', description: 'lock ' + JSON.stringify(l) }, { entity_id: 'todo.family_hub_asks' });
+        if (done) { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' }); const it = r.items.filter((i) => (i.description ?? '').startsWith('lock ')).pop(); await h.callService('todo', 'update_item', { item: it.uid, status: 'completed' }, { entity_id: 'todo.family_hub_asks' }); } }, [l, done]);
+      await lockFor(page, 0); const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('family-hub-card').shadowRoot.querySelector('nav.dock')).visibility);
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      await add({ until: 0, ago: -60_000 }); await ahead(page, '00:35'); const stale = await rest(page).count();
+      await add({ until: 0, ago: 1000 }, true); await ahead(page, '00:35'); const done = await rest(page).count();
+      ok('74 (review): while resting the dock is hidden; a parent’s open beats an older lock line read later; a lock line ticked off in Home Assistant’s list is a lift', hidden === 'hidden' && stale === 0 && done === 0, { hidden, stale, done });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&resttimes=1', { time: '17:20' }); await lockFor(page, 0); await ahead(page, '15:00');
+      await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page);
+      ok('74 (review): a lock made now inside a set time opens with one PIN (both are opened)', await rest(page).count() === 0);
       await shut(page); }
   } catch (e) { ok(`74: stopped: ${String(e?.message ?? e).slice(0, 700)}`, false); }
 }

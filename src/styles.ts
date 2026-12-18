@@ -636,6 +636,9 @@ export const styles = css`
     background: rgba(8,12,20,.86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); touch-action: none; }
   .restv .rclock { font-size: var(--fs-d4); font-weight: var(--w-heavy, 800); line-height: 1; font-variant-numeric: tabular-nums; } .restv .rclock small { font-size: var(--fs-4); margin-left: 8px; opacity: .8; }
   .restv .rline { display: flex; flex-direction: column; align-items: center; gap: 6px; } .restv .rline b { font-size: var(--fs-5); } .restv .rline span { font-size: var(--fs-3); opacity: .85; }
+  /* what is behind a resting screen is out of reach: not drawn, not in the tab order (a pad, a toast or a sheet opened before it waits there) */
+  .fh[data-resting] > :is(header, .head, .body, nav.dock, .toasts, .scrim, .notchbg) { visibility: hidden; }
+  :host([data-phone]) .restv { position: fixed; }
   .restv .rlock { opacity: .9; } .restv .rbtns { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; }
   .restv .pill { min-height: 56px; padding: 0 22px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
   .alarm { position: absolute; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff;

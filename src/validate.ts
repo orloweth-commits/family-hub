@@ -1,4 +1,5 @@
 import { kidEntities, type FamilyHubConfig } from './types';
+import { restMins } from './rest';
 
 /* ------------------------------------------------------------------ *
  * The rules a card configuration must pass. The card applies them when
@@ -108,7 +109,7 @@ export const configProblem = (config: FamilyHubConfig | null | undefined, states
   return null;
 };
 /** Which section of Settings a message from the card's own first rules belongs to. */
-const PANE_OF: [RegExp, string][] = [[/^Family Hub: art\.(painter|list|cost|cap|looks_per_day|interval_minutes)\b/, 'pictures'], [/^Family Hub: art\b/, 'screen'], [/^Family Hub: weekly on/, 'rewards'],
+const PANE_OF: [RegExp, string][] = [[/^Family Hub: (each )?screen_lock\b|^Family Hub: a screen_lock\b/, 'screen'], [/^Family Hub: art\.(painter|list|cost|cap|looks_per_day|interval_minutes)\b/, 'pictures'], [/^Family Hub: art\b/, 'screen'], [/^Family Hub: weekly on/, 'rewards'],
   [/^Family Hub: studio_after_jobs/, 'rewards'], [/^Family Hub: (every kid|ask for|ask_minutes)/, 'children'], [/^Family Hub: (every medicine|meds)/, 'medicines'], [/^Family Hub: (night|sounds|keep_on|all_off_wait)/, 'house'],
   [/^Family Hub: wall_exit/, 'screen'], [/^Family Hub: (pin_|parent_pin)/, 'pin'], [/^Family Hub: (voice|cues)/, 'music'], [/^Family Hub: (digest|approve)/, 'people'], [/’s cues/, 'children']];
 
@@ -183,7 +184,11 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
   const sl = (config as { screen_lock?: { times?: unknown } }).screen_lock;
   if (sl !== undefined) {
     if (!sl || typeof sl !== 'object' || (sl.times !== undefined && !Array.isArray(sl.times))) return 'Family Hub: screen_lock should be a group with a list of times, e.g. screen_lock: { times: [{ start: "17:30", end: "18:15", name: Dinner }] }';
-    for (const t of (sl.times ?? []) as { start?: unknown; end?: unknown }[]) if (!t || !isTime(String(t.start)) || !isTime(String(t.end)) || t.start === t.end) return 'Family Hub: each screen_lock time needs a start and an end, different real times such as "17:30" and "18:15"';
+    for (const t of (sl.times ?? []) as { start?: unknown; end?: unknown; days?: unknown }[]) {
+      const a = restMins(String(t?.start)), b = restMins(String(t?.end));
+      if (!t || !Number.isFinite(a) || !Number.isFinite(b) || a === b) return 'Family Hub: each screen_lock time needs a start and an end, different times such as "17:30" and "18:15"';
+      if (t.days !== undefined && !(Array.isArray(t.days) && t.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) return 'Family Hub: a screen_lock time’s days should be weekdays as numbers, 0 (Sunday) to 6';
+    }
   }
   const ap = (config as { approve?: Record<string, unknown> }).approve;
   if (ap !== undefined) {

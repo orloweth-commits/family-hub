@@ -18,7 +18,7 @@ import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './m
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
-import { REST_FOR, keepLock, keptLock, openTime, readLock, restNow, restUntil, writeLock, type Rest, type RestLock } from './rest';
+import { REST_FOR, keepLock, keptLock, newest, openTime, readLock, restNow, restUntil, timeNow, writeLock, type Rest, type RestLock } from './rest';
 import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
 import { AI_NOTE } from './chat';
@@ -436,39 +436,44 @@ export class FamilyHubCard extends LitElement {
   /** kid: (batch 15) opened for a picture-mode child, from his cog or his Ask's "For parents" pill */
   /* ---------- (batch 74) the screen rests: a parent's lock, now or at set times ---------- */
   private _rest: Rest = { on: false, until: 0, name: '', key: '' };
-  /** the newest lock line on the asks list (undefined until read; null: none there) and when it was last read */
-  private _restLine: RestLock | null | undefined = undefined; private _restRead = 0; private _restSeen = ''; private _restMin = -1;
+  /** the newest lock line on the asks list (null: none, or not read yet) and when it was last read */
+  private _restLine: RestLock | null = null; private _restRead = 0; private _restSeen = ''; private _restMin = -1;
   private _restList(): string | null { const l = askList(this._config); return this.hass?.states[l] ? l : null; }
-  /** the lock made now: the asks list's line where the list exists and has been read, else this screen's own */
-  private _restLock(): RestLock | null { const mine = keptLock(); return this._restList() && this._restLine !== undefined ? this._restLine : mine; }
+  /** the lock made now: the newer of this screen's own act and the list's line (a lift is kept too, so a stale read never undoes it) */
+  private _restLock(): RestLock | null { return newest(keptLock(), this._restLine); }
   private _restTick(now: Date): void {
     const list = this._restList();
     if (list && this.hass) { const seen = `${this.hass.states[list]?.last_updated ?? ''}|${this.hass.states[list]?.state ?? ''}`;
-      if (seen !== this._restSeen || Date.now() - this._restRead > 30_000) { this._restSeen = seen; this._restRead = Date.now(); void readLock(this.hass, list).then((l) => { this._restLine = l; keepLock(l); this._restEval(new Date()); }).catch(() => undefined); } }
+      if (seen !== this._restSeen || Date.now() - this._restRead > 30_000) { this._restSeen = seen; this._restRead = Date.now(); void inTime(readLock(this.hass, list)).then((l) => { this._restLine = l; this._restEval(new Date()); }).catch(() => undefined); } }
     this._restEval(now);
   }
   private _restEval(now: Date): void {
-    const r = ownDevice() ? { on: false, until: 0, name: '', key: '' } : restNow(this._restLock(), this._config?.screen_lock?.times, now);
-    if (r.on && !this._rest.on) { // it starts: what is open closes, the parent's window ends, and the page goes home underneath
-      const a = this._pinAsk; this._pinAsk = null; a?.cancel?.(); this._sheet = ''; lockNow(); }
+    // a parent's own screen never rests; nor does a panel with no PIN, where nothing could keep it shut
+    const r = ownDevice() || !this._config?.parent_pin ? { on: false, until: 0, name: '', key: '' } : restNow(this._restLock(), this._config?.screen_lock?.times, now);
+    if (r.on && !this._rest.on) { // it starts: a question being asked ends and the parent's window closes; an open sheet is hidden underneath, not lost (typed words are kept)
+      const a = this._pinAsk; this._pinAsk = null; a?.cancel?.(); lockNow(); (this.shadowRoot?.activeElement as HTMLElement | null)?.blur?.(); }
     if (r.on !== this._rest.on || r.key !== this._rest.key || r.until !== this._rest.until || r.name !== this._rest.name) this._rest = r;
     else if (r.on && now.getMinutes() !== this._restMin) this.requestUpdate(); // its clock
     this._restMin = now.getMinutes();
   }
+  /** Writes a lock or a lift where every screen reads it; says so when it could not. */
+  private _restShare(l: RestLock): void {
+    keepLock(l); const list = this._restList();
+    if (list && this.hass) void inTime(writeLock(this.hass, list, l)).then(() => { this._restLine = newest(this._restLine, l); }).catch(() => this._say(ownDevice() ? 'The panel could not be told. Try again.' : 'The other screens could not be told. This one has changed.'));
+  }
   /** A parent locks the shared screens now, for `m` minutes (0: until a parent opens it). On a shared screen the PIN is asked first. */
   private _restStart(m: number): void {
-    const go = (): void => { const l: RestLock = { until: m ? Date.now() + m * 60_000 : 0, at: Date.now() }; keepLock(l); const list = this._restList();
-      if (list && this.hass) { this._restLine = l; void writeLock(this.hass, list, l).catch(() => this._say('The other screens could not be told. This one is locked.')); }
+    const go = (): void => { const l: RestLock = { until: m ? Date.now() + m * 60_000 : 0, at: Date.now() }; this._restShare(l);
       this._sheet = ''; sfx('tap'); this._restEval(new Date()); if (ownDevice()) this._say(`The panel is locked ${restUntil(l.until)}.`); };
-    if (this._config.parent_pin && !parentUnlocked()) this._pinAsk = { reason: 'Lock the screen?', sheet: 'rest', run: go }; else go();
+    if (!parentUnlocked()) this._pinAsk = { reason: 'Lock the screen?', sheet: 'rest', run: go }; else go();
   }
-  /** A parent opens it: a lock made now is lifted everywhere; a set time stays open on this screen to its end. */
+  /** A parent opens it: a lock made now is lifted everywhere, and a set time this screen is in stays open on it to its end. */
   private _restOpen(): void {
-    const go = (): void => { const r = this._rest;
-      if (r.key.startsWith('now ') || (!this._rest.on && this._restLock())) { keepLock(null); const list = this._restList(); if (list && this.hass) { this._restLine = null; void writeLock(this.hass, list, null).catch(() => undefined); } }
-      else if (r.key) openTime(r.key);
+    const go = (): void => { const l = this._restLock();
+      if (l && l.until !== -1) this._restShare({ until: -1, at: Math.max(Date.now(), l.at + 1) });
+      const s = timeNow(this._config.screen_lock?.times, new Date()); if (s) openTime(s.key);
       this._lastTouch = Date.now(); sfx('tap'); this._restEval(new Date()); if (ownDevice()) { this._sheet = ''; this._say('The panel is open.'); } };
-    if (this._config.parent_pin && !ownDevice()) this._pinAsk = { reason: 'Open the screen?', strict: true, run: go }; else go();
+    if (!ownDevice()) this._pinAsk = { reason: 'Open the screen?', strict: true, sheet: this._sheet || undefined, run: go }; else go();
   }
   private _restView(): TemplateResult {
     const r = this._rest, clk = fmtClock(new Date()), e = this._config.emergency;
@@ -485,7 +490,9 @@ export class FamilyHubCard extends LitElement {
       </div></div>`;
   }
   private _restBody(): TemplateResult {
-    const own = ownDevice(), on = !!this._restLock() && restNow(this._restLock(), [], new Date(), '').on;
+    const own = ownDevice(), on = restNow(this._restLock(), [], new Date(), '').on;
+    if (!this._config.parent_pin) return html`${this._sheetHead('Lock the screen', '', 'lock')}<span class="muted" data-rest-none>A lock needs a parent PIN, or anyone could open it. Set one in Settings, PIN.</span>`;
+    if (own && !this._restList()) return html`${this._sheetHead('Lock the panel', '', 'lock')}<span class="muted" data-rest-none>Locking the panel from a phone needs approving from a phone set up. Set it up in Settings, Phones and alerts.</span>`;
     const say = (m: number): string => (m ? (m < 60 ? `${m} minutes` : '1 hour') : 'Until a parent opens it');
     return html`${this._sheetHead(own ? 'Lock the panel' : 'Lock the screen', own ? 'The shared screens rest. The alert button still works.' : 'The children can’t use it. The alert button still works.', 'lock')}
       <div class="moregrid" role="group" aria-label="How long">${REST_FOR.map((m) => html`<button class="morebtn tap" data-rest-for=${m} @click=${() => this._restStart(m)}>${art('lock', 36)}<span><b>${say(m)}</b><span class="muted">${m ? `Opens by itself at ${fmtTime(new Date(Date.now() + m * 60_000))}` : 'A parent opens it with the PIN'}</span></span></button>`)}</div>
@@ -2080,7 +2087,7 @@ export class FamilyHubCard extends LitElement {
     // things that fade out before they leave: the sheet, the toast, the PIN pad's question and the screensaver
     const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : ((l) => l ? { msg: `${l.kid}: ${l.m}`, act: null } : null)(this._lostShown())), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
     return html`
-      <div lang="en-AU" class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
+      <div lang="en-AU" ?data-resting=${this._rest.on} class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
         ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
         ${look.themed && hasDark(theme) ? html`<div class="dkdim" aria-hidden="true"></div>` : nothing}
         ${this._header()}
