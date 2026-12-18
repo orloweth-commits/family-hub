@@ -55,6 +55,8 @@ const SLOT_NAME: Record<Slot, string> = { am: 'Morning', after: 'After school', 
 const BOARD_PARTS: Slot[] = ['am', 'after', 'bed'];
 /** (batch 75, R-064) a child's one name for asking for a parent, by day and in wind-down */
 export const TALK = 'Talk to a parent';
+/** (batch 75) how long a face's follow-up question stays open untouched */
+export const FEEL_OPEN_MS = 20_000;
 /** (batch 75) a reading child's Studio button while his jobs come first: no count (the day ring is the page's one count) */
 export const STUDIO_AFTER = 'Studio after your jobs';
 const PART_PIC: Record<Slot, string> = { am: '☀️', after: '🎒', bed: '🌙', any: '🕐' };
@@ -450,7 +452,7 @@ export class FhKid extends LitElement {
     .side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: none; border-radius: 24px; }
     .side::-webkit-scrollbar { display: none; }
     .side > .card { flex-shrink: 0; }
-    /* wind-down: four cards share the column. It tightens in steps (fitBox) so "Ask for a chat" at the bottom is never cut off; only after the last step does it scroll */
+    /* wind-down: four cards share the column. It tightens in steps (fitBox) so "Talk to a parent" at the bottom is never cut off; only after the last step does it scroll */
     .side[data-fit] > .card { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
     .side[data-fit] .wbed { display: none; }
     .side[data-fit='2'], .side[data-fit='3'] { gap: 8px; }
@@ -1601,8 +1603,11 @@ export class FhKid extends LitElement {
     } finally { this._undoing.delete(x.id); this._spentN++; void this._loadOwed(); }
   }
 
+  /** (batch 75) a face's question closes by itself after 20 s untouched, so it never stands on a shared wall (or holds a card back) for long */
+  private _feelT = 0;
   private _feelPick(f: string): void {
     this._feel = f; this._sound('tap');
+    clearTimeout(this._feelT); this._feelT = window.setTimeout(() => { if (this._feel === f) this._feel = ''; }, FEEL_OPEN_MS);
     // a child who cannot read hears the follow-up question that the card now shows
     if (this._picMode) say(FEEL_ASK[FEEL_KIND(f)]);
   }
@@ -1741,7 +1746,7 @@ export class FhKid extends LitElement {
         const line = wait && !amShut && this._picMode;
         return html`${line ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : nothing}
           <div class="lowrow" style=${line ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
-          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? (this._picMode ? `My look: ${left} job${left === 1 ? '' : 's'} to go first` : 'Style studio: after your jobs') : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
+          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? (this._picMode ? `My look: ${left} job${left === 1 ? '' : 's'} to go first` : STUDIO_AFTER) : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
             if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens this afternoon.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
@@ -1925,7 +1930,9 @@ export class FhKid extends LitElement {
       ${line ? this._firstLine(firstN) : nothing}<div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
     const routines = parts.length ? html`${order.map((p) => p.s === open
       ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}" ?data-past=${past(p.s)}><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
-      : html`<button class="fold tap" data-fold=${p.s} ?data-past=${past(p.s)} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap'); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${partWords(p.s, leftOf(p.items)).split(' · ')[1]}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
+      : html`<button class="fold tap" data-fold=${p.s} ?data-past=${past(p.s)} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap');
+        // (batch 75) a part that is over opens below the rest: bring its heading into view
+        void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`#bpart-${p.s}`)?.scrollIntoView({ block: 'nearest', behavior: motion(this, '--m-4').travel ? 'smooth' : 'auto' })); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${partWords(p.s, leftOf(p.items)).split(' · ')[1]}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
       : html`<span class="bnone">No routine today.</span>`;
     const n = 1 + (grow.length ? 1 : 0) + (jobs.length ? 1 : 0);
     // Routines a little wider: its rows are the longest
@@ -2127,7 +2134,7 @@ export class FhKid extends LitElement {
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
       ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
-      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
+      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) ? html`<span class="plus grow">🌱</span>` : nothing}
     </div>`;
   }
 
@@ -2338,7 +2345,7 @@ export class FhKid extends LitElement {
   }
   /** Worries often come up at bedtime: a quiet way to ask for a parent during wind-down. */
   private _windChat(): TemplateResult {
-    return html`<section class="glass card wchat" aria-label="Talk to a parent"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
+    return html`<section class="glass card wchat" aria-label="Something on your mind?"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
       ${this._talkBtn('wind-chat')}</section>`;
   }
 

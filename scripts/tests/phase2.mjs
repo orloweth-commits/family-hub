@@ -1573,8 +1573,8 @@ try { const page = await open('look=glass&page=kid&kid=0');
   // 1. the Studio button: words, no count, no line over it; the youngest keeps his count (a guard)
   await step('studio', async () => { const out = {};
     for (const [kid, qs] of [[0, '&older=1'], [1, ''], [2, '']]) { const page = await open(`look=glass&${P}&kid=${kid}${qs}`, TUE); out[kid] = await hero(page); await page.context().close(); }
-    ok('75: a reading child’s Studio button reads “Studio after your jobs” (no count, named “Style studio: after your jobs”) with no line over it, for the eldest in older mode and the middle child',
-      [0, 1].every((k) => out[k].locked && out[k].text === 'Studio after your jobs' && out[k].label === 'Style studio: after your jobs' && !/\d/.test(out[k].text) && !/First jobs, then/.test(out[k].words)), out);
+    ok('75: a reading child’s Studio button reads “Studio after your jobs” (no count, its name the words shown: the break-it review) with no line over it, for the eldest in older mode and the middle child',
+      [0, 1].every((k) => out[k].locked && out[k].text === 'Studio after your jobs' && out[k].label === 'Studio after your jobs' && !/\d/.test(out[k].text) && !/First jobs, then/.test(out[k].words)), out);
     ok('75 (a guard): the youngest’s button keeps his count and his line', out[2].locked && /\d+ jobs? to go/.test(out[2].text) && /First jobs, then my look/.test(out[2].words), out[2]); });
 
   // 2. a part of the day that is over: below the rest, quieter, "not done"; a later part keeps "to do"
@@ -1596,6 +1596,13 @@ try { const page = await open('look=glass&page=kid&kid=0');
     const same = (k) => out[k].rows > 5 && out[k].pics === out[k].rows && out[k].parts.length === 3 && out[k].parts.every(Boolean) && out[k].faces === 5 && out[k].talk === '💬Talk to a parent' && out[k].priv === 0;
     ok('75: the eldest in older mode and the middle child have one page: a picture beside every job, each part of the day with its picture, the five faces with “Talk to a parent” under them, no card of their own, and the same cards down the side',
       same(0) && same(1) && JSON.stringify(out[0].side) === JSON.stringify(out[1].side), out); });
+
+  // (the break-it review) the taller feelings card and the new button's words fit a short panel: "Talk to a parent" in view, the Studio button one line
+  await step('short panel', async () => { const out = [];
+    for (const [w, h] of [[1312, 668], [1180, 820]]) for (const q of ['&older=1&kid=0', '&kid=1']) { const page = await open(`look=glass&${P}${q}`, TUE, { w, h });
+      out.push(await page.evaluate(`(() => { const k = (${kidEl}).shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), t = k.querySelector('[data-act="talk"]')?.getBoundingClientRect(), st = k.querySelector('.hero .studio');
+        return { size: '${w}x${h}${q}', talk: t ? Math.round(t.bottom - Math.min(sb.bottom, innerHeight)) : 999, top: t ? Math.round(t.top - sb.top) : -1, studio: st.scrollHeight <= st.clientHeight + 1 && st.clientHeight <= 56 }; })()`)); await page.context().close(); }
+    ok('75: at 1312 × 668 and on the iPad “Talk to a parent” is in view in the side column, and “Studio after your jobs” is one line, for both reading boys', out.every((x) => x.talk <= 0 && x.top >= 0 && x.studio), out); });
 
   // 4. Settings: Reading is Pictures or Words; a child on the old "Both" reads as Words
   await step('reading', async () => { const page = await open('look=glass&page=planner&sheet=settings&pane=children&skid=1');

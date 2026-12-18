@@ -126,11 +126,11 @@ await section('R4-4b and c. a child who cannot read reaches Ask, the chat’s pi
   await p.context().close(); }
 });
 await section('R6-G1. wind-down (19:30): every card of the kid page’s side column fit', async () => {
-// R6-G1. wind-down (19:30): every card of the kid page's side column fits, "Ask for a chat" included, on a short panel in every look and on the wall sizes
+// R6-G1. wind-down (19:30): every card of the kid page's side column fits, "Talk to a parent" included (batch 75's words), on a short panel in every look and on the wall sizes
 { const bad = [];
   for (const [w, h, look, kids] of [[1312, 668, 'glass&theme=sea', [0, 1, 2]], [1312, 668, 'fridge', [0, 1, 2]], [1312, 668, 'orbit', [0, 1, 2]], [1312, 668, 'sports', [0, 1, 2]], [1280, 800, 'sports', [0]], [1920, 1080, 'sports', [0]]]) for (const kid of kids) {
     const p = await openAt(w, h, `look=${look}&page=kid&kid=${kid}`, '19:30');
-    const r = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), chat = [...s.querySelectorAll('button')].find((b) => /Ask for a chat/.test(b.textContent))?.getBoundingClientRect();
+    const r = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), chat = s.querySelector('[data-act="wind-chat"]')?.getBoundingClientRect(); /* (batch 75) found by its act, not its words */
       return { over: s.scrollHeight - s.clientHeight, last: Math.round(last.bottom - Math.min(sb.bottom, innerHeight)), chat: chat ? Math.round(chat.bottom - Math.min(sb.bottom, innerHeight)) : 999 }; });
     if (r.over > 2 || r.last > 1 || r.chat > 0) bad.push(`${w}x${h} ${look.split('&')[0]} kid${kid} ${JSON.stringify(r)}`);
     await p.context().close(); }
