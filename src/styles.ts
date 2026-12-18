@@ -631,6 +631,13 @@ export const styles = css`
   .toast button:focus-visible { outline-color: #fff; }
   .flash { position: absolute; inset: 0; z-index: 30; background: var(--chip-strong); pointer-events: none; animation: flash var(--m-5) ease forwards; }
   @keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+  /* (batch 74) the screen resting: over the page and the dock, under the PIN pad (35), the screensaver, the toasts and the alarm */
+  .restv { position: absolute; inset: 0; z-index: 34; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; color: #fff; text-align: center;
+    background: rgba(8,12,20,.86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); touch-action: none; }
+  .restv .rclock { font-size: var(--fs-d4); font-weight: var(--w-heavy, 800); line-height: 1; font-variant-numeric: tabular-nums; } .restv .rclock small { font-size: var(--fs-4); margin-left: 8px; opacity: .8; }
+  .restv .rline { display: flex; flex-direction: column; align-items: center; gap: 6px; } .restv .rline b { font-size: var(--fs-5); } .restv .rline span { font-size: var(--fs-3); opacity: .85; }
+  .restv .rlock { opacity: .9; } .restv .rbtns { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; }
+  .restv .pill { min-height: 56px; padding: 0 22px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
   .alarm { position: absolute; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff;
     background: radial-gradient(circle, #f97316, #b91c1c); animation: alarmbg 1s ease-in-out infinite alternate !important; animation-play-state: running !important; }
   @keyframes alarmbg { from { filter: brightness(.9); } to { filter: brightness(1.15); } }

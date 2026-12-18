@@ -17,7 +17,8 @@ import { AUTOS, autoWant, setStampVersion } from './autos';
 import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
-import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY } from './pin';
+import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
+import { REST_FOR, keepLock, keptLock, openTime, readLock, restNow, restUntil, writeLock, type Rest, type RestLock } from './rest';
 import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
 import { AI_NOTE } from './chat';
@@ -91,8 +92,8 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
-type Sheet = '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.102';
+type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
+const VERSION = '0.38.103';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -122,7 +123,7 @@ export class FamilyHubCard extends LitElement {
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
     _medLog: { state: true }, _medAsk: { state: true }, _medAlready: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _lost: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
-    _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
+    _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _rest: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
     _remState: { state: true }, _remShow: { state: true }, _mLines: { state: true }, _evKey: { state: true }, _compact: { state: true }, _top: { state: true }, _bot: { state: true }
   };
 
@@ -433,6 +434,64 @@ export class FamilyHubCard extends LitElement {
   private _alarmSeen = 0;
   /** What the PIN pad is asked for. `strict` pads always show and open no unlock window (pin.ts); `cancel` hears a pad that was dismissed. */
   /** kid: (batch 15) opened for a picture-mode child, from his cog or his Ask's "For parents" pill */
+  /* ---------- (batch 74) the screen rests: a parent's lock, now or at set times ---------- */
+  private _rest: Rest = { on: false, until: 0, name: '', key: '' };
+  /** the newest lock line on the asks list (undefined until read; null: none there) and when it was last read */
+  private _restLine: RestLock | null | undefined = undefined; private _restRead = 0; private _restSeen = ''; private _restMin = -1;
+  private _restList(): string | null { const l = askList(this._config); return this.hass?.states[l] ? l : null; }
+  /** the lock made now: the asks list's line where the list exists and has been read, else this screen's own */
+  private _restLock(): RestLock | null { const mine = keptLock(); return this._restList() && this._restLine !== undefined ? this._restLine : mine; }
+  private _restTick(now: Date): void {
+    const list = this._restList();
+    if (list && this.hass) { const seen = `${this.hass.states[list]?.last_updated ?? ''}|${this.hass.states[list]?.state ?? ''}`;
+      if (seen !== this._restSeen || Date.now() - this._restRead > 30_000) { this._restSeen = seen; this._restRead = Date.now(); void readLock(this.hass, list).then((l) => { this._restLine = l; keepLock(l); this._restEval(new Date()); }).catch(() => undefined); } }
+    this._restEval(now);
+  }
+  private _restEval(now: Date): void {
+    const r = ownDevice() ? { on: false, until: 0, name: '', key: '' } : restNow(this._restLock(), this._config?.screen_lock?.times, now);
+    if (r.on && !this._rest.on) { // it starts: what is open closes, the parent's window ends, and the page goes home underneath
+      const a = this._pinAsk; this._pinAsk = null; a?.cancel?.(); this._sheet = ''; lockNow(); }
+    if (r.on !== this._rest.on || r.key !== this._rest.key || r.until !== this._rest.until || r.name !== this._rest.name) this._rest = r;
+    else if (r.on && now.getMinutes() !== this._restMin) this.requestUpdate(); // its clock
+    this._restMin = now.getMinutes();
+  }
+  /** A parent locks the shared screens now, for `m` minutes (0: until a parent opens it). On a shared screen the PIN is asked first. */
+  private _restStart(m: number): void {
+    const go = (): void => { const l: RestLock = { until: m ? Date.now() + m * 60_000 : 0, at: Date.now() }; keepLock(l); const list = this._restList();
+      if (list && this.hass) { this._restLine = l; void writeLock(this.hass, list, l).catch(() => this._say('The other screens could not be told. This one is locked.')); }
+      this._sheet = ''; sfx('tap'); this._restEval(new Date()); if (ownDevice()) this._say(`The panel is locked ${restUntil(l.until)}.`); };
+    if (this._config.parent_pin && !parentUnlocked()) this._pinAsk = { reason: 'Lock the screen?', sheet: 'rest', run: go }; else go();
+  }
+  /** A parent opens it: a lock made now is lifted everywhere; a set time stays open on this screen to its end. */
+  private _restOpen(): void {
+    const go = (): void => { const r = this._rest;
+      if (r.key.startsWith('now ') || (!this._rest.on && this._restLock())) { keepLock(null); const list = this._restList(); if (list && this.hass) { this._restLine = null; void writeLock(this.hass, list, null).catch(() => undefined); } }
+      else if (r.key) openTime(r.key);
+      this._lastTouch = Date.now(); sfx('tap'); this._restEval(new Date()); if (ownDevice()) { this._sheet = ''; this._say('The panel is open.'); } };
+    if (this._config.parent_pin && !ownDevice()) this._pinAsk = { reason: 'Open the screen?', strict: true, run: go }; else go();
+  }
+  private _restView(): TemplateResult {
+    const r = this._rest, clk = fmtClock(new Date()), e = this._config.emergency;
+    return html`<div class="restv" role="dialog" aria-modal="true" aria-label="The screen is resting" data-rest
+      @click=${(ev: Event) => { if (!(ev.target as Element).closest?.('button')) nudge(ev.currentTarget as HTMLElement); }}>
+      <div class="rclock display" aria-hidden="true">${clk.hm}<small>${clk.ampm}</small></div>
+      <div class="rline" role="status"><span class="rlock" aria-hidden="true">${icon('lock', 40)}</span><b>${r.name ? `${r.name}. ` : ''}The screen is resting</b><span data-until>${restUntil(r.until)}</span></div>
+      <div class="rbtns">
+        ${e?.notify?.length ? html`<button class="sosbtn tap" data-s=${this._sos} aria-label=${`Hold to alert ${e.who ?? 'the parents'}`}
+          @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
+          @keydown=${(ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.repeat) this._sosDown(); }} @keyup=${() => this._sosUp()} @contextmenu=${(ev: Event) => ev.preventDefault()}>
+          <i aria-hidden="true"></i><span aria-hidden="true" style="line-height:0">${icon('alert', 26)}</span><span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sosNote || 'Hold to send an alert'}</small></span></button>` : nothing}
+        <button class="pill tap" data-act="rest-open" @click=${() => this._restOpen()}>${icon('lock', 20)}A parent opens it</button>
+      </div></div>`;
+  }
+  private _restBody(): TemplateResult {
+    const own = ownDevice(), on = !!this._restLock() && restNow(this._restLock(), [], new Date(), '').on;
+    const say = (m: number): string => (m ? (m < 60 ? `${m} minutes` : '1 hour') : 'Until a parent opens it');
+    return html`${this._sheetHead(own ? 'Lock the panel' : 'Lock the screen', own ? 'The shared screens rest. The alert button still works.' : 'The children can’t use it. The alert button still works.', 'lock')}
+      <div class="moregrid" role="group" aria-label="How long">${REST_FOR.map((m) => html`<button class="morebtn tap" data-rest-for=${m} @click=${() => this._restStart(m)}>${art('lock', 36)}<span><b>${say(m)}</b><span class="muted">${m ? `Opens by itself at ${fmtTime(new Date(Date.now() + m * 60_000))}` : 'A parent opens it with the PIN'}</span></span></button>`)}</div>
+      ${own && on ? html`<button class="pill tap" data-act="rest-lift" @click=${() => this._restOpen()}>Open the panel now</button>` : nothing}
+      <span class="muted">Set times, such as meals, are in Settings, Screen.</span>`;
+  }
   private _pinAsk: { reason: string; run: () => void; sheet?: string; strict?: boolean; cancel?: () => void; kid?: boolean } | null = null;
   /** (batch 15) a picture-mode child's page is on screen: a pad opened from it is his */
   /** calm: everywhere when the house says so; otherwise a child's page (and Music opened from it) follows his own choice, and the shared pages move.
@@ -871,6 +930,7 @@ export class FamilyHubCard extends LitElement {
     if (now.getSeconds() % 5 === 0) { const hd = this._headNow(); if (hd !== this._headWas) { this._headWas = hd; this._onResize(); } }
     { const m = Math.ceil(unlockLeft() / 60_000); if (m && this._art.on) lockNow(); /* the screensaver locks a parent's unlock (0.38.32) */ else if (m !== this._lockMins) { if (!m) releaseNotes(); /* (batch 16) a parent's window that ends by itself */ this._lockMins = m; this.requestUpdate(); } }
     if (this._config) this._dkEval();
+    if (this._config) this._restTick(now);
     if (this._config) {
       const was = this._art.on;
       const night = this._isNight();
@@ -2031,6 +2091,7 @@ export class FamilyHubCard extends LitElement {
         ${this._dinner ? this._dinnerView() : nothing}
         ${this._off ? this._offView() : nothing}
         <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut} @click=${(e: Event) => { if (!(e.target as Element).closest?.('button')) this._toastOff(); }}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${(e: Event) => { e.stopPropagation(); const a = this._toastAct; this._toastOff(); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
+        ${this._rest.on ? this._restView() : nothing}
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
         ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
@@ -2633,9 +2694,9 @@ export class FamilyHubCard extends LitElement {
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
             .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { const kp = pics || this._picKid; if (kp && kidRest()) { say(KID_SAY); return; } this._pinAsk = { ...e.detail, sheet: 'chat', kid: kp }; }}></fh-chat>`)}</section></div>`; }
     if (s === 'holiday') return this._holSheet(out, close);
-    const body = s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
+    const body = s === 'rest' ? this._restBody() : s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
     return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) this._closeOutside(s, close); }}>
-      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
+      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ rest: 'Lock the screen', dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
         data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
   }
   /* (29 Nov, Oliver: "a hidden way for me to shut down the app and revert to windows") on the wall panel only: hold the clock for 5 s, then the PIN.
@@ -2682,6 +2743,7 @@ export class FamilyHubCard extends LitElement {
         ${go('looks', 'palette', 'Looks', 'Change how the panel looks', () => { this._sheet = ''; this._openLooks(); })}
         ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; void this._loadMedLog(); }) : nothing}
         ${go('info', 'info', 'House info', 'For babysitters and visitors', () => { this._sheet = 'sitter'; })}
+        ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
         ${go('night', 'moon', 'Night', 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
       </div>
       ${tracked.length ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>

@@ -180,6 +180,11 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
   for (const k of (config.kids ?? []) as { name?: string; sign_off?: unknown }[]) {
     if (k?.sign_off !== undefined && !['big', 'jobs', 'all'].includes(String(k.sign_off))) return `Family Hub: ${k.name ?? 'a child'}’s sign_off should be big, jobs or all`;
   }
+  const sl = (config as { screen_lock?: { times?: unknown } }).screen_lock;
+  if (sl !== undefined) {
+    if (!sl || typeof sl !== 'object' || (sl.times !== undefined && !Array.isArray(sl.times))) return 'Family Hub: screen_lock should be a group with a list of times, e.g. screen_lock: { times: [{ start: "17:30", end: "18:15", name: Dinner }] }';
+    for (const t of (sl.times ?? []) as { start?: unknown; end?: unknown }[]) if (!t || !isTime(String(t.start)) || !isTime(String(t.end)) || t.start === t.end) return 'Family Hub: each screen_lock time needs a start and an end, different real times such as "17:30" and "18:15"';
+  }
   const ap = (config as { approve?: Record<string, unknown> }).approve;
   if (ap !== undefined) {
     if (!ap || typeof ap !== 'object' || Array.isArray(ap)) return 'Family Hub: approve should be a group of options, e.g. approve: { notify: [notify.mobile_app_my_phone] }';
