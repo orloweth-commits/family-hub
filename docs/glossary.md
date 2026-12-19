@@ -43,6 +43,11 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Say | Not | Notes |
 |---|---|---|
 | Medicine | medication | Everywhere a person reads, and in every control's name. |
+| Remind in 30 min | Later (30 min) | The Medicine sheet's button that puts the header's reminder away; drawn only while a reminder shows. |
+| Nothing else is recorded. | Nothing else has been given. | The record says what was written down, never what was or was not given. |
+| The record could not be read. Ask a parent before giving anything. | (silence; an empty list) | When the record cannot be read, the sheet says so, with Try again, and gives no count. |
+| Last (medicine) for (name): 3:55 pm, 25 min ago · 4 in the last 24 hours | | Facts only: the count is for the same name only. Never advice about a dose. |
+| (Medicine) was recorded 25 min ago by (name). Add another line? | | A duplicate check before a second line of the same medicine for the same child in 24 hours, beside "Follow the label or your doctor". |
 
 ## Points, stars and the jar
 

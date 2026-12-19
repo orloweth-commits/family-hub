@@ -93,7 +93,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.105';
+const VERSION = '0.38.106';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -1001,6 +1001,8 @@ export class FamilyHubCard extends LitElement {
   /** the voice in use has been copied to Home Assistant's side since the settings last changed (voice.ts, voiceSync) */
   private _voiceSynced = false; private _cuesWarmed = false;
   protected updated(ch: PropertyValues): void {
+    // (batch 43) the record is read whenever the Medicine sheet opens, however it was opened; a question left from an earlier opening goes
+    if (ch.has('_sheet') && this._sheet === 'meds' && ch.get('_sheet') !== 'meds') { this._medDup = null; void this._loadMedLog(); }
     watchdog.drawn();
     if (!this._voiceSynced && this.hass?.states && this._config?.voice?.sync) { this._voiceSynced = true; void voiceSync(this.hass, this._config.chat?.pipeline); }
     // the spoken cues: have Home Assistant make each line in the house voice before a speaker ever asks for it (cues.ts, warmCues)
@@ -1752,20 +1754,41 @@ export class FamilyHubCard extends LitElement {
   private _medLog: { at: Date; who: string; what: string; by: string; uid?: string }[] = [];
   private _mx: { what: string; other: string; who: string; ago: number; by: string; caps: boolean } = { what: '', other: '', who: '', ago: 0, by: '', caps: true };
   private static MED_KEY = 'family-hub-med-log';
-  private async _loadMedLog(): Promise<void> {
+  /** (batch 43, R-009) how the record was last read: 'ok', 'fail' (the list is there but did not answer: nothing about it is said as known),
+   *  or 'local' (kept in this browser only) */
+  private _medRead: '' | 'ok' | 'fail' | 'local' = '';
+  /** (batch 43, R-007) the duplicate question: the same medicine for the same child in the last 24 hours, from a fresh read after the PIN */
+  private _medDup: { what: string; at: Date; by: string } | null = null;
+  private async _loadMedLog(): Promise<boolean> {
     const parse = (t: string, uid?: string) => { const [at, who, what, by] = t.split('|'); const d = new Date(at); return Number.isNaN(d.getTime()) || !what ? null : { at: d, who, what, by: by ?? '', uid }; };
     const id = this._config.med_log;
-    let rows: (ReturnType<typeof parse>)[] = [];
+    let rows: (ReturnType<typeof parse>)[] = [], read: typeof this._medRead = 'ok';
     if (id && this.hass?.states[id]) {
-      try { rows = (await this.hass.callWS<{ items: { uid: string; summary: string }[] }>({ type: 'todo/item/list', entity_id: id })).items.map((i) => parse(i.summary, i.uid)); } catch { /* shown as empty */ }
+      try { rows = (await this.hass.callWS<{ items: { uid: string; summary: string }[] }>({ type: 'todo/item/list', entity_id: id })).items.map((i) => parse(i.summary, i.uid)); } catch { read = 'fail'; }
     } else {
+      read = 'local';
       try { rows = (JSON.parse(localStorage.getItem(FamilyHubCard.MED_KEY) ?? '[]') as string[]).map((t) => parse(t)); } catch { /* */ }
     }
+    this._medRead = read;
     this._medLog = rows.filter((r): r is NonNullable<typeof r> => !!r).sort((x, y) => y.at.getTime() - x.at.getTime());
+    this.requestUpdate();
+    return read !== 'fail';
   }
-  private async _logMed(): Promise<void> {
+  /** (batch 43, R-007) a child's record lines of any medicine in the last 24 hours, newest first */
+  private _medHis(who: string, now = Date.now()): { at: Date; who: string; what: string; by: string; uid?: string }[] {
+    return this._medLog.filter((r) => r.who === who && now - r.at.getTime() < 24 * 3_600_000 && r.at.getTime() <= now + 60_000 && !/recorded late/.test(r.what));
+  }
+  private static sameMed = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+  private async _logMed(again = false): Promise<void> {
     const m = this._mx, what = (m.what === 'other' ? m.other : m.what).trim();
     if (!what || !m.who) { this._say(!what ? 'Choose the medicine first.' : 'Choose who it was for.'); return; }
+    this._medDup = null;
+    // (batch 43, R-007) the record is read again after the PIN, immediately before the write: a second screen may have added a line while
+    // this sheet stood open. The same medicine for the same child in the last 24 hours asks first (a duplicate check, not advice)
+    if (!again && await this._loadMedLog()) {
+      const dup = this._medHis(m.who).find((r) => FamilyHubCard.sameMed(r.what, what));
+      if (dup) { this._medDup = { what: dup.what, at: dup.at, by: dup.by }; this.requestUpdate(); return; }
+    }
     const at = new Date(Date.now() - m.ago * 60000), line = `${at.toISOString()}|${m.who}|${what}|${m.by}`;
     const id = this._config.med_log;
     try {
@@ -2173,7 +2196,7 @@ export class FamilyHubCard extends LitElement {
     {
       const all = (c.meds ?? []).map((m) => ({ m, s: this._medStatus(m.id, m.time) }));
       const warm = all.filter((x) => x.s.warm), soon = all.filter((x) => x.s.soon), quiet = all.filter((x) => x.s.quiet), done = all.filter((x) => x.s.given);
-      const open = () => { this._sheet = 'meds'; void this._loadMedLog(); };
+      const open = () => { this._sheet = 'meds'; };
       // a shared wall: the chip says how many, never who (names are inside the sheet). "Later" in the sheet puts it away for half an hour.
       const away = Date.now() < this._medLater;
       if (warm.length && !away) {
@@ -2748,7 +2771,7 @@ export class FamilyHubCard extends LitElement {
       </div>` : nothing}
       <div class="moregrid">
         ${go('looks', 'palette', 'Looks', 'Change how the panel looks', () => { this._sheet = ''; this._openLooks(); })}
-        ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; void this._loadMedLog(); }) : nothing}
+        ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; }) : nothing}
         ${go('info', 'info', 'House info', 'For babysitters and visitors', () => { this._sheet = 'sitter'; })}
         ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
         ${go('night', 'moon', 'Night', 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
@@ -2834,9 +2857,10 @@ export class FamilyHubCard extends LitElement {
     const pick = (on: boolean, label: string, go: () => void) => html`<button class="tap mchip" aria-pressed=${String(on)} @click=${go}>${label}</button>`;
     const local = !(c.med_log && this.hass?.states[c.med_log]);
     // "Later" puts the reminder chip at the top of the screen away for half an hour (a parent's call, like recording a dose)
-    const due = (c.meds ?? []).some((d) => { const s = this._medStatus(d.id, d.time); return s.due && !s.missing; }), away = Date.now() < this._medLater;
+    // (batch 43, R-009) only while a reminder shows (the header's chip: the hour before, the amber hours, the plain line after them)
+    const due = (c.meds ?? []).some((d) => { const s = this._medStatus(d.id, d.time); return !s.given && !s.missing && (s.soon || s.warm || s.quiet); }), away = Date.now() < this._medLater;
     const later = !due ? nothing : away ? html`<button class="pill tap ghost" data-act="med-back" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${`The reminder is put away until ${fmtTime(new Date(this._medLater))}. Show it now`} @click=${() => this._medSnooze(0)}><span><span class="lt30">Back at ${fmtTime(new Date(this._medLater))} · </span>show now</span></button>`
-      : html`<button class="pill tap ghost" data-act="med-later" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label="Remind us later: put the reminder away for 30 minutes" @click=${() => this._medGuard('Remind us about the medicine later?', () => this._medSnooze(30))}><span>Later<span class="lt30">&nbsp;(30 min)</span></span></button>`;
+      : html`<button class="pill tap ghost" data-act="med-later" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label="Remind in 30 min: put the reminder away for half an hour" @click=${() => this._medGuard('Remind us about the medicine later?', () => this._medSnooze(30))}><span>Remind in 30 min</span></button>`;
     return html`${this._sheetHead('Medicine', 'Kept off the kids’ pages and the night screen.', 'pill', later)}
       <div class="med2">
         <div class="icol">
@@ -2861,7 +2885,9 @@ export class FamilyHubCard extends LitElement {
           <span class="label">${local ? 'Kept on this screen only' : 'Given in the last two days'}</span>
           ${recent.length ? recent.map((r) => html`<div class="irow" data-at=${r.at.toISOString()}><span style="min-width:0"><b>${r.who}</b> · ${r.what}<br><small class="muted">${/recorded late/.test(r.what) ? 'noted ' : ''}${r.at.toLocaleDateString('en-AU', { weekday: 'short' })} ${fmtTime(r.at)}${r.by ? ` · ${r.by}` : ''} · ${since(r.at)}</small></span>
             <button class="tap" style="width:44px;height:44px;border-radius:50%;flex-shrink:0" aria-label=${`Remove ${r.what} for ${r.who} from the record`} @click=${() => this._medGuard('Remove this from the record?', () => { void this._unlogMed(r); })}>${icon('close', 16)}</button></div>`)
-            : html`<span class="iline muted">Nothing else has been given.</span>`}
+            : this._medRead === 'fail' ? html`<div class="mread" role="alert" data-medfail><span class="iline"><b>The record could not be read. Ask a parent before giving anything.</b></span>
+              <button class="pill tap" data-act="med-retry" style="height:48px;padding:0 18px;align-self:flex-start" @click=${() => { void this._loadMedLog(); }}>Try again</button></div>`
+            : html`<span class="iline muted">Nothing else is recorded.</span>`}
         </div>
         <div class="icol">
           <span class="label">Something else given</span>
@@ -2872,18 +2898,38 @@ export class FamilyHubCard extends LitElement {
           <div class="mrow">${kids.map((k) => pick(m.who === k, k, () => set({ who: k })))}</div>
           <span class="label">When</span>
           <div class="mrow" style="align-items:center">
+            <button class="tap mchip" aria-label="Thirty minutes earlier" data-act="med-30" @click=${() => set({ ago: Math.min(24 * 60, m.ago + 30) })}>− 30 min</button>
             <button class="tap mchip" aria-label="Five minutes earlier" @click=${() => set({ ago: Math.min(24 * 60, m.ago + 5) })}>− 5 min</button>
             <b class="display" style="font-size:var(--fs-5);min-width:104px;text-align:center;font-variant-numeric:tabular-nums" aria-live="polite">${m.ago ? fmtTime(at) : 'Now'}</b>
             <button class="tap mchip" aria-label="Five minutes later" ?disabled=${m.ago === 0} @click=${() => set({ ago: Math.max(0, m.ago - 5) })}>+ 5 min</button>
             ${m.ago ? html`<span class="muted" style="font-size:var(--fs-1);font-weight:var(--w-semi, 600)">${m.ago} min ago</span>` : nothing}
           </div>
           ${parents.length ? html`<span class="label">Given by</span><div class="mrow">${parents.map((p) => pick(m.by === p, p, () => set({ by: p })))}</div>` : nothing}
+          ${this._medLastBlock(m.who, (m.what === 'other' ? m.other : m.what).trim(), local, since)}
         </div>
       </div>
       <div class="sfoot">
         <span class="muted">A record only: it shows what was given and when. Follow the label or your doctor for doses and how long to wait.${local ? html` <span role="note" data-medlocal>“Something else given” is kept on this screen only. No other screen or phone will show it until a shared list is connected to the panel.</span>` : nothing}</span>
-        <button class="tap ${(m.what === 'other' ? m.other.trim() : m.what) ? 'lead' : 'ghost'}" data-act="log" style="height:60px;padding:0 26px;font-size:var(--fs-3);border-radius:999px;font-weight:var(--w-bold, 700);display:inline-flex;align-items:center;flex-shrink:0" @click=${() => this._medGuard('Add to the medicine record?', () => { void this._logMed(); })}>Add to the record</button>
+        ${this._medDup ? html`<div class="mdup" role="group" aria-label="Already in the record" data-meddup>
+            <b>${this._medDup.what} was recorded ${since(this._medDup.at) || fmtTime(this._medDup.at)}${this._medDup.by ? ` by ${this._medDup.by}` : ''}. Add another line?</b>
+            <span class="mdupb"><button class="pill tap" data-act="med-dup-no" style="height:56px;padding:0 20px" @click=${() => { this._medDup = null; this.requestUpdate(); }}>Don’t add</button>
+            <button class="tap lead" data-act="med-dup-yes" style="height:56px;padding:0 22px;border-radius:999px;font-weight:var(--w-bold, 700)" @click=${() => this._medGuard('Add to the medicine record?', () => { void this._logMed(true); })}>Add another line</button></span></div>`
+        : html`<button class="tap ${(m.what === 'other' ? m.other.trim() : m.what) ? 'lead' : 'ghost'}" data-act="log" style="height:60px;padding:0 26px;font-size:var(--fs-3);border-radius:999px;font-weight:var(--w-bold, 700);display:inline-flex;align-items:center;flex-shrink:0" @click=${() => this._medGuard('Add to the medicine record?', () => { void this._logMed(); })}>Add to the record</button>`}
       </div>`;
+  }
+  /** (batch 43, R-007) facts, not advice: once a child is chosen, his last three record lines of any medicine in the last 24 hours, so the
+   *  sheet never reads as "none given" by saying nothing; once a medicine is chosen too, its last time and (for the same name only) how many */
+  private _medLastBlock(who: string, what: string, local: boolean, since: (d: Date) => string): TemplateResult | typeof nothing {
+    if (!who) return nothing;
+    if (this._medRead === 'fail') return html`<div class="mlast" data-medlast role="status"><span><b>The record could not be read</b>, so what ${who} was last given is not shown here. Ask a parent before giving anything.</span></div>`;
+    const his = this._medHis(who, this._now.getTime()), same = what ? his.filter((r) => FamilyHubCard.sameMed(r.what, what)) : [];
+    const here = local ? ' on this screen' : '';
+    return html`<div class="mlast" data-medlast role="status">
+      ${same.length ? html`<b data-medsame>Last ${same[0].what} for ${who}: ${fmtTime(same[0].at)}, ${since(same[0].at)} · ${same.length} in the last 24 hours${here}</b>` : nothing}
+      ${his.length ? html`<span class="muted">For ${who} in the last 24 hours${here}:</span>
+        ${his.slice(0, 3).map((r) => html`<span class="mline">${r.what} · ${fmtTime(r.at)} · ${since(r.at)}${r.by ? ` · ${r.by}` : ''}</span>`)}`
+      : html`<span class="muted">Nothing is recorded for ${who} in the last 24 hours${here}.</span>`}
+    </div>`;
   }
   private _timerBody(): TemplateResult {
     const on = this._timerLeft() !== null, left = this._timerLeft() ?? 0, mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
