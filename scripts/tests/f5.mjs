@@ -400,6 +400,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
   // the map cannot load where the tests have no internet: say it answered, then read the frame it draws
   await W.locator('[data-act="mapsize"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300);
   await W.locator('.wmaps .seg button', { hasText: 'Wind' }).click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300);
+  // the Wind tab asks whether the map's site answers; with no internet here that answer is "no": wait for it, then say it answered
+  for (let i = 0; i < 100 && await W.evaluate((w) => w._windBusy === true); i++) await page.waitForTimeout(100);
   await W.evaluate(async (w) => { w._windOk = true; w.requestUpdate(); await w.updateComplete; });
   const sb = await W.evaluate((w) => { const f = w.shadowRoot.querySelector('iframe[title="Wind map"]'); return f ? f.getAttribute('sandbox') : 'no frame'; });
   ok('44 (R-025): the wind map’s frame has a sandbox that runs the map and allows no pop-ups or new windows', typeof sb === 'string' && /allow-scripts/.test(sb) && !/allow-popups|allow-top-navigation/.test(sb), sb);
