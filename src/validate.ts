@@ -109,7 +109,7 @@ export const configProblem = (config: FamilyHubConfig | null | undefined, states
   return null;
 };
 /** Which section of Settings a message from the card's own first rules belongs to. */
-const PANE_OF: [RegExp, string][] = [[/^Family Hub: (each )?screen_lock\b|^Family Hub: a screen_lock\b/, 'screen'], [/^Family Hub: art\.(painter|list|cost|cap|looks_per_day|interval_minutes)\b/, 'pictures'], [/^Family Hub: art\b/, 'screen'], [/^Family Hub: weekly on/, 'rewards'],
+const PANE_OF: [RegExp, string][] = [[/^Family Hub: (each )?screen_lock\b|^Family Hub: a screen_lock\b/, 'screen'], [/^Family Hub: art\.(painter|list|cost|cap|looks_per_day|interval_minutes|pictures|pictures_max)\b/, 'pictures'], [/^Family Hub: art\b/, 'screen'], [/^Family Hub: weekly on/, 'rewards'],
   [/^Family Hub: studio_after_jobs/, 'rewards'], [/^Family Hub: (every kid|ask for|ask_minutes)/, 'children'], [/^Family Hub: (every medicine|meds)/, 'medicines'], [/^Family Hub: (night|sounds|keep_on|all_off_wait)/, 'house'],
   [/^Family Hub: wall_exit/, 'screen'], [/^Family Hub: (pin_|parent_pin)/, 'pin'], [/^Family Hub: (voice|cues)/, 'music'], [/^Family Hub: (digest|approve)/, 'people'], [/’s cues/, 'children']];
 
@@ -143,6 +143,8 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
     if (!art || typeof art !== 'object' || Array.isArray(art)) return 'Family Hub: art should be a group of options, e.g. art: { idle_minutes: 3 }';
     if (art.frame !== undefined && art.frame !== 'full' && art.frame !== 'mat') return 'Family Hub: art.frame should be full or mat';
     for (const k of ['idle_minutes', 'interval_minutes', 'cap', 'cost', 'looks_per_day', 'camera_sensitivity', 'camera_margin', 'backlight_art', 'backlight_night']) if (art[k] !== undefined && !(typeof art[k] === 'number' && Number.isFinite(art[k]) && (art[k] as number) >= 0)) return `Family Hub: art.${k} should be a number, 0 or more`;
+    if (art.pictures !== undefined && typeof art.pictures !== 'boolean') return 'Family Hub: art.pictures should be true or false';
+    if (art.pictures_max !== undefined && !(typeof art.pictures_max === 'number' && Number.isInteger(art.pictures_max) && art.pictures_max >= 1 && art.pictures_max <= 40)) return 'Family Hub: art.pictures_max should be a whole number from 1 to 40';
     if (art.presence !== undefined && !['none', 'sensor', 'camera'].includes(String(art.presence))) return 'Family Hub: art.presence should be none, sensor or camera';
     for (const k of ['presence_entity', 'backlight', 'list', 'painter']) if (art[k] !== undefined && !/^[a-z_]+\.[a-z0-9_]+$/.test(String(art[k]))) return `Family Hub: art.${k} should be an entity id, e.g. binary_sensor.kitchen_presence`;
   }
