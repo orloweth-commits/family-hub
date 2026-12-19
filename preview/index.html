@@ -206,7 +206,7 @@ const hass = {
     if (domain === 'notify') (window.__notices ??= []).push({ service, data: JSON.parse(JSON.stringify(data)) });
     (window.__calls ??= []).push(`${domain}.${service} ${id ?? ''} ${JSON.stringify(data).slice(0, 140)}`);
     if (id && window.__behindStates) delete window.__behindStates[id]; /* (batch 24b) a write from this page replaces what "another screen" wrote */
-    if (domain === 'notify' && window.__notifyFail) throw new Error('no such phone');
+    if (domain === 'notify' && window.__notifyFail && (window.__notifyFail === true || window.__notifyFail === `${domain}.${service}`)) throw new Error('no such phone'); // (batch 44) or one phone by name: window.__notifyFail = 'notify.mobile_app_demo_two'
     if (domain === 'todo' && service === 'add_item' && window.__todoFail === id) throw new Error('list not there'); // (a test: that list refuses a new line)
     if (domain === 'todo' && service === 'update_item' && window.__todoUpdateFail === id) throw new Error('not saved'); // (batch 33: that list refuses a change to a line)
     if (domain === 'calendar' && service === 'create_event' && window.__evFail === 'create') throw new Error('no');
