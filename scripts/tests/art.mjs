@@ -118,7 +118,8 @@ await page.evaluate(async () => { const c = document.querySelector('family-hub-c
   await c.hass.callService('todo', 'add_item', { item: 'media-source://ai_task/image/2026-11-10_020101_family_hub_art_2026_11_10_1.png', description: JSON.stringify({ d: '2026-11-10', kind: 'art', who: ['Riley'], theme: 'One', chk: 'wait', tries: 2 }) }, { entity_id: 'todo.family_hub_art' }); });
 await ahead(page, '01:10');
 await page.waitForFunction(() => (window.__calls ?? []).some((c) => /_status/.test(c)), null, { timeout: 20000 }).catch(() => {});
-{ const it = (await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items)).find((i) => /ai_task/.test(i.summary));
+{ const it = (await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items)).find((i) => /ai_task|^fhart-/.test(i.summary));
+  // (batch 76, backlog 188) the hidden picture is then brought into local media under its own name (adoptArt): found by either name
   ok('after a third check that could not be finished, it is kept but hidden', !!it && it.status === 'completed' && !/chk/.test(it.description ?? ''), it && [it.status, it.description]);
   ok('and it never came up on the screensaver', await page.locator('family-hub-card .artm img.aimg').count() === 0); }
 await page.close();
