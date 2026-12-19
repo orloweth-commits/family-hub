@@ -29,7 +29,9 @@ import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
 import { pinFresh, resumeNow } from './settings-store';
-import { say, setWeekendExtra } from './util';
+import { houseDay, say, setWeekendExtra } from './util';
+import { picsParse, setPics } from './pics';
+import { picsDue, picsOn, runPics, type PicsRun } from './picsnight';
 import { forgetLines, houseVoice, lineReady, setVoice, voiceSync } from './voice';
 import { loadFonts } from './fonts';
 import { Watchdog, watchdog, QUIET_MS, type WatchHost } from './watchdog';
@@ -93,7 +95,7 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.106';
+const VERSION = '0.38.107';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -185,7 +187,7 @@ export class FamilyHubCard extends LitElement {
     // the bell: read the asks list again whenever Home Assistant says it has changed
     if (this.hass && this._config) { const a = this._asksCfg(), l = a ? this.hass.states[a.list] : undefined, key = `${!!a}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}`; if (key !== this._waitSeen) { this._waitSeen = key; void this._loadWaiting(); } }
     // the dinner line is kept on the same list: read it again when the list changes, and when the day does
-    if (this.hass && this._config) { const id = askList(this._config), l = this.hass.states[id], key = `${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}|${ymdOf(this._now)}`; if (key !== this._dnSeen) { this._dnSeen = key; void this._loadDinners(); } }
+    if (this.hass && this._config) { const id = askList(this._config), l = this.hass.states[id], key = `${!!l}|${l?.state ?? ''}|${(l as { last_updated?: string } | undefined)?.last_updated ?? ''}|${ymdOf(this._now)}`; if (key !== this._dnSeen) { this._dnSeen = key; void this._loadDinners(); void this._loadPics(); } }
     // Music opened straight from a child's page is still that child's: his calm setting goes with him. Any other page ends it.
     // Home opened straight from a child's page is his: his own bedroom is his to switch (home.ts). Any other page ends it.
     // (a child's dock is his face and Home, which leads back to the shared pages: so "from his page" means the Home page is opened within two minutes of leaving it, as Doodle has it)
@@ -362,6 +364,22 @@ export class FamilyHubCard extends LitElement {
   /* ---------------- the dinner line: one line a day, feeding the shopping list (dinner.ts) ---------------- */
   private _dinners: Record<string, Dinner> = {}; private _dnSeen = '';
   private _dn: { day: string; text: string; buy: string; field: 'text' | 'buy'; caps: boolean; busy: boolean; ok: boolean } = { day: '', text: '', buy: '', field: 'text', caps: true, busy: false, ok: false };
+  /** (batch 76) the pictures chosen at night for rewards and events: one completed line on the asks list (pics.ts) */
+  private async _loadPics(): Promise<void> {
+    const list = askList(this._config);
+    if (!this.hass?.states[list]) { setPics(null); return; }
+    try { const r = await this.hass.callWS<{ items: { description?: string | null }[] }>({ type: 'todo/item/list', entity_id: list }); setPics(r.items.map((i) => picsParse(i.description)).find(Boolean) ?? null); this.requestUpdate(); } catch { /* left as it was */ }
+  }
+  private _picsBusy = false; private _picsNightDone = '';
+  /** (batch 76) once a night, on the wall panel signed in as an administrator, under the screensaver, from 1 to 2:30 am: the one small
+   *  request for pictures (picsnight.ts). Runs from the minute's timer; a test calls it with the page's clock where it wants it. */
+  private async _picsNight(): Promise<PicsRun | null> {
+    const h = this.hass, c = this._config, now = new Date();
+    if (!h || !c || this._picsBusy || !h.user?.is_admin || !isWall() || !this._art.on || !picsDue(now) || !picsOn(h, c) || this._picsNightDone === houseDay(now)) return null;
+    this._picsBusy = true;
+    try { const r = await runPics(h, c, now); this._picsNightDone = houseDay(now); void this._loadPics(); return r; }
+    catch { return null; } finally { this._picsBusy = false; }
+  }
   private async _loadDinners(): Promise<void> {
     const list = askList(this._config);
     if (!this.hass || !dinnersReady(this.hass, list)) { if (Object.keys(this._dinners).length) { this._dinners = {}; this.requestUpdate(); } return; }
@@ -567,7 +585,7 @@ export class FamilyHubCard extends LitElement {
     if (resumeNow()) this._sheet = 'settings';
     this._poll = window.setInterval(() => { this._fetchedKey = ''; this._refresh(); this._loadSoon(); }, 5 * 60_000);
     // Home Assistant away and back (house.ts): the line comes and goes, and everything is read afresh when it answers again, with no reload
-    this._pinger = window.setInterval(() => void this._ping(), 60_000);
+    this._pinger = window.setInterval(() => { void this._ping(); void this._picsNight(); }, 60_000);
     this._offHouse = onHouse((isUp) => this._houseChanged(isUp));
     // a stuck or strange screen heals itself (R1.3, watchdog.ts); just after one of its reloads the screensaver comes straight back
     watchdog.attach(this._watchHost);

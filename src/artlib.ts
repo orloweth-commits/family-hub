@@ -41,6 +41,8 @@ export interface ArtConfig {
   frame?: 'full' | 'mat';
   /** the nightly artwork: in the look of the panel (default) or in the house style */
   style?: 'look' | 'house';
+  /** (batch 76) pictures for new jobs, rewards and events, chosen at night by one small text request through the painter's AI Task: on unless false; at most `pictures_max` items a night (default 40) */
+  pictures?: boolean; pictures_max?: number;
 }
 export const artOf = (c: FamilyHubConfig | undefined): ArtConfig => (c as { art?: ArtConfig } | undefined)?.art ?? {};
 export const artListOf = (c: FamilyHubConfig | undefined): string => artOf(c).list || 'todo.family_hub_art';

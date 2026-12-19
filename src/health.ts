@@ -23,6 +23,8 @@ import { fmtTime, sameDay } from './dates';
 import { accentOf, ownVoice } from './util';
 import { kidEntities, type FamilyHubConfig, type Hass, type HassEntity } from './types';
 import { camState, readMedia, seenDevice, type MediaRead } from './presence';
+import { picsWords } from './picsnight';
+import { picsHeld } from './pics';
 import { autoStates, readAutos, type AutoKey, type HeldAutos } from './autos';
 
 export type Mark = 'ok' | 'warn' | 'bad' | 'wait';
@@ -264,7 +266,9 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   // would write now. It reads and names; each name opens the section whose card holds "Update it" (the note reminders, with no section,
   // are written from the row). Nothing is updated by itself.
   { const row = autosRow(hass, cfg, reads?.autos, ha), tick = tickRow(hass, cfg, ha), spend = spendRow(hass, cfg, ha);
-    const rows = [row, tick, spend].filter((r): r is HealthRow => !!r);
+    // (batch 76) the night's pictures for new jobs, rewards and events: last night's count and requests
+    const pw = picsWords(hass, cfg, picsHeld()), pics: HealthRow | null = pw ? { id: 'pics', name: 'Pictures', ...pw } : null;
+    const rows = [row, tick, spend, pics].filter((r): r is HealthRow => !!r);
     if (rows.length) groups.push({ id: 'autos', title: 'Scripts and automations', rows }); }
 
   // this screen

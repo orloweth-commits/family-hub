@@ -190,6 +190,10 @@ const hass = {
       const names = [...new Set(Object.keys(data.structure).map((k) => k.replace(/_(left|top|right|bottom)$/, '')))], out = {};
       names.forEach((n, i) => { const x = 12 + i * (76 / names.length); Object.assign(out, { [`${n}_left`]: x, [`${n}_top`]: 14, [`${n}_right`]: x + 16, [`${n}_bottom`]: 46 }); });
       return { response: { data: out } }; }
+    // (batch 76) the night's one request for pictures: window.__picsAsked keeps each structure; window.__picsAnswer(structure) answers (default: a 🦕 for everything); window.__picsFail: no answer
+    if (domain === 'ai_task' && service === 'generate_data' && data.task_name === 'Family Hub pictures') { (window.__picsAsked ??= []).push(JSON.parse(JSON.stringify(data))); (window.__calls ??= []).push(`ai_task.pictures ${Object.keys(data.structure).length}`);
+      if (window.__picsFail) throw new Error('The AI Task did not answer');
+      return { response: { data: window.__picsAnswer ? window.__picsAnswer(data.structure) : Object.fromEntries(Object.keys(data.structure).map((k) => [k, '🦕'])) } }; }
     if (domain === 'ai_task' && service === 'evaluate') { (window.__calls ??= []).push(`ai_task.evaluate ${data.task_name}`); window.__evals = (window.__evals ?? 0) + 1;
       const face = String(data.attachments?.at(-1)?.media_content_id ?? ''), who = /fhchk-[^-]+-([a-z]+)-/.exec(face)?.[1] ?? '';
       const answers = {}; for (const k of Object.keys(data.questions)) answers[k] = { noul: k === who ? 0.9 : 0.1 };

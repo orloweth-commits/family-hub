@@ -23,6 +23,7 @@ import { answerToldHere, askParse, askReady, newAskId, sendAsk, takeBackAsk, wai
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
 import { NOTE_FOLD, foldUntil, noteHeld, noteSaidHere, notesFor, notesReady, seeNote, type Note } from './noticed';
+import { eventKey, picOf, rewardKey } from './pics';
 import { seeTerm, termFold, termFolds, termFor, termParse, termShows, termWeekLine, termWords, type TermRec } from './term';
 
 /** (batch 10, N6) `priv`: one of his own calendar's events that is private, shown as "Private" with its day and time only, never tapped */
@@ -40,7 +41,9 @@ const PICS: [RegExp, string][] = [
 /** (batch 13) how many are left, said to a child who cannot read */
 const NUM_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten' };
 /** A job's picture: the one chosen for it, else the first keyword match. */
-export const picFor = (s: string | { summary: string; pic?: string }): string => (typeof s === 'string' ? undefined : s.pic) ?? PICS.find(([re]) => re.test(typeof s === 'string' ? s : s.summary))?.[1] ?? '⭐';
+export const picFor = (s: string | { summary: string; pic?: string }): string => (typeof s === 'string' ? undefined : s.pic) ?? jobKeyword(typeof s === 'string' ? s : s.summary) ?? '⭐';
+/** (batch 76) the keyword table's picture for a job, if any (a job with none gets a picture chosen at night) */
+export const jobKeyword = (summary: string): string | undefined => PICS.find(([re]) => re.test(summary))?.[1];
 /** Pictures for what is coming up, for a child who cannot read (first keyword match wins). */
 const EVENT_PICS: [RegExp, string][] = [
   [/birthday|party/i, '🎂'], [/swim|pool/i, '🏊'], [/soccer|footy|football/i, '⚽'], [/tennis/i, '🎾'], [/cricket/i, '🏏'], [/dentist|tooth/i, '🦷'], [/doctor|check-up|\bgp\b/i, '🩺'],
@@ -48,7 +51,9 @@ const EVENT_PICS: [RegExp, string][] = [
   [/camp|holiday|trip/i, '🏕️'], [/movie|film|cinema/i, '🎬'], [/zoo|excursion|bus/i, '🚌'], [/beach/i, '🏖️'], [/park|scooter|play/i, '🛴'], [/hair/i, '💇'], [/christmas/i, '🎄'], [/easter/i, '🐣'],
   [/kindy|school|assembly|orientation|class/i, '🏫'], [/\bbins?\b|rubbish|recycling/i, '🗑️'], [/sport|training|carnival|gym/i, '🏅'], [/paint|art|craft/i, '🎨']
 ];
-export const eventPic = (title: string): string => EVENT_PICS.find(([re]) => re.test(title))?.[1] ?? '📅';
+/** (batch 76) an event's picture: one chosen at night for its title, else the keyword table, else the calendar */
+export const eventPic = (title: string): string => picOf(eventKey(title)) ?? eventKeyword(title) ?? '📅';
+export const eventKeyword = (title: string): string | undefined => EVENT_PICS.find(([re]) => re.test(title))?.[1];
 const t12 = (s: string): string => { const m = hm(s), h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const SLOT_NAME: Record<Slot, string> = { am: 'Morning', after: 'After school', bed: 'Bedtime', any: 'Any time' };
 /** (batch 71) the day board's parts, in the day's order, and the picture on each one's line */
@@ -89,7 +94,7 @@ export const FIT_SPARE_MIN = 5;
 /** (batch 28) a job that gives no minutes counts as this many */
 export const NO_MINUTES_AS = 10;
 
-const DEFAULT_REWARDS: RewardConfig[] = [{ name: 'Pick the family movie', cost: 100 }, { name: 'Choose Friday dinner', cost: 80 }];
+export const DEFAULT_REWARDS: RewardConfig[] = [{ name: 'Pick the family movie', cost: 100 }, { name: 'Choose Friday dinner', cost: 80 }];
 
 /** Pictures for rewards that have none of their own: each row gets a different one, so a non-reader can tell them apart. */
 const REWARD_PICS = ['🎬', '🍕', '🎈', '🍦', '🧩', '🚲', '🎨', '⚽'];
@@ -2248,7 +2253,7 @@ export class FhKid extends LitElement {
     let q: TemplateResult | typeof nothing = nothing;
     this._rwQOpen = false;
     const rows = list.map((r, i) => {
-      const ok = have >= r.cost, pic = r.icon ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
+      const ok = have >= r.cost, pic = r.icon ?? picOf(rewardKey(r.name)) ?? (this._picMode ? REWARD_PICS[i % REWARD_PICS.length] : '🎁'), words = this._costWords(r);
       const total = Math.max(1, Math.round(r.cost / st)), got = Math.min(total, Math.floor(have / st));
       const saving = this._saving === r.name, held = this._held === r.name || saving, capped = this._capped(r), back = backDay(this._now);
       const asked = this._asked.some((a) => a.k === 'reward' && a.name === r.name), notYet = !asked && this._notYet(r.name);
