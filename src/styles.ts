@@ -201,6 +201,12 @@ export const styles = css`
   .icol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .med2 .icol .label { margin-top: 8px; }
   .med2 .icol > .label:first-child { margin-top: 0; }
+  /* (batch 43, R-007, R-009) his last lines above the button; the duplicate question in the button's place; the foot kept in view at the wall too */
+  .mlast { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-size: var(--fs-2); line-height: 1.3; }
+  .mlast b { font-weight: var(--w-bold, 700); } .mlast .mline { font-weight: var(--w-semi, 600); }
+  .mread { display: flex; flex-direction: column; gap: 8px; }
+  .sfoot .mdup { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; } .sfoot .mdup > b { font-size: var(--fs-3); max-width: 420px; } .sfoot .mdup .mdupb { display: flex; gap: 10px; }
+  :host(:not([data-phone])) .sheet[data-sheet='meds'] > .sfoot { position: sticky; bottom: -22px; z-index: 2; margin: 0 -26px -22px; padding: 12px 26px 18px; background: var(--foot-bg, var(--chip-strong)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -8px 18px rgba(0,0,0,.10); }
   .irow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 12px; background: var(--chip); font-size: var(--fs-3); font-weight: var(--w-semi, 600); }
   .irow b { font-weight: var(--w-bold, 700); min-width: 0; }
   a.irow { color: inherit; text-decoration: none; min-height: 48px; box-sizing: border-box; align-items: center; }

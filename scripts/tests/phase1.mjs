@@ -99,7 +99,7 @@ for (const look of ['glass', 'obsidian', 'sports']) {
 { const page = await open('look=glass&page=planner&timer=0', '07:30');
   await med(page).click(); await page.waitForTimeout(400);
   const later = C(page).locator('.sheet [data-act="med-later"]');
-  ok('the sheet offers "Later (30 min)"', await later.count() === 1 && /Later\s\(30 min\)/.test(await later.innerText()));
+  ok('the sheet offers "Remind in 30 min" (batch 43: was "Later (30 min)")', await later.count() === 1 && /^Remind in 30 min$/.test((await later.innerText()).trim()), await later.innerText());
   ok('names are inside the sheet', NAMES.test(await C(page).locator('.sheet').innerText()));
   await later.click(); await page.waitForTimeout(300);
   ok('Later asks for the parent PIN', await C(page).locator('fh-pin').count() === 1);
@@ -358,8 +358,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   await page.evaluate(() => localStorage.removeItem('family-hub-med-log'));
   await page.context().close();
 
-  // "Later" at 31 seconds (its own flow: it is not drawn once both doses are recorded)
-  page = await open('look=glass&page=planner&timer=0&unlock=5');
+  // "Later" at 31 seconds (its own flow: it is not drawn once both doses are recorded; since batch 43 only while a reminder shows, so in the morning)
+  page = await open('look=glass&page=planner&timer=0&unlock=5', '07:30');
   await more(page, 'meds');
   await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(400);
   await page.clock.runFor(15_000); await awake(page); await page.clock.runFor(16_000); await page.waitForTimeout(300);
@@ -571,6 +571,86 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     const after = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { page: c._page, kid: !!c.shadowRoot.querySelector('fh-kid') }; }), cl = await calls(page, '.');
     ok('batch 15: with the pad open over a child’s page, a press on a dock button after 400 ms removes the pad, sends no call and leaves the page unchanged', up === 1 && (await pads(page)) === 0 && after.page === 'kid' && after.kid && cl.length === 0, { up, after, calls: cl });
     await page.context().close(); }); }
+
+// ---- batch 43 (R-007, R-009): the Medicine sheet reads its record again before it believes it, says a chosen child's last lines and the
+//      last of the chosen medicine, asks before a second line of the same medicine, and says only what is known. A sick day is seeded:
+//      the middle child had paracetamol 25 min, 6 h, 12 h and 18 h ago and ibuprofen 3 h ago (the preview's time is 4:20 pm)
+{ const at = (hm) => new Date(`2026-11-10T${hm}:00+08:00`).toISOString();
+  const SICK = [`${at('15:55')}|Charlie|Paracetamol|Sam`, `${at('13:20')}|Charlie|Ibuprofen|Alex`, `${at('10:20')}|Charlie|Paracetamol|Sam`, `${at('04:20')}|Charlie|Paracetamol|Alex`, `${new Date('2026-11-09T22:20:00+08:00').toISOString()}|Charlie|Paracetamol|Sam`];
+  const LIST = 'todo.medicine_record';
+  const seed = (page, lines) => page.evaluate(async ({ lines, LIST }) => { const c = document.querySelector('family-hub-card'); for (const l of lines) await c.hass.callService('todo', 'add_item', { item: l }, { entity_id: LIST }); }, { lines, LIST });
+  const rows = (page) => page.evaluate(async (LIST) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: LIST })).items.length, LIST);
+  const meds = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'meds'; }); await page.waitForTimeout(700); };
+  const chip = (page, t) => C(page).locator('.sheet .mrow .mchip', { hasText: t }).first();
+  const flat = (t) => t.replace(/\s+/g, ' ').trim();
+  const last = async (page) => flat(await C(page).locator('.sheet [data-medlast]').innerText().catch(() => ''));
+  const left = async (page) => flat(await C(page).locator('.sheet .med2 .icol').first().innerText().catch(() => ''));
+  const dup = async (page) => flat(await C(page).locator('.sheet [data-meddup]').innerText().catch(() => ''));
+
+  // the chosen child and medicine: the line above the button (the time "25 min ago" and the count, for the same name only)
+  let page = await open('look=glass&page=planner&timer=0&medlog=1');
+  await seed(page, SICK); await meds(page);
+  await chip(page, 'Paracetamol').click(); await chip(page, 'Charlie').click(); await page.waitForTimeout(300);
+  let l = await last(page);
+  ok('batch 43: with the sick day, Paracetamol and the middle child show a line above the button with "25 min ago" and "4 in the last 24 hours"', /Last Paracetamol for Charlie: 3:55\spm, 25 min ago · 4 in the last 24 hours/.test(l) && /Ibuprofen · 1:20\spm · 3 h 0 min ago/.test(l), l);
+  // "Add to the record" asks first, and the list is unchanged until it is answered
+  const n0 = await rows(page);
+  await C(page).locator('.sheet [data-act="log"]').click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(600);
+  const q = await dup(page), n1 = await rows(page);
+  await C(page).locator('.sheet [data-act="med-dup-yes"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(700); const n2 = await rows(page);
+  ok('batch 43: "Add to the record" then asks "Paracetamol was recorded 25 min ago by Sam. Add another line?", the list unchanged until "Add another line" adds one', /^Paracetamol was recorded 25 min ago by Sam\. Add another line\?/.test(q) && n1 === n0 && n2 === n0 + 1, { q, n0, n1, n2 });
+  // a typed brand name still shows the paracetamol given 25 minutes earlier
+  await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._mx = { ...c._mx, what: 'other', other: 'Calpol', who: 'Charlie' }; c.requestUpdate(); }); await page.waitForTimeout(300);
+  l = await last(page);
+  ok('batch 43: a typed brand name (no exact match) still shows the middle child’s Paracetamol from 25 min ago, and no count for the brand', /Paracetamol · 3:55\spm · 25 min ago/.test(l) && !/Last Calpol/.test(l), l);
+  // minus thirty minutes beside minus five
+  await C(page).locator('.sheet [data-act="med-30"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(200);
+  const when = flat(await C(page).locator('.sheet .mrow b.display').innerText().catch(() => ''));
+  ok('batch 43: "− 30 min" beside "− 5 min" moves the time half an hour back', when === '3:50\u00a0pm' || when === '3:50 pm', when);
+  await page.context().close();
+
+  // the record read again after the PIN: a line another screen added while the sheet stood open is asked about, and the "Last" line redrawn
+  page = await open('look=glass&page=planner&timer=0&medlog=1'); await meds(page);
+  await chip(page, 'Paracetamol').click(); await chip(page, 'Riley').click(); await page.waitForTimeout(300);
+  await seed(page, [`${at('16:10')}|Riley|Paracetamol|Alex`]);
+  await C(page).locator('.sheet [data-act="log"]').click(); await page.waitForTimeout(300); await pin(page); await page.waitForTimeout(700);
+  ok('batch 43: a line added behind the card’s back is read after the PIN: the duplicate question asks, and the "Last" line shows 4:10 pm', /Paracetamol was recorded 10 min ago by Alex/.test(await dup(page)) && /Last Paracetamol for Riley: 4:10\spm, 10 min ago · 1 in the last 24 hours/.test(await last(page)) && await rows(page) === 1, { dup: await dup(page), last: await last(page), rows: await rows(page) });
+  await page.context().close();
+
+  // a record that cannot be read: said, with no count, and no "Nothing else"
+  page = await open('look=glass&page=planner&timer=0&medlog=1');
+  await page.evaluate((LIST) => { window.__listFail = [LIST]; }, LIST); await meds(page);
+  await chip(page, 'Paracetamol').click(); await chip(page, 'Charlie').click(); await page.waitForTimeout(300);
+  l = await last(page); const lc = await left(page);
+  ok('batch 43: a record that could not be read: the line above the button says "could not be read" and gives no count', /could not be read/.test(l) && !/in the last 24 hours/.test(l), l);
+  ok('batch 43: the record column says "The record could not be read. Ask a parent before giving anything." with Try again, and not "Nothing else"', /The record could not be read\. Ask a parent before giving anything\./.test(lc) && !/Nothing else/.test(lc) && await C(page).locator('.sheet [data-act="med-retry"]').count() === 1, lc);
+  await page.context().close();
+
+  // kept on this screen only: the line says so
+  page = await open('look=glass&page=planner&timer=0');
+  await page.evaluate((lines) => localStorage.setItem('family-hub-med-log', JSON.stringify(lines)), SICK); await meds(page);
+  await chip(page, 'Paracetamol').click(); await chip(page, 'Charlie').click(); await page.waitForTimeout(300);
+  l = await last(page);
+  ok('batch 43: a record kept on this screen only: the line carries "on this screen"', /on this screen/.test(l) && /25 min ago/.test(l), l);
+  // seven record lines at the wall: "Add to the record" still lies inside the screen (the foot kept in view)
+  await page.evaluate(({ lines }) => { const more = [0, 1].map((i) => lines[0].replace('Charlie', i ? 'Riley' : 'Max')); localStorage.setItem('family-hub-med-log', JSON.stringify([...lines, ...more])); }, { lines: SICK });
+  // (opened from More, as a parent does, so the record is read on every build)
+  await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(400);
+  await C(page).locator('.sheet[data-sheet="more"] [data-act="meds"]').click(); await page.waitForTimeout(700);
+  const rowsShown = await C(page).locator('.sheet .irow[data-at]').count(), box = await C(page).locator('.sheet [data-act="log"]').boundingBox();
+  ok('batch 43: with seven record lines at 1920 × 1080, "Add to the record" lies inside the screen', rowsShown === 7 && !!box && box.y >= 0 && box.y + box.height <= 1080, { rowsShown, box });
+  await page.evaluate(() => localStorage.removeItem('family-hub-med-log'));
+  await page.context().close();
+
+  // the head's button: "Remind in 30 min", drawn only while a reminder shows (at 4:20 pm the morning doses' chip has gone from the header)
+  page = await open('look=glass&page=planner&timer=0', '16:20'); await meds(page);
+  const pm = await C(page).locator('.sheet [data-act="med-later"]').count(), chipPm = await med(page).count();
+  await page.context().close();
+  page = await open('look=glass&page=planner&timer=0', '07:30'); await meds(page);
+  const am = flat(await C(page).locator('.sheet [data-act="med-later"]').innerText().catch(() => ''));
+  ok('batch 43: with no reminder showing (4:20 pm) the sheet has no "Remind in 30 min"; with one (7:30 am) it reads "Remind in 30 min"', chipPm === 0 && pm === 0 && am === 'Remind in 30 min', { chipPm, pm, am });
+  await page.context().close(); }
+// ---- end batch 43 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
