@@ -1611,6 +1611,82 @@ try { const page = await open('look=glass&page=kid&kid=0');
     ok('75: Settings, Children, “Reading” offers Pictures and Words, and the middle child (set to the old “Both”) reads as Words', JSON.stringify(b) === JSON.stringify([['Pictures', 'false'], ['Words', 'true']]), b); });
 }
 // ---- end batch 75 ----
+// ---- batch 42: the older boys' page, buttons that answer ----
+// R-061: "Asked" answers a tap with its line and an Undo (at least 8 s) that takes the ask off the list and the notice off the phones;
+// "N to go" names a job of today's that covers it (or gets him closer); the locked Studio button rings the jobs that count for 3 s.
+// R-063: his week lists his own events first, through to Sunday, then the family's; an all-day event of several days stays to its last day.
+// (R-061's bedtime line went in with batch 71, R-064's "Talk to a parent" with batch 75; the board's Hat tile is in phase3.)
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`42: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const fold = (s) => String(s ?? '').replace(/[’‘]/g, '\'').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  // the page's line without its Undo button's word
+  const line = async (page) => fold(await K(page).locator('.says .toast:not([data-closing])').evaluate((t) => [...t.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')).catch(() => ''));
+  const setPts = (page, v) => page.evaluate(async (v) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); await c.hass.callService('input_number', 'set_value', { value: v }, { entity_id: k._e.points }); await c.updateComplete; await k.updateComplete; }, v);
+  const openAsks = (page) => page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' })).items.filter((i) => i.status === 'needs_action' && /^ask /.test(i.description ?? '')).length);
+  const undo = (page) => K(page).getByRole('button', { name: 'Undo', exact: true });
+
+  // 1. "Asked" on a reward: the line and its Undo; Undo takes it back
+  await step('asked, a reward', async () => { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await setPts(page, 300); await tab(page, 'rewards');
+    const row = K(page).locator('button.rw').filter({ hasText: 'Pick the family movie' }).first();
+    await row.click(); await page.waitForTimeout(300); await K(page).locator('.rw.ask[data-ask] [data-act="ask-send"]').click(); await page.waitForTimeout(700);
+    const asked0 = await openAsks(page); await page.clock.runFor(6000);
+    await row.click(); await page.waitForTimeout(300);
+    const m = await line(page), n = await undo(page).count(); await page.clock.runFor(7500); const still = await undo(page).count();
+    await row.click(); await page.waitForTimeout(300); await undo(page).click(); // (a fresh tap: the first line has had its 8 s) await page.waitForTimeout(700);
+    const asked1 = await openAsks(page), clear = await calls(page, 'notify\\.mobile_app_alex .*clear_notification'), m2 = await line(page), chip = await row.locator('[data-asked]').count();
+    await page.context().close();
+    ok('42 (R-061): a tap on an asked reward says “Asked. Waiting for a parent: Pick the family movie.” and offers “Undo”, still there 7.5 s on; Undo takes the ask off the list and its notice off the phone (“Undone. Not asked any more: Pick the family movie.”), and the row is no longer “Asked”',
+      m === 'Asked. Waiting for a parent: Pick the family movie.' && n === 1 && still === 1 && asked0 === 1 && asked1 === 0 && clear.length === 1 && m2 === 'Undone. Not asked any more: Pick the family movie.' && chip === 0, { m, n, still, asked0, asked1, clear, m2, chip }); });
+
+  // 2. "Asked" on a job that waits for a parent: the chip is a button (the row is still a parent's, with the PIN)
+  await step('asked, a job', async () => { const page = await open('look=glass&page=kid&kid=0&approve=1&jobsfrom=5&shuffle=0');
+    const row = K(page).locator('.board .job.row').filter({ hasText: 'Unpack the dishwasher' }).first();
+    await row.locator('.hit').click(); await page.waitForTimeout(800); await page.clock.runFor(6000);
+    const chip = row.locator('[data-act="asked"]'), n = await chip.count(), role = await chip.evaluate((b) => b.tagName).catch(() => '');
+    await chip.click(); await page.waitForTimeout(300);
+    const pad = await K(page).locator('fh-pin').count(), m = await line(page);
+    await undo(page).click(); await page.waitForTimeout(700);
+    const asked = await openAsks(page), m2 = await line(page), after = await row.locator('[data-asked]').count();
+    await page.context().close();
+    ok('42 (R-061): a job waiting for a parent: its “⏳ Asked” is a button; a tap says “Asked. Waiting for a parent: Unpack the dishwasher.” with Undo and opens no PIN pad, and Undo takes the ask back',
+      n === 1 && role === 'BUTTON' && pad === 0 && m === 'Asked. Waiting for a parent: Unpack the dishwasher.' && asked === 0 && m2 === 'Undone. Not asked any more: Unpack the dishwasher.' && after === 0, { n, role, pad, m, asked, m2, after }); });
+
+  // 3. "N to go" names a job of today's on his page
+  await step('N to go', async () => { const page = await open('look=glass&page=kid&kid=0&shuffle=0'); await setPts(page, 5); await tab(page, 'rewards');
+    const row = K(page).locator('button.rw').filter({ hasText: /\d+ to go/ }).first(), gap = Number((await row.locator('.cost').innerText()).match(/(\d+) to go/)?.[1]);
+    const names = (await K(page).locator('.board .job.row:not(.done) .t').allInnerTexts()).map((t) => fold(t));
+    await row.click(); await page.waitForTimeout(300); const m = await line(page);
+    await page.context().close();
+    const g = /^Saving up: (\d+) to go\. (.+) (would do it|gets you closer): \+(\d+)\.$/.exec(m);
+    ok('42 (R-061): a tap on a reward “N to go” says how many and names a job still to do on his page, with its points (“… would do it: +N.” or “… gets you closer: +N.”); “You’ll get there.” is gone',
+      !!g && Number(g[1]) === gap && names.some((x) => x.startsWith(g[2])) && (g[3] === 'would do it') === (Number(g[4]) >= gap) && !/get there/.test(m), { m, gap, names }); });
+
+  // 4. the locked Studio button rings the jobs that count
+  await step('studio ring', async () => { const page = await open(`look=glass&page=kid&plan=1&terms=1&first=1&kid=1`, '2026-11-10T16:20:00+08:00');
+    await K(page).locator('.hero .studio').click(); await page.waitForTimeout(400);
+    const r = await page.evaluate(`(() => { const k = ${kidEl}, root = k.shadowRoot, todo = k._block().dayTodo.map((c) => c.uid), rung = [...root.querySelectorAll('.job.row[data-ring]')].map((x) => x.dataset.uid);
+      const shown = [...root.querySelectorAll('.board .job.row')].map((x) => x.dataset.uid).filter((u) => todo.includes(u));
+      return { todo: todo.length, rung, shown, done: rung.filter((u) => root.querySelector('.job.row[data-uid="' + u + '"]').classList.contains('done')).length }; })()`);
+    const m = await line(page); await page.clock.runFor(3200); const after = await K(page).locator('[data-ring]').count();
+    await page.context().close();
+    ok('42 (R-061): a tap on the locked “Studio after your jobs” rings every job on his page that counts (none of them done) and says “These come first, then the Studio.”; the rings go after 3 s',
+      r.rung.length > 0 && r.done === 0 && r.shown.length === r.rung.length && r.shown.every((u) => r.rung.includes(u)) && m === 'These come first, then the Studio.' && after === 0, { ...r, m, after }); });
+
+  // 5. R-063: his week (made-up events; Tuesday 10 November)
+  await step('his week', async () => { const page = await open('look=glass&page=kid&kid=0&older=1&events=none&shuffle=0');
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'), h = c.hass, k = c.shadowRoot.querySelector('fh-kid'), at = (d, t) => `2026-11-${d}T${t}:00+08:00`;
+      for (const [d, a, b, t] of [[11, '09:00', '10:00', 'Fam A'], [11, '17:00', '18:00', 'Fam B'], [12, '09:00', '10:00', 'Fam C'], [12, '17:00', '18:00', 'Fam D'], [13, '09:00', '10:00', 'Fam E'], [13, '17:00', '18:00', 'Fam F']])
+        await h.callService('calendar', 'create_event', { summary: t, start_date_time: at(d, a), end_date_time: at(d, b) }, { entity_id: 'calendar.family' });
+      await h.callService('calendar', 'create_event', { summary: 'Saturday match', start_date_time: at(14, '09:00'), end_date_time: at(14, '10:00') }, { entity_id: k._e.calendar });
+      await h.callService('calendar', 'create_event', { summary: 'School camp', start_date: '2026-11-09', end_date: '2026-11-12' }, { entity_id: k._e.calendar });
+      await k._loadWeek(); await k.updateComplete; });
+    await tab(page, 'week');
+    const rows = (await K(page).locator('.tabbody .wk').allInnerTexts()).map((t) => fold(t));
+    await page.context().close();
+    const iSat = rows.findIndex((t) => /Saturday match/.test(t)), iFam = rows.findIndex((t) => /Fam A/.test(t)), camp = rows.find((t) => /School camp/.test(t)) ?? '';
+    ok('42 (R-063): with six family events before his own Saturday event, his week holds the Saturday event, before the family’s', iSat >= 0 && iFam >= 0 && iSat < iFam, rows);
+    ok('42 (R-063): a three-day event that began yesterday is still listed on its second day, as today, “day 2 of 3”', /^Today\b/.test(camp) && /day 2 of 3/.test(camp), rows); });
+}
+// ---- end batch 42 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

@@ -15,7 +15,7 @@ import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
 import { KID_SAY, kidRest, ownDevice } from './pin';
 import { spark } from './sparks';
 import { icon } from './icons';
-import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
+import { BRING_HEAD, HAT_LINE, bringCss, bringTile, tileOf } from './bring';
 import { tipOfThing } from './weather';
 
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -570,7 +570,7 @@ export class FhMorning extends LitElement {
             <div class="klow">
               ${gone ? html`<div class="lchip" data-part="leaves"><span>Left</span></div>`
                 : differs ? html`<div class="lchip" data-part="leaves"><span class="lmins">${kl > 0 ? `${kl} min` : 'Time to go!'}</span><span class="lt">leave ${t12(lv.at)}${lv.why !== 'school' ? ` · ${lv.why}` : ''}</span></div>` : nothing}
-              ${bring.length ? html`<div class="tiles" data-part="bring" role="group" aria-labelledby=${`bring-${i}`}><span class="label bhead" id=${`bring-${i}`} data-bringhead>${BRING_HEAD}</span>${bring.map(bringTile)}</div>` : nothing}
+              ${bring.length ? html`<div class="tiles" data-part="bring" role="group" aria-labelledby=${`bring-${i}`}><span class="label bhead" id=${`bring-${i}`} data-bringhead>${BRING_HEAD}</span>${bring.map((x) => bringTile(x, this.uv >= 3 ? (e: Event) => { sfx('tap'); this._answer(k, HAT_LINE, e.currentTarget as Element); } : undefined))}</div>` : nothing}
             </div>
           </section>`;
         })}

@@ -10,7 +10,7 @@ import { spendAndOwe, undoSpend, FREE_UNDO_MS, keepSpend, keptSpends, dropSpend,
 import { spentThisWeek, noteSpend, unnoteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, FIRST_SAY, firstWords, showLine, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, FIRST_SAY, firstWords, showLine, readMs, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp, keep, kept } from './house';
 import { keepTimer, keptTimer, paying, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
@@ -18,7 +18,7 @@ import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
-import { answerToldHere, askParse, askReady, newAskId, sendAsk, waitsForParent, type Answer, type Ask, type Verdict } from './approve';
+import { answerToldHere, askParse, askReady, newAskId, sendAsk, takeBackAsk, waitsForParent, type Answer, type Ask, type Verdict } from './approve';
 /** a line of the asks list, as Home Assistant gives it */
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
@@ -59,6 +59,22 @@ export const TALK = 'Talk to a parent';
 export const FEEL_OPEN_MS = 20_000;
 /** (batch 75) a reading child's Studio button while his jobs come first: no count (the day ring is the page's one count) */
 export const STUDIO_AFTER = 'Studio after your jobs';
+/** (batch 42, R-061) a tap on that locked button: the jobs that count are ringed, and this line says so. In the morning window it says when */
+export const STUDIO_FIRST = 'These come first, then the Studio.';
+export const STUDIO_PM = 'The Studio opens this afternoon.';
+/** (batch 42) how long the jobs that count stay ringed */
+export const RING_MS = 3000;
+/** (batch 42, R-061) a tap on "Asked": the line and its Undo stand at least this long (section 4: a way back lasts 8 s) */
+export const ASK_UNDO_MS = 8000;
+/** (batch 42, R-061) what "N to go" says: a job of today's that covers it, else the one that gets him closest */
+export const coverWords = (gap: number, left: { summary: string; pts: number }[]): string => {
+  const pay = left.filter((c) => c.pts > 0);
+  if (!pay.length) return 'Today’s jobs are done: more tomorrow.';
+  const fit = pay.filter((c) => c.pts >= gap).sort((x, y) => x.pts - y.pts)[0];
+  if (fit) return `${fit.summary} would do it: +${fit.pts}.`;
+  const big = [...pay].sort((x, y) => y.pts - x.pts)[0];
+  return `${big.summary} gets you closer: +${big.pts}.`;
+};
 const PART_PIC: Record<Slot, string> = { am: '☀️', after: '🎒', bed: '🌙', any: '🕐' };
 const FEELINGS: [string, string][] = [['😄', 'great'], ['🙂', 'good'], ['😐', 'okay'], ['😟', 'worried'], ['😢', 'sad']];
 /** Pre-readers get three big faces and hear the question. */
@@ -411,6 +427,11 @@ export class FhKid extends LitElement {
     .job.done .t { color: var(--ink-done, var(--ink3)); text-decoration: line-through; }
     .job .t { flex: 1; font-size: var(--fs-3); font-weight: var(--w-semi, 600); }
     .plus { font-size: var(--fs-2); font-weight: var(--w-heavy, 800); padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--kid) 22%, transparent); white-space: nowrap; }
+    /* (batch 42, R-061) "Asked" is a button (its line offers Undo); the locked Studio button rings the jobs that count; the line's Undo */
+    button.askchip { border: 0; color: inherit; font-family: inherit; cursor: pointer; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .board .job button.askchip { padding: 2px 10px; }
+    .job.row[data-ring], .fold[data-ring] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 70%, transparent); border-radius: 14px; animation: firstnod var(--m-4, 400ms) var(--e-out, ease) 1; }
+    .toast .tundo { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, .2); color: #fff; font: inherit; font-weight: var(--w-bold, 700); cursor: pointer; }
     .grow { background: color-mix(in srgb, var(--ok) 18%, transparent); }
     /* one filled button on the page: the timer of the job to do now. Any other timer is an outlined one. */
     .play { height: 44px; /* token */ padding: 0 16px; border-radius: 999px; background: var(--chip-strong); color: var(--ink); box-shadow: inset 0 0 0 2px var(--primary); font-weight: var(--w-bold, 700); font-size: var(--fs-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -648,7 +669,7 @@ export class FhKid extends LitElement {
     hass: { attribute: false }, kid: { attribute: false }, art: { attribute: false }, familyCalendars: { attribute: false }, calRules: { attribute: false }, pin: {}, owed: {}, asks: { attribute: false }, notes: {}, morning: { type: Boolean }, leaveAt: { type: Number }, bring: { attribute: false }, _notes: { state: true }, _noteDone: { state: true }, _asked: { state: true }, jarTarget: { type: Number }, jarReward: {},
     privateWords: { attribute: false }, quiet: { type: Boolean }, ask: { type: Boolean }, oneAtATime: { type: Boolean }, routineFirst: { type: Boolean }, signOff: {}, _opening: { state: true }, studioWait: { type: Boolean }, nightStart: {}, termEnds: { attribute: false }, _term: { state: true }, _showAll: { state: true }, _tabPicked: { state: true }, _hold: { state: true },
     _chores: { state: true }, _noList: { state: true }, _openPick: { state: true }, _events: { state: true }, _saving: { state: true }, _jump: { state: true }, _bursts: { state: true }, _confetti: { state: true },
-    _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
+    _studio: { state: true }, _celebrate: { state: true }, _pinAsk: { state: true }, _uhFrac: { state: true }, _visit: { state: true }, _jh: { state: true }, _msg: { state: true }, _msgAct: { state: true }, _ring: { state: true }, _practice: { state: true }, _now: { state: true }, _feel: { state: true }, _tab: { state: true }, _days: { state: true },
     _drawn: { state: true }, _spend: { state: true }, _held: { state: true }, _owed: { state: true }, _lines: { state: true }, _spentN: { state: true }, _jarBase: { state: true }, _jarOpen: { state: true }
   };
 
@@ -688,6 +709,13 @@ export class FhKid extends LitElement {
   private _opening = '';
   private _openingT?: number;
   private _firstT?: number;
+  /** (batch 42) the jobs the locked Studio button rang, by uid, for RING_MS */
+  private _ring = new Set<string>();
+  private _ringT?: number;
+  /** (batch 42) an ask the page's line offers to take back (its id), and that line's words: another line takes the offer away */
+  private _msgAct = '';
+  private _actMsg = '';
+  private _undoingAsk = false;
   /** the style studio waits for the day's jobs (the card's `studio_after_jobs`, one rule for every child: 0.38.31) */
   studioWait = true;
   /** (batch 17, R-059) when the night screen starts (the card's `night.start`, "21:00" when none is set): a child's page says "Night time." from then, not from his bedtime */
@@ -1062,7 +1090,7 @@ export class FhKid extends LitElement {
     // (batch 31) a failure he has not put right outlives the page: the card keeps it until it is pressed
     if (this.kid) this._handOn(this.kid); showLine(this, this._put, '');
     this._madeHere.clear(); // (batch 34) the page is left: its spends' Undo now asks for the PIN
-    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); clearTimeout(this._firstT); clearTimeout(this._openingT); this._opening = ''; this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = ''; document.removeEventListener('visibilitychange', this._seenAgain); }
+    super.disconnectedCallback(); this._unlockOff?.(); this._unlockOff = undefined; this._reachRo?.disconnect(); this._reachRo = undefined; clearTimeout(this._lapseT); clearTimeout(this._nudgeT); clearTimeout(this._firstT); clearTimeout(this._ringT); this._ring = new Set(); clearTimeout(this._openingT); this._opening = ''; this._unsub?.(); this._unsub = undefined; this._subFor = ''; clearInterval(this._tick); clearTimeout(this._jarShut); clearTimeout(this._holdT); this._hold = null; this._gate = null; this._doneAfterHold = ''; this._saidAll = ''; this._visit = false; this._uhStop(); clearTimeout(this._jhT); clearTimeout(this._visitT); this._jh = ''; this._noteDone = false; this._heldVisit.clear(); this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = ''; document.removeEventListener('visibilitychange', this._seenAgain); }
 
   private get _e() { return kidEntities(this.kid); }
   private get _star(): number { return this.kid.star ?? 10; }
@@ -1217,7 +1245,7 @@ export class FhKid extends LitElement {
           const priv = isPrivate(this.privateWords, { title, location: String(r.location ?? ''), description: String(r.description ?? '') });
           if (priv && c.family) continue;
           const rule = this.calRules.find((x) => x.entity === c.id); if (!priv && rule && !calShows(rule, title)) continue;
-          out.push({ title: priv ? 'Private' : title, priv, start: r.start?.date ? new Date(`${r.start.date}T00:00:00`) : new Date(r.start.dateTime), end: r.end?.dateTime ? new Date(r.end.dateTime) : undefined, allDay: !!r.start?.date, family: c.family });
+          out.push({ title: priv ? 'Private' : title, priv, start: r.start?.date ? new Date(`${r.start.date}T00:00:00`) : new Date(r.start.dateTime), end: r.end?.dateTime ? new Date(r.end.dateTime) : r.end?.date ? new Date(`${r.end.date}T00:00:00`) : undefined, allDay: !!r.start?.date, family: c.family }); // (batch 42) an all-day event's end is the day after its last
         }
       } catch { /* ignore */ }
     }));
@@ -1335,7 +1363,7 @@ export class FhKid extends LitElement {
     }
     if (!done && !viaPin && this._jobWaits(c)) {
       // asked already: a second tap is for a parent who is standing there
-      if (this._jobAsked(c)) { if (this.pin && this._picMode && kidRest()) { say(KID_SAY); return; } if (this.pin) this._pinAsk = { reason: `A parent is here: tick “${c.summary}”?`, run: () => this._tickHere(c), kid: this._picMode, strict: this.signOff !== 'big' }; else this._say(`Asked. Waiting for a parent: ${c.summary}.`); return; }
+      if (this._jobAsked(c)) { if (this.pin && this._picMode && kidRest()) { say(KID_SAY); return; } if (this.pin) this._pinAsk = { reason: `A parent is here: tick “${c.summary}”?`, run: () => this._tickHere(c), kid: this._picMode, strict: this.signOff !== 'big' }; else { const a = this._asked.find((x) => x.k === 'job' && x.uid === c.uid); if (a && !this._picMode) this._sayAsked(a); else this._say(`Asked. Waiting for a parent: ${c.summary}.`); } return; }
       // (batch 73) no phones to ask: a parent ticks it here with the PIN (his own pad in picture mode); with no PIN set nothing guards it
       // (the review) a strict pad: a parent's open window does not let him tick his own waiting jobs
       if (!this._askOn) { if (this.pin) { if (this._picMode && kidRest()) { say(KID_SAY); return; } this._pinAsk = { reason: `A parent ticks “${c.summary}”.`, strict: true, run: () => { const cur = this._chores.find((x) => x.uid === c.uid); if (cur && cur.status !== 'completed') void this._doToggle(cur, false, lsGet<Record<string, number>>('fh-ticks', {})); }, kid: this._picMode }; return; } }
@@ -1498,6 +1526,9 @@ export class FhKid extends LitElement {
     const have = this._have();
     // (batch 33's review) on the youngest's page a row that carries a parent's "Not yet" says it first, in the same one line
     const say = (m: string, by?: Element): void => sayLine(this._picMode && this._notYet(r.name) ? `A parent said not yet. Your stars are safe. ${m}` : m, by);
+    // (batch 42, R-061) "⏳ Asked" answers first, whatever his points now: a reader's line offers Undo
+    const asked = this._asked.find((a) => a.k === 'reward' && a.name === r.name);
+    if (asked && !this._picMode) { this._sound('tap'); this._sayAsked(asked); return; }
     if (this._capped(r)) {
       // a limit is a rule of the game, said kindly: nothing red, and when it comes back
       const m = `You’ve had ${r.name} this week. It comes back on ${backDay(this._now)}.`;
@@ -1507,7 +1538,8 @@ export class FhKid extends LitElement {
     if (have < r.cost) {
       this._sound('locked');
       if (this._picMode) say(`${r.name}. Not yet! ${Math.ceil((r.cost - have) / this._star)} more stars.`);
-      this._say(`Saving up: ${this._picMode ? `${Math.ceil((r.cost - have) / this._star)} more stars` : `${r.cost - have} to go`}. You’ll get there.`);
+      // (batch 42, R-061) a reader's "N to go" names a job of today's that covers it
+      this._say(this._picMode ? `Saving up: ${Math.ceil((r.cost - have) / this._star)} more stars. You’ll get there.` : `Saving up: ${r.cost - have} to go. ${coverWords(r.cost - have, this._chores.filter((c) => c.status !== 'completed' && !this._jobAsked(c)))}`);
       return;
     }
     this._sound('tap');
@@ -1674,7 +1706,30 @@ export class FhKid extends LitElement {
   }
   /** (batch 31) his line, on the card's reading time: the page holds no timer of its own for it */
   private _say(m: string): void { showLine(this, this._put, m); }
-  private _put = (m: string): void => { this._msg = m; };
+  private _put = (m: string): void => { this._msg = m; if (m !== this._actMsg) { this._msgAct = ''; this._actMsg = ''; } };
+  /** (batch 42, R-061) "Asked" answers a tap: the line says whom it waits for and offers Undo, for at least ASK_UNDO_MS */
+  private _sayAsked(a: Ask): void {
+    const m = `Asked. Waiting for a parent: ${a.name}.`;
+    this._actMsg = m; showLine(this, this._put, m, Math.max(ASK_UNDO_MS, readMs(m))); this._msgAct = a.id;
+  }
+  /** (batch 42, R-061) Undo on an ask: its open line comes off the list and the notice off the phones; nothing was spent or ticked */
+  private async _undoAsk(id: string): Promise<void> {
+    const a = this._asked.find((x) => x.id === id);
+    if (!a || !this.hass || this._undoingAsk) return;
+    this._undoingAsk = true; this._msgAct = ''; this._actMsg = '';
+    try {
+      const r = await inTime(takeBackAsk(this.hass, this.asks ?? {}, id));
+      if (r === 'gone') { this._failed('gone'); return; }
+      this._asked = this._asked.filter((x) => x.id !== id); this._sound('tap'); this._say(`Undone. Not asked any more: ${a.name}.`);
+    } catch (err) { this._failed(err instanceof SlowError ? 'slow' : 'undo'); }
+    finally { this._undoingAsk = false; }
+  }
+  /** (batch 42, R-061) the locked Studio button rings the jobs that count (and a folded part of the day that holds one), for RING_MS */
+  private _ringJobs(uids: string[]): void {
+    this._ring = new Set(uids); clearTimeout(this._ringT);
+    this._ringT = window.setTimeout(() => { this._ring = new Set(); }, RING_MS);
+    void this.updateComplete.then(() => { for (const l of this.renderRoot.querySelectorAll<HTMLElement>('.blist, .list')) l.querySelector<HTMLElement>('[data-ring]')?.scrollIntoView({ block: 'nearest', behavior: motion(this, '--m-4').travel ? 'smooth' : 'auto' }); });
+  }
   /** (batch 31) the failures he has not put right, one for each thing (a job by its uid, 'send', 'look' for the Studio's), handed to
    *  the card when the page goes or the dock turns it to another child. A later save of the same thing takes its own back, no other */
   private _lost = new Map<string, { id: string; m: string; uid?: string; want?: Chore['status'] }>();
@@ -1717,7 +1772,7 @@ export class FhKid extends LitElement {
       ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : term ? this._termCard(term) : nothing}
       ${this._days ? this._daysSheet() : nothing}
       ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
-      <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}</div>` : nothing}</div>
+      <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}${this._msgAct && msg === this._actMsg && this._asked.some((a) => a.id === this._msgAct) ? html`<button class="tundo tap" data-act="ask-undo" @click=${(e: Event) => { e.stopPropagation(); void this._undoAsk(this._msgAct); }}>Undo</button>` : nothing}</div>` : nothing}</div>
     </div>`;
   }
 
@@ -1755,7 +1810,10 @@ export class FhKid extends LitElement {
           <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? (this._picMode ? `My look: ${left} job${left === 1 ? '' : 's'} to go first` : STUDIO_AFTER) : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
-            if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens this afternoon.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
+            if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens this afternoon.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`);
+              // (batch 42, R-061) a reader's tap rings the jobs that count, and one line says so (in the morning window, when it opens)
+              else if (amShut) this._say(STUDIO_PM); else { this._ringJobs(this._block().dayTodo.map((c) => c.uid)); this._say(STUDIO_FIRST); }
+              return; }
             this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), amShut ? 'My look this afternoon' : wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : amShut ? html`${icon('lock', 20)}Studio this afternoon` : wait ? html`${icon('lock', 20)}${STUDIO_AFTER}` : html`${icon('palette', 20)}Style studio`}</button></div>`;
       })()}
     </section>`;
@@ -1936,7 +1994,7 @@ export class FhKid extends LitElement {
       ${line ? this._firstLine(firstN) : nothing}<div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
     const routines = parts.length ? html`${order.map((p) => p.s === open
       ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}" ?data-past=${past(p.s)}><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
-      : html`<button class="fold tap" data-fold=${p.s} ?data-past=${past(p.s)} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap');
+      : html`<button class="fold tap" data-fold=${p.s} ?data-past=${past(p.s)} ?data-ring=${p.items.some((c) => this._ring.has(c.uid))} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap');
         // (batch 75) a part that is over opens below the rest: bring its heading into view
         void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`#bpart-${p.s}`)?.scrollIntoView({ block: 'nearest', behavior: motion(this, '--m-4').travel ? 'smooth' : 'auto' })); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${partWords(p.s, leftOf(p.items)).split(' · ')[1]}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
       : html`<span class="bnone">No routine today.</span>`;
@@ -1976,7 +2034,7 @@ export class FhKid extends LitElement {
    *  child's page only: the youngest's page keeps his routine alone, and his column of the board shows him the same pictures and says them. */
   private _bringRow(am: number | null): TemplateResult | typeof nothing {
     if (am == null || this._picMode || !this.bring.length) return nothing;
-    return html`<div class="bring" data-bring role="group" aria-label=${`${BRING_HEAD}: ${this.bring.map((x) => tileOf(x)[1]).join(', ')}`}><span class="label" aria-hidden="true">${BRING_HEAD}</span>${this.bring.map(bringTile)}</div>`;
+    return html`<div class="bring" data-bring role="group" aria-label=${`${BRING_HEAD}: ${this.bring.map((x) => tileOf(x)[1]).join(', ')}`}><span class="label" aria-hidden="true">${BRING_HEAD}</span>${this.bring.map((x) => bringTile(x))}</div>`;
   }
 
   /** (batch 37, R-032) wind-down: the day's family jobs, still to tick, in one quiet line of their own under the bedtime routine. They never join the
@@ -2130,7 +2188,7 @@ export class FhKid extends LitElement {
     const d = c.status === 'completed', p = this._practice?.uid === c.uid ? this._practice : null;
     const left = p ? Math.max(0, p.end - this._now.getTime()) : 0, lk = this._locked(c);
     // (batch 75) every reading child's job has its small picture beside its name (quicker to find): older mode and "Words" no longer take it away
-    return html`<div class="job row ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${big ? 'big' : ''} ${soon ? 'soonjob' : ''}" data-uid=${c.uid} ?data-locked=${lk} style="padding-right:10px" @pointerdown=${this._press} @click=${() => this._toggle(c)}>
+    return html`<div class="job row ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${big ? 'big' : ''} ${soon ? 'soonjob' : ''}" data-uid=${c.uid} ?data-locked=${lk} ?data-ring=${this._ring.has(c.uid)} style="padding-right:10px" @pointerdown=${this._press} @click=${() => this._toggle(c)}>
       <button class="tap hit" aria-pressed=${String(d)} aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing}>
         <span class="box check">${d ? tickSvg(big ? 26 : 18) : nothing}</span>
         <span class="jpic" style="font-size:${big ? 40 : 28}px" aria-hidden="true">${picFor(c)}</span>
@@ -2139,7 +2197,9 @@ export class FhKid extends LitElement {
         : (c.lane === 'grow' || c.song) && c.minutes && this._mayStart(c) ? html`<button class="play tap" aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing} aria-label="Start ${c.minutes} minute timer" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startPractice(c); }}>▶ ${c.minutes} min</button>`
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
-      ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
+      ${!d && this._jobAsked(c) ? (() => { const a = this._asked.find((x) => x.k === 'job' && x.uid === c.uid)!;
+        // (batch 42, R-061) "Asked" is a button: the line says whom it waits for, with Undo (the rest of the row is still a parent's, with the PIN)
+        return html`<button class="plus askchip tap" data-asked data-act="asked" aria-label=${`Asked a parent: ${c.summary}`} @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._sound('tap'); this._sayAsked(a); }}>⏳ Asked</button>`; })() : nothing}
       ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) ? html`<span class="plus grow">🌱</span>` : nothing}
     </div>`;
   }
@@ -2355,9 +2415,19 @@ export class FhKid extends LitElement {
   }
 
   private _weekBody(): TemplateResult {
-    // a timed event leaves the list when it finishes (when it has no end, an hour after it starts); an all-day one stays for its day
-    const today = new Date(), over = (e: KEvent): number => (e.end && !isNaN(e.end.getTime()) ? e.end.getTime() : e.start.getTime() + 3_600_000);
-    const evs = this._events.filter((e) => e.allDay ? e.start >= startOfDay(today) : over(e) > today.getTime()).slice(0, 5);
+    // a timed event leaves the list when it finishes (when it has no end, an hour after it starts); an all-day one stays to the end of its
+    // last day (batch 42, R-063: an event of several days is still on the list on its second day)
+    const today = new Date(), t0 = startOfDay(today), DAY = 86_400_000;
+    const over = (e: KEvent): number => (e.end && !isNaN(e.end.getTime()) ? e.end.getTime() : e.start.getTime() + (e.allDay ? DAY : 3_600_000));
+    // a running event is shown on today, not on the day it began
+    const on = (e: KEvent): Date => (e.start < t0 ? t0 : e.start);
+    const live = this._events.filter((e) => over(e) > (e.allDay ? t0.getTime() : today.getTime())).sort((x, y) => on(x).getTime() - on(y).getTime());
+    // (batch 42, R-063) his own events first, through to Sunday; then the family's (and anything of his after Sunday), each in time order
+    const monday = addDays(t0, ((7 - t0.getDay()) % 7) + 1), mine = live.filter((e) => !e.family && on(e) < monday);
+    const evs = [...mine, ...live.filter((e) => !mine.includes(e))].slice(0, 5);
+    // "day 2 of 3" while an all-day event of several days runs
+    const dayOf = (e: KEvent): string => { if (!e.allDay || !e.end) return ''; const n = Math.round((startOfDay(e.end).getTime() - startOfDay(e.start).getTime()) / DAY), i = Math.round((t0.getTime() - startOfDay(e.start).getTime()) / DAY) + 1;
+      return n > 1 && i >= 1 && i <= n ? `day ${i} of ${n}` : ''; };
     const label = (d: Date): string => {
       if (sameDay(d, today)) return 'Today';
       const n = Math.round((startOfDay(d).getTime() - startOfDay(today).getTime()) / 86_400_000);
@@ -2365,7 +2435,7 @@ export class FhKid extends LitElement {
     };
     if (this._picMode) {
       // three pictures, each with its sleeps as moons: a tap reads it out
-      const sleeps = (d: Date): number => Math.max(0, Math.round((startOfDay(d).getTime() - startOfDay(today).getTime()) / 86_400_000));
+      const sleeps = (d: Date): number => Math.max(0, Math.round((startOfDay(d).getTime() - t0.getTime()) / DAY));
       const words = (n: number): string => (n === 0 ? 'Today' : `${n} sleep${n > 1 ? 's' : ''}`);
       return html`${this._wind ? html`<span class="label">Coming up</span>` : nothing}
         ${evs.length ? html`<div class="soon">${evs.slice(0, 3).map((e) => { const n = sleeps(e.start); if (e.priv) return html`<span class="soonpic" role="img" aria-label="Private: ${words(n)}${e.allDay ? '' : `, ${fmtTime(e.start)}`}"><span class="e" aria-hidden="true">🔒</span><span class="pt">Private</span>
@@ -2375,9 +2445,9 @@ export class FhKid extends LitElement {
           : html`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
     }
     return html`${this._wind ? html`<span class="label">${`${this.kid.name}’s week`}</span>` : nothing}
-      ${evs.length ? evs.map((e, i) => html`<div class="wk"><span class="d">${i && label(evs[i - 1].start) === label(e.start) ? '' : label(e.start)}</span>
+      ${evs.length ? evs.map((e, i) => html`<div class="wk"><span class="d">${i && label(on(evs[i - 1])) === label(on(e)) ? '' : label(on(e))}</span>
         <span style="flex:1;font-weight:var(--w-semi, 600);display:flex;gap:6px;align-items:baseline"><span class="init sm" style="--c:${e.family ? 'var(--p-family)' : 'var(--kid)'};align-self:center" role="img" aria-label=${e.family ? 'Family' : this.kid.name}>${e.family ? 'F' : this.kid.name[0]}</span>
-          <span>${e.title}${e.allDay ? '' : html` <span class="muted" style="font-weight:500">· ${fmtTime(e.start)}</span>`}</span></span></div>`)
+          <span>${e.title}${e.allDay ? (dayOf(e) ? html` <span class="muted" style="font-weight:500" data-dayof>· ${dayOf(e)}</span>` : '') : e.start < t0 ? '' : html` <span class="muted" style="font-weight:500">· ${fmtTime(e.start)}</span>`}</span></span></div>`)
         : html`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
   }
 

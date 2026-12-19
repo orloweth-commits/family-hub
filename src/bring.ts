@@ -15,9 +15,14 @@ export const tileOf = (item: string): [string, string] => {
 export const BRING_HEAD = 'Bring and wear';
 /** (batch 29, R-048) One tile: Weather's own drawing where Weather advises the same thing (so the hat is one picture everywhere), else the
  *  emoji. The picture is sized by the tile's `.te` font size. */
-export const bringTile = (item: string): TemplateResult => {
+/** (batch 42, R-061) what the morning board's Hat tile (a UV day's one tile for a hat and sunscreen) says when it is tapped */
+export const HAT_LINE = 'Hat and sunscreen today: the sun is strong.';
+export const bringTile = (item: string, onHat?: (e: Event) => void): TemplateResult => {
   const [pic, name] = tileOf(item), tip = tipOfThing(name);
-  return html`<span class="tile" data-thing=${name}><span class="te" aria-hidden="true">${tip ? tipArt(tip) : pic}</span><span class="tl">${name}</span></span>`;
+  const inner = html`<span class="te" aria-hidden="true">${tip ? tipArt(tip) : pic}</span><span class="tl">${name}</span>`;
+  // (batch 42, R-061) on a UV day the board's Hat tile is a button that says what it is for; every other tile only shows
+  return onHat && name === 'Hat' ? html`<button class="tile tap" data-thing=${name} data-act="hat" aria-label="Hat: why?" @click=${onHat}>${inner}</button>` : html`<span class="tile" data-thing=${name}>${inner}</span>`;
 };
 /** Weather's drawing sits in the emoji's place at the emoji's size */
-export const bringCss = css`.tile .te .tipart { width: 1.1em; height: 1.1em; display: block; }`;
+export const bringCss = css`.tile .te .tipart { width: 1.1em; height: 1.1em; display: block; }
+  button.tile { border: 0; color: inherit; font-family: inherit; cursor: pointer; }`;
