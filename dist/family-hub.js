@@ -16459,23 +16459,25 @@ const zb = async (a) => {
     const r = !!this._q?.next && this._q.next.name === this._fedName;
     if (!(t || s) && (!this._q || r) || !t && !s && this._fedFor === o) return !1;
     const n = this._nextPick();
-    return n ? (this._fedFor = o, this._fedName = n.name, n.done = !0, n.fed = Date.now(), n.room = e.entity_id, n.behind = t || s ? "" : this._trackOf(e), this._saveJuke({ picks: [...i.picks] }), this._lastUri = n.uri, Ki(this._h, e.entity_id, n.uri, t || s ? "play" : this._q?.next ? "replace_next" : "add").catch((l) => this._oops(`Couldn’t queue ${n.name}`, l)), this._qKey = "", !0) : !1;
+    return n ? (this._fedFor = o, this._fedName = n.name, n.done = !0, n.fed = Date.now(), n.room = e.entity_id, n.behind = this._trackOf(e), this._saveJuke({ picks: [...i.picks] }), this._lastUri = n.uri, Ki(this._h, e.entity_id, n.uri, t || s ? "play" : this._q?.next ? "replace_next" : "add").catch((l) => this._oops(`Couldn’t queue ${n.name}`, l)), this._qKey = "", !0) : !1;
   }
   /** What a room shows as its song: the one thing compared to know that it has moved on. */
   _trackOf(t) {
     return String(t.attributes.media_content_id ?? t.attributes.media_title ?? "");
   }
-  /** Follow each pick handed to a room (batch 45, R-085): it is up next while the room stays on the song it was queued behind, playing once the room has
-   *  moved on to it, and played only after that (a song when the room moves on again or stops; a playlist or album when a later pick has begun). */
+  /** Follow each pick handed to a room (batch 45, R-085): it is up next while the room still shows the song it showed when the pick was handed over, playing
+   *  once the room has moved on from that, and played only after (a song when the room moves on again or stops; a playlist or album when a later pick
+   *  has begun or the room stops). A pick an older one of the same room is still waiting behind has had its turn once the later one begins. */
   _pickWatch() {
     const t = this._juke;
     let e = !1;
-    for (const i of t.picks) {
-      if (!i.done || i.over || !i.fed || !i.room) continue;
-      const s = this.hass?.states[i.room];
-      if (!s) continue;
-      const o = s.state === "playing" || s.state === "paused" || s.state === "buffering", r = this._trackOf(s);
-      i.seen ? (i.type && i.type !== "track" ? !o || t.picks.some((n) => n !== i && n.room === i.room && (n.fed ?? 0) > (i.fed ?? 0) && n.seen) : !o || r !== i.as) && (i.over = !0, e = !0) : o && (!i.behind || r !== i.behind) && (i.seen = !0, i.as = r, e = !0);
+    const i = (s) => t.picks.some((o) => o !== s && o.room === s.room && (o.fed ?? 0) > (s.fed ?? 0) && o.seen);
+    for (const s of t.picks) {
+      if (!s.done || s.over || !s.fed || !s.room) continue;
+      const o = this.hass?.states[s.room];
+      if (!o) continue;
+      const r = o.state === "playing" || o.state === "paused" || o.state === "buffering", n = this._trackOf(o);
+      s.seen ? (!r || i(s) || (!s.type || s.type === "track") && n !== s.as) && (s.over = !0, e = !0) : r && n !== (s.behind ?? "") ? (s.seen = !0, s.as = n, e = !0) : i(s) && (s.over = !0, e = !0);
     }
     e && this._saveJuke({ picks: [...t.picks] });
   }

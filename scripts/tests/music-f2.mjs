@@ -572,6 +572,13 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
     ok('batch 45: a pick that starts a quiet room reads “Playing” while it plays, and “Played” once the room has stopped', state === 'playing' && playing.word === 'Playing' && !playing.grey && played.word === 'Played' && played.grey, { state, playing, played });
     return page; });
 
+  await line('batch 45: a pick that starts a paused room (its old song still shown) reads “Playing” once the room plays it, never “Played” while it plays', async (keep) => {
+    const page = keep(await open('page=music')); await mus(page, `(m) => { m._coach = false; m._tab = 'juke'; m._focus = 'media_player.kitchen'; }`); await page.waitForTimeout(500);
+    await song(page, 'kitchen', 'Dance Mode', 'x://1', 'paused'); await page.waitForTimeout(400); await stopped(page);
+    await add(page, 'Steer', 'apple_music://track/105'); await tick(page, 2000); const playing = await at(page, 'Steer'), room = await mus(page, `(m) => [m.hass.states['media_player.kitchen'].state, m.hass.states['media_player.kitchen'].attributes.media_content_id]`);
+    ok('batch 45: a pick that starts a paused room (its old song still shown) reads “Playing” once the room plays it, never “Played” while it plays', room[0] === 'playing' && /track\/105/.test(room[1]) && playing.word === 'Playing' && !playing.grey, { room, playing });
+    return page; });
+
   // Music's coach lines
   const hint = (page) => M(page).locator('.hint[data-on]').innerText().catch(() => ''), teach = (page) => M(page).locator('.panel').getAttribute('data-teach');
   const q = (page) => M(page).getByRole('button', { name: 'How this view works' });

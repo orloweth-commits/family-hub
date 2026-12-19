@@ -14,7 +14,7 @@ import { LINES, houseVoice, lineReady, voiceReady, speechReady } from './voice';
 import { parentUnlocked } from './pin';
 
 type Tab = 'rooms' | 'search' | 'shelves' | 'juke' | 'radio' | 'call' | 'next';
-/** A jukebox pick. `done`: handed to a room. (batch 45, R-085) `fed`: when; `room`: where; `behind`: the song it was queued behind ('' when it started a quiet room);
+/** A jukebox pick. `done`: handed to a room. (batch 45, R-085) `fed`: when; `room`: where; `behind`: what the room showed as its song then (the song it was queued behind, or what a quiet room last held);
  *  `seen`: the room has moved on to it; `as`: what the room showed then; `over`: it has finished. */
 interface Pick extends MediaHit { who: string; t: number; done?: boolean; fed?: number; room?: string; behind?: string; seen?: boolean; as?: string; over?: boolean }
 interface Juke { day: string; on: boolean; who: string; picks: Pick[] }
@@ -1461,7 +1461,7 @@ export class FhMusic extends LitElement {
     if (!ended && !idle && this._fedFor === track) return false; // one pick queued per song: the queue has not caught up yet
     const n = this._nextPick(); if (!n) return false;
     this._fedFor = track; this._fedName = n.name;
-    n.done = true; n.fed = Date.now(); n.room = p.entity_id; n.behind = ended || idle ? '' : this._trackOf(p); this._saveJuke({ picks: [...j.picks] }); this._lastUri = n.uri;
+    n.done = true; n.fed = Date.now(); n.room = p.entity_id; n.behind = this._trackOf(p); this._saveJuke({ picks: [...j.picks] }); this._lastUri = n.uri;
     // nothing playing: start it. Otherwise it follows the current song, replacing whatever else was queued.
     play(this._h, p.entity_id, n.uri, ended || idle ? 'play' : this._q?.next ? 'replace_next' : 'add').catch((e: unknown) => this._oops(`Couldn’t queue ${n.name}`, e));
     this._qKey = '';
@@ -1469,16 +1469,18 @@ export class FhMusic extends LitElement {
   }
   /** What a room shows as its song: the one thing compared to know that it has moved on. */
   private _trackOf(p: HassEntity): string { return String(p.attributes.media_content_id ?? p.attributes.media_title ?? ''); }
-  /** Follow each pick handed to a room (batch 45, R-085): it is up next while the room stays on the song it was queued behind, playing once the room has
-   *  moved on to it, and played only after that (a song when the room moves on again or stops; a playlist or album when a later pick has begun). */
+  /** Follow each pick handed to a room (batch 45, R-085): it is up next while the room still shows the song it showed when the pick was handed over, playing
+   *  once the room has moved on from that, and played only after (a song when the room moves on again or stops; a playlist or album when a later pick
+   *  has begun or the room stops). A pick an older one of the same room is still waiting behind has had its turn once the later one begins. */
   private _pickWatch(): void {
     const j = this._juke; let moved = false;
+    const begun = (p: Pick): boolean => j.picks.some((x) => x !== p && x.room === p.room && (x.fed ?? 0) > (p.fed ?? 0) && x.seen);
     for (const p of j.picks) {
       if (!p.done || p.over || !p.fed || !p.room) continue;
       const r = this.hass?.states[p.room]; if (!r) continue;
       const on = r.state === 'playing' || r.state === 'paused' || r.state === 'buffering', track = this._trackOf(r);
-      if (!p.seen) { if (on && (!p.behind || track !== p.behind)) { p.seen = true; p.as = track; moved = true; } }
-      else if (p.type && p.type !== 'track' ? !on || j.picks.some((x) => x !== p && x.room === p.room && (x.fed ?? 0) > (p.fed ?? 0) && x.seen) : !on || track !== p.as) { p.over = true; moved = true; }
+      if (!p.seen) { if (on && track !== (p.behind ?? '')) { p.seen = true; p.as = track; moved = true; } else if (begun(p)) { p.over = true; moved = true; } }
+      else if (!on || begun(p) || ((!p.type || p.type === 'track') && track !== p.as)) { p.over = true; moved = true; }
     }
     if (moved) this._saveJuke({ picks: [...j.picks] });
   }
