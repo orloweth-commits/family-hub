@@ -105,7 +105,7 @@ const items = (id) => (TODOS[id] ?? []).map(([summary, status = 'needs_action', 
 const store = Object.fromEntries(Object.keys(TODOS).map((k) => [k, items(k)]));
 store['todo.family_hub_art'] = [];
 store['todo.family_hub_use'] = []; store['todo.family_hub_backup'] = [];
-const subs = {};
+const subs = {}; window.__subCount = (id) => (subs[id] ?? []).length; // (batch 46) how many live subscriptions a list has, for the tests
 const st = (entity_id, state, attributes = {}) => [entity_id, { entity_id, state: String(state), attributes }];
 // every event has an id, as Home Assistant gives one; the two Kindy mornings are one repeating series; &calro=1 makes every calendar read-only
 for (const [k, a] of Object.entries(CAL)) a.forEach((e, i) => { e.uid = `${k.split('.')[1]}-${i}`; if (e.summary === 'Kindy') { e.uid = 'max-kindy'; e.rrule = 'FREQ=WEEKLY'; e.recurrence_id = e.start.dateTime; } });

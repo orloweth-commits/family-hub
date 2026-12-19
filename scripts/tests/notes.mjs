@@ -149,5 +149,28 @@ console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
     ok(L, r.page === 'notes' && r.open === 1 && /^hiy$/i.test(r.words) && r.nudged === 1, r);
   } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
 // ---- end batch 38 ----
+// ---- batch 46 (R-093): the note reminders run every five minutes, and only while a note is open ----
+{ let page; const L1 = '46 (R-093): the note reminders’ automation is triggered every five minutes (“/5”, no longer “/1”) and its first condition tests the list’s count of open notes',
+    L2 = '46 (R-093): run by the stand-in with the list at “0”, unknown and unavailable, no action runs (nothing read, nothing sent); with one open note that is due, its notice is sent and the note marked sent';
+  try { page = await open('page=notes');
+    const auto = await page.evaluate(() => document.querySelector('family-hub-card').automationsNow().family_hub_notes);
+    const t = auto?.triggers ?? [], c0 = auto?.conditions?.[0]?.value_template ?? '';
+    ok(L1, t.length === 1 && t[0].trigger === 'time_pattern' && t[0].minutes === '/5' && /states\(["']todo\.family_notes["']\)\s*\|\s*int\(0\)\s*>\s*0/.test(c0), { t, c0 });
+    const { spawnSync } = await import('node:child_process');
+    const now = '2026-11-10T16:20:00+08:00', L = 'todo.family_notes';
+    const due = { uid: 'n1', summary: 'Hats for sport', status: 'needs_action', description: 'Pack both hats\nfh:' + JSON.stringify({ v: 1, kind: 'note', title: 'Hats for sport', text: 'Pack both hats', items: [], colour: 'yellow', from: 'Sam', to: 'Everyone', pin: false, remind: '2026-11-10T16:15:00+08:00', sent: false, event: null, at: 1 }) }; // (the record as the card writes it, with made-up words)
+    const got = { [L]: { items: [due] } };
+    const scenarios = [
+      { name: 'empty', now, states: { [L]: { state: '0' } }, responses: { got } },
+      { name: 'unknown', now, states: { [L]: { state: 'unknown' } }, responses: { got } },
+      { name: 'unavailable', now, states: { [L]: { state: 'unavailable' } }, responses: { got } },
+      { name: 'one', now, states: { [L]: { state: '1' } }, responses: { got } }];
+    const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: auto, scenarios }), encoding: 'utf8' });
+    const out = JSON.parse(py.stdout || '[]'), by = Object.fromEntries(out.map((r) => [r.name, r]));
+    const quiet = ['empty', 'unknown', 'unavailable'].every((n) => by[n] && by[n].skipped === true && by[n].sent.length === 0 && by[n].asked.length === 0);
+    const one = by.one ?? {}, sentTo = (one.sent ?? []).map((x) => x.to), upd = (one.sent ?? []).find((x) => x.to === 'todo.update_item');
+    ok(L2, quiet && !one.skipped && (one.asked ?? []).length === 1 && sentTo.filter((x) => /^notify\./.test(x)).length >= 1 && /Hats for sport/.test(JSON.stringify(one.sent)) && !!upd && /"sent":true/.test(upd.description ?? ''), { quiet, sentTo, err: (py.stderr || '').split('\n').slice(-3).join(' ').slice(0, 200), skipped: out.map((r) => [r.name, !!r.skipped]) });
+  } catch (e) { for (const n of [L1, L2]) ok(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+// ---- end batch 46 ----
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

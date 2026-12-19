@@ -10,9 +10,9 @@ import { spendAndOwe, undoSpend, FREE_UNDO_MS, keepSpend, keptSpends, dropSpend,
 import { spentThisWeek, noteSpend, unnoteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
 import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, type Hass, type KidConfig, type RewardConfig } from './types';
 import { spark } from './sparks';
-import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, FIRST_SAY, firstWords, showLine, readMs, failLine, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
+import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, FIRST_SAY, firstWords, showLine, readMs, failLine, failShown, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp, keep, kept } from './house';
-import { keepTimer, keptTimer, paying, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
+import { allDoneSaid, keepAllDone, keepTicks, keepTimer, keptTimer, paying, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
@@ -929,7 +929,7 @@ export class FhKid extends LitElement {
   /** (batch 33's review) the asks list is followed live: a "Got it" pressed on another screen changes only a line's text, which moves no state */
   private _asksSub?: () => void; private _asksSubFor = ''; private _asksGen = 0;
   private _followAsks(): void {
-    const id = this.asks?.list ?? 'todo.family_hub_asks', key = this._askOn && this.hass?.connection ? `${this.kid.name}|${id}` : '';
+    const id = this.asks?.list ?? 'todo.family_hub_asks', key = this.isConnected && this._askOn && this.hass?.connection ? `${this.kid.name}|${id}` : ''; // (batch 46) not for a page that has gone
     if (key === this._asksSubFor) return;
     this._asksSub?.(); this._asksSub = undefined; this._asksSubFor = key;
     if (!key) return;
@@ -1171,7 +1171,9 @@ export class FhKid extends LitElement {
     // a parent's window that runs out tells no one: look again when it ends
     clearTimeout(this._lapseT); if (this._picMode && unlockLeft() > 0) this._lapseT = window.setTimeout(() => this.requestUpdate(), unlockLeft() + 50);
     const e = this._e;
-    if (this._subFor !== e.chores && this.hass.connection) {
+    // (batch 46, R-132) only a page that is on the screen follows a list: an update that lands after the page has gone (a tick's answer)
+    // used to follow his list again, and nothing ever let it go
+    if (this.isConnected && this._subFor !== e.chores && this.hass.connection) {
       this._unsub?.(); this._unsub = undefined; this._subFor = e.chores; this._chores = []; this._all = [];
       const gen = ++this._subGen, list = e.chores;
       // followed live; while Home Assistant is away his jobs stay as they were last read (house.ts)
@@ -1412,8 +1414,8 @@ export class FhKid extends LitElement {
       if (r === 'already') adds = '';
       else if (c.pts) pointsAdded(this._e.points, ha0, before + (done ? -1 : 1) * c.pts);
       this._lost.delete(c.uid); // (batch 31) put right: nothing to hand on
-      if (done) { delete ticks[c.uid]; lsSet('fh-ticks', ticks); return; }
-      ticks[c.uid] = Date.now(); lsSet('fh-ticks', ticks);
+      if (done) { delete ticks[c.uid]; keepTicks(ticks); return; }
+      ticks[c.uid] = Date.now(); keepTicks(ticks);
       if (!hush) this._jump++;
       const id = Date.now();
       // (batch 41, R-058) a picture-mode child sees the stars this tick really added: each whole star more, or the part of one
@@ -1450,13 +1452,13 @@ export class FhKid extends LitElement {
     // "that's everything" is only true when nothing on the page is left to do: one part finished with other jobs waiting stays quiet
     if (this._block().dayTodo.length) return null;
     const key = `fh-alldone-${this._e.slug}-${new Date().toDateString()}-${slot}`;
-    return lsGet(key, false) ? null : { slot, key };
+    return allDoneSaid(this._e.slug, slot) ? null : { slot, key }; // (batch 46) one record a child, for today (practice.ts); `key` only names this end
   }
   private _maybeAllDone(): void {
     const end = this._endsBlock(), said = this._saidAll; this._saidAll = '';
     if (!end) return;
     const { slot, key } = end;
-    lsSet(key, true);
+    keepAllDone(this._e.slug, slot);
     const n = this.kid.name;
     const card = this.renderRoot.querySelector('.jobs');
     if (!this._wind) { if (card) { spark('done', card); window.setTimeout(() => spark(slot === 'bed' ? 'moon' : 'stomp', card), 700); } else this._confetti++; this._sound(((this.kid.sound as Sfx) ?? 'done')); setTimeout(() => this._sound('done'), 700); }
@@ -1706,11 +1708,12 @@ export class FhKid extends LitElement {
    *  page: when the page goes, the card keeps it until it is pressed. `job`: the job a failed tick or un-tick was for, and the state it
    *  was asked for (a later tick of it that saves, or the list reading that state when the page goes, takes the failure back). */
   private _failed(k: FailKey, keep?: { id: string; uid?: string; want?: Chore['status'] }): void {
-    const m = failLine(this, this._put, k, this._picMode);
-    if (keep) this._lost.set(keep.id, { ...keep, m });
+    // (batch 46, R-132) after the page has gone the failure is not shown or spoken here (no timer is left running): it goes straight to the card
+    const m = this.isConnected ? failLine(this, this._put, k, this._picMode) : failShown(k, this._picMode);
+    if (keep) { this._lost.set(keep.id, { ...keep, m }); if (!this.isConnected && this.kid) { this._handOn(this.kid); this._lost.delete(keep.id); } }
   }
   /** (batch 31) his line, on the card's reading time: the page holds no timer of its own for it */
-  private _say(m: string): void { showLine(this, this._put, m); }
+  private _say(m: string): void { showLine(this, this._put, this.isConnected ? m : ''); } // (batch 46, R-132) a page that has gone starts no timer for a line nobody can read
   private _put = (m: string): void => { this._msg = m; if (m !== this._actMsg) { this._msgAct = ''; this._actMsg = ''; } };
   /** (batch 42, R-061) "Asked" answers a tap: the line says whom it waits for and offers Undo, for at least ASK_UNDO_MS */
   private _sayAsked(a: Ask): void {

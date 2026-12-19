@@ -18,7 +18,7 @@ import { nudge } from './nudge';
  * (the words, then each list line as ☐ or ☑) with the card's own record on the last line after "fh:", and its due date is the
  * reminder (or the event it belongs to). A note that is done is completed, so it can come back; deleting is a parent's (the PIN).
  *
- * Reminders: an automation the card writes ("Family Hub: note reminders") looks at the list each minute and sends a note whose
+ * Reminders: an automation the card writes ("Family Hub: note reminders") looks at the list every five minutes, only while a note is open, and sends a note whose
  * time has come to the phones in `notes.notify` (else the approval phones), once ("sent" in its record).
  * The calendar: a note can belong to an event (a packing list for a trip); the event's sheet on the planner shows its notes and
  * offers "Add a packing list"; a note for an event shows the event's day.
@@ -94,13 +94,15 @@ export const saveNote = async (h: Hass, list: string, n: Note): Promise<void> =>
 export const notesFor = (all: Note[], ev: { title: string; start: Date }): Note[] => all.filter((n) => !n.done && n.event && n.event.title === ev.title && n.event.day === ymd(ev.start));
 
 /* ---------------- the reminder automation ---------------- */
-/** The automation, as Home Assistant's config API takes it. It reads the list each minute and sends what is due, once. */
+/** The automation, as Home Assistant's config API takes it. (batch 46, R-093) Every five minutes, and only while the list holds an open note
+ *  (the list's state is its count of open notes; unavailable or unknown counts as none): it then reads the list and sends what is due, once.
+ *  Every reminder time the card offers is on a five-minute step. */
 export const haNotes = (list: string, notify: string[]): Record<string, unknown> => ({
   alias: 'Family Hub: note reminders',
   description: 'Sends a Family Hub note to the parents\' phones when its reminder time comes, once. Written by the card: change it from Settings, Health, Scripts and automations. The phones are the approval phones unless notes.notify names others.',
   mode: 'single',
-  triggers: [{ trigger: 'time_pattern', minutes: '/1' }],
-  conditions: [{ condition: 'template', value_template: `{{ states(${JSON.stringify(list)}) not in ['unavailable', 'unknown'] }}` }],
+  triggers: [{ trigger: 'time_pattern', minutes: '/5' }],
+  conditions: [{ condition: 'template', value_template: `{{ states(${JSON.stringify(list)}) | int(0) > 0 }}` }],
   actions: [
     { action: 'todo.get_items', target: { entity_id: list }, data: { status: 'needs_action' }, response_variable: 'got' },
     { variables: { due: `{%- set ns = namespace(l=[]) -%}{%- for i in (got[${JSON.stringify(list)}]['items'] if got is mapping and ${JSON.stringify(list)} in got else []) -%}{%- set d = i.description or '' -%}{%- if '\\nfh:' in d and '"sent":false' in d and '"remind":"2' in d -%}{%- set m = d.split('\\nfh:')[-1] | from_json -%}{%- set t = as_datetime(m.remind) if m.remind else none -%}{%- if t is not none and t <= now() and t > now() - timedelta(days=2) -%}{%- set ns.l = ns.l + [{'uid': i.uid, 'title': i.summary, 'text': (m.text or '')[:160], 'n': (m['items'] | default([]) | rejectattr('d') | list | count), 'to': m.to or 'Everyone', 'from': m.from or '', 'd': d}] -%}{%- endif -%}{%- endif -%}{%- endfor -%}{{ ns.l }}` } },

@@ -1688,6 +1688,42 @@ try { const page = await open('look=glass&page=kid&kid=0');
 }
 // ---- end batch 42 ----
 
+// ---- batch 46 (R-132): a page that has gone follows no list; one "all done" record a child, old ticks dropped ----
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const L1 = '46 (R-132): a job ticked on a child’s page and the page left within a second: five seconds later his list has no subscription open (it had one while his page showed)';
+  await step(L1, async () => { const page = await open('look=glass&page=kid&kid=0&nownext=1&shuffle=0&timer=0');
+    await K(page).getByRole('button', { name: /Show all/ }).click({ timeout: 3000 }); await page.waitForTimeout(300);
+    const list = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid')._e.chores);
+    const before = await page.evaluate((l) => window.__subCount(l), list);
+    await K(page).locator('.job.row[data-uid]:not(.done) .hit').first().click({ timeout: 3000 });
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'notes'; c._kid = null; await c.updateComplete; });
+    await page.waitForTimeout(400); await page.clock.runFor(5000); await page.waitForTimeout(400);
+    const gone = await page.evaluate(() => !document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'));
+    const after = await page.evaluate((l) => window.__subCount(l), list);
+    await page.context().close();
+    ok(L1, before === 1 && gone && after === 0, { list: list.replace(/^todo\./, ''), before, gone, after }); });
+  const L2 = '46 (R-132): with a week of the older dated “all done” records in the browser (one a child a day) and a tick recorded two days ago, two children each finishing their jobs today leave one “all done” record a child (today’s), and the old tick is gone from the record of ticks';
+  await step(L2, async () => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
+    const seen = [];
+    for (const kid of [0, 1]) { const page = await open(`look=glass&page=kid&kid=${kid}&nownext=1&shuffle=0&timer=0`, '16:20', { ctx });
+      await K(page).getByRole('button', { name: /Show all/ }).click({ timeout: 3000 }); await page.waitForTimeout(300);
+      const prep = await page.evaluate(async (first) => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'), id = k._e.chores, slug = k._e.slug;
+        if (first) { // what a week of the older builds left: one dated key a child, a day and a part, and a tick two days old
+          for (const s of ['riley', 'charlie', slug]) for (let d = 1; d <= 7; d++) localStorage.setItem(`fh-alldone-${s}-${new Date(Date.now() - d * 864e5).toDateString()}-pm`, 'true');
+          localStorage.setItem('fh-ticks', JSON.stringify({ 'made-up-old-tick': Date.now() - 2 * 864e5 })); }
+        // every job of his day but one is ticked through Home Assistant; the one left is a row his page shows now
+        const rows = [...k.shadowRoot.querySelectorAll('.job.row[data-uid]:not(.done)')].map((r) => r.dataset.uid), last = rows[rows.length - 1];
+        for (const x of k._chores.filter((x) => x.status !== 'completed' && x.uid !== last)) await c.hass.callService('todo', 'update_item', { item: x.uid, status: 'completed' }, { entity_id: id });
+        await new Promise((r) => setTimeout(r, 300)); await k.updateComplete; return { slug, last }; }, kid === 0);
+      await K(page).locator(`.job.row[data-uid="${prep.last}"] .hit`).first().click({ timeout: 3000 }); await page.waitForTimeout(600);
+      await page.clock.runFor(6000); await page.waitForTimeout(500);
+      seen.push(prep.slug); await page.close(); }
+    const page = await open('look=glass&page=notes&timer=0', '16:20', { ctx });
+    const r = await page.evaluate(() => { const keys = Object.keys(localStorage).filter((k) => k.startsWith('fh-alldone-')); return { keys: keys.length, dated: keys.filter((k) => k.includes(' ')).length, today: keys.map((k) => { try { return JSON.parse(localStorage.getItem(k)).day === new Date().toDateString(); } catch { return false; } }), ticks: Object.keys(JSON.parse(localStorage.getItem('fh-ticks') || '{}')) }; });
+    await ctx.close();
+    ok(L2, r.keys === 2 && r.dated === 0 && r.today.every(Boolean) && !r.ticks.includes('made-up-old-tick') && r.ticks.length >= 1, { children: seen.length, ...r }); }); }
+// ---- end batch 46 ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

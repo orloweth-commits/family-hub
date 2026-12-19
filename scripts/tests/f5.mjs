@@ -306,7 +306,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
 // ---- batch 38 (R-097 in part; question 3b's default): a box with words typed in it keeps the panel three minutes; a sheet holding them stays on a tap outside ----
 { const hush = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'); for (const [id, x] of Object.entries(c.hass.states)) if (id.startsWith('media_player.') && x.state === 'playing') c.hass.states[id] = { ...x, state: 'paused' }; c.hass = { ...c.hass }; await c.updateComplete; });
   const where = (page) => page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { page: c._page, sheet: c._sheet }; });
-  const line = async (name, fn) => { let page; try { page = await fn((p) => { page = p; return p; }); } catch (e) { ok(name, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } };
+  const line = async (name, fn) => { let page; try { await fn((p) => { page = p; return p; }); } catch (e) { ok(name, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } };
   /* the preview's music is paused first, so home is the planner */
   /* the screensaver on at three minutes and no kitchen timer (it would hold the screensaver off): on the wall the screensaver's three minutes and the words' three minutes meet, and the words still end then */
   const L1 = 'batch 38: three letters typed in Groceries’ box on the panel’s keys, the screensaver due at three minutes, the panel left: at 36 s and at 2 min 50 s the page and the letters are still there; at 3 min 5 s it has gone home';
@@ -407,6 +407,35 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
   ok('44 (R-025): the wind map’s frame has a sandbox that runs the map and allows no pop-ups or new windows', typeof sb === 'string' && /allow-scripts/.test(sb) && !/allow-popups|allow-top-navigation/.test(sb), sb);
   await page.context().close(); }
 // ---- end batch 44 ----
+// ---- batch 46 (R-094): an add is answered; a second press just after it is not told off; the boxes have limits ----
+// (also mended here: batch 38's `line` helper set its page to what the line returned, which was nothing, so none of its five pages was
+// closed; left running with their clocks wound on, they slowed every line after them until a 3 s click timed out)
+{ const line = async (names, fn) => { let page; try { await fn((p) => { page = p; return p; }); } catch (e) { for (const n of names) if (!done.has(n)) ok(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } };
+  const done = new Set(), say = (n, c, g) => { done.add(n); ok(n, c, g); };
+  const gToast = (G) => G.evaluate((g) => g._toast ?? '');
+  const L1 = '46 (R-094): “sunscreen” typed on the panel’s keys and Add pressed: Groceries’ toast names the item and its aisle (“Added Sunscreen · …”), and the item is sent to the list';
+  const L2 = '46 (R-094): a second press on Add 600 ms after that add, the box empty, says no “Type something first” (the toast still names the item); 1.7 s after the add an empty press says it again';
+  const L3 = '46 (R-094): Groceries’ box takes 60 characters at most (its limit, and 70 letters on the panel’s keys leave 60); an event’s title takes 120';
+  await line([L1, L2], async (keep) => { const page = keep(await open('look=glass&page=groceries&timer=0')); const G = page.locator('fh-groceries');
+    await page.evaluate(() => { window.__calls = []; });
+    await G.locator('.entry .field').dispatchEvent('pointerdown', {}, { timeout: 3000 }); await page.waitForTimeout(400); await typeKeys(G, 'sunscreen');
+    await G.locator('.entry .lead').click({ timeout: 3000 }); await page.waitForTimeout(150);
+    const said = await gToast(G), shown = await G.locator('.says .toast').first().innerText({ timeout: 3000 }).catch(() => ''), sent = await calls(page, /todo\.add_item todo\.shopping_list .*Sunscreen/);
+    const aisle = said.split(' · ')[1] ?? '';
+    say(L1, /^Added Sunscreen · \S/.test(said) && shown.includes('Sunscreen') && aisle.length > 2 && shown.includes(aisle) && sent.length === 1, { said, shown, sent: sent.length });
+    // the second press, inside a second; then one after the quiet has run out
+    await page.clock.runFor(600); await G.locator('.entry .lead').click({ timeout: 3000 }); await page.waitForTimeout(150); const at600 = await gToast(G);
+    await page.clock.runFor(1100); await page.waitForTimeout(100); await G.locator('.entry .lead').click({ timeout: 3000 }); await page.waitForTimeout(150); const at1700 = await gToast(G);
+    say(L2, /^Added Sunscreen/.test(at600) && at1700 === 'Type something first', { at600, at1700 }); });
+  await line([L3], async (keep) => { const page = keep(await open('look=glass&page=groceries&timer=0')); const G = page.locator('fh-groceries');
+    const max = await G.locator('.entry .field').getAttribute('maxlength', { timeout: 3000 });
+    await G.locator('.entry .field').dispatchEvent('pointerdown', {}, { timeout: 3000 }); await page.waitForTimeout(400);
+    const a = G.locator('.keys .key').filter({ hasText: /^a$/i }).first(); for (let i = 0; i < 70; i++) await a.click({ timeout: 3000 });
+    const len = (await G.locator('.entry .field').inputValue()).length;
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; c._editEv = null; c._sheet = 'add'; await c.updateComplete; }); await page.waitForTimeout(600);
+    const tmax = await page.locator('fh-add-event input[aria-label="What’s on"]').getAttribute('maxlength', { timeout: 3000 }).catch(() => 'none');
+    say(L3, max === '60' && len === 60 && tmax === '120', { max, len, tmax }); }); }
+// ---- end batch 46 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

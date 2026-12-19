@@ -18,10 +18,12 @@ export const saidItems = (text: string): string[] => [...new Set(String(text ?? 
 
 interface TodoItem { uid: string; summary: string; status: 'needs_action' | 'completed' }
 
+/** (batch 46, R-094) the box takes this many characters; for this long after an add, a press on Add with the box empty says nothing */
+export const ITEM_MAX = 60, ADD_QUIET_MS = 1500;
 /** Keyword → aisle. Generic grocery words only; first match wins. */
 const AISLES: [string, string, string][] = [
   ['Frozen', '--p-1', 'frozen|ice cream|icecream|ice block|icy pole|frozen peas|ice'],
-  ['Household', '--p-5', 'dishwasher tablet|tablet|detergent|soap|shampoo|conditioner|toothpaste|paper towel|tissue|toilet|foil|cling wrap|glad wrap|baking paper|bin liner|bag|clean|spray|sponge|nappy|nappies|wipes|battery|batteries'],
+  ['Household', '--p-5', 'dishwasher tablet|tablet|detergent|soap|shampoo|conditioner|toothpaste|paper towel|tissue|toilet|sunscreen|insect repellent|foil|cling wrap|glad wrap|baking paper|bin liner|bag|clean|spray|sponge|nappy|nappies|wipes|battery|batteries'],
   ['Pantry', '--p-3', 'peanut butter|pasta|rice|flour|sugar|oil|sauce|cereal|weet-bix|weetbix|oats|coffee|tea|honey|jam|vegemite|peanut|stock|spice|salt|pepper|noodle|bean|lentil|tin|can|biscuit|cracker|chip|snack|chocolate|nut|muesli'],
   ['Fruit & veg', '--p-4', 'watermelon|apple|banana|avocado|orange|lemon|lime|grape|berr|melon|mango|pear|peach|kiwi|tomato|potato|onion|garlic|carrot|lettuce|spinach|broccoli|cauli|capsicum|cucumber|zucchini|mushroom|herb|coriander|basil|salad|corn|pumpkin|celery|ginger|fruit|veg'],
   ['Dairy & eggs', '--p-1', 'milk|cheese|yoghurt|yogurt|butter|cream|egg|custard'],
@@ -202,7 +204,7 @@ export class FhGroceries extends LitElement {
     if (this._hearing) { this._hearing.stop(); return; }
     if (!this.hass?.connection || !this.pipeline) return;
     const h = hearOnce(this.hass, this.pipeline); this._hearing = h;
-    h.text.then((t) => { if (this._hearing !== h) return; this._hearing = null; const items = saidItems(t); if (!items.length) { this._say('I did not catch that. Try again, or type it.'); return; } for (const i of items) this._add(i, null); this._say(`Heard: ${items.join(', ')}`); },
+    h.text.then((t) => { if (this._hearing !== h) return; this._hearing = null; const items = saidItems(t); if (!items.length) { this._say('I did not catch that. Try again, or type it.'); return; } for (const i of items) this._add(i, null, true); this._say(`Heard: ${items.join(', ')}`); },
       () => { if (this._hearing !== h) return; this._hearing = null; this._say('The microphone is not available on this screen.'); });
   }
   usuals: string[] = ['Milk', 'Bread', 'Eggs', 'Bananas', 'Cheese', 'Coffee'];
@@ -294,16 +296,20 @@ export class FhGroceries extends LitElement {
   /** Items on their way to the list: each shows as a waiting row until Home Assistant has it, so a slow link never looks like a missed tap. */
   private _adding: string[] = [];
 
-  private _add(name = this._typed, el: Element | null = this.renderRoot.querySelector('.add .lead')): void {
-    const n = name.trim();
-    if (!n) { this._say('Type something first'); return; }
+  /** (batch 46, R-094) when the last add was sent: a second press on Add just after it finds an empty box and is not told off */
+  private _addedAt = 0;
+  private _add(name = this._typed, el: Element | null = this.renderRoot.querySelector('.add .lead'), heard = false): void {
+    const n = name.trim().slice(0, ITEM_MAX);
+    if (!n) { if (Date.now() - this._addedAt >= ADD_QUIET_MS) this._say('Type something first'); return; }
     if (!this.hass) return;
     if (!houseUp()) { sfx('error'); this._say(SLOW_SAY); return; } // (Home Assistant is not answering: the words stay in the box)
     const nice = n.charAt(0).toUpperCase() + n.slice(1), typed = name === this._typed;
     if (this._onList(nice)) { this._say(`${nice} is already on the list`); if (typed) { this._typed = ''; this._caps = true; } return; }
     // a failed add says so and gives the words back, so nothing typed is lost
     if (this._adding.includes(nice)) return; // already on its way
-    this._adding = [...this._adding, nice]; sfx('send');
+    this._adding = [...this._adding, nice]; sfx('send'); this._addedAt = Date.now();
+    // (batch 46, R-094) an add is answered: the ordinary toast names the item and its aisle (what was heard is named in one line by "Say it")
+    if (!heard) this._say(`Added ${nice} · ${aisleOf(nice)[0]}`);
     void watched(el, Promise.resolve(this.hass.callService('todo', 'add_item', { item: nice }, { entity_id: this.entity }))).then((ok) => { this._adding = this._adding.filter((x) => x !== nice); if (ok) return; sfx('error'); this._say(wasSlow() ? SLOW_SAY : `Couldn’t add ${nice}. Try again`); if (typed && !this._typed) { this._typed = nice; this._caps = false; } });
     if (typed) { this._typed = ''; this._caps = true; }
   }
@@ -390,7 +396,7 @@ export class FhGroceries extends LitElement {
     // the keys come up as a tray over the lower part of the page, and the box goes with them; a phone has its own keyboard and keeps the box where it is
     const [tray, trayOut] = linger(this, 'tray', this._keys ? 1 : 0, 200);
     const entry = (up: boolean): TemplateResult => html`<div class="entry">
-          <input class="field" .value=${this._typed} inputmode=${getShape() === 'phone' ? 'text' : 'none'} autocomplete="off" placeholder="Type an item…" aria-label="New item"
+          <input class="field" .value=${this._typed} inputmode=${getShape() === 'phone' ? 'text' : 'none'} autocomplete="off" maxlength=${ITEM_MAX} placeholder="Type an item…" aria-label="New item"
             @pointerdown=${() => { if (getShape() !== 'phone') this._keys = true; }}
             @input=${(e: InputEvent) => { this._typed = (e.target as HTMLInputElement).value; }}
             @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this._add(); }} />
@@ -439,7 +445,7 @@ export class FhGroceries extends LitElement {
       </section>
       ${tray ? html`<section class="glass tray" aria-label="Type an item" ?data-closing=${trayOut}>
         ${entry(true)}
-        ${trayOut ? html`<div class="keysgone" aria-hidden="true"></div>` : keyboard((k) => { [this._typed, this._caps] = typeKey(this._typed, k, this._caps); }, this._caps, () => { this._caps = !this._caps; }, true, true, true)}
+        ${trayOut ? html`<div class="keysgone" aria-hidden="true"></div>` : keyboard((k) => { const [t, c] = typeKey(this._typed, k, this._caps); if (t.length <= ITEM_MAX) [this._typed, this._caps] = [t, c]; }, this._caps, () => { this._caps = !this._caps; }, true, true, true)}
       </section>` : nothing}
       <div class="says" role="status" aria-live="polite">${toast ? html`<div class="toast ${toast.undo || toast.stay ? 'act' : ''}" ?data-closing=${toastOut}><span>${toast.msg}</span>${toast.undo ? html`<button class="undo tap" @click=${() => { sfx('undo'); this._undo?.(); }}>Undo</button>` : toast.stay ? html`<button class="undo tap" @click=${() => { this._toast = ''; this._sticky = false; }}>OK</button>` : nothing}</div>` : nothing}</div>`;
   }
