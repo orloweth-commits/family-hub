@@ -593,7 +593,7 @@ export class FhWeather extends LitElement {
   }
   private _wind(): TemplateResult {
     if (this._windOk !== true) this._askWind();
-    return this._windOk === true ? html`<iframe title="Wind map" loading="lazy" referrerpolicy="no-referrer" src=${this._windUrl()}></iframe>`
+    return this._windOk === true ? html`<iframe title="Wind map" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" src=${this._windUrl()}></iframe>` /* (batch 44, R-025) no pop-ups, no new windows, no top navigation from the map */
       : this._windOk === false ? html`<p class="none" role="status" data-nonet>${NO_INTERNET('The wind map')}</p>` : html`<p class="none" aria-hidden="true"></p>`;
   }
   private _maps(): TemplateResult | typeof nothing {

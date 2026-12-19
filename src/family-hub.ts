@@ -94,8 +94,10 @@ const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say
 const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`;
 /** How long the clock is held, on the wall panel, before the parents' wall sheet is offered (behind the PIN). */
 const WALL_HOLD_MS = 5000;
+/** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
+const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.107';
+const VERSION = '0.38.108';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -500,10 +502,10 @@ export class FamilyHubCard extends LitElement {
       <div class="rclock display" aria-hidden="true">${clk.hm}<small>${clk.ampm}</small></div>
       <div class="rline" role="status"><span class="rlock" aria-hidden="true">${icon('lock', 40)}</span><b>${r.name ? `${r.name}. ` : ''}The screen is resting</b><span data-until>${restUntil(r.until)}</span></div>
       <div class="rbtns">
-        ${e?.notify?.length ? html`<button class="sosbtn tap" data-s=${this._sos} aria-label=${`Hold to alert ${e.who ?? 'the parents'}`}
+        ${e?.notify?.length ? html`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? 'true' : 'false'} aria-label=${this._sosResting() ? `Alert sent at ${fmtTime(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${e.who ?? 'the parents'}`}
           @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
           @keydown=${(ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.repeat) this._sosDown(); }} @keyup=${() => this._sosUp()} @contextmenu=${(ev: Event) => ev.preventDefault()}>
-          <i aria-hidden="true"></i><span aria-hidden="true" style="line-height:0">${icon('alert', 26)}</span><span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sosNote || 'Hold to send an alert'}</small></span></button>` : nothing}
+          <i aria-hidden="true"></i><span aria-hidden="true" style="line-height:0">${icon('alert', 26)}</span><span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sosResting() ? this._sosSmall('') : this._sosNote || 'Hold to send an alert'}</small></span></button>` : nothing}
         <button class="pill tap" data-act="rest-open" @click=${() => this._restOpen()}>${icon('lock', 20)}A parent opens it</button>
       </div></div>`;
   }
@@ -741,7 +743,7 @@ export class FamilyHubCard extends LitElement {
     // (batch 12) a press a child's page will drop draws the soft bloom: asked at the moment of the touch
     // (batch 27) and a press the morning board will drop
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
-    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped });
+    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ });
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
@@ -2392,7 +2394,7 @@ export class FamilyHubCard extends LitElement {
           ${this._waiting.length && !this._kidOn ? html`<button class="glass tap round hb" data-act="bell" aria-haspopup="dialog" aria-label=${`${this._waiting.length} waiting for a parent`} @click=${() => this._openWaiting()}>${art('bell', 26)}<span class="rl" aria-hidden="true">${this._waiting.length} waiting</span></button>` : nothing}
           ${c.chat?.agent && !this._morningHold(this._now) && !(this._kidOn && askByChild(c.kids) && askFor(this._kidOn).mode === 'off') ? html`<button class="glass tap round hb" data-act="ask" aria-label="Ask a question" @click=${() => this._openChat()}>${art('ask', 24)}<span class="rl" aria-hidden="true">Ask</span></button>` : nothing}
           ${kid ? html`<button class="glass tap round hb" data-act="looks" aria-label=${`${kid.name}’s settings`} @click=${() => this._openLooks()}>${icon('cog')}<span class="rl" aria-hidden="true">Settings</span></button>`
-            : html`<button class="glass tap round hb" data-act="more" aria-label="More: looks, ${c.meds?.length || c.med_log ? 'medicine, ' : ''}house info, night${tracked.length ? ' and who is home' : ''}" aria-haspopup="dialog" @click=${() => { this._sheet = 'more'; }}>${art('more', 26)}<span class="rl" aria-hidden="true">More</span></button>`}
+            : html`<button class="glass tap round hb" data-act="more" aria-label="More: looks, ${c.meds?.length || c.med_log ? 'medicine, ' : ''}house info, night${tracked.length && this._whoShown() ? ' and who is home' : ''}" aria-haspopup="dialog" @click=${() => { this._sheet = 'more'; }}>${art('more', 26)}<span class="rl" aria-hidden="true">More</span></button>`}
         </div>
       </header>`;
   }
@@ -2441,7 +2443,8 @@ export class FamilyHubCard extends LitElement {
     return h.age === null ? nothing : html`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${agoWords(h.age)}</span>`;
   }
   private _wifiAsk(): void {
-    this._pinAsk = { reason: 'Show the Wi-Fi password?', sheet: 'sitter', run: () => { this._wifiUntil = Date.now() + 120_000; window.setTimeout(() => { if (this._wifiUntil && Date.now() >= this._wifiUntil) this._wifiUntil = 0; }, 120_200); } };
+    // (batch 44) the strict pad: an ordinary pad here would open five minutes of parent controls as the parents walk out
+    this._pinAsk = { reason: 'Show the Wi-Fi password?', sheet: 'sitter', strict: true, run: () => { this._wifiUntil = Date.now() + 120_000; window.setTimeout(() => { if (this._wifiUntil && Date.now() >= this._wifiUntil) this._wifiUntil = 0; }, 120_200); } };
   }
 
   private _arcs(evs: CalEvent[]): DialArc[] {
@@ -2794,7 +2797,7 @@ export class FamilyHubCard extends LitElement {
         ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
         ${go('night', 'moon', 'Night', 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
       </div>
-      ${tracked.length ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
+      ${tracked.length && this._whoShown() ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
         <span class="phome" aria-hidden="true">${icon('home', 18)}</span>${tracked.map((p) => this._face(p, h?.states[p.entity!]?.state === 'home'))}</button>` : nothing}`;
   }
   private _sheetHead(title: string, sub = '', ic = '', extra: TemplateResult | typeof nothing = nothing): TemplateResult {
@@ -2969,6 +2972,14 @@ export class FamilyHubCard extends LitElement {
     if (pic) return html`<span class="pface ${home ? '' : 'away'}" aria-hidden="true" style="--c:${slotVar(p.colour)}"><img src=${pic} alt="" draggable="false" @error=${(e: Event) => { (e.target as HTMLElement).hidden = true; }}></span>`;
     return html`<span class="pname ${home ? '' : 'away'}" aria-hidden="true" style="--c:${slotVar(p.colour)}">${p.name.split(' ')[0]}${home ? '' : ' · out'}</span>`;
   }
+  /** (batch 44, question 29b's default) "Who is home" is shown only when every listed parent is tracked: with one parent untracked it
+   *  would tell a visitor an adult is away, or say "home" of one parent and nothing of the other. The parents are `parents` when it is
+   *  set, else every person who is not one of the children. One rule for House info, More and the More button's name. */
+  private _whoShown(): boolean {
+    const c = this._config, ppl = c.people ?? [], kids = new Set((c.kids ?? []).map((k) => k.name));
+    const parents = c.parents?.length ? c.parents : ppl.filter((p) => !kids.has(p.name)).map((p) => p.name);
+    return parents.length > 0 && parents.every((n) => ppl.some((p) => p.name === n && !!p.entity));
+  }
   private _whoHome(): string {
     // only people Home Assistant tracks are spoken for: someone without a person entity is neither home nor away
     const ppl = (this._config.people ?? []).filter((p) => p.entity).map((p) => ({ name: p.name, st: this.hass?.states[p.entity!]?.state }));
@@ -2983,9 +2994,18 @@ export class FamilyHubCard extends LitElement {
   private _sosT = 0;
   private _sos: '' | 'hold' | 'sending' | 'sent' | 'failed' = '';
   private _sosNote = '';
+  /** (batch 44, R-012) when an alert last reached a phone: for the next minute the button rests (a second hold sends nothing) */
+  private _sosAt = 0;
+  private _sosRestT = 0;
+  /** True for the minute after an alert reached at least one phone. */
+  private _sosResting(): boolean { return this._sos === 'sent' && Date.now() - this._sosAt < SOS_REST_MS; }
+  /** The alert button's second line: while it rests, when it was sent and the 000 line. */
+  private _sosSmall(normal: string): string {
+    return this._sosResting() ? `Sent at ${fmtTime(new Date(this._sosAt))}. If it is serious, call 000.` : this._sos === 'sent' ? 'Hold again to send another' : normal;
+  }
   /** Hold for a second and a half: long enough that a small hand leaning on the glass does not send it. */
   private _sosDown(): void {
-    if (this._sos === 'sending') return;
+    if (this._sos === 'sending' || this._sosResting()) return;
     this._sos = 'hold'; this.requestUpdate();
     clearTimeout(this._sosT);
     this._sosT = window.setTimeout(() => this._sosSend(), 1500);
@@ -3007,7 +3027,13 @@ export class FamilyHubCard extends LitElement {
     const ok = results.filter((r) => r.status === 'fulfilled').length;
     this._sos = ok ? 'sent' : 'failed';
     this._sosNote = ok === to.length ? `Sent to ${ok === 1 ? 'one phone' : `${ok} phones`} at ${at}. If it is serious, call 000 now.` : ok ? `Sent to ${ok} of ${to.length} phones. Ring them as well.` : 'It could not be sent. Ring them on the numbers below.';
-    sfx(ok ? 'done' : 'tap'); this.requestUpdate();
+    // (batch 44, R-012) a phone reached: the button rests a minute, so a second hold cannot send a second alarm to the same phones.
+    // None reached: it is live at once, and the panel itself sounds the alarm (the one class no switch silences), never the quiet knock.
+    // Some reached: no chime (the note says to ring them as well).
+    clearTimeout(this._sosRestT);
+    if (ok) { this._sosAt = Date.now(); this._sosRestT = window.setTimeout(() => { if (this._sos === 'sent' && !this._sosResting()) { this._sos = ''; this.requestUpdate(); } }, SOS_REST_MS + 50); }
+    if (ok === to.length) sfx('done'); else if (!ok) sfx('alarm');
+    this.requestUpdate();
   }
   private _sitterBody(): TemplateResult {
     const c = this._config, b = c.babysitter ?? {}, e = c.emergency, now = this._now;
@@ -3019,14 +3045,17 @@ export class FamilyHubCard extends LitElement {
     const tonight = this._eventsOn(now, this._soon).filter((x) => !x.allDay && x.end > now && !this._private(x)).slice(0, 4);
     const t12 = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
     const h3 = (t: string) => html`<span class="label">${t}</span>`;
-    const bins = this._bins(now), tracked = (c.people ?? []).some((p) => p.entity);
+    const bins = this._bins(now), tracked = (c.people ?? []).some((p) => p.entity) && this._whoShown();
     // the sections flow into columns that the browser keeps level (styles: .info2)
     const secs: TemplateResult[] = [];
-    if (contacts.length) secs.push(html`${h3('Who to ring')}${contacts.map((p) => html`<a class="irow tap" href=${`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label=${`Ring ${p.name} on ${p.phone}`}><b>${p.name}</b><span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${p.phone}</span></a>`)}`);
+    // (batch 44, R-025) the wall cannot ring anyone: there the numbers are plain text to read and dial on a phone (no link that opens an app)
+    const num = (p: { phone: string }) => html`<span class="display" style="font-size:var(--fs-4);font-variant-numeric:tabular-nums">${p.phone}</span>`;
+    if (contacts.length) secs.push(html`${h3('Who to ring')}${contacts.map((p) => isWall() ? html`<div class="irow" data-ring><b>${p.name}</b>${num(p)}</div>`
+      : html`<a class="irow tap" href=${`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label=${`Ring ${p.name} on ${p.phone}`}><b>${p.name}</b>${num(p)}</a>`)}`);
     if (beds.length) secs.push(html`${h3('Bedtimes tonight')}${beds.map((k) => html`<div class="irow"><b>${k.name}</b><span>${t12(k.at)}</span></div>`)}`);
     if (tonight.length) secs.push(html`${h3('Still on today')}${tonight.map((x) => html`<div class="irow"><b class="ell">${x.title}</b><span style="white-space:nowrap">${whenOn(x, now).label}</span></div>`)}`);
     if (bins) secs.push(html`${h3('Bin night')}<div class="irow"><b>${sameDay(bins.night, now) ? 'Tonight' : `${bins.night.toLocaleDateString('en-AU', { weekday: 'long' })} night, ${bins.night.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }).replace(' ', '\u00a0')}`}</b><span style="display:inline-flex;align-items:center;gap:6px">${this._binDots(bins.bins)}${bins.bins.join('\u00a0+ ')}</span></div>`);
-    if (b.wifi) secs.push(html`${h3('Wi-Fi')}<div class="irow"><span>Network</span><b>${b.wifi.name}</b></div>${b.wifi.password ? html`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!c.parent_pin || Date.now() < this._wifiUntil ? html`<b>${b.wifi.password}</b>` : html`<button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${icon('lock', 16)}Show</button>`}</div>` : nothing}`);
+    if (b.wifi) secs.push(html`${h3('Wi-Fi')}<div class="irow"><span>Network</span><b>${b.wifi.name}</b></div>${b.wifi.password ? html`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!c.parent_pin || Date.now() < this._wifiUntil ? html`<b>${b.wifi.password}</b>` : html`<span style="display:inline-flex;align-items:center;gap:12px;min-width:0"><b data-wifiask>ask a parent</b><button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${icon('lock', 16)}Show</button></span>`}</div>` : nothing}`);
     if (tracked) secs.push(html`${h3('Who is home')}<div class="iline">${this._whoHome()}</div>`);
     if (notes.length) secs.push(html`${h3('Good to know')}${notes.map((l) => html`<div class="iline">${l}</div>`)}`);
     const cog = html`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" data-act="settings" aria-label="Settings, for parents" @click=${() => this._openSettings()}>${icon('cog', 22)}</button>`;
@@ -3034,11 +3063,11 @@ export class FamilyHubCard extends LitElement {
       <div class="sos">
         <div class="sos000"><b>In an emergency call 000</b><span>Ambulance, fire or police. Poisons Information: 13 11 26.</span>
           ${b.address ? html`<span class="sosaddr">You are at <b>${b.address}</b></span>` : nothing}</div>
-        ${e?.notify?.length ? html`<button class="sosbtn tap" data-s=${this._sos} aria-label=${`Hold to alert ${e.who ?? 'the parents'}`} aria-describedby="sosnote"
+        ${e?.notify?.length ? html`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? 'true' : 'false'} aria-label=${this._sosResting() ? `Alert sent at ${fmtTime(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${e.who ?? 'the parents'}`} aria-describedby="sosnote"
           @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
           @keydown=${(ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.repeat) this._sosDown(); }} @keyup=${() => this._sosUp()} @contextmenu=${(ev: Event) => ev.preventDefault()}>
           <i aria-hidden="true"></i><span aria-hidden="true" style="line-height:0">${icon('alert', 30)}</span>
-          <span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sos === 'sent' ? 'Hold again to send another' : 'Hold to send an alert to their phones'}</small></span></button>` : nothing}
+          <span><b>${this._sos === 'sending' ? 'Sending…' : this._sos === 'sent' ? 'Alert sent' : `Alert ${e.who ?? 'the parents'}`}</b><small>${this._sosSmall('Hold to send an alert to their phones')}</small></span></button>` : nothing}
       </div>
       <span id="sosnote" role="status" class="sosnote">${this._sosNote}</span>
       <div class="info2">${secs.map((x) => html`<div class="icol">${x}</div>`)}</div>`;

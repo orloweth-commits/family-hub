@@ -333,6 +333,75 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   ok('and opens the day', await C(busy).evaluate((c) => c._view) === 'day');
   await busy.context().close(); }
 
+// ---- batch 44 (R-012, R-025; question 29b's and 11's defaults): House info for a stranger ----
+{ const norm = (t) => t.replace(/\s+/g, " ").trim();
+  const notes = (page) => page.evaluate(() => (window.__calls ?? []).filter((c) => /^notify\./.test(c)).length);
+  const sos = (page) => C(page).locator('.sheet .sosbtn');
+  // a hold on the page's own clock: down, 1.6 s, up; then a real moment for the sends to settle
+  const hold = async (page) => { const b = sos(page); await b.dispatchEvent('pointerdown'); await page.clock.runFor(1600); await page.waitForTimeout(250); await b.dispatchEvent('pointerup'); await page.waitForTimeout(150); };
+  const sounds = (page, from) => page.evaluate((n) => (window.__fhSounds ?? []).slice(n).map((l) => ({ s: l.s, played: l.played, why: l.why ?? '' })), from);
+  const logLen = (page) => page.evaluate(() => (window.__fhSounds ?? []).length);
+  const btnText = (page) => sos(page).evaluate((b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+  { const page = await open('look=glass&page=planner&sheet=sitter');
+    ok('44 (batch 18, a guard): the Alert button’s second line says “to their phones”', /to their phones/.test(await btnText(page)), await btnText(page));
+    await page.evaluate(() => { window.__calls = []; }); await hold(page);
+    const first = await notes(page), t1 = await btnText(page);
+    await page.clock.runFor(20_000); await page.waitForTimeout(100); await hold(page);
+    const second = await notes(page), t2 = await btnText(page);
+    ok('44 (R-012): after an alert reached both phones, a second hold 20 s later sends no notice, and the button shows when it was sent and the 000 line', first === 2 && second === 2 && /Sent at \d{1,2}:\d\d\s?[ap]m/.test(t2) && /000/.test(t2), { first, second, t1, t2 });
+    await page.clock.runFor(45_000); await page.waitForTimeout(150); await page.evaluate(() => { window.__calls = []; }); await hold(page);
+    ok('44 (R-012, a guard): a minute after the send the button is live again: a hold sends', await notes(page) === 2, await notes(page));
+    await page.context().close(); }
+  { const page = await open('look=glass&page=planner&sheet=sitter');
+    await page.evaluate(() => { window.__calls = []; window.__notifyFail = true; }); await hold(page);
+    const t = await btnText(page); await page.clock.runFor(10_000); await page.waitForTimeout(100);
+    await page.evaluate(() => { window.__notifyFail = false; window.__calls = []; }); await hold(page);
+    ok('44 (R-012, a guard): with every notice refused the button is live at once and shows no sent time: a second hold 10 s later does send', !/Sent at/.test(t) && await notes(page) === 2, { t, n: await notes(page) });
+    await page.context().close(); }
+  // with every notice refused, the send asks for the alarm (the one class no switch silences), never the knock: four ways
+  for (const [name, qs, time, before] of [['in Glass', 'look=glass', '16:20', null], ['with Sounds Off', 'look=glass', '16:20', () => { try { localStorage.setItem('family-hub-sounds', 'off'); } catch {} }],
+    ['in muted quiet hours at 8:40 pm', 'look=glass&quietmute=1', '20:40', null], ['in Obsidian', 'look=obsidian', '16:20', null]]) {
+    const page = await open(`${qs}&page=planner&sheet=sitter`, time, { before });
+    await page.evaluate(() => { window.__notifyFail = true; }); const n = await logLen(page); await hold(page);
+    const got = await sounds(page, n), alarm = got.find((l) => l.s === 'alarm');
+    ok(`44 (R-012): with every notice refused ${name}, the send asks for the alarm and it is not silenced`, !!alarm && !['muted', 'off', 'silent here'].includes(alarm.why), got);
+    await page.context().close(); }
+  { const page = await open('look=glass&page=planner&sheet=sitter');
+    await page.evaluate(() => { window.__notifyFail = 'notify.mobile_app_demo_two'; }); const n = await logLen(page); await hold(page);
+    const got = await sounds(page, n);
+    ok('44 (R-012): with one of two phones refusing, the send asks for no chime and no alarm', !got.some((l) => l.s === 'done' || l.s === 'alarm') && /Sent to 1 of 2 phones/.test(await C(page).locator('.sosnote').innerText()), got);
+    await page.context().close(); }
+  // "Who is home": only when every listed parent is tracked (question 29b's default)
+  const who = (page) => C(page).evaluate(async (c) => { const r = c.shadowRoot; c._sheet = 'sitter'; await c.updateComplete; const info = /Who is home/.test(r.querySelector('.sheet').textContent);
+    c._sheet = 'more'; await c.updateComplete; const more = !!r.querySelector('.sheet[data-sheet="more"] .presence'); c._sheet = ''; await c.updateComplete;
+    return { info, more, name: r.querySelector('header [data-act="more"]').getAttribute('aria-label') }; });
+  { const page = await open('look=glass&page=planner');
+    await C(page).evaluate(async (c) => { c.setConfig({ ...c._config, people: c._config.people.map((p) => p.name === 'Sam' ? { name: p.name, colour: p.colour } : p) }); await c.updateComplete; });
+    const r = await who(page);
+    ok('44 (29b’s default): with one of two parents tracked, neither House info nor More holds “Who is home”, and the More button’s name does not say it', !r.info && !r.more && !/who is home/.test(r.name), r);
+    await page.context().close(); }
+  { const page = await open('look=glass&page=planner'); const r = await who(page);
+    ok('44 (29b’s default, a guard): with both parents tracked, House info and More hold it and the More button’s name says it', r.info && r.more && /who is home/.test(r.name), r);
+    await page.context().close(); }
+  // the Wi-Fi row: "ask a parent" in sight; Show uses the strict pad, so the parents' PIN opens no window as they walk out
+  { const page = await open('look=glass&page=planner&sheet=sitter&unlock=5'); const card = C(page);
+    const row = norm(await card.locator('.sheet [data-act="wifi-pw"]').innerText());
+    await card.locator('.sheet [data-act="wifi-show"]').click(); await page.waitForTimeout(400); await pin(page);
+    const shown = /welcome-in/.test(await card.evaluate((c) => c.shadowRoot.querySelector('.sheet').textContent));
+    await card.evaluate(async (c) => { c._sheet = ''; await c.updateComplete; c._openLooks(); await c.updateComplete; });
+    const asks = await card.evaluate((c) => c._pinAsk?.reason ?? '');
+    ok('44 (11’s default): the Wi-Fi row says “Password … ask a parent”, and a right PIN on Show shows it but leaves Looks still asking', /^Password\b/.test(row) && /ask a parent/.test(row) && shown && asks === 'Change the look?', { row, shown, asks });
+    await page.context().close(); }
+  // R-025: on the wall the numbers are plain text; elsewhere they still dial
+  { const page = await open('look=glass&page=planner&sheet=sitter', '16:20', { before: () => { try { localStorage.setItem('fh-wall', 'true'); } catch {} } });
+    const r = await C(page).evaluate((c) => { const s = c.shadowRoot.querySelector('.sheet'); return { links: s.querySelectorAll('a[href^="tel:"]').length, shown: /0400 000 001/.test(s.textContent) }; });
+    ok('44 (R-025): on a screen marked the wall, House info holds no dial link and still shows the numbers', r.links === 0 && r.shown, r);
+    await page.context().close(); }
+  { const page = await open('look=glass&page=planner&sheet=sitter');
+    ok('44 (R-025, a guard): on any other screen the numbers still dial', await C(page).locator('.sheet a[href^="tel:"]').count() === 3);
+    await page.context().close(); } }
+// ---- end batch 44 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);
