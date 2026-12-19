@@ -393,38 +393,41 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   await add(L1, 'Wipe the benches', '+5 @job @icon:🧽');
   await add(L1, '🪣 Mop the floor', '+5 @job');
   await add(L1, 'Physio stretches', '+5 @job');
+  await add('todo.charlie_chores', 'Polish the trophies', '+5 @job');
   await at(12, '01:35'); const r3 = await run(), a3 = await asked();
   const sent3 = a3[1] ?? [];
-  ok('batch 76: three new jobs make one request naming only them (the child’s name taken out); an item with @icon: or a leading emoji, and one the care words catch, are never sent',
-    r3 === 'given' && a3.length === 2 && sent3.length === 3 && sent3.includes('Polish the trophies') && sent3.includes('Sweep the verandah') && sent3.some((t) => /^a child cello lesson notes$/i.test(t)) && !sent3.some((t) => /Wipe|Mop|Physio|Riley/.test(t)), { r3, asks: a3.length, sent3 });
+  const twin = (await ws('todo.charlie_chores')).find((i) => i.summary === 'Polish the trophies')?.description;
+  ok('batch 76: three new jobs make one request naming only them (the child’s name taken out; the same title on another child’s list asked once and given the same answer); an item with @icon: or a leading emoji, and one the care words catch, are never sent',
+    r3 === 'given' && a3.length === 2 && sent3.length === 3 && sent3.includes('Polish the trophies') && sent3.includes('Sweep the verandah') && sent3.some((t) => /^a child cello lesson notes$/i.test(t)) && !sent3.some((t) => /Wipe|Mop|Physio|Riley/.test(t)) && twin === '+5 @job @icon:🦕', { r3, asks: a3.length, sent3, twin });
   const list3 = await ws(L1), d = (n) => list3.find((i) => i.summary === n)?.description;
   ok('batch 76: a bare-number line “10” becomes “+10 @icon:🦕” (still 10 points); a paid mark stays last; a parent’s own picture is untouched',
     d('Sweep the verandah') === '+10 @icon:🦕' && d('Riley’s cello lesson notes') === '+5 @job @icon:🦕 @paid:2026-11-12' && d('Wipe the benches') === '+5 @job @icon:🧽' && d('🪣 Mop the floor') === '+5 @job',
     { sweep: d('Sweep the verandah'), cello: d('Riley’s cello lesson notes'), wipe: d('Wipe the benches'), mop: d('🪣 Mop the floor') });
-  // a bad answer writes nothing, and after two refusals the item is not asked about again
-  await add(L1, 'Oil the hinges', '+5 @job'); await add(L1, 'Tune the radio', '+5 @job'); await add(L1, 'Count the coins', '+5 @job');
-  await p.evaluate(() => { window.__picsAnswer = (st) => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, /Oil/.test(v.description) ? 'dog' : /Tune/.test(v.description) ? '🐶🐱' : '⭐'])); });
-  await at(13, '01:35'); const r4 = await run(); await at(14, '01:35'); const r5 = await run(); await at(15, '01:35'); const r6 = await run();
-  const a6 = await asked(), list6 = await ws(L1), bad = list6.filter((i) => /Oil|Tune|Count/.test(i.summary)).map((i) => i.description);
-  ok('batch 76: an answer that is a word, two emoji or ⭐ writes nothing; asked twice, then not again (no request the third night)', r4 === 'given' && r5 === 'given' && r6 === 'nothing' && a6.length === 4 && bad.every((x) => x === '+5 @job'), { r4, r5, r6, asks: a6.length, bad });
+  // a bad answer writes nothing; a night with no usable answer uses no tries, a second one does; after two refusals an item is not asked about again
+  await add(L1, 'Oil the hinges', '+5 @job'); await add(L1, 'Tune the radio', '+5 @job'); await add(L1, 'Dust the shelves', '+5 @job'); await add(L1, 'Wax the car', '+5 @job'); await add(L1, 'Count the coins', '+5 @job');
+  await p.evaluate(() => { window.__picsAnswer = (st) => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, /Oil/.test(v.description) ? 'dog' : /Tune/.test(v.description) ? '🐶🐱' : /Dust/.test(v.description) ? '⭐' : /Wax/.test(v.description) ? '🍺' : '🪙'])); });
+  await at(13, '01:35'); const r4 = await run(); await at(14, '01:35'); const r5 = await run(); await at(15, '01:35'); const r6 = await run(); await at(16, '01:35'); const r7b = await run();
+  const a6 = await asked(), list6 = await ws(L1), bad = list6.filter((i) => /Oil|Tune|Dust|Wax/.test(i.summary)).map((i) => i.description), coins = list6.find((i) => i.summary === 'Count the coins')?.description;
+  ok('batch 76: an answer that is a word, two emoji, ⭐ or one on the blocked list (🍺) writes nothing; a night with none usable is “failed” (no tries used), the next such night counts them, and then they are not asked again',
+    r4 === 'given' && r5 === 'failed' && r6 === 'refused' && r7b === 'nothing' && a6.length === 5 && bad.every((x) => x === '+5 @job') && coins === '+5 @job @icon:🪙', { r4, r5, r6, r7b, asks: a6.length, bad, coins });
   // the gates: not at 3 pm, not off the wall, not over a page in use, not when switched off; and two screens make one request
   await p.evaluate(() => { delete window.__picsAnswer; }); await add(L1, 'Feed the axolotl now', '+5 @job'); await add(L1, 'Stack the firewood', '+5 @job');
-  await at(16, '15:00'); const g1 = await run();
-  await at(16, '01:35'); const g2 = await p.evaluate(async () => { localStorage.setItem('fh-wall', 'false'); const c = document.querySelector('family-hub-card'); c._art.on = true; c._picsNightDone = ''; return c._picsNight ? (await c._picsNight())?.result ?? null : 'none'; }).catch(() => 'error');
+  await at(17, '15:00'); const g1 = await run();
+  await at(17, '01:35'); const g2 = await p.evaluate(async () => { localStorage.setItem('fh-wall', 'false'); const c = document.querySelector('family-hub-card'); c._art.on = true; c._picsNightDone = ''; return c._picsNight ? (await c._picsNight())?.result ?? null : 'none'; }).catch(() => 'error');
   const g3 = await p.evaluate(async () => { localStorage.setItem('fh-wall', 'true'); const c = document.querySelector('family-hub-card'); c._art.on = false; c._picsNightDone = ''; return c._picsNight ? (await c._picsNight())?.result ?? null : 'none'; }).catch(() => 'error');
   const before = (await asked()).length;
-  ok('batch 76: no request at 3 pm, on a screen that is not the wall, or while the panel is in use', g1 === null && g2 === null && g3 === null && before === 4, { g1, g2, g3, before });
+  ok('batch 76: no request at 3 pm, on a screen that is not the wall, or while the panel is in use', g1 === null && g2 === null && g3 === null && before === 5, { g1, g2, g3, before });
   // another screen claims the night while this one waits: this one stops
   const two = p.evaluate(async () => { localStorage.setItem('fh-wall', 'true'); const c = document.querySelector('family-hub-card'); c._art.on = true; c._picsNightDone = ''; return c._picsNight ? (await c._picsNight())?.result ?? null : 'none'; }).catch(() => 'error');
   await p.waitForTimeout(1200);
   await p.evaluate(async () => { const c = document.querySelector('family-hub-card'), it = (await c.hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' })).items.find((i) => /^pics /.test(i.description ?? '')); if (!it) return; const l = JSON.parse(it.description.slice(5)); l.by = 'zzzz'; await c.hass.callService('todo', 'update_item', { item: it.uid, description: 'pics ' + JSON.stringify(l) }, { entity_id: 'todo.family_hub_asks' }); }).catch(() => {});
   const g4 = await two, after = (await asked()).length;
-  ok('batch 76: two screens: the one whose claim was overwritten in its 3 s wait stops, and no request is made', g4 === 'other' && after === 4, { g4, after });
+  ok('batch 76: two screens: the one whose claim was overwritten in its 3 s wait stops, and no request is made', g4 === 'other' && after === 5, { g4, after });
   // the next night, as usual: one item new (the axolotl has a keyword picture, so only the firewood is asked about)
-  await at(17, '01:35'); const r7 = await run(), a7 = await asked();
-  ok('batch 76: the night after, the screen that was not stopped asks as usual: one item, the one with no keyword picture', r7 === 'given' && a7.length === 5 && JSON.stringify(a7[4]) === '["Stack the firewood"]', { r7, last: a7[4] });
+  await at(18, '01:35'); const r7 = await run(), a7 = await asked();
+  ok('batch 76: the night after, the screen that was not stopped asks as usual: one item, the one with no keyword picture', r7 === 'given' && a7.length === 6 && JSON.stringify(a7[5]) === '["Stack the firewood"]', { r7, last: a7[5] });
   // the youngest's page: the aquarium's picture from the line; Health's row
-  await at(17, '16:20'); await p.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._art.on = false; c._dnSeen = ''; c.requestUpdate(); await c.updateComplete; c._page = 'kid'; c._kid = 2; await c.updateComplete; });
+  await at(18, '16:20'); await p.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._art.on = false; c._dnSeen = ''; c.requestUpdate(); await c.updateComplete; c._page = 'kid'; c._kid = 2; await c.updateComplete; });
   await p.waitForTimeout(1500);
   const tile = await p.evaluate(() => { const c = document.querySelector('family-hub-card'), k = c.shadowRoot.querySelector('fh-kid'); k._tab = 'rewards'; k._tabPicked = true; k.requestUpdate(); return k.updateComplete.then(() => [...k.shadowRoot.querySelectorAll('[data-key="r:Trip to the aquarium"]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim())); }).catch((e) => ['error ' + e]);
   const aq = (await line())?.p?.['r:trip to the aquarium'];

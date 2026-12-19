@@ -22,7 +22,7 @@ export interface PicsLine {
   /** the house day the last run was for, the screen that claimed it and when */
   night?: string; by?: string; at?: number;
   /** last night's run: pictures given and requests made (0 or 1) */
-  n?: number; calls?: number; /** last night's request had no answer */ fail?: boolean;
+  n?: number; calls?: number; /** last night's request had no answer (or no usable one) */ fail?: boolean; /** nights in a row with answers but none usable */ fails?: number;
   /** keys (jobs too: `j:<list>:<uid>`) whose answers were refused, and how many times */
   tried?: Record<string, number>;
 }
@@ -39,26 +39,31 @@ export const picsParse = (description: string | null | undefined): PicsLine | nu
   } catch { return null; }
 };
 /** The line as written: the newest PICS_KEEP pictures (an object keeps the order they were added in). */
-export const picsText = (l: PicsLine): string => {
-  const keys = Object.keys(l.p), p: Record<string, string> = {};
+export const picsText = (l: PicsLine, live?: Set<string>): string => {
+  // (batch 76's review) what is no longer live (a reward or an event of the next days) goes first, then the oldest
+  let keys = Object.keys(l.p);
+  if (live && keys.length > PICS_KEEP) keys = [...keys.filter((k) => !live.has(k)), ...keys.filter((k) => live.has(k))];
+  const p: Record<string, string> = {};
   for (const k of keys.slice(Math.max(0, keys.length - PICS_KEEP))) p[k] = l.p[k];
   const tried: Record<string, number> = {};
-  for (const [k, n] of Object.entries(l.tried ?? {}).slice(-PICS_KEEP)) tried[k] = n;
+  for (const [k, n] of Object.entries(l.tried ?? {}).slice(-PICS_KEEP * 2)) tried[k] = n;
   return PICS_PREFIX + JSON.stringify({ ...l, p, tried });
 };
 
 /** The fallbacks every page already draws: an answer that is one of these is no picture at all. */
 const OLD = new Set(['⭐', '📅', '🎁', '©', '®', '™']);
+/** (batch 76's review) never on a child's page, whatever a title said: rude, weapons, drink, drugs, needles, death */
+const BLOCKED = /🖕|🍆|🍑|💦|🔫|🔪|🗡|⚔|💣|🧨|🍺|🍻|🍷|🍸|🍹|🥃|🍾|🚬|💊|💉|🩸|💀|☠|⚰|🪦|👅|💋|🔞/u;
 const ONE = /^(?:(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*|\p{Regional_Indicator}{2})$/u;
 /** One emoji (with its joiners and skin tone), and not one of the old fallbacks: else null. */
 export const oneEmoji = (s: unknown): string | null => {
   const t = String(s ?? '').trim();
   if (!t || t.length > 16 || !ONE.test(t)) return null;
-  return OLD.has(t.replace(/\uFE0F/g, '')) ? null : t;
+  return OLD.has(t.replace(/\uFE0F/g, '')) || BLOCKED.test(t) ? null : t;
 };
 
-export const rewardKey = (name: string): string => `r:${name.trim().toLowerCase()}`;
-export const eventKey = (title: string): string => `e:${title.trim().toLowerCase()}`;
+export const rewardKey = (name: string): string => `r:${name.trim().toLowerCase().slice(0, 80)}`;
+export const eventKey = (title: string): string => `e:${title.trim().toLowerCase().slice(0, 80)}`;
 
 let known: Record<string, string> = {};
 let held: PicsLine | null | undefined;
