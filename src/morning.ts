@@ -10,7 +10,7 @@ import { pointsAdded, pointsNow, starsAdded, untickSpent, SPENT_SAY, SPENT_SAY_P
 import { isPrivate, kidEntities, slotVar, type BringRule, type CalEvent, type Hass, type KidConfig } from './types';
 import { todayList, changed, FitController, hm, inTime, minsNow, parseChore, say, sayFailed, doneSay, askedSay, sfx, SlowError, SLOW_SAY, TICK_HOLD_MS, TICK_SETTLE_MS, CHECKING_SHOW, CHECKING_SAY, type Chore, type ParsedChore } from './util';
 import { followList, houseUp } from './house';
-import { markTicked, paying, tickAndPay, TickRefused } from './practice';
+import { allDoneSaid, keepAllDone, markTicked, paying, tickAndPay, TickRefused } from './practice';
 import { picFor, UNDO_MS, UNDO_HOLD_MS } from './kid';
 import { KID_SAY, kidRest, ownDevice } from './pin';
 import { spark } from './sparks';
@@ -422,9 +422,9 @@ export class FhMorning extends LitElement {
       if (r !== 'already' && c.pts) pointsAdded(e.points, ha0, before + (done ? -1 : 1) * c.pts);
       // his last morning job says the morning's end with it, as one line
       // (only once every morning job is saved, not just shown ticked, and once a day, by the same key as his own page)
-      if (!done && pic) { const am = this._list(k).filter(isAm), key = `fh-alldone-${e.slug}-${new Date().toDateString()}-am`;
+      if (!done && pic) { const am = this._list(k).filter(isAm);
         let end = am.length > 0 && am.every((x) => x.status === 'completed' && !this._pending.has(x.uid));
-        try { if (end && localStorage.getItem(key)) end = false; if (end) localStorage.setItem(key, 'true'); } catch { /* storage unavailable */ }
+        if (end && allDoneSaid(e.slug, 'am')) end = false; if (end) keepAllDone(e.slug, 'am'); // (batch 46) his page's one record for today
         say(doneSay(c.summary, r === 'already' ? '' : starsAdded(before, c.pts, k.star ?? 10), end ? 'am' : null, k.name)); }
     } catch (err) {
       console.warn('Family Hub: chore update failed', err);

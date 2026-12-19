@@ -241,7 +241,7 @@ export class FhAddEvent extends LitElement {
     this._err = '';
     if (this._in === 'notes') { [this._notes] = typeKey(this._notes, k, !this._notes.length || /[.!?]\s$/.test(this._notes)); return; }
     if (this._in === 'where') { [this._loc] = typeKey(this._loc, k, !this._loc.length || /\s$/.test(this._loc) ? true : false); this._lookUp(); }
-    else [this._t, this._caps] = typeKey(this._t, k, this._caps);
+    else { const [t, c] = typeKey(this._t, k, this._caps); if (t.length <= 120) [this._t, this._caps] = [t, c]; } // (batch 46) a title takes 120 characters, on the panel's keys too
   }
 
   /* ---------------- where ---------------- */
@@ -452,7 +452,7 @@ export class FhAddEvent extends LitElement {
         <h2 class="t-head" style="white-space:nowrap">${this.edit ? 'Change this event' : 'Add to the calendar'}</h2>
         <span class="sum" aria-live="polite">${this._t.trim() ? sum : `Add a title · ${sum}`}</span>
         <button class="round tap xbtn" aria-label="Close" @click=${() => this.dispatchEvent(new CustomEvent('close'))}>${icon('close', 20)}</button></div>
-      <div class="what"><input class="field ${this._in === 'what' ? 'on' : ''}" inputmode=${soft ? 'text' : 'none'} aria-label="What’s on" aria-invalid=${this._err ? 'true' : 'false'} placeholder="What’s on? e.g. Swimming" .value=${this._t} @focus=${() => { this._in = 'what'; }} @input=${(e: Event) => { this._t = (e.target as HTMLInputElement).value; this._err = ''; }}
+      <div class="what"><input class="field ${this._in === 'what' ? 'on' : ''}" inputmode=${soft ? 'text' : 'none'} aria-label="What’s on" maxlength="120" aria-invalid=${this._err ? 'true' : 'false'} placeholder="What’s on? e.g. Swimming" .value=${this._t} @focus=${() => { this._in = 'what'; }} @input=${(e: Event) => { this._t = (e.target as HTMLInputElement).value; this._err = ''; }}
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') void this._save(); }}>
       <div class="wherebox"><span class="pin" aria-hidden="true">${icon('pin', 24)}</span>
         <input class="field where ${this._in === 'where' ? 'on' : ''}" inputmode=${soft ? 'text' : 'none'} aria-label="Where" placeholder="Where? (optional)" .value=${this._loc}

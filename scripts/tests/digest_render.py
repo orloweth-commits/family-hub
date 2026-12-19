@@ -88,6 +88,9 @@ def run(auto, sc):
                 go(a['then'] if truth(a['if']) else a.get('else', []))
             elif 'stop' in a:
                 raise Stop(a['stop'])
+            elif 'condition' in a:
+                # (batch 46) a condition among the actions ends the run quietly when it is false, as Home Assistant does
+                if not truth([a]): raise Stop('condition')
             elif 'repeat' in a:
                 for item in (render(a['repeat']['for_each'], v) or []):
                     v['repeat'] = {'item': item}; go(a['repeat']['sequence'])

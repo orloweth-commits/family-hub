@@ -32,7 +32,22 @@ export const keepTimer = (slug: string, p: Practice | null): void => lsSet(pract
 export const tell = (slug: string, t: Told | null): void => lsSet(toldKey(slug), t);
 export const told = (slug: string): Told | null => lsGet<Told | null>(toldKey(slug), null);
 /** A fresh tick, as his page reads it (a fresh one may be taken back without a parent for a moment). */
-export const markTicked = (uid: string, done: boolean): void => { const t = lsGet<Record<string, number>>('fh-ticks', {}); if (done) delete t[uid]; else t[uid] = Date.now(); lsSet('fh-ticks', t); };
+export const markTicked = (uid: string, done: boolean): void => { const t = lsGet<Record<string, number>>('fh-ticks', {}); if (done) delete t[uid]; else t[uid] = Date.now(); keepTicks(t); };
+/** (batch 46, R-132) The record of this browser's fresh ticks, written without what is over a day old: nothing reads a tick that old
+ *  (a take-back is free for ten minutes; the board's Undo arrow is for today's), and the record no longer grows for ever. */
+export const TICK_KEPT_MS = 24 * 3600_000;
+export const keepTicks = (t: Record<string, number>): void => { const from = Date.now() - TICK_KEPT_MS; lsSet('fh-ticks', Object.fromEntries(Object.entries(t).filter(([, at]) => typeof at === 'number' && at >= from))); };
+/** (batch 46, R-132) "All done" is said once a day for each part of the day: one record a child (`fh-alldone-<slug>`: today and the parts
+ *  said), shared by his page and the morning board. It was one key a child, a day and a part, never removed: those are cleared here. */
+type DoneRec = { day?: string; slots?: string[] } | null;
+const doneKey = (slug: string): string => `fh-alldone-${slug}`;
+export const allDoneSaid = (slug: string, slot: string): boolean => { const r = lsGet<DoneRec>(doneKey(slug), null); return !!r && typeof r === 'object' && r.day === new Date().toDateString() && Array.isArray(r.slots) && r.slots.includes(slot); };
+export const keepAllDone = (slug: string, slot: string): void => {
+  const day = new Date().toDateString(), r = lsGet<DoneRec>(doneKey(slug), null), had = r && typeof r === 'object' && r.day === day && Array.isArray(r.slots) ? r.slots : [];
+  lsSet(doneKey(slug), { day, slots: [...new Set([...had, slot])] });
+  // the older builds' dated keys ("fh-alldone-<slug>-<Mon Nov 09 2026>-am"; a slug has no space)
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('fh-alldone-') && k.includes(' ')) localStorage.removeItem(k); } } catch { /* storage blocked */ }
+};
 
 /** The points script's data for a tick (sign 1) or a take-back (sign −1): his points, his lifetime, a marble for a family job, the growing
  *  count for practice and reading. Nothing to send for a routine worth no points. */
