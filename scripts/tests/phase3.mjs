@@ -477,6 +477,22 @@ ok('the bundle says 0.32', fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.j
     ok('29: with every job ticked and no timer at 4:20 pm, his page\'s dock still wiggles (guard: the child\'s-page rule is not simply always on)', free.pre === 0 && free.wig >= 1 && free.page === 'kid', free); });
 }
 // ---- end batch 29 ----
+// ---- batch 42 (R-061): the board's Hat tile says what it is for ----
+// (the preview's UV is 9: every card has the one "Hat" tile; the eldest's column reads, the youngest's is picture mode and is spoken to)
+{ try {
+    const page = await open('look=glass&page=morning', '07:10');
+    const r = await page.evaluate(async () => { if (window.__fhSaid) window.__fhSaid.length = 0; const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-morning'), out = {};
+      for (const k of [...m.shadowRoot.querySelectorAll('.kcol')]) { const t = k.querySelector('[data-thing="Hat"]'); if (!t) { out[k.dataset.kid] = null; continue; }
+        t.click(); await m.updateComplete; await new Promise((r) => setTimeout(r, 50));
+        out[k.dataset.kid] = { tag: t.tagName, name: t.getAttribute('aria-label'), line: (k.querySelector('.jmsg')?.textContent ?? '').trim() }; }
+      return { out, said: (window.__fhSaid ?? []).map((l) => l.text) }; });
+    const cols = Object.values(r.out);
+    ok('42 (R-061): on a UV day the board’s Hat tile is a button (“Hat: why?”) whose tap shows “Hat and sunscreen today: the sun is strong.” under that child’s job, and the youngest’s column also says it',
+      cols.length === 3 && cols.every((c) => c && c.tag === 'BUTTON' && c.name === 'Hat: why?' && c.line === 'Hat and sunscreen today: the sun is strong.') && r.said.filter((t) => t === 'Hat and sunscreen today: the sun is strong.').length === 1, r);
+    await page.context().close();
+  } catch (e) { ok(`42: the Hat tile (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+}
+// ---- end batch 42 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

@@ -98,6 +98,18 @@ export const openAsks = async (hass: Hass, list: string): Promise<Ask[]> => {
   const res = await hass.callWS<{ items: { summary: string; status: string; description?: string | null }[] }>({ type: 'todo/item/list', entity_id: list });
   return res.items.filter((i) => i.status === 'needs_action').map((i) => askParse(i.description)).filter((p): p is { ask: Ask } => !!p && !p.verdict).map((p) => p.ask).sort((a, b) => a.t - b.t);
 };
+/** (batch 42, R-061) A child takes back an ask nobody has answered yet: its open line comes off the list (the automation then finds
+ *  nothing to answer: "That one has already been answered."), and the notice is taken off the parents' phones. 'gone' when the line is
+ *  no longer open (a parent answered first, or another screen took it back): nothing is changed then. */
+export const takeBackAsk = async (hass: Hass, a: { notify?: string[]; list?: string }, id: string): Promise<'done' | 'gone'> => {
+  const list = a.list ?? ASK_LIST;
+  const res = await hass.callWS<{ items: { uid?: string; status: string; description?: string | null }[] }>({ type: 'todo/item/list', entity_id: list });
+  const it = res.items.find((i) => i.status === 'needs_action' && (() => { const p = askParse(i.description); return !!p && !p.verdict && p.ask.id === id; })());
+  if (!it?.uid) return 'gone';
+  await hass.callService('todo', 'remove_item', { item: it.uid }, { entity_id: list });
+  await Promise.allSettled((a.notify ?? []).filter((n) => NOTIFY.test(n)).map((svc) => hass.callService('notify', svc.slice(7), { message: 'clear_notification', data: { tag: `fh-ask-${id}` } })));
+  return 'done';
+};
 /** A parent answers on the panel: the same event a phone's button sends, so one automation does the spending whoever answers. */
 export const answerAsk = (hass: Hass, id: string, yes: boolean): Promise<unknown> => hass.callApi('POST', 'events/mobile_app_notification_action', { action: `${yes ? 'FH_OK_' : 'FH_NO_'}${id}` });
 

@@ -34,6 +34,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 
 | Say | Not | Notes |
 |---|---|---|
+| (Event) · day 2 of 3 | | (Batch 42, R-063) An all-day event of several days on a child's week, while it runs ("Today"). His own events come first, through to Sunday, then the family's. |
 | 7:50 am, 4:00 pm | 07:50, 19:30, 7:50 AM, 7:50pm, 7.50 pm, 4 pm | Always the card's own formatter (`fmtTime` in `src/dates.ts`), with a no-break space before am or pm. A running timer's "6:12" is a length, not a clock time. |
 | Kitchen timer | timer (alone, on a child's page) | A child's own timer is named by his job ("Piano practice"). |
 
@@ -62,6 +63,8 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | First your routine: 2 to go | Locked, Jobs locked, Finish your routine first | (Batch 72) The one line, with a padlock, over a reading child's practice and family jobs while this part of the day's routine has steps left. |
 | Open jobs today | Unlock, Override | (Batch 72) A parent's button on that line, in a parent's window or on a parent's own screen: his jobs stay open on that screen until 3 am. |
 | Studio after your jobs | (N) jobs to go, First jobs, then studio | (Batch 75) A reading child's Studio button while his jobs come first: no count (the day ring is his page's one count). A picture-mode child's keeps "First jobs, then my look" and his count. |
+| These come first, then the Studio. · The Studio opens this afternoon. | | (Batch 42, R-061) A reading child's tap on that locked button: the jobs that count are ringed for 3 s and the first line shows. In the school morning's window (when the button reads "Studio this afternoon") the second, with no ring. |
+| Saving up: (N) to go. (Job) would do it: +(N). · … (Job) gets you closer: +(N). · … Today's jobs are done: more tomorrow. | You'll get there. | (Batch 42, R-061) A reading child's tap on a reward's "(N) to go": a job of today's still to do whose points cover it (the smallest that does), else the one worth most. A picture-mode child's keeps "Saving up: (N) more stars." |
 | (Part of the day) · (N) not done | (N) to do, Missed | (Batch 75) A part of the day that is over, folded below the rest of his routines on the day board ("Morning · 4 not done"); it still opens and ticks. A part still to come says "(N) to do". |
 | Routine first | Lock jobs, Routine lock | (Batch 72) The per-child switch in Settings, Children: on by default. |
 | Before the routine | Unlocked, Exempt | (Batch 72) The job editor's switch for a job that never waits (`@open`: setting the table, the bins); its tag in the list reads "Any time". |
@@ -96,6 +99,8 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Spend (N) of (name)'s points? | Spend (N) points? | The spend question names whose points they are, with his face beside it (batch 34). "stars" on a picture-mode page, where it is spoken: "(Reward). Spend (N) of (name)'s stars? Yes, or not now." |
 | (Reward) is yours · Undo | Put it back | A spend that needed no parent, made on this screen: one line under his points while its line on the rewards list is open (a parent's tick, or the house's day turning at 3 am, ends it). Undo is free in the visit that made the spend; after it, the strict pad "Undo (reward)?". On a picture-mode page a tile, "(Reward) is yours", and an Undo picture. It takes the place of "(Reward) is yours. (N) points left." (batch 34). |
 | Undone. (N) points back. | | After an Undo ("stars" on a picture-mode page, spoken there). |
+| Asked. Waiting for a parent: (thing). · Undo | Take it back | (Batch 42, R-061) A reading child's tap on "⏳ Asked" (a reward's row, or the chip on a job waiting for a parent): the line offers Undo for at least 8 s. Undo takes the ask off the asks list and its notice off the parents' phones. |
+| Undone. Not asked any more: (thing). | | After that Undo. One a parent has already answered: "That can't be undone now. Ask a parent." |
 | That didn't undo. Ask a parent. · That can't be undone now. Ask a parent. | | An Undo that did not go through; one whose line is no longer open (handed over, or undone on another screen). Spoken the same on a picture-mode page. |
 
 A toast is a sentence and ends with a full stop.
@@ -139,6 +144,7 @@ A toast is a sentence and ends with a full stop.
 | Say | Not | Notes |
 |---|---|---|
 | Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip. |
+| Hat and sunscreen today: the sun is strong. | | (Batch 42, R-061) What the morning board's "Hat" tile says when tapped (a UV day's one tile for a hat and sunscreen): under that child's job, spoken in a picture-mode column. The tile's name for a screen reader: "Hat: why?" |
 
 ## The house
 

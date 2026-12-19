@@ -360,7 +360,8 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
 // ---- end batch 29 ----
 // ---- batch 74 (the owner's ask of 18 Dec): a parent locks the screen, now or at set times ----
 { const C = (page) => page.locator('family-hub-card');
-  const rest = (page) => C(page).locator('[data-rest]');
+  // (batch 42) the resting screen itself: the planner's week has its own `data-rest` once it has been left alone, and was read as a lock
+  const rest = (page) => C(page).locator('.restv[data-rest]');
   const pinIn = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(600); };
   const lockFor = async (page, m) => { await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(500); await C(page).locator('[data-act="rest"]').click(); await page.waitForTimeout(500);
     await C(page).locator(`[data-rest-for="${m}"]`).click(); await page.waitForTimeout(500); if (await C(page).locator('fh-pin').count()) await pinIn(page); };
