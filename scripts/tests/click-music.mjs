@@ -158,7 +158,7 @@ if (process.env.ONLY === 'polish') { await polish(); console.log('errors:', errs
       dl += ` | slid to the last: ${(await calls(dv, /media_player\.play_media/)).split(' || ').pop().slice(0, 110)}`;
       console.log(dl);
       console.log('up next:', (await M(dv).locator('.dn b').allInnerTexts()).join(', '), '| whose turn:', await M(dv).locator('.dwho').innerText());
-      await M(dv).locator('.dsleep').click(); await dv.waitForTimeout(400); console.log('sleep fade:', (await calls(dv, /fh_music_sleep/)).slice(0, 80), '|', await M(dv).locator('.dsleep span span').innerText());
+      await M(dv).locator('.dsleep').click(); await dv.waitForTimeout(400); console.log('sleep fade:', (await calls(dv, /fh_music_sleep/)).slice(0, 130), '|', await M(dv).locator('.dsleep span span').innerText());
       await M(dv).getByRole('button', { name: /^Riley chooses a song/ }).click(); await dv.waitForTimeout(400); console.log('a face opens the search:', await M(dv).locator('.banner').innerText().then((t) => t.slice(0, 44)));
       await dv.close();
       // locked to the house map: a speaker found elsewhere is not shown, a home speaker that cannot be reached stays, marked offline, and cannot be added
@@ -220,9 +220,9 @@ await M(page).getByRole('button', { name: /Save this song/ }).click(); await M(p
 await page.close();
 // jukebox: fair order and feeding
 page = await open('look=orbit&page=music&mtab=juke'); await page.evaluate(() => { window.__noNext = true; }); 
-console.log('juke next label:', await M(page).locator('.pickrow', { hasText: 'Next' }).innerText().then((t) => t.replace(/\n/g, ' ')));
+console.log('juke next label:', await M(page).locator('.pickrow[data-next]').innerText().then((t) => t.replace(/\n/g, ' '))); /* (batch 45) the pick already handed to the room reads "Up next": whose turn is next is the row marked so */
 await page.evaluate(() => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'); m._qKey = ''; m.requestUpdate(); }); await page.waitForTimeout(600);
-console.log('juke fed:', await calls(page, /music_assistant\.play_media/), '| waiting:', await M(page).locator('.pickrow:not(.played)').count());
+console.log('juke fed:', await calls(page, /music_assistant\.play_media/), '| waiting:', await M(page).locator('.pickrow[data-at="wait"]').count()); /* (batch 45) a pick handed to the room is no longer greyed at once: count the ones still waiting */
 await page.screenshot({ path: path.join(PREV, 'shots', 'c-juke-orbit.png') }); await page.close();
 // bedtime shelf (Max, 7:10 pm) + DJ banner + tidy song
 page = await open('look=fridge&page=music&mtab=shelves&shelf=Max', '19:10'); await page.waitForTimeout(400);

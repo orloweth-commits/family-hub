@@ -12,10 +12,11 @@ const srv = http.createServer((req, res) => { const u = new URL(req.url, 'http:/
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 const errs = []; let pass = 0; const fails = [];
 const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
-const open = async (qs, { store = {}, w = 1920, h = 1080 } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+/* the suite's pages are in calm mode unless a line says otherwise (`calm: false`); `reduce` asks for reduced motion */
+const open = async (qs, { store = {}, w = 1920, h = 1080, calm = true, reduce = false } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, store);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
-  await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto('http://localhost:' + PORT + '/?look=glass&calm=1&' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
+  await page.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await page.goto('http://localhost:' + PORT + '/?look=glass&' + (calm ? 'calm=1&' : '') + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
 const M = (page) => page.locator('fh-music');
 const mus = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'))`);
 const calls = (page, re) => page.evaluate((s) => (window.__calls || []).filter((c) => new RegExp(s).test(c)), re.source);
@@ -212,19 +213,24 @@ for (const view of ['house', 'scene']) { const page = await open(`page=music&mvi
   await p2.context().close(); await page.context().close(); }
 
 // 10. the rest of batch 2: three coach marks, the names in the bar while carrying, the side shelf, Radio and Call a room on a full page
-{ const page = await open('page=music'); await page.waitForTimeout(500);
+/* (batch 45) each mark stays for its own reading time (450 ms a word, 4.5 s at least), and moves on by itself only outside calm mode: these pages are not calm, and the
+   page's clock is stopped and run by hand, one mark's time at a step (the second or so already gone before the stop is less than any mark's time) */
+const readOf = (t) => Math.max(4500, t.replace(/^\d of \d/, '').trim().split(/\s+/).length * 450);
+const stop = async (page) => { const t = await page.evaluate(() => Date.now()); await page.clock.pauseAt(new Date(t + 300)); await page.waitForTimeout(150); };
+const run = async (page, ms) => { await page.clock.runFor(ms); await page.waitForTimeout(250); };
+{ const page = await open('page=music', { calm: false }); await page.waitForTimeout(500); await stop(page);
   const hint = () => M(page).locator('.hint[data-on]').innerText().catch(() => ''), teach = () => M(page).locator('.panel').getAttribute('data-teach');
   const ring = (sel) => M(page).locator(sel).first().evaluate((e) => getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) >= 2).catch(() => false);
   const h1 = await hint();
   ok('the House opens on the first of three coach marks, and it names the tap before the drag', /^1 of 3/.test(h1) && /Tap a quiet room, then Move the music\. Or carry/.test(h1), h1);
   ok('what the mark is about wears a ring: the quiet rooms', await teach() === 'move' && await ring('.mzone:not([data-live]) .zname') && !(await ring('.mzone[data-live] .zname')), await teach());
   ok('the mark is a line in the bar, never over the view', await M(page).locator('.hint[data-on]').evaluate((h) => !!h.closest('.mhead') && h.getBoundingClientRect().bottom <= h.getRootNode().querySelector('.body').getBoundingClientRect().top + 1));
-  await page.waitForTimeout(4000); const h2 = await hint();
-  ok('four seconds on, the second: volume, by a tap or a slide', /^2 of 3/.test(h2) && /Tap the speaker buttons/.test(h2) && /slide/.test(h2) && await teach() === 'vol' && await ring('.mzone .vstep'), h2);
-  await page.waitForTimeout(4000); const h3 = await hint();
+  await run(page, readOf(h1)); const h2 = await hint();
+  ok('its reading time on, the second: volume, by a tap or a slide', /^2 of 3/.test(h2) && /Tap the speaker buttons/.test(h2) && /slide/.test(h2) && await teach() === 'vol' && await ring('.mzone .vstep'), h2);
+  await run(page, readOf(h2)); const h3 = await hint();
   ok('then the third: pinning, by a tap or by carrying onto a name', /^3 of 3/.test(h3) && /Tap the pin, then a name/.test(h3) && /carry it onto a name/.test(h3) && await teach() === 'pin' && await ring('.pinb') && await ring('.swho i'), h3);
   ok('no mark is cut or runs past two lines', await M(page).locator('.hint[data-on]').evaluate((h) => h.scrollHeight <= h.clientHeight + 1 && h.offsetHeight <= 37));
-  await page.waitForTimeout(4300);
+  await run(page, readOf(h3) + 300);
   ok('and then they go by themselves, the rings with them', await M(page).locator('.hint[data-on]').count() === 0 && await teach() === null && !(await ring('.pinb')));
   const q = M(page).getByRole('button', { name: 'How this view works' });
   await q.click(); await page.waitForTimeout(250); const a1 = await hint();
@@ -237,10 +243,10 @@ for (const view of ['house', 'scene']) { const page = await open(`page=music&mvi
   await q.click(); await page.waitForTimeout(250); const pk = await mid(M(page).locator('.mzone[data-zone="media_player.kitchen"] .puck')); await page.mouse.move(pk[0], pk[1]); await page.mouse.down(); await page.waitForTimeout(150); const gone = await M(page).locator('.hint[data-on]').count() === 0; await page.mouse.up(); await page.waitForTimeout(300);
   ok('so does a finger coming down on the record in a room', gone);
   await shut(page);
-  const sc = await open('page=music&mview=scene'); await sc.waitForTimeout(500);
+  const sc = await open('page=music&mview=scene', { calm: false }); await sc.waitForTimeout(500); await stop(sc);
   const ringS = (sel) => M(sc).locator(sel).evaluateAll((els) => els.length > 0 && els.every((e) => getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) >= 2)).catch(() => false);
   const s1 = await M(sc).locator('.hint[data-on]').innerText(), t1 = await M(sc).locator('.panel').getAttribute('data-teach'), r1 = await ringS('.actor:not([data-offline]) .aname');
-  await sc.waitForTimeout(4000); const s2 = await M(sc).locator('.hint[data-on]').innerText();
+  await run(sc, readOf(s1)); const s2 = await M(sc).locator('.hint[data-on]').innerText();
   const r2 = await ringS('.actor:not([data-live]):not([data-offline]) .aname'), r2live = await ringS('.actor[data-live] .aname');
   ok('the Scene has three too: its own game first, then the tap', /^1 of 3/.test(s1) && /together/.test(s1) && /^2 of 3/.test(s2) && /Tap a quiet room, then Move the music/.test(s2), [s1, s2]);
   ok('the Scene\'s first mark rings every name it is about, the second the quiet ones (backlog 149)', t1 === 'join' && r1 && r2 && !r2live, [t1, r1, r2, r2live]);
@@ -513,6 +519,93 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
   } catch (e) { ok(G, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); }
 }
 // ---- end batch 38 ----
+
+// ---- batch 45 (R-082, R-085 in part, Music's coach lines): one room's sleep fade is called off alone, and "will fade out" is said once the start is accepted;
+// a jukebox pick reads Up next, then Playing, and Played only afterwards; a coach line stays for its reading time, and nothing moves on by itself in calm mode ----
+{ const line = async (name, f) => { let page; try { page = await f((p) => { page = p; return p; }); } catch (e) { ok(name, false, String(e?.message ?? e).split('\n')[0].slice(0, 160)); } finally { await page?.context().close().catch(() => {}); } };
+  const focus = async (page, id) => { await mus(page, `(m) => { m._coach = false; m._peek = true; m._focus = 'media_player.${id}'; }`); await page.waitForTimeout(350); };
+  const sleepBtn = (page) => M(page).locator('.stage button.tog').filter({ hasText: /Sleep \d+|min left/ });
+  const press = async (page, id) => { await focus(page, id); await sleepBtn(page).click({ timeout: 3000 }); await page.waitForTimeout(350); };
+  const reads = async (page, id) => { await focus(page, id); return (await sleepBtn(page).innerText({ timeout: 3000 })).replace(/\s+/g, ' ').trim(); };
+  const scripts = (page) => calls(page, /^script\./);
+  // R-082: with the script listing `cancel`, and fades started for two rooms, cancelling one sends one call that names the room, and never switches the script off
+  await line('batch 45: the sleep script lists “cancel”; fades run in the kitchen and the office; Cancel in the office sends one script call carrying cancel and that room, no script.turn_off; the kitchen still reads its minutes', async (keep) => {
+    const page = keep(await open('page=music&sleepcancel=1')); await press(page, 'kitchen'); await press(page, 'office'); const both = [await reads(page, 'kitchen'), await reads(page, 'office')];
+    await clear(page); await sleepBtn(page).click(); await page.waitForTimeout(350); const sent = await scripts(page), said = await toast(page), after = [await reads(page, 'office'), await reads(page, 'kitchen')];
+    ok('batch 45: the sleep script lists “cancel”; fades run in the kitchen and the office; Cancel in the office sends one script call carrying cancel and that room, no script.turn_off; the kitchen still reads its minutes',
+      /Kitchen: 30 min left/.test(both[0]) && /Office: 30 min left/.test(both[1]) && sent.length === 1 && /^script\.fh_music_sleep /.test(sent[0]) && /"player":"media_player\.office"/.test(sent[0]) && /"cancel":true/.test(sent[0]) && !/turn_off/.test(sent.join()) && /Sleep fade cancelled in Office/.test(said) && /Sleep 30/.test(after[0]) && /Kitchen: 30 min left/.test(after[1]), { both, sent, said, after });
+    return page; });
+  await line('batch 45 (a guard): the script does not list “cancel”: Cancel sends today’s call (script.turn_off on the script) and nothing carrying cancel', async (keep) => {
+    const page = keep(await open('page=music')); await press(page, 'kitchen'); await press(page, 'office'); await clear(page); await sleepBtn(page).click(); await page.waitForTimeout(350); const sent = await scripts(page);
+    ok('batch 45 (a guard): the script does not list “cancel”: Cancel sends today’s call (script.turn_off on the script) and nothing carrying cancel', sent.length === 1 && /^script\.turn_off script\.fh_music_sleep/.test(sent[0]) && !/cancel/.test(sent.join()), sent);
+    const said = await toast(page), after = [await reads(page, 'office'), await reads(page, 'kitchen')];
+    ok('batch 45: and since that ends every room’s fade, the line says “Sleep fade cancelled in every room” and neither room still reads minutes left', /Sleep fade cancelled in every room/.test(said) && !/cancelled in Office/.test(said) && /Sleep 30/.test(after[0]) && /Sleep 30/.test(after[1]), { said, after });
+    return page; });
+  await line('batch 45: a fade is started through script.turn_on with the room and the minutes as its variables (it answers at once), never the script’s own service', async (keep) => {
+    const page = keep(await open('page=music')); await focus(page, 'kitchen'); await clear(page); await sleepBtn(page).click(); await page.waitForTimeout(350); const sent = await scripts(page), said = await toast(page);
+    ok('batch 45: a fade is started through script.turn_on with the room and the minutes as its variables (it answers at once), never the script’s own service', sent.length === 1 && /^script\.turn_on script\.fh_music_sleep \{"variables":\{"player":"media_player\.kitchen","minutes":30\}\}/.test(sent[0]) && /Kitchen will fade out in 30 minutes/.test(said), { sent, said });
+    return page; });
+  await line('batch 45: a start Home Assistant refuses says “The sleep fade didn’t start”, never “will fade out”, and the button still reads Sleep 30', async (keep) => {
+    const page = keep(await open('page=music')); await focus(page, 'kitchen'); await page.evaluate(() => { window.__sleepFail = true; }); await sleepBtn(page).click(); await page.waitForTimeout(350); const said = (await toast(page)).replace(/’/g, "'"), btn = await reads(page, 'kitchen');
+    ok('batch 45: a start Home Assistant refuses says “The sleep fade didn’t start”, never “will fade out”, and the button still reads Sleep 30', /The sleep fade didn't start\. Try again in a moment\./.test(said) && !/will fade out/.test(said) && /Sleep 30/.test(btn) && !/min left/.test(btn), { said, btn });
+    return page; });
+
+  // R-085: a pick added to a playing queue
+  const stopped = async (page) => { const t = await page.evaluate(() => Date.now()); await page.clock.pauseAt(new Date(t + 300)); await page.waitForTimeout(150); };
+  const tick = async (page, ms) => { await page.clock.runFor(ms); await page.waitForTimeout(250); };
+  const row = (page, name) => M(page).locator('.pickrow').filter({ hasText: name });
+  const at = async (page, name) => ({ word: (await row(page, name).locator('.when').innerText({ timeout: 3000 })).replace(/^[^A-Za-z]+/, '').trim(), at: await row(page, name).getAttribute('data-at'), grey: await row(page, name).evaluate((e) => e.classList.contains('played')) });
+  const song = async (page, room, title, id, state = 'playing') => { await page.evaluate(([room, title, id, state]) => { const c = document.querySelector('family-hub-card'), k = c.hass.states['media_player.' + room]; c.hass.states['media_player.' + room] = { ...k, state, attributes: { ...k.attributes, media_title: title, media_content_id: id } }; c.hass = { ...c.hass }; }, [room, title, id, state]); await page.waitForTimeout(300); };
+  const add = (page, name, uri) => mus(page, `(m) => { m._saveJuke({ on: true, who: 'Riley', picks: [] }); m._addPick({ name: '${name}', uri: '${uri}', type: 'track' }); m._tab = 'juke'; }`);
+  await line('batch 45: a pick added while the kitchen plays reads “Up next” two seconds later (not “Played”), and is not greyed', async (keep) => {
+    const page = keep(await open('page=music')); await mus(page, `(m) => { m._coach = false; m._tab = 'juke'; m._focus = 'media_player.kitchen'; }`); await page.waitForTimeout(700); await stopped(page); await clear(page);
+    await add(page, 'Riptide', 'apple_music://track/104'); await tick(page, 2000); const next = await at(page, 'Riptide'), sent = await calls(page, /play_media/);
+    ok('batch 45: a pick added while the kitchen plays reads “Up next” two seconds later (not “Played”), and is not greyed', next.word === 'Up next' && next.at === 'next' && !next.grey && sent.length === 1 && /media_player\.kitchen .*track\/104.*"enqueue":"replace_next"/.test(sent[0]), { next, sent });
+    await song(page, 'kitchen', 'Riptide', 'apple_music://track/104'); const playing = await at(page, 'Riptide');
+    await song(page, 'kitchen', 'Keepy Uppy', 'x://keepy'); const played = await at(page, 'Riptide');
+    ok('batch 45: when the kitchen moves on to it, it reads “Playing”; when the kitchen moves on again, “Played” and greyed', playing.word === 'Playing' && playing.at === 'playing' && !playing.grey && played.word === 'Played' && played.at === 'played' && played.grey, { playing, played });
+    return page; });
+  await line('batch 45: a pick that starts a quiet room reads “Playing” while it plays, and “Played” once the room has stopped', async (keep) => {
+    const page = keep(await open('page=music')); await mus(page, `(m) => { m._coach = false; m._tab = 'juke'; m._focus = 'media_player.office'; }`); await page.waitForTimeout(700); await stopped(page);
+    await add(page, 'Nakamarra', 'apple_music://track/103'); await tick(page, 2000); const playing = await at(page, 'Nakamarra'), state = await mus(page, `(m) => m.hass.states['media_player.office'].state`);
+    await song(page, 'office', '', '', 'idle'); await tick(page, 500); const played = await at(page, 'Nakamarra');
+    ok('batch 45: a pick that starts a quiet room reads “Playing” while it plays, and “Played” once the room has stopped', state === 'playing' && playing.word === 'Playing' && !playing.grey && played.word === 'Played' && played.grey, { state, playing, played });
+    return page; });
+
+  await line('batch 45: a pick that starts a paused room (its old song still shown) reads “Playing” once the room plays it, never “Played” while it plays', async (keep) => {
+    const page = keep(await open('page=music')); await mus(page, `(m) => { m._coach = false; m._tab = 'juke'; m._focus = 'media_player.kitchen'; }`); await page.waitForTimeout(500);
+    await song(page, 'kitchen', 'Dance Mode', 'x://1', 'paused'); await page.waitForTimeout(400); await stopped(page);
+    await add(page, 'Steer', 'apple_music://track/105'); await tick(page, 2000); const playing = await at(page, 'Steer'), room = await mus(page, `(m) => [m.hass.states['media_player.kitchen'].state, m.hass.states['media_player.kitchen'].attributes.media_content_id]`);
+    ok('batch 45: a pick that starts a paused room (its old song still shown) reads “Playing” once the room plays it, never “Played” while it plays', room[0] === 'playing' && /track\/105/.test(room[1]) && playing.word === 'Playing' && !playing.grey, { room, playing });
+    return page; });
+
+  // Music's coach lines
+  const hint = (page) => M(page).locator('.hint[data-on]').innerText().catch(() => ''), teach = (page) => M(page).locator('.panel').getAttribute('data-teach');
+  const q = (page) => M(page).getByRole('button', { name: 'How this view works' });
+  const words = (t) => t.replace(/^\d of \d/, '').trim().split(/\s+/).length;
+  await line('batch 45: a coach line of 14 words or more is still shown 6 seconds after it appears, and gone once its reading time is over', async (keep) => {
+    const page = keep(await open('page=music', { calm: false })); await page.waitForTimeout(400); await stopped(page);
+    const first = await hint(page); await q(page).click({ timeout: 3000 }); await q(page).click({ timeout: 3000 }); await page.waitForTimeout(250); const shown = await hint(page); // the first line is showing (the day's first visit): “?” twice brings the third
+    await tick(page, 6000); const at6 = await hint(page); await tick(page, Math.max(4500, words(shown) * 450) - 6000 + 300); const at7 = await hint(page); // its reading time: 450 ms a word
+    ok('batch 45: a coach line of 14 words or more is still shown 6 seconds after it appears, and gone once its reading time is over', /^1 of 3/.test(first) && /^3 of 3/.test(shown) && words(shown) >= 14 && at6 === shown && at7 === '', { first: first.slice(0, 6), words: words(shown), shown: shown.slice(0, 40), at6: at6.slice(0, 12), at7 });
+    return page; });
+  await line('batch 45 (a guard if it passes on the older build): a tap elsewhere ends the line showing, a second after it appeared', async (keep) => {
+    const page = keep(await open('page=music', { calm: false })); await page.waitForTimeout(400); await stopped(page); const shown = await hint(page);
+    await tick(page, 1000); await M(page).locator('.mzone[data-zone="media_player.office"] .zname').click({ timeout: 3000 }); await page.waitForTimeout(250); const after = await hint(page), ringed = await teach(page);
+    ok('batch 45 (a guard if it passes on the older build): a tap elsewhere ends the line showing, a second after it appeared', /^1 of 3/.test(shown) && after === '' && ringed === null, { shown: shown.slice(0, 12), after, ringed });
+    return page; });
+  for (const [how, opts] of [['in calm mode', { calm: true }], ['under reduced motion', { calm: false, reduce: true }]]) {
+    const L = `batch 45: ${how} the first line holds still for its reading time (the same words and the same ring at each second, no fade on the line) and then goes: the second never comes by itself`;
+    await line(L, async (keep) => { const page = keep(await open('page=music', opts)); await page.waitForTimeout(400); await stopped(page); const seen = [];
+      for (let i = 0; i < 5; i++) { seen.push([(await hint(page)).slice(0, 6), await teach(page)]); await tick(page, 1000); }
+      const still = await mus(page, `(m) => m.hasAttribute('data-still')`), fade = await M(page).locator('.hint').evaluate((h) => getComputedStyle(h).transitionDuration);
+      await tick(page, 1500); const end = [await hint(page), await teach(page)];
+      ok(L, still && seen.every(([h, t]) => h === '1 of 3' && t === 'move') && /^0s/.test(fade) && end[0] === '' && end[1] === null, { still, seen, fade, end });
+      await q(page).click({ timeout: 3000 }); await page.waitForTimeout(200); const a1 = (await hint(page)).slice(0, 6); await q(page).click({ timeout: 3000 }); await page.waitForTimeout(200); const a2 = (await hint(page)).slice(0, 6);
+      ok(`batch 45 (a guard): ${how} “?” still brings the first line, and “?” again the second`, a1 === '1 of 3' && a2 === '2 of 3', [a1, a2]);
+      return page; }); }
+}
+// ---- end batch 45 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 

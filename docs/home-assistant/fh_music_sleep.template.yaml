@@ -1,0 +1,89 @@
+# Family Hub: a sleep fade that one room can leave (batch 45, R-082). A TEMPLATE with made-up names (media_player.room_a): a house that
+# already has its own script.fh_music_sleep keeps its own steps and takes only the two ideas below.
+#
+# The panel's calls:
+#   start a fade   script.turn_on  target script.fh_music_sleep  variables: { player: media_player.room_a, minutes: 30 }
+#                  (script.turn_on answers as soon as the run has begun, so the panel says "will fade out" once the start is accepted;
+#                  the script's own service would answer only when the whole fade is over)
+#   end one fade   script.fh_music_sleep  { player: media_player.room_a, cancel: true }
+#                  sent ONLY when this script's service lists a field named `cancel`. A script without the field ignores it and would
+#                  start another fade instead, so for such a script the panel keeps the older way: script.turn_off on the script,
+#                  which ends every room's fade at once (and the panel then says "Sleep fade cancelled in every room").
+#
+# The two ideas:
+#   1. One optional field, `cancel`. A run that has it fires an event naming the player and ends; it starts no fade.
+#   2. Every wait in the fade is a wait for that event (for this run's own player), with the step's time as its timeout. One run of a
+#      parallel script cannot stop another, but each run can hear the event and stop itself. A cancelled fade puts the volume back.
+# No helper is needed. It stays `mode: parallel` so two rooms can fade at once.
+alias: "Family Hub: sleep fade"
+description: >-
+  Fades one speaker out after some minutes and pauses it, for the Family Hub panel. Called with `cancel: true` it ends the fade running
+  for that speaker and starts none.
+mode: parallel
+max: 10
+fields:
+  player:
+    description: The speaker to fade
+    example: media_player.room_a
+  minutes:
+    description: Minutes before the fade begins
+    example: 30
+  cancel:
+    description: true ends the fade running for this player; no fade is started
+    example: true
+sequence:
+  - if: "{{ cancel | default(false) | bool(false) }}"
+    then:
+      - event: fh_music_sleep_cancel
+        event_data:
+          player: "{{ player }}"
+      - stop: The fade for this player was asked to end
+  - variables:
+      was: "{{ state_attr(player, 'volume_level') | float(0.3) }}"
+  # the wait before the fade: ends early when a cancel names this player
+  - wait_for_trigger:
+      - trigger: event
+        event_type: fh_music_sleep_cancel
+        event_data:
+          player: "{{ player }}"
+    timeout:
+      minutes: "{{ minutes | int(30) }}"
+    continue_on_timeout: true
+  - if: "{{ wait.trigger is not none }}"
+    then:
+      - stop: Cancelled before the fade began
+  # the fade: eight steps down, each wait cancellable the same way
+  - repeat:
+      count: 8
+      sequence:
+        - action: media_player.volume_set
+          target:
+            entity_id: "{{ player }}"
+          data:
+            volume_level: "{{ (was * (8 - repeat.index) / 8) | round(2) }}"
+        - wait_for_trigger:
+            - trigger: event
+              event_type: fh_music_sleep_cancel
+              event_data:
+                player: "{{ player }}"
+          timeout:
+            seconds: 4
+          continue_on_timeout: true
+        - if: "{{ wait.trigger is not none }}"
+          then:
+            - action: media_player.volume_set
+              target:
+                entity_id: "{{ player }}"
+              data:
+                volume_level: "{{ was }}"
+            - stop: Cancelled during the fade, the volume put back
+  - action: media_player.media_pause
+    target:
+      entity_id: "{{ player }}"
+  - delay:
+      seconds: 2
+  - action: media_player.volume_set
+    target:
+      entity_id: "{{ player }}"
+    data:
+      volume_level: "{{ was }}"
