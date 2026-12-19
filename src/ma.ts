@@ -114,8 +114,14 @@ export const play = (h: Hass, player: string, uri: string, enqueue: Enqueue = 'p
     ? h.callService('music_assistant', 'play_media', { media_id: uri, enqueue, ...(radio ? { radio_mode: true } : {}) }, { entity_id: player })
     : h.callService('media_player', 'play_media', { media_content_id: uri, media_content_type: 'music', ...(enqueue === 'play' ? {} : { enqueue }) }, { entity_id: player }));
 
+/** Whether a room has a queue to ask Music Assistant for (batch 45, R-083): its own player, playing or paused, with an active queue named.
+ *  A room playing with no queue of its own (a speaker carrying the TV's sound) has none, and asking for it writes an error in Home Assistant's log each time. */
+export const hasQueue = (h: Hass, player: string): boolean => {
+  const s = h.states[player];
+  return platform(h, player) === 'music_assistant' && !!s && (s.state === 'playing' || s.state === 'paused') && String(s.attributes.active_queue ?? '').trim() !== '';
+};
 export const queue = async (h: Hass, player: string): Promise<QueueInfo | null> => {
-  if (platform(h, player) !== 'music_assistant') return null;
+  if (!hasQueue(h, player)) return null;
   try {
     const q = Object.values(await respond<Record<string, any>>(h, 'music_assistant', 'get_queue', {}, { entity_id: player }))[0];
     const item = (x: any): MediaHit | undefined => (x ? hit({ ...(x.media_item ?? {}), name: x.media_item?.name ?? x.name, image: x.media_item?.image ?? x.image }, 'track') : undefined);
@@ -129,18 +135,27 @@ export const sibling = (h: Hass, player: string, re: RegExp): string | undefined
   return dev ? Object.values(h.entities ?? {}).find((e) => e.device_id === dev && re.test(e.entity_id) && !!h.states[e.entity_id])?.entity_id : undefined;
 };
 
-/** Fade a room out and stop it after some minutes. Runs in Home Assistant, so it finishes even if the panel reloads. */
-export const sleepIn = (h: Hass, player: string, minutes: number): boolean => {
-  if (h.states['script.fh_music_sleep']) { h.callService('script', 'fh_music_sleep', { player, minutes }); return true; }
-  if (platform(h, player) === 'sonos') { h.callService('sonos', 'set_sleep_timer', { sleep_time: minutes * 60 }, { entity_id: player }); return true; }
-  return false;
+/** Whether the house's sleep script can end one room's fade (batch 45, R-082): its service lists a `cancel` field. A script without the field
+ *  ignores it, so a cancel sent there would start another fade instead of ending one: the card asks first, and otherwise keeps the older way. */
+const SLEEP = 'script.fh_music_sleep';
+export const sleepCancels = (h: Hass): boolean => !!(h.services?.script as Record<string, { fields?: Record<string, unknown> }> | undefined)?.fh_music_sleep?.fields?.cancel;
+
+/** Fade a room out and stop it after some minutes. Runs in Home Assistant, so it finishes even if the panel reloads.
+ *  (batch 45) Started through `script.turn_on`, which answers as soon as the run has begun (the script's own service answers only when the whole
+ *  fade is over), so the page can say "fading" once the start is accepted. Null when the house has no way to fade this room. */
+export const sleepIn = (h: Hass, player: string, minutes: number): Promise<unknown> | null => {
+  if (h.states[SLEEP]) return h.callService('script', 'turn_on', { variables: { player, minutes } }, { entity_id: SLEEP });
+  if (platform(h, player) === 'sonos') return h.callService('sonos', 'set_sleep_timer', { sleep_time: minutes * 60 }, { entity_id: player });
+  return null;
 };
 
-/** Call off a sleep fade started by sleepIn. */
-export const sleepOff = (h: Hass, player: string): boolean => {
-  if (h.states['script.fh_music_sleep']) { h.callService('script', 'turn_off', {}, { entity_id: 'script.fh_music_sleep' }); return true; }
-  if (platform(h, player) === 'sonos') { h.callService('sonos', 'clear_sleep_timer', {}, { entity_id: player }); return true; }
-  return false;
+/** Call off a sleep fade started by sleepIn. `all` says whether every room's fade ended with it (the older script can only be switched off whole). */
+export const sleepOff = (h: Hass, player: string): { done: Promise<unknown>; all: boolean } | null => {
+  if (h.states[SLEEP]) return sleepCancels(h)
+    ? { done: h.callService('script', 'fh_music_sleep', { player, cancel: true }), all: false }
+    : { done: h.callService('script', 'turn_off', {}, { entity_id: SLEEP }), all: true };
+  if (platform(h, player) === 'sonos') return { done: h.callService('sonos', 'clear_sleep_timer', {}, { entity_id: player }), all: false };
+  return null;
 };
 
 /** A shelf is a to-do list: the item's name is the title, its description holds "uri | picture | @calm". */

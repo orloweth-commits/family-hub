@@ -169,7 +169,7 @@ page = await open('look=glass&page=music&mview=dial');
   console.log('R11 tab words beside the icons at 1280x800 (Dial; while the hint shows they give way to it):', await M.locator('.tabs.inline[data-words] button span').evaluateAll((els) => els.filter((e) => e.offsetWidth > 0).map((e) => e.textContent).join(', ')), '| row overflows:', await M.locator('.mhead').evaluate((h) => h.scrollWidth > h.clientWidth + 1));
   // R4-5: while the hint shows it is never cut (the tab words give way first); the words come back when it goes
   { const cut = await M.locator('.hint[data-on]').evaluateAll((els) => els.some((h) => h.scrollHeight > h.clientHeight + 1)); console.log('R4-5 hint cut while showing (expect false):', cut, ok(!cut)); }
-  await page.waitForTimeout(4600);
+  await page.waitForTimeout(6200); /* (batch 45) the Dial's line stays its reading time: 12 words, 5.4 s */
   console.log('R4-5 tab words once the hint has gone:', await M.locator('.tabs.inline[data-words] button span').evaluateAll((els) => els.filter((e) => e.offsetWidth > 0).map((e) => e.textContent).join(', ')));
   const before = await wh.getAttribute('aria-pressed'); await wh.click(); await page.waitForTimeout(900);
   console.log('R11 Whole house: pressed before', before, '| after joining', await wh.getAttribute('aria-pressed'), '|', (await toastOf(page, 'fh-music')).slice(0, 40));

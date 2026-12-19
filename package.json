@@ -1,6 +1,6 @@
 {
   "name": "family-hub",
-  "version": "0.38.108",
+  "version": "0.38.109",
   "private": true,
   "type": "module",
   "description": "A glassy, themeable family planner card for Home Assistant wall panels.",

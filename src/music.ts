@@ -4,7 +4,7 @@ import { styles } from './styles';
 import { LookController, getLook, lookArt, plainLook } from './looks';
 import { icon, solid } from './icons';
 import { kidEntities, slotVar, type ColourSlot, type Hass, type HassEntity, type KidConfig, type MapFloorConfig, type MomentConfig, type StationConfig } from './types';
-import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, sfx, shortNames, windDown, inTime, SlowError, SLOW_SAY } from './util';
+import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, readMs, sfx, shortNames, windDown, inTime, SlowError, SLOW_SAY } from './util';
 import { spark } from './sparks';
 import { keyboard, keysCss, typeKey } from './keys';
 import { findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, sameSong, search, shelfEntity, sibling, sleepIn, sleepOff, sourceOf, tracksOf, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
@@ -14,7 +14,9 @@ import { LINES, houseVoice, lineReady, voiceReady, speechReady } from './voice';
 import { parentUnlocked } from './pin';
 
 type Tab = 'rooms' | 'search' | 'shelves' | 'juke' | 'radio' | 'call' | 'next';
-interface Pick extends MediaHit { who: string; t: number; done?: boolean }
+/** A jukebox pick. `done`: handed to a room. (batch 45, R-085) `fed`: when; `room`: where; `behind`: the song it was queued behind ('' when it started a quiet room);
+ *  `seen`: the room has moved on to it; `as`: what the room showed then; `over`: it has finished. */
+interface Pick extends MediaHit { who: string; t: number; done?: boolean; fed?: number; room?: string; behind?: string; seen?: boolean; as?: string; over?: boolean }
 interface Juke { day: string; on: boolean; who: string; picks: Pick[] }
 interface MapZone { name: string; p: HassEntity }
 interface MapFloor { name: string; rooms: { name: string; size: number; stairs: boolean; asleep: boolean; zones: MapZone[] }[] }
@@ -31,8 +33,8 @@ const VOL_STEP = 15;
 const CALLS = ['Dinner’s ready!', 'Time to get ready, please.', 'Please come to the kitchen.', 'Five minutes until bedtime.', 'Time to leave – shoes on!', 'I love you!'];
 /** A small picture for each ready message, so someone who cannot read yet can choose one: plate, clock, kitchen, moon, shoes, heart. */
 const CALL_PIC = ['🍽️', '⏰', '🍳', '🌙', '👟', '❤️'];
-/** How long one coach mark shows before the next. */
-const COACH_MS = 4000;
+/** How long one coach mark shows before the next: the card's reading time for its words (batch 45: 450 ms a word, never under 4.5 s; it was four seconds whatever the line said). */
+const coachMs = (m?: { text: string }): number => readMs(m?.text ?? '');
 /** The views whose hint has been shown since the page was loaded: each shows once, then only when "?" is tapped. */
 /** The views whose coach marks this screen has shown today (Oliver, 15 Nov: "the first time Music is opened each day"). Kept in the browser, so a reload on the same day does not play them again; a new day does. */
 const COACH_KEY = 'fh-music-coach';
@@ -95,6 +97,7 @@ export class FhMusic extends LitElement {
     /* the hint: one quiet line in the toolbar beside "?", shown for four seconds the first time a view is opened and whenever "?" is tapped. It is never laid over the view. On a wide screen it borrows the search field's place while it shows. */
     .hint { flex: 1 1 0; min-width: 0; max-height: 36px; font-size: var(--fs-2); line-height: 18px; font-weight: var(--w-semi, 600); color: var(--ink2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; opacity: 0; visibility: hidden; transition: opacity var(--m-3, 240ms) ease; }
     .hint[data-on] { opacity: 1; visibility: visible; }
+    :host([data-still]) .hint { transition: none; }
     /* three coach marks share the hint's place, one at a time: which one this is, then its words */
     .hstep { font-style: normal; font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: var(--ink); background: var(--chip-strong); border-radius: 999px; padding: 1px 8px; margin-right: 8px; white-space: nowrap; }
     /* and what the line is about wears a ring while it shows (it holds still: nothing moves under a reader) */
@@ -646,8 +649,10 @@ export class FhMusic extends LitElement {
   private _jog: number | null = null;
   private _momentOn: { name: string; lead: string } | null = null;
   private _momentBusy = '';
-  /** a sleep fade started from this panel: which speaker and when it ends */
-  private _sleepAt: { id: string; until: number } | null = null;
+  /** sleep fades started from this panel: each speaker and when its fade ends (batch 45: one a room, so two rooms can fade and one be called off) */
+  private _sleepAt: Record<string, number> = {};
+  /** rooms whose fade is being started or called off: a second tap waits for Home Assistant's answer */
+  private _sleepBusy = new Set<string>();
   /** music put on a pad from this panel (behind the PIN): it replaces what the pad looks for, and keeps the pad's rooms and volume */
   private _padSet = ls<Record<string, { uri: string; title: string }>>('fh-moments', {});
   private get _pads(): MomentConfig[] { return (this.moments.length ? this.moments : MOMENTS).slice(0, 4); }
@@ -727,7 +732,7 @@ export class FhMusic extends LitElement {
   /** the day Music was opened on this screen, and the view whose marks were last started by themselves */
   private _openDay = new Date().toDateString();
   private _coachFor = '';
-  connectedCallback(): void { super.connectedCallback(); this._openDay = new Date().toDateString(); this._coachFor = ''; this._tick = window.setInterval(() => { this._calm(); if (this._cur?.state === 'playing' || this._sleepAt) this._now = Date.now(); }, 1000); }
+  connectedCallback(): void { super.connectedCallback(); this._openDay = new Date().toDateString(); this._coachFor = ''; this._tick = window.setInterval(() => { this._calm(); if (this._cur?.state === 'playing' || Object.keys(this._sleepAt).length) this._now = Date.now(); }, 1000); }
   disconnectedCallback(): void { super.disconnectedCallback(); clearInterval(this._tick); }
   protected firstUpdated(): void {
     // remember the control last pressed, so a slow answer from Home Assistant can be shown on it
@@ -817,7 +822,7 @@ export class FhMusic extends LitElement {
   /** A wide screen: every tab is a full page under one bar, and the full player comes over the page when asked for (polish block, batch 2). */
   private get _wide(): boolean { return shp() !== 'phone' && shp() !== 'tall'; }
   private get _full(): boolean { if (!this._cur) return false; return this._tab === 'rooms' ? this._mode !== 'list' && (this._wide || !this._peek) : this._wide; }
-  protected willUpdate(ch: PropertyValues): void { if (ch.has('_tab')) this._roomAsk = false; this.toggleAttribute('data-full', !!this.hass && this._full); this.toggleAttribute('data-peek', !!this.hass && this._peek && this._wide && this._full); }
+  protected willUpdate(ch: PropertyValues): void { if (ch.has('_tab')) this._roomAsk = false; if (ch.has('hass') || ch.has('_juke')) this._pickWatch(); this.toggleAttribute('data-full', !!this.hass && this._full); this.toggleAttribute('data-peek', !!this.hass && this._peek && this._wide && this._full); }
   /** Beside a full-page view the tabs are icons; they get their words back whenever the row has room for them (the search field may shrink to make it). */
   private _fitTabs(): void {
     const tabs = this.renderRoot.querySelector<HTMLElement>('.mhead[data-one] .tabs.inline'), head = tabs?.parentElement;
@@ -918,16 +923,33 @@ export class FhMusic extends LitElement {
     if (!b || this.hass!.states[b].state === 'unavailable') { this._say('Nothing playing to save'); return; }
     this._h.callService('button', 'press', {}, { entity_id: b }); this._say('Saved to favourites ♥');
   }
-  private _sleepLeft(p?: HassEntity): number | null { const s = this._sleepAt; return p && s && s.id === p.entity_id && s.until > Date.now() ? Math.max(1, Math.ceil((s.until - Date.now()) / 60_000)) : null; }
-  /** Start a sleep fade in the room in the player, or call it off if one is running there. Not for a speaker that cannot be reached. */
+  private _sleepLeft(p?: HassEntity): number | null { const until = p ? this._sleepAt[p.entity_id] : undefined; return until && until > Date.now() ? Math.max(1, Math.ceil((until - Date.now()) / 60_000)) : null; }
+  /** Note a fade as running in a room, or as over there (everywhere, when the house's script could only be switched off whole). */
+  private _fadeOn(id: string, mins: number): void { this._sleepAt = { ...this._sleepAt, [id]: Date.now() + mins * 60_000 }; }
+  private _fadeOver(id: string, all = false): void { const rest = { ...this._sleepAt }; delete rest[id]; this._sleepAt = all ? {} : rest; }
+  /** Call off one room's fade (batch 45, R-082). "Cancelled" is said once Home Assistant has taken the call. Where the house's script can only be
+   *  switched off whole, every room's fade has ended with it, and the line says so when another room was fading. */
+  private _sleepCancel(p: HassEntity, quiet = false): void {
+    const id = p.entity_id, off = sleepOff(this._h, id);
+    if (!off) { if (!quiet) this._say('Couldn’t cancel the sleep fade'); return; }
+    const others = off.all && Object.keys(this._sleepAt).some((x) => x !== id && this._sleepAt[x] > Date.now());
+    this._sleepBusy.add(id);
+    off.done.then(() => { this._fadeOver(id, off.all); if (!quiet) this._say(others ? 'Sleep fade cancelled in every room' : `Sleep fade cancelled in ${this._name(p)}`); },
+      (e: unknown) => { if (quiet) console.warn('Family Hub: the sleep fade was not cancelled', e); else this._oops('Couldn’t cancel the sleep fade', e); }).finally(() => this._sleepBusy.delete(id));
+  }
+  /** Start a sleep fade in the room in the player, or call it off if one is running there. Not for a speaker that cannot be reached.
+   *  (batch 45) "Will fade out" is said when Home Assistant has accepted the start, not before. */
   private _sleep(): void {
     const p = this._cur; if (!p) return;
     if (this._off(p)) { this._say(`${this._name(p)} is offline`); return; }
-    const cancel = (): void => { const off = sleepOff(this._h, p.entity_id); this._sleepAt = null; this._say(off ? `Sleep fade cancelled in ${this._name(p)}` : 'Couldn’t cancel the sleep fade'); };
-    if (this._sleepLeft(p) !== null) { cancel(); return; }
-    const ok = sleepIn(this._h, p.entity_id, this.sleepMinutes);
-    if (ok) this._sleepAt = { id: p.entity_id, until: Date.now() + this.sleepMinutes * 60_000 };
-    this._say(ok ? `${this._name(p)} will fade out in ${this.sleepMinutes} minutes` : 'The sleep timer needs the Family Hub sleep script in Home Assistant', ok ? cancel : undefined);
+    const id = p.entity_id;
+    if (this._sleepBusy.has(id)) return;
+    if (this._sleepLeft(p) !== null) { this._sleepCancel(p); return; }
+    const mins = this.sleepMinutes, go = sleepIn(this._h, id, mins);
+    if (!go) { this._say('The sleep timer needs the Family Hub sleep script in Home Assistant'); return; }
+    this._sleepBusy.add(id);
+    go.then(() => { this._fadeOn(id, mins); this._say(`${this._name(p)} will fade out in ${mins} minutes`, () => this._sleepCancel(p)); },
+      (e: unknown) => this._oops('The sleep fade didn’t start', e)).finally(() => this._sleepBusy.delete(id));
   }
 
   /* ---------------- rooms ---------------- */
@@ -1370,13 +1392,15 @@ export class FhMusic extends LitElement {
     // listening to another's), that is not this record, and that can be asked for again (not a stream's web address)
     const lead = this._leader(room), at = room.entity_id, was = undo && lead?.entity_id === at && lead.state === 'playing' ? String(lead.attributes.media_content_id ?? '') : '';
     const back = was && was !== m.uri && !/^https?:/i.test(was) ? (): void => {
-      if (this._sleepAt?.id === at) { sleepOff(this._h, at); this._sleepAt = null; }
+      if (this._sleepLeft(room) !== null) this._sleepCancel(room, true);
       play(this._h, at, was).then(() => { this._lastUri = was; this._say('Put back as it was'); }).catch((e: unknown) => this._oops('Couldn’t put it back', e));
     } : undefined;
     this._gentle(room.entity_id, () => {
       sfx('needle'); this._start(m, 'play', false, room, back);
       // at wind-down a child's shelf plays quietly towards sleep (the fade can be called off from the player)
-      if (kid && windDown(kid.bedtime)) { if (sleepIn(this._h, room.entity_id, this.sleepMinutes)) { this._sleepAt = { id: room.entity_id, until: Date.now() + this.sleepMinutes * 60_000 }; window.setTimeout(() => { if (!(back && this._undo)) this._say(`Fading out in ${this.sleepMinutes} minutes. Sleep well.`); }, 3400); } }
+      if (kid && windDown(kid.bedtime)) { const mins = this.sleepMinutes;
+        sleepIn(this._h, room.entity_id, mins)?.then(() => { this._fadeOn(room.entity_id, mins); window.setTimeout(() => { if (!(back && this._undo)) this._say(`Fading out in ${mins} minutes. Sleep well.`); }, 3400); },
+          (e: unknown) => console.warn('Family Hub: the sleep fade did not start', e)); }
     });
   }
   private _pin(to: string, calm: boolean): void { const m = this._pinTo; this._pinTo = null; if (m) this._pinNow(to, m, calm); }
@@ -1437,11 +1461,33 @@ export class FhMusic extends LitElement {
     if (!ended && !idle && this._fedFor === track) return false; // one pick queued per song: the queue has not caught up yet
     const n = this._nextPick(); if (!n) return false;
     this._fedFor = track; this._fedName = n.name;
-    n.done = true; this._saveJuke({ picks: [...j.picks] }); this._lastUri = n.uri;
+    n.done = true; n.fed = Date.now(); n.room = p.entity_id; n.behind = ended || idle ? '' : this._trackOf(p); this._saveJuke({ picks: [...j.picks] }); this._lastUri = n.uri;
     // nothing playing: start it. Otherwise it follows the current song, replacing whatever else was queued.
     play(this._h, p.entity_id, n.uri, ended || idle ? 'play' : this._q?.next ? 'replace_next' : 'add').catch((e: unknown) => this._oops(`Couldn’t queue ${n.name}`, e));
     this._qKey = '';
     return true;
+  }
+  /** What a room shows as its song: the one thing compared to know that it has moved on. */
+  private _trackOf(p: HassEntity): string { return String(p.attributes.media_content_id ?? p.attributes.media_title ?? ''); }
+  /** Follow each pick handed to a room (batch 45, R-085): it is up next while the room stays on the song it was queued behind, playing once the room has
+   *  moved on to it, and played only after that (a song when the room moves on again or stops; a playlist or album when a later pick has begun). */
+  private _pickWatch(): void {
+    const j = this._juke; let moved = false;
+    for (const p of j.picks) {
+      if (!p.done || p.over || !p.fed || !p.room) continue;
+      const r = this.hass?.states[p.room]; if (!r) continue;
+      const on = r.state === 'playing' || r.state === 'paused' || r.state === 'buffering', track = this._trackOf(r);
+      if (!p.seen) { if (on && (!p.behind || track !== p.behind)) { p.seen = true; p.as = track; moved = true; } }
+      else if (p.type && p.type !== 'track' ? !on || j.picks.some((x) => x !== p && x.room === p.room && (x.fed ?? 0) > (p.fed ?? 0) && x.seen) : !on || track !== p.as) { p.over = true; moved = true; }
+    }
+    if (moved) this._saveJuke({ picks: [...j.picks] });
+  }
+  /** Where a pick is: waiting its turn, handed to the room and up next, playing, or played. A pick handed over by an older build (no time kept) reads as it did then. */
+  private _pickAt(p: Pick): 'wait' | 'next' | 'playing' | 'played' {
+    if (!p.done) return 'wait';
+    if (p.over) return 'played';
+    if (p.seen) return 'playing';
+    return p.fed || this._q?.next?.name === p.name ? 'next' : 'played';
   }
   private _addPick(m: MediaHit): void {
     const who = this._juke.who || this._everyone[0]?.name || 'Someone';
@@ -1612,13 +1658,14 @@ export class FhMusic extends LitElement {
   private get _marks(): Mark[] { return viewMarks(this._mode, getLook(), this.theme); }
   /** What the line now showing is about: the page rings it. */
   private get _teach(): string { return this._coach ? this._marks[Math.min(this._coachAt, this._marks.length - 1)]?.teach ?? '' : ''; }
-  /** Show the coach marks from the first, four seconds each. "?" while one is showing goes on to the next, and after the last puts them away; a touch anywhere else puts them away at once. */
+  /** Show the coach marks from the first, each for its own reading time. "?" while one is showing goes on to the next, and after the last puts them away; a touch anywhere else puts them away at once.
+   *  (batch 45) In calm mode and under reduced motion nothing moves on by itself: the line showing holds for its reading time and goes, and "?" brings the next. */
   private _showCoach(asked = false): void {
     clearTimeout(this._coachT); const n = this._marks.length;
     if (asked && this._coach) { if (this._coachAt + 1 < n) this._coachAt++; else { this._coach = false; return; } }
     else { this._coach = n > 0; this._coachAt = 0; }
-    const next = (): void => { if (this._coachAt + 1 < this._marks.length) { this._coachAt++; this._coachT = window.setTimeout(next, COACH_MS); } else this._coach = false; };
-    if (this._coach) this._coachT = window.setTimeout(next, COACH_MS);
+    const next = (): void => { this._calm(); if (!this.hasAttribute('data-still') && this._coachAt + 1 < this._marks.length) { this._coachAt++; this._coachT = window.setTimeout(next, coachMs(this._marks[this._coachAt])); } else this._coach = false; };
+    if (this._coach) this._coachT = window.setTimeout(next, coachMs(this._marks[this._coachAt]));
   }
 
   /** The TV's sound (Night, Clear speech) while a Sonos is playing the TV: in the full player, the one place every view and every screen reaches (backlog 101). */
@@ -1748,16 +1795,19 @@ export class FhMusic extends LitElement {
           <i class="disc"></i><span class="img" style=${m.img ? `--art:url(${m.img})` : ''}>${m.img ? '' : m.name[0]}</span><span class="lbl">${m.name}</span></button>`)}</div>`
         : html`<div class="empty"><span style="font-size:var(--fs-d1)">📚</span><h2 class="t-sub">Nothing pinned to choose from yet</h2><span>A parent can pin music from Search. Until then, use Search instead.</span></div>`}${low ? banner : nothing}`;
     }
-    const waiting = j.picks.filter((p) => !p.done).sort((a, b) => Number(b === next) - Number(a === next) || a.t - b.t), played = j.picks.filter((p) => p.done).sort((a, b) => b.t - a.t);
-    // each state has its own picture as well as its word: a play mark for the next one, an hourglass for waiting, a tick for played
-    const when = (p: Pick): TemplateResult => p.done ? (this._q?.next?.name === p.name ? html`<i aria-hidden="true">${solid('next', 14)}</i>Up next` : html`<i aria-hidden="true">✓</i>Played`) : p === next ? html`<i aria-hidden="true">${solid('play', 14)}</i>Next` : html`<i aria-hidden="true">⏳</i>Waiting`;
-    const card = (p: Pick): TemplateResult => html`<div class="pickrow ${p.done ? 'played' : ''}" ?data-next=${p === next}>
+    // the order down the list: what is playing, what the room has next, whose turn is next, the others waiting, then what has been played (newest first)
+    const rank = { playing: 0, next: 1, wait: 2, played: 3 } as const;
+    const waiting = j.picks.filter((p) => this._pickAt(p) !== 'played').sort((a, b) => rank[this._pickAt(a)] - rank[this._pickAt(b)] || Number(b === next) - Number(a === next) || a.t - b.t), played = j.picks.filter((p) => this._pickAt(p) === 'played').sort((a, b) => b.t - a.t);
+    // each state has its own picture as well as its word: notes for the one playing, a skip mark for the one the room has next, a play mark for whose turn is next, an hourglass for waiting, a tick for played
+    const when = (p: Pick): TemplateResult => { const at = this._pickAt(p);
+      return at === 'playing' ? html`<i aria-hidden="true">♫</i>Playing` : at === 'next' ? html`<i aria-hidden="true">${solid('next', 14)}</i>Up next` : at === 'played' ? html`<i aria-hidden="true">✓</i>Played` : p === next ? html`<i aria-hidden="true">${solid('play', 14)}</i>Next` : html`<i aria-hidden="true">⏳</i>Waiting`; };
+    const card = (p: Pick): TemplateResult => html`<div class="pickrow ${this._pickAt(p) === 'played' ? 'played' : ''}" data-at=${this._pickAt(p)} ?data-next=${p === next}>
       <span class="pcover"><i class="disc"></i><span class="art" style=${p.img ? `--art:url(${p.img})` : ''}>${p.img ? '' : icon('music', 26)}</span>
         <span class="init avatar" style="--c:${col(p.who)}" role="img" aria-label=${p.who}>${this._face(p.who, 30)}</span></span>
       <span class="nm">${p.name}${p.sub ? html` <span class="muted" style="font-weight:var(--w-semi, 600)">· ${p.sub}</span>` : nothing}</span>
       <span class="when">${when(p)}</span></div>`;
     // whose song is waiting: that person's coin wears its cover (never a count of how many each has had)
-    const theirs = (n: string): Pick | undefined => waiting.find((p) => p.who === n);
+    const theirs = (n: string): Pick | undefined => waiting.find((p) => !p.done && p.who === n);
     const jlow = this.kids.some((k) => k.mode === 'picture') ? 'jlow' : '';
     return html`${this._dj ? html`<div class="banner">🎧 ${this._dj} is the DJ tonight: ${this._dj}’s picks play first.</div>` : nothing}
       <div class="coins ${jlow}" role="group" aria-label="Who’s choosing?"><span class="soft" style="font-size:var(--fs-2)">Who’s choosing?</span>${this._everyone.map((p) => { const w = theirs(p.name); return html`<button class="coin tap" style="--c:${slotVar(p.colour)}" aria-pressed=${String(j.who === p.name)} ?data-next=${p.name === chooser && !j.who} aria-label="${p.name}${p.name === chooser && !j.who ? ', chooses next' : ''}${w ? `, ${w.name} is waiting` : ''}" @click=${() => { this._saveJuke({ who: p.name }); this._prev = 'juke'; this._jpick = true; }}>

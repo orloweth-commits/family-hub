@@ -198,8 +198,8 @@ for (const look of ['glass', 'fridge', 'orbit']) { const c = await browser.newCo
   const wk = await p.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot; const a = [...r.querySelectorAll('.wk .init')]; return { n: a.length, fs: Math.min(...a.map((e) => parseFloat(getComputedStyle(e).fontSize))), cut: a.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).length }; });
   console.log('R4-5 kid week initials:', JSON.stringify(wk), ok(wk.n > 0 && wk.fs >= 14 && !wk.cut)); await p.context().close(); }
 { const p = await openAt(1280, 800, 'look=glass&page=music&mview=house');
-  // the House's coach marks (three of 4 s, the first time Music is opened today) have gone and the shelf's records are drawn
-  await until(p, () => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'); return !!m && !m._coach && !!m.shadowRoot.querySelector('.srec span'); }, null, 20000);
+  // the House's coach marks (three, each for its reading time: about 18 s in all since batch 45; the first time Music is opened today) have gone and the shelf's records are drawn
+  await until(p, () => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'); return !!m && !m._coach && !!m.shadowRoot.querySelector('.srec span'); }, null, 30000);
   const sh = await p.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music').shadowRoot; const a = [...r.querySelectorAll('.srec span')].filter((e) => e.offsetWidth); return { n: a.length, fs: Math.min(...a.map((e) => parseFloat(getComputedStyle(e).fontSize))), cutBelow: a.filter((e) => e.getBoundingClientRect().bottom > e.closest('.mshelf, .srecs').getBoundingClientRect().bottom + 1).length }; });
   console.log('R4-5 House shelf labels:', JSON.stringify(sh), ok(sh.n > 0 && sh.fs >= 14 && !sh.cutBelow));
   // All off (the first of Home's Scenes since 0.38.26): two taps in the same instant make one call

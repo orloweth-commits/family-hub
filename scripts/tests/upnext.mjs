@@ -87,6 +87,27 @@ for (const [w, h, look] of [[1920, 1080, 'glass'], [1280, 800, 'glass'], [1180, 
   ok(`0.38.51 ${look} ${w} x ${h}: the song playing, its buttons and the tabs sit inside the panel`, !out.length, out);
   await shut(page); }
 
+// ---- batch 45 (R-083): Up next asks Music Assistant for a queue only where there is one: its own player, playing or paused, with an active queue named ----
+{ const asked = (page) => page.evaluate(() => (window.__queueAsked ?? []).filter((e) => e === 'media_player.kitchen').length);
+  // a new song begins in the room in focus: the moment the card reads its queue again
+  const newSong = async (page) => { await page.evaluate(() => { window.__queueAsked = []; const c = document.querySelector('family-hub-card'), k = c.hass.states['media_player.kitchen']; k.attributes = { ...k.attributes, media_title: 'Another song', media_content_id: 'x://another' }; k.state = 'playing'; c.hass = { ...c.hass }; }); await page.waitForTimeout(600); };
+  const room = (page) => M(page, (m) => ({ room: m._cur?.entity_id, state: m._cur?.state, queue: m._cur?.attributes.active_queue }));
+  for (const [qs, want, L] of [['page=music&noqueue=kitchen', 0, 'batch 45: the room in focus is playing with no queue of its own (active_queue empty, as a speaker on the TV\'s sound has it): a new song there asks for no queue'],
+    ['page=music', 1, 'batch 45 (a guard): with its queue named, a new song there asks for the queue once']]) { let page;
+    try { page = await open(qs); await M(page, (m) => { m._coach = false; m._focus = 'media_player.kitchen'; }); await page.waitForTimeout(600); await newSong(page);
+      const r = await room(page), n = await asked(page);
+      ok(L, r.room === 'media_player.kitchen' && r.state === 'playing' && (want ? r.queue === 'q_kitchen' : r.queue === '') && n === want, { ...r, asked: n });
+    } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+  const P = 'batch 45: a paused room with a queue is still asked; an idle one is not'; let page;
+  try { page = await open('page=music'); await M(page, (m) => { m._coach = false; m._focus = 'media_player.charlies_homepod'; }); await page.waitForTimeout(600);
+    const paused = await page.evaluate(() => (window.__queueAsked ?? []).filter((e) => e === 'media_player.charlies_homepod').length);
+    await page.evaluate(() => { window.__queueAsked = []; }); await M(page, (m) => { m._focus = 'media_player.office'; }); await page.waitForTimeout(600);
+    const idle = await page.evaluate(() => (window.__queueAsked ?? []).filter((e) => e === 'media_player.office').length);
+    ok(P, paused === 1 && idle === 0, { paused, idle });
+  } catch (e) { ok(P, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); }
+}
+// ---- end batch 45 ----
+
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);
