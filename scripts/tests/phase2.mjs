@@ -115,18 +115,20 @@ for (const kid of [0, 1]) { const page = await open(`look=glass&page=kid&kid=${k
   ok('on the wall "Start with me" stays beside the title, on its line', one);
   await page.context().close(); }
 
-// 3. older mode: a plainer page, his week first, a private "Ask for a chat"
+// 3. older mode: plainer words, his week first, his "Talk to a parent" off the wall (since batch 75 the same page as his brother's: the faces and job pictures stay)
 { let page = await open('look=glass&page=kid&kid=0&nownext=1&older=1');
   const tabs = await K(page).locator('.tab').evaluateAll((l) => l.map((b) => [b.textContent.trim().replace(/ · \d+$/, ''), b.getAttribute('aria-pressed')]));
   ok('older: My week is the first tab and the one that is open', JSON.stringify(tabs) === JSON.stringify([['My week', 'true'], ['Rewards', 'false']]), tabs);
-  ok('older: no feelings faces; a private "Ask for a chat" instead', (await K(page).locator('.feel').count()) === 0 && (await K(page).locator('.feelcard[data-private]').count()) === 1 && /Nothing shows on the wall/.test(await K(page).locator('.feelcard').innerText()));
+  // (batch 75) rewritten: older mode no longer takes the faces away; the card is every reader's, the faces and "Talk to a parent"
+  ok('older (batch 75): the feelings faces, and “Talk to a parent” on his own card, as every reading child has', (await K(page).locator('.feel button').count()) === 5 && (await K(page).locator('.hero [data-act="talk"]').count()) === 1 && (await K(page).locator('[data-private]').count()) === 0);
   await K(page).getByRole('button', { name: /Show all/ }).click(); await page.waitForTimeout(300);
   const secs = await K(page).locator('.sec').evaluateAll((l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   ok('older: plain section names (no "surprises along the way")', secs.length >= 2 && secs.every((x) => !/just what we do|surprises|fill the jar|Growing/.test(x)), secs);
-  ok('older: no emoji in his rows or tabs', !/\p{Emoji_Presentation}/u.test((await K(page).locator('.list').innerText()) + tabs.join('')));
-  await K(page).locator('[data-act="chat-note"]').click(); await page.waitForTimeout(400);
+  // (batch 75) rewritten: his rows have their small pictures, as his brother's do; his tabs stay words
+  ok('older: no emoji in his tabs', !/\p{Emoji_Presentation}/u.test(tabs.join('')));
+  await K(page).locator('[data-act="talk"]').click(); await page.waitForTimeout(400);
   const note = await calls(page, 'persistent_notification.create');
-  ok('older: asking for a chat leaves a note in Home Assistant', note.length === 1 && /Riley would like a chat/.test(note[0]), note);
+  ok('older: “Talk to a parent” leaves a note in Home Assistant', note.length === 1 && /Riley would like a chat/.test(note[0]), note);
   ok('older: it says so, plainly', /Nothing shows on the wall/.test((await K(page).locator('.toast').innerText()).trim()));
   await C(page).locator('nav.dock [data-nav="home"]').click(); await page.waitForTimeout(500);
   ok('older: nothing about it appears on the shared pages', (await C(page).locator('.cap[data-kind="chat"]').count()) === 0);
@@ -1406,8 +1408,9 @@ try { const page = await open('look=glass&page=kid&kid=0');
   await step('folds', async () => { const page = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00'); const b1 = await read(page);
     await K(page).locator('[data-fold="bed"]').click(); await page.waitForTimeout(400); const b2 = await read(page);
     const rows = await K(page).locator('.bpart[data-part="bed"] .job').count(); await page.context().close();
-    ok('71: after school the board opens “After school” and folds the others, each saying its count (“Morning · 4 to do”, “Bedtime · 3 to do”); a tap on Bedtime opens its three steps and folds After school',
-      b1.parts.join() === 'after' && b1.folds.some((f) => /Morning · 4 to do/.test(f)) && b1.folds.some((f) => /Bedtime · 3 to do/.test(f)) && b2.parts.join() === 'bed' && rows === 3 && b2.folds.some((f) => /After school · 3 to do/.test(f)), { b1: [b1.parts, b1.folds], b2: [b2.parts, b2.folds], rows }); });
+    // (batch 75) rewritten: a part of the day that is over says what was left as “not done”
+    ok('71: after school the board opens “After school” and folds the others, each saying its count (“Morning · 4 not done”, “Bedtime · 3 to do”); a tap on Bedtime opens its three steps and folds After school',
+      b1.parts.join() === 'after' && b1.folds.some((f) => /Morning · 4 not done/.test(f)) && b1.folds.some((f) => /Bedtime · 3 to do/.test(f)) && b2.parts.join() === 'bed' && rows === 3 && b2.folds.some((f) => /After school · 3 to do/.test(f)), { b1: [b1.parts, b1.folds], b2: [b2.parts, b2.folds], rows }); });
 
   // 4. a done part reads "done"; the ring counts the whole day
   await step('done part', async () => { const page = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00');
@@ -1422,7 +1425,8 @@ try { const page = await open('look=glass&page=kid&kid=0');
     await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._kid = 1; }); await page.waitForTimeout(800); const r1 = await read(page);
     const pics = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._kid = 0; return new Promise((res) => setTimeout(() => res([...c.shadowRoot.querySelector('fh-kid').shadowRoot.querySelectorAll('.fold, .bpart > h3')].map((e) => e.textContent).join(' ')), 800)); });
     await page.context().close();
-    ok('71: the part of the day one child opened does not open on the next child’s page, and an older child’s folded lines and headings carry no pictures', r0.parts.join() === 'bed' && r1.parts.join() === 'after' && !/[\p{Extended_Pictographic}]/u.test(pics), { r0: r0.parts, r1: r1.parts, pics }); });
+    // (batch 75) rewritten: an older child's folded lines and headings carry the same pictures as his brother's
+    ok('71: the part of the day one child opened does not open on the next child’s page, and an older child’s folded lines and headings carry their pictures (batch 75)', r0.parts.join() === 'bed' && r1.parts.join() === 'after' && /🌙/u.test(pics) && /☀️/u.test(pics), { r0: r0.parts, r1: r1.parts, pics }); });
 
   // 5. the iPad: two columns, Routines then Practice over Jobs; a phone: one column in the wall's order
   await step('sizes', async () => { const pi = await open(`look=glass&${P}&kid=1`, '2026-11-10T16:20:00+08:00', { w: 1180, h: 820 }); const bi = await read(pi); await pi.context().close();
@@ -1489,7 +1493,7 @@ try { const page = await open('look=glass&page=kid&kid=0');
   // 2. a missed morning never locks the afternoon
   await step('missed morning', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE); await tickRoutine(page, 'todo.charlie_chores', 'after'); await page.waitForTimeout(800);
     const a = await lock(page), folds = await page.evaluate(`[...(${kidEl}).shadowRoot.querySelectorAll('.fold')].map((f) => f.textContent.replace(/\\s+/g, ' ').trim())`); await page.context().close();
-    ok('72: with the after-school routine done and the whole morning missed (“Morning · 4 to do”), nothing waits', a.line === '' && a.locked.length === 0 && folds.some((f) => /Morning · 4 to do/.test(f)), { a, folds }); });
+    ok('72: with the after-school routine done and the whole morning missed (“Morning · 4 not done”, batch 75), nothing waits', a.line === '' && a.locked.length === 0 && folds.some((f) => /Morning · 4 not done/.test(f)), { a, folds }); });
 
   // 3. `@open` never waits; rewards stay open
   await step('open and rewards', async () => { const page = await open(`look=glass&${P}&kid=0`, TUE);
@@ -1552,6 +1556,61 @@ try { const page = await open('look=glass&page=kid&kid=0');
       one.focus && one.line === 'First your routine: 3 to go' && own.line === '' && own.locked.length === 0 && am.later && !am.line && am.locked === 0, { one, own, am }); });
 }
 // ---- end batch 72 ----
+// ---- batch 75: the children's pages, reviewed ----
+// The two reading boys have one page: older mode and "Words" no longer change its layout (a small picture beside every job, the parts' pictures,
+// the feelings faces with "Talk to a parent" under them). A reader's Studio button says "Studio after your jobs" with no count and no line
+// over it (the day ring is the page's one count); the youngest's keeps his. A part of the day that is over folds below what is still to
+// come, quietly, as "Morning · 4 not done", and still opens. Settings' Reading offers Pictures and Words. The sample plan, a term Tuesday.
+{ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(`75: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const P = 'page=kid&plan=1&terms=1&first=1', TUE = '2026-11-10T16:20:00+08:00';
+  const hero = (page) => page.evaluate(`(() => { const r = (${kidEl}).shadowRoot, b = r.querySelector('.hero .studio'); return { text: b?.innerText.replace(/\\s+/g, ' ').trim() ?? '', label: b?.getAttribute('aria-label') ?? '', locked: !!b?.hasAttribute('data-locked'), words: r.querySelector('.hero').innerText.replace(/\\s+/g, ' ').trim() }; })()`);
+  // what a reading child's page is made of, with his own words left out: the shape both boys must share
+  const SHAPE = (k) => { const r = k.shadowRoot, rows = [...r.querySelectorAll('.board .job.row')];
+    return { rows: rows.length, pics: rows.filter((x) => (x.querySelector('.jpic')?.textContent ?? '').trim()).length, parts: [...r.querySelectorAll('.bcol[data-col="routines"] .fold, .bcol[data-col="routines"] .bpart > h3')].map((x) => /\p{Extended_Pictographic}/u.test(x.textContent)),
+      faces: r.querySelectorAll('.feelcard .feel button').length, talk: (r.querySelector('.hero [data-act="talk"]')?.textContent ?? '').replace(/\s+/g, ' ').trim(), priv: r.querySelectorAll('[data-private]').length,
+      side: [...r.querySelectorAll('.side > *')].map((x) => x.className) }; };
+
+  // 1. the Studio button: words, no count, no line over it; the youngest keeps his count (a guard)
+  await step('studio', async () => { const out = {};
+    for (const [kid, qs] of [[0, '&older=1'], [1, ''], [2, '']]) { const page = await open(`look=glass&${P}&kid=${kid}${qs}`, TUE); out[kid] = await hero(page); await page.context().close(); }
+    ok('75: a reading child’s Studio button reads “Studio after your jobs” (no count, its name the words shown: the break-it review) with no line over it, for the eldest in older mode and the middle child',
+      [0, 1].every((k) => out[k].locked && out[k].text === 'Studio after your jobs' && out[k].label === 'Studio after your jobs' && !/\d/.test(out[k].text) && !/First jobs, then/.test(out[k].words)), out);
+    ok('75 (a guard): the youngest’s button keeps his count and his line', out[2].locked && /\d+ jobs? to go/.test(out[2].text) && /First jobs, then my look/.test(out[2].words), out[2]); });
+
+  // 2. a part of the day that is over: below the rest, quieter, "not done"; a later part keeps "to do"
+  await step('past part', async () => { const page = await open(`look=glass&${P}&kid=1`, TUE);
+    const r = await page.evaluate(`(() => { const c = (${kidEl}).shadowRoot.querySelector('.bcol[data-col="routines"] .blist'); return [...c.children].map((x) => ({ k: x.dataset.part ? 'open:' + x.dataset.part : 'fold:' + x.dataset.fold, past: x.hasAttribute('data-past'), t: x.textContent.replace(/\\s+/g, ' ').trim(), bg: getComputedStyle(x).backgroundColor })); })()`);
+    const am = r.find((x) => x.k === 'fold:am'), bed = r.find((x) => x.k === 'fold:bed');
+    ok('75: after school the routines read in the day’s order from where he is: “After school” open, then “Bedtime · 3 to do”, then the missed morning, quieter, as “Morning · 4 not done”',
+      r.map((x) => x.k).join() === 'open:after,fold:bed,fold:am' && am.past && !bed.past && /Morning · 4 not done/.test(am.t) && /Bedtime · 3 to do/.test(bed.t) && /rgba\(0, 0, 0, 0\)|transparent/.test(am.bg) && !/rgba\(0, 0, 0, 0\)|transparent/.test(bed.bg), r);
+    // it is never locked: a tap opens it, and a step of it ticks
+    await K(page).locator('[data-fold="am"]').click(); await page.waitForTimeout(400);
+    const h = (await K(page).locator('.bpart[data-part="am"] > h3').innerText()).replace(/\s+/g, ' ').trim(), n = await K(page).locator('.bpart[data-part="am"] .job.row').count(), n0 = (await calls(page, 'update_item')).length;
+    await K(page).locator('.bpart[data-part="am"] .job.row .hit').first().click(); await page.waitForTimeout(700); const n1 = (await calls(page, 'update_item')).length;
+    await page.context().close();
+    ok('75: a tap on the missed morning opens its four steps (“Morning · 4 not done”), and a step of it ticks', /Morning · 4 not done/.test(h) && n === 4 && n1 === n0 + 1, { h, n, n0, n1 }); });
+
+  // 3. one page for both reading boys: the eldest in older mode and the middle child are made of the same parts
+  await step('one layout', async () => { const out = {};
+    for (const [kid, qs] of [[0, '&older=1'], [1, '']]) { const page = await open(`look=glass&${P}&kid=${kid}${qs}`, TUE); out[kid] = await page.evaluate(`(${SHAPE})(${kidEl})`); await page.context().close(); }
+    const same = (k) => out[k].rows > 5 && out[k].pics === out[k].rows && out[k].parts.length === 3 && out[k].parts.every(Boolean) && out[k].faces === 5 && out[k].talk === '💬Talk to a parent' && out[k].priv === 0;
+    ok('75: the eldest in older mode and the middle child have one page: a picture beside every job, each part of the day with its picture, the five faces, “Talk to a parent” on his own card, no card of their own, and the same cards down the side',
+      same(0) && same(1) && JSON.stringify(out[0].side) === JSON.stringify(out[1].side), out); });
+
+  // (the break-it review) the new button and words fit a short panel: "Talk to a parent" and the Studio button wholly inside his card, the Studio button one line
+  await step('short panel', async () => { const out = [];
+    for (const [w, h] of [[1312, 668], [1180, 820]]) for (const look of ['glass', 'sports']) for (const q of ['&older=1&kid=0', '&kid=1']) { const page = await open(`look=${look}&${P}${q}`, TUE, { w, h });
+      out.push(await page.evaluate(`(() => { const k = (${kidEl}).shadowRoot, hb = k.querySelector('.hero').getBoundingClientRect(), t = k.querySelector('.hero [data-act="talk"]')?.getBoundingClientRect(), st = k.querySelector('.hero .studio'), sb = st.getBoundingClientRect();
+        return { size: '${w}x${h} ${look}${q}', talk: !!t && t.top >= hb.top && t.bottom <= sb.top, studio: sb.bottom <= Math.min(hb.bottom, innerHeight) + 0.5 && st.scrollHeight <= st.clientHeight + 1 && st.clientHeight <= 56 }; })()`)); await page.context().close(); }
+    ok('75: at 1312 × 668 and on the iPad, in Glass and Home Ground, “Talk to a parent” sits on his card over the Studio button, and “Studio after your jobs” is one line wholly in the card, for both reading boys', out.every((x) => x.talk && x.studio), out); });
+
+  // 4. Settings: Reading is Pictures or Words; a child on the old "Both" reads as Words
+  await step('reading', async () => { const page = await open('look=glass&page=planner&sheet=settings&pane=children&skid=1');
+    const seg = C(page).locator('fh-settings .seg[aria-label="Reading"] button'), b = await seg.evaluateAll((l) => l.map((x) => [x.textContent.trim(), x.getAttribute('aria-pressed')]));
+    await page.context().close();
+    ok('75: Settings, Children, “Reading” offers Pictures and Words, and the middle child (set to the old “Both”) reads as Words', JSON.stringify(b) === JSON.stringify([['Pictures', 'false'], ['Words', 'true']]), b); });
+}
+// ---- end batch 75 ----
 
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

@@ -53,6 +53,12 @@ const t12 = (s: string): string => { const m = hm(s), h = Math.floor(m / 60) % 2
 const SLOT_NAME: Record<Slot, string> = { am: 'Morning', after: 'After school', bed: 'Bedtime', any: 'Any time' };
 /** (batch 71) the day board's parts, in the day's order, and the picture on each one's line */
 const BOARD_PARTS: Slot[] = ['am', 'after', 'bed'];
+/** (batch 75, R-064) a child's one name for asking for a parent, by day and in wind-down */
+export const TALK = 'Talk to a parent';
+/** (batch 75) how long a face's follow-up question stays open untouched */
+export const FEEL_OPEN_MS = 20_000;
+/** (batch 75) a reading child's Studio button while his jobs come first: no count (the day ring is the page's one count) */
+export const STUDIO_AFTER = 'Studio after your jobs';
 const PART_PIC: Record<Slot, string> = { am: '☀️', after: '🎒', bed: '🌙', any: '🕐' };
 const FEELINGS: [string, string][] = [['😄', 'great'], ['🙂', 'good'], ['😐', 'okay'], ['😟', 'worried'], ['😢', 'sad']];
 /** Pre-readers get three big faces and hear the question. */
@@ -244,6 +250,9 @@ export class FhKid extends LitElement {
     .fold { min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 14px; background: color-mix(in srgb, var(--chip) 60%, transparent); font-size: var(--fs-2); font-weight: var(--w-bold, 700); text-align: left; width: 100%; flex-shrink: 0; color: var(--ink2); }
     .fold b { color: var(--ink); font-weight: var(--w-heavy, 800); }
     .fold .chev { margin-left: auto; opacity: .7; }
+    /* (batch 75) a part of the day that is over: quieter (no fill, a thin line, no heavy name), below what is still to come */
+    .fold[data-past] { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink2) 30%, transparent); font-weight: var(--w-semi, 600); }
+    .fold[data-past] b { color: var(--ink2); font-weight: var(--w-bold, 700); }
     .bmore { font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: var(--ink2); text-align: center; min-height: 0; }
     .bmore:empty { display: none; }
     .bnone { font-size: var(--fs-2); color: var(--ink2); padding: 8px 4px; }
@@ -432,6 +441,9 @@ export class FhKid extends LitElement {
     .sstar.lit path { fill: #f5b301; stroke: #8a5a00; stroke-width: 1.500; }
     .avph { display: block; width: 186px; max-width: 100%; aspect-ratio: 200 / 240; border-radius: 22px; background: var(--chip-soft); }
     .lowrow { display: flex; gap: 8px; width: 100%; flex-shrink: 0; z-index: 1; }
+    /* (batch 75) a reading child's "Talk to a parent", over his Studio button */
+    .talkrow { margin-top: auto; width: 100%; flex-shrink: 0; z-index: 1; display: flex; }
+    .talkrow .talk { flex: 1 1 0; min-width: 0; height: 48px !important; font-size: var(--fs-2) !important; gap: 8px; }
     .askbtn { flex: 1 1 0; min-width: 0; min-height: 72px; flex-shrink: 0; border-radius: 22px; background: var(--chip-strong); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink2); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--fs-4); font-weight: var(--w-heavy, 800); z-index: 1; }
     .studio { box-shadow: inset 0 0 0 2px var(--ink2); background: var(--chip-strong); }
     /* (4e, backlog 118) in the dark the ways on (his studio, a reward he can have) keep an edge of the second ink, a step quieter than the one thing to do now */
@@ -443,7 +455,7 @@ export class FhKid extends LitElement {
     .side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: none; border-radius: 24px; }
     .side::-webkit-scrollbar { display: none; }
     .side > .card { flex-shrink: 0; }
-    /* wind-down: four cards share the column. It tightens in steps (fitBox) so "Ask for a chat" at the bottom is never cut off; only after the last step does it scroll */
+    /* wind-down: four cards share the column. It tightens in steps (fitBox) so "Talk to a parent" at the bottom is never cut off; only after the last step does it scroll */
     .side[data-fit] > .card { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
     .side[data-fit] .wbed { display: none; }
     .side[data-fit='2'], .side[data-fit='3'] { gap: 8px; }
@@ -1594,8 +1606,11 @@ export class FhKid extends LitElement {
     } finally { this._undoing.delete(x.id); this._spentN++; void this._loadOwed(); }
   }
 
+  /** (batch 75) a face's question closes by itself after 20 s untouched, so it never stands on a shared wall (or holds a card back) for long */
+  private _feelT = 0;
   private _feelPick(f: string): void {
     this._feel = f; this._sound('tap');
+    clearTimeout(this._feelT); this._feelT = window.setTimeout(() => { if (this._feel === f) this._feel = ''; }, FEEL_OPEN_MS);
     // a child who cannot read hears the follow-up question that the card now shows
     if (this._picMode) say(FEEL_ASK[FEEL_KIND(f)]);
   }
@@ -1695,7 +1710,8 @@ export class FhKid extends LitElement {
         <span>Create <b>${e.chores}</b> and <b>${e.points}</b> in Home Assistant.</span></div></section>` : this._jobs()}
       <div class="side scrolly ${this._picMode && !this._wind ? 'low' : ''}" ?data-fits=${this._wind} @scroll=${scrollCue}>${this._wind ? html`${this._windCard()}<section class="glass card">${this._weekBody()}</section>${this._windChat()}${this._jar()}`
         // a small child's own controls sit low on a wall panel: his stars and what is coming up go under the feelings card, the jar (nothing to press) goes on top
-        : this._picMode ? html`${this._jar()}${this._feelCard()}${this._tabs()}` : html`${this._tabs()}${this._jar()}${this.kid.older ? this._chatCard() : this._feelCard()}`}</div>
+        // (batch 75) every reading child has the same side column: the feelings faces (older mode's own card is gone); "Talk to a parent" is on his own card
+        : this._picMode ? html`${this._jar()}${this._feelCard()}${this._tabs()}` : html`${this._tabs()}${this._jar()}${this._feelCard()}`}</div>
       ${this._bursts.map((b) => html`<span class="burst" style="left:150px;top:260px">${b.text}</span>`)}
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
       ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : term ? this._termCard(term) : nothing}
@@ -1729,13 +1745,18 @@ export class FhKid extends LitElement {
         const amShut = wait && this._block().am != null;
         // a child who cannot read reaches the helper from his own page: one big picture button, low enough for a four-year-old at the wall
         const askOn = this._picMode && this.ask;
-        return html`${wait && !amShut ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then ${this._picMode ? 'my look' : 'studio'}</span>` : nothing}
-          <div class="lowrow" style=${wait && !amShut ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
-          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? `${this._picMode ? 'My look' : 'Style studio'}: ${left} job${left === 1 ? '' : 's'} to go first` : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
+        // (batch 75) a reading child's button says it plainly, with no count and no line over it: the day ring is the page's one count
+        const line = wait && !amShut && this._picMode;
+        // (batch 75, R-064) a reading child's "Talk to a parent" sits on his own card, over the Studio button: the side column keeps its room
+        // for the rewards list (four whole rows), and his picture gives way on a short panel
+        const talk = !this._picMode;
+        return html`${talk ? html`<div class="talkrow">${this._talkBtn('talk')}</div>` : nothing}${line ? html`<span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);margin-top:auto">First jobs, then my look</span>` : nothing}
+          <div class="lowrow" style=${line || talk ? '' : 'margin-top:auto'}>${askOn ? html`<button class="askbtn tap" data-act="ask" aria-label="Ask a question" @click=${() => { this._sound('tap'); this.dispatchEvent(new CustomEvent('ask', { bubbles: true, composed: true })); }}><span class="pwi">${icon('ask', 40)}</span><span>Ask</span></button>` : nothing}
+          <button class="pill tap studio ${this._picMode ? 'pwb' : ''}" ?data-locked=${wait} aria-label=${amShut ? `${this._picMode ? 'My look' : 'Style studio'}: opens this afternoon` : wait ? (this._picMode ? `My look: ${left} job${left === 1 ? '' : 's'} to go first` : STUDIO_AFTER) : nothing} style="height:${askOn || this._picMode ? 72 : 52}px;flex:1 1 0;min-width:0;justify-content:center;font-size:var(--fs-3);flex-shrink:0" @click=${(e: Event) => {
             // the words above the button are a promise, so the button keeps it: jobs first. Nothing pops up; a child who cannot read hears it once.
             // not yet: the padlock gives a small wiggle and, for a child who cannot read, the reason is spoken. Nothing red, no error message.
             if (wait) { this._sound('locked'); const b = e.currentTarget as HTMLElement; b.removeAttribute('data-nudge'); void b.offsetWidth; b.setAttribute('data-nudge', ''); if (this._picMode) say(amShut ? 'My look opens this afternoon.' : left === 1 ? 'One more job, then your look.' : `${left} jobs to go.`); return; }
-            this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), amShut ? 'My look this afternoon' : wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : amShut ? html`${icon('lock', 20)}Studio this afternoon` : wait ? html`${icon('lock', 20)}${left} job${left === 1 ? '' : 's'} to go` : html`${icon('palette', 20)}Style studio`}</button></div>`;
+            this._studio = true; this._sound('tap'); if (this._picMode) say('My look!'); }}>${this._picMode ? pw(icon(wait ? 'lock' : 'palette', 20), amShut ? 'My look this afternoon' : wait ? `${left} job${left === 1 ? '' : 's'} to go` : 'My look') : amShut ? html`${icon('lock', 20)}Studio this afternoon` : wait ? html`${icon('lock', 20)}${STUDIO_AFTER}` : html`${icon('palette', 20)}Style studio`}</button></div>`;
       })()}
     </section>`;
   }
@@ -1900,21 +1921,29 @@ export class FhKid extends LitElement {
     // with no routine in the part he is in, the next part that has one opens (else the last), never an earlier one that is done
     const ahead = parts.filter((p) => BOARD_PARTS.indexOf(p.s) >= BOARD_PARTS.indexOf(cur));
     const open = parts.some((p) => p.s === pick) ? pick : (ahead[0] ?? parts[parts.length - 1])?.s;
-    const pic = (s: Slot): TemplateResult | typeof nothing => this.kid.older ? nothing : html`<span aria-hidden="true">${PART_PIC[s]}</span>`;
+    // (batch 75) every reading child's board has the same pictures: the part of the day's, beside its name (older mode no longer takes them away)
+    const pic = (s: Slot): TemplateResult => html`<span aria-hidden="true">${PART_PIC[s]}</span>`;
     const grow = list.filter((c) => c.lane === 'grow'), jobs = list.filter((c) => c.lane === 'job');
     const leftOf = (xs: ParsedChore[]): number => xs.filter((c) => c.status !== 'completed').length;
-    const partWords = (s: Slot, n: number): string => `${SLOT_NAME[s]} · ${n ? `${n} to do` : 'done'}`;
+    // (batch 75) a part of the day that is over is not "to do" any more: what was left of it is "not done", said quietly, below the rest
+    const past = (s: Slot): boolean => BOARD_PARTS.indexOf(s) < BOARD_PARTS.indexOf(cur);
+    const partWords = (s: Slot, n: number): string => `${SLOT_NAME[s]} · ${n ? `${n} ${past(s) ? 'not done' : 'to do'}` : 'done'}`;
+    // the part he is in first, then what comes later today, then what is over (the routines' order of the day, from where he is)
+    const order = [...parts.filter((p) => !past(p.s)), ...parts.filter((p) => past(p.s))];
     // (batch 72) a column whose jobs wait for the routine is dimmed; the first such column carries the one line
     const firstN = this._firstLeft(), lockG = firstN > 0 && grow.some((c) => this._locked(c)), lockJ = firstN > 0 && jobs.some((c) => this._locked(c));
     const col = (id: string, head: TemplateResult, body: TemplateResult, lock = false, line = false): TemplateResult => html`<div class="bcol" data-col=${id} ?data-locked=${lock} ?data-opening=${this._opening.split(',').includes(id)}><div class="bh" role="heading" aria-level="2">${head}</div>
       ${line ? this._firstLine(firstN) : nothing}<div class="blist" @scroll=${(e: Event) => { scrollCue(e); this._boardMore(); }}>${body}</div><span class="bmore" aria-hidden="true"></span></div>`;
-    const routines = parts.length ? html`${parts.map((p) => p.s === open
-      ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}"><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
-      : html`<button class="fold tap" data-fold=${p.s} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap'); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${leftOf(p.items) ? `${leftOf(p.items)} to do` : 'done'}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
+    const routines = parts.length ? html`${order.map((p) => p.s === open
+      ? html`<div class="bpart" data-part=${p.s} id="bpart-${p.s}" ?data-past=${past(p.s)}><h3>${pic(p.s)}${partWords(p.s, leftOf(p.items))}</h3>${p.items.map((c) => this._row(c))}</div>`
+      : html`<button class="fold tap" data-fold=${p.s} ?data-past=${past(p.s)} aria-expanded="false" @click=${() => { this._openPick = { at: cur, s: p.s, day }; this._sound('tap');
+        // (batch 75) a part that is over opens below the rest: bring its heading into view
+        void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`#bpart-${p.s}`)?.scrollIntoView({ block: 'nearest', behavior: motion(this, '--m-4').travel ? 'smooth' : 'auto' })); }}>${pic(p.s)}<span><b>${SLOT_NAME[p.s]}</b> · ${partWords(p.s, leftOf(p.items)).split(' · ')[1]}</span><span class="chev" aria-hidden="true">▸</span></button>`)}`
       : html`<span class="bnone">No routine today.</span>`;
     const n = 1 + (grow.length ? 1 : 0) + (jobs.length ? 1 : 0);
     // Routines a little wider: its rows are the longest
-    const bt = n === 3 ? 'minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr)' : n === 2 ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : 'minmax(0, 1fr)';
+    // (batch 75) Practice holds one or two short rows: a narrower column, so Family jobs' names wrap less (all three still fit the wall)
+    const bt = n === 3 ? 'minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr)' : n === 2 ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : 'minmax(0, 1fr)';
     // (`data-fit`: each look's own tighter rows for a long list, as the list's second step uses)
     return html`<div class="board" data-board data-fit style="--bt:${bt}">
       ${col('routines', html`Routines`, routines)}
@@ -2100,17 +2129,18 @@ export class FhKid extends LitElement {
   private _row(c: ParsedChore, big = false, soon = false): TemplateResult {
     const d = c.status === 'completed', p = this._practice?.uid === c.uid ? this._practice : null;
     const left = p ? Math.max(0, p.end - this._now.getTime()) : 0, lk = this._locked(c);
+    // (batch 75) every reading child's job has its small picture beside its name (quicker to find): older mode and "Words" no longer take it away
     return html`<div class="job row ${d ? 'done' : ''} ${c.uid === this._nowUid ? 'now' : ''} ${big ? 'big' : ''} ${soon ? 'soonjob' : ''}" data-uid=${c.uid} ?data-locked=${lk} style="padding-right:10px" @pointerdown=${this._press} @click=${() => this._toggle(c)}>
       <button class="tap hit" aria-pressed=${String(d)} aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing}>
         <span class="box check">${d ? tickSvg(big ? 26 : 18) : nothing}</span>
-        ${this.kid.mode === 'mixed' && !this.kid.older ? html`<span style="font-size:${big ? 40 : 28}px" aria-hidden="true">${picFor(c)}</span>` : nothing}
+        <span class="jpic" style="font-size:${big ? 40 : 28}px" aria-hidden="true">${picFor(c)}</span>
         <span class="t content">${c.summary}${this._jobNotYet(c) ? html`<span class="njline" data-notyet>Not yet for ${c.summary}. Have another go, then tick it again.</span>` : nothing}</span></button>
       ${d ? nothing : p ? html`<button class="play tap going" ?data-wedge=${!!p.wedge} aria-label="Stop the timer, ${Math.max(1, Math.round(left / 60000))} minutes left" @click=${(e: Event) => { e.stopPropagation(); this._stopPractice(); }}>${lookArt(getLook(), 'timer', { frac: left / (p.mins * 60_000), size: big ? 56 : 36 })}<span>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</span></button>`
         : (c.lane === 'grow' || c.song) && c.minutes && this._mayStart(c) ? html`<button class="play tap" aria-disabled=${lk ? 'true' : nothing} aria-describedby=${lk ? 'bfirst-words' : nothing} aria-label="Start ${c.minutes} minute timer" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startPractice(c); }}>▶ ${c.minutes} min</button>`
         // "Start with me": only on the job he is on now, only while no other timer is running, and in the same place a timed job has its timer
         : c.uid === this._nowUid && !this._practice && !this._night && this._mayStart(c) ? html`<button class="play wedge tap" data-act="wedge" aria-label="Start with me: two minutes on ${c.summary}" @pointerdown=${(e: Event) => e.stopPropagation()} @click=${(e: Event) => { e.stopPropagation(); this._startWedge(c); }}><span class="wpl" aria-hidden="true">▶</span>Start with me</button>` : nothing}
       ${!d && this._jobAsked(c) ? html`<span class="plus" data-asked role="status">⏳ Asked</span>` : nothing}
-      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) && !this.kid.older ? html`<span class="plus grow">🌱</span>` : nothing}
+      ${c.lane === 'job' ? (c.pts ? html`<span class="plus">+${c.pts}</span>` : nothing) : c.lane === 'grow' && c.pts && !this._picMode ? html`<span class="plus">+${c.pts}</span>` : c.lane === 'grow' && (d || !c.minutes) ? html`<span class="plus grow">🌱</span>` : nothing}
     </div>`;
   }
 
@@ -2313,17 +2343,15 @@ export class FhKid extends LitElement {
     </section>`;
   }
 
-  /** Older mode: no faces on a shared wall. One quiet button leaves a note for a parent; nothing about it appears on the panel. */
-  private _chatCard(): TemplateResult {
-    return html`<section class="glass card feelcard" data-private aria-label="Ask for a chat"><span class="label">Something on your mind?</span>
-      <button class="pill tap" data-act="chat-note" style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat'); }}>${icon('ask', 20)}Ask for a chat</button>
-      <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">It goes to a parent. Nothing shows on the wall.</span></section>`;
+  /** (batch 75, R-064) "Talk to a parent": one name and one picture for a child's request, on a reading child's own card by day and alone in wind-down. It sends
+   *  the chat request with no feeling picked first; the speech bubble is not the header's Ask (the helper). An older child's stays off the wall */
+  private _talkBtn(act: 'talk' | 'wind-chat'): TemplateResult {
+    return html`<button class="pill tap talk ${this._picMode ? 'pwb' : ''}" data-act=${act} style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat', TALK); }}>${this._picMode ? pw('💬', TALK) : html`<span aria-hidden="true">💬</span>${TALK}`}</button>`;
   }
-
   /** Worries often come up at bedtime: a quiet way to ask for a parent during wind-down. */
   private _windChat(): TemplateResult {
-    return html`<section class="glass card wchat" aria-label="Ask for a parent"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
-      <button class="pill tap ${this._picMode ? 'pwb' : ''}" data-act="wind-chat" style="height:52px;justify-content:center;font-size:var(--fs-3)" @click=${() => { this._feel = ''; this._feelReply('chat', 'Ask for a chat'); }}>${this._picMode ? pw('💬', 'Ask for a chat') : '💬 Ask for a chat'}</button></section>`;
+    return html`<section class="glass card wchat" aria-label="Something on your mind?"><span class="wq" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Something on your mind?</span>
+      ${this._talkBtn('wind-chat')}</section>`;
   }
 
   private _weekBody(): TemplateResult {

@@ -14,7 +14,7 @@ await page.waitForTimeout(400);
 await page.getByRole('button', { name: 'Mark days off' }).click(); await page.waitForTimeout(400);
 console.log('days sheet open:', await page.getByRole('dialog', { name: 'Days off' }).count());
 const wed = page.getByRole('button', { name: /^Wed/ }); const box = await wed.boundingBox(); console.log('day button size:', Math.round(box.width) + 'x' + Math.round(box.height));
-await shot(page, 'c-days'); await page.getByRole('button', { name: 'Done' }).click();
+await shot(page, 'c-days'); await page.getByRole('button', { name: 'Done', exact: true }) /* (batch 75) exact: a part of the day that is over reads “… not done” */.click();
 
 // 3. the whole chore row ticks the job (tap the far right of the row, on the points chip)
 const row = page.locator('fh-kid .job').filter({ hasText: 'Unpack the dishwasher' }); const rb = await row.boundingBox();
@@ -126,11 +126,11 @@ await section('R4-4b and c. a child who cannot read reaches Ask, the chat’s pi
   await p.context().close(); }
 });
 await section('R6-G1. wind-down (19:30): every card of the kid page’s side column fit', async () => {
-// R6-G1. wind-down (19:30): every card of the kid page's side column fits, "Ask for a chat" included, on a short panel in every look and on the wall sizes
+// R6-G1. wind-down (19:30): every card of the kid page's side column fits, "Talk to a parent" included (batch 75's words), on a short panel in every look and on the wall sizes
 { const bad = [];
   for (const [w, h, look, kids] of [[1312, 668, 'glass&theme=sea', [0, 1, 2]], [1312, 668, 'fridge', [0, 1, 2]], [1312, 668, 'orbit', [0, 1, 2]], [1312, 668, 'sports', [0, 1, 2]], [1280, 800, 'sports', [0]], [1920, 1080, 'sports', [0]]]) for (const kid of kids) {
     const p = await openAt(w, h, `look=${look}&page=kid&kid=${kid}`, '19:30');
-    const r = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), chat = [...s.querySelectorAll('button')].find((b) => /Ask for a chat/.test(b.textContent))?.getBoundingClientRect();
+    const r = await p.evaluate(() => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid').shadowRoot, s = k.querySelector('.side'), sb = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), chat = s.querySelector('[data-act="wind-chat"]')?.getBoundingClientRect(); /* (batch 75) found by its act, not its words */
       return { over: s.scrollHeight - s.clientHeight, last: Math.round(last.bottom - Math.min(sb.bottom, innerHeight)), chat: chat ? Math.round(chat.bottom - Math.min(sb.bottom, innerHeight)) : 999 }; });
     if (r.over > 2 || r.last > 1 || r.chat > 0) bad.push(`${w}x${h} ${look.split('&')[0]} kid${kid} ${JSON.stringify(r)}`);
     await p.context().close(); }

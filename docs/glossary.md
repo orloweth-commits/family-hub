@@ -14,6 +14,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Ask a parent. | Get a grown-up. | A sentence, with its full stop. It may stand on the same page as the helper's "Ask" button. |
 | Needs a parent | Needs PIN, Parents only (as a row's label) | The pad's own heading names what it is for ("Change this screen?"). |
 | Also on the parents' phones | Sent to phones, Notify | |
+| Talk to a parent | Ask for a chat, Chat request | (Batch 75, R-064) A child's one name for asking for a parent: on every reading child's own card (over the Studio button), and wind-down's pill (on the youngest's page too), with the same speech-bubble picture. It is not the helper's "Ask". An older child's never shows on the wall. |
 
 ## The helper
 
@@ -60,6 +61,8 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | N more ↓ | Scroll for more | (Batch 71) The foot of a day board column that must scroll. |
 | First your routine: 2 to go | Locked, Jobs locked, Finish your routine first | (Batch 72) The one line, with a padlock, over a reading child's practice and family jobs while this part of the day's routine has steps left. |
 | Open jobs today | Unlock, Override | (Batch 72) A parent's button on that line, in a parent's window or on a parent's own screen: his jobs stay open on that screen until 3 am. |
+| Studio after your jobs | (N) jobs to go, First jobs, then studio | (Batch 75) A reading child's Studio button while his jobs come first: no count (the day ring is his page's one count). A picture-mode child's keeps "First jobs, then my look" and his count. |
+| (Part of the day) · (N) not done | (N) to do, Missed | (Batch 75) A part of the day that is over, folded below the rest of his routines on the day board ("Morning · 4 not done"); it still opens and ticks. A part still to come says "(N) to do". |
 | Routine first | Lock jobs, Routine lock | (Batch 72) The per-child switch in Settings, Children: on by default. |
 | Before the routine | Unlocked, Exempt | (Batch 72) The job editor's switch for a job that never waits (`@open`: setting the table, the bins); its tag in the list reads "Any time". |
 | Ticks that wait for a parent | Sign-off, Approval mode | (Batch 73) The per-child choice in Settings, Children: Big jobs (worth the points set under Phones and alerts, 15 unless changed), Every job, or Jobs and routine. The tick and its points wait for a parent's yes on a phone, or the PIN here; a parent's own screen ticks at once. |
