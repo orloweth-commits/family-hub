@@ -1172,7 +1172,7 @@ export class FhSettings extends LitElement {
   private _libBusy = ''; private _zap = ''; private _libShow: 'art' | 'look' = 'art';
   private _cam: CameraWatch | null = null; private _camTick = 0; private _camT?: number; private _camSeen = 0;
   private _night: NightStatus | null = null;
-  private async _loadLib(): Promise<void> { this._lib = await loadArt(this.hass, artListOf(this._draft)); this._night = await syncNightly(this.hass, this.config, this._draft.look ?? 'glass'); }
+  private async _loadLib(): Promise<void> { this._lib = await loadArt(this.hass, artListOf(this._draft)); this._night = await syncNightly(this.hass, this.config); }
   /** Write (or rewrite) the nightly automation in Home Assistant from the saved configuration. A new one is left switched off. */
   private async _setUpNightly(existing?: string): Promise<void> {
     if (!this.hass || this._libBusy) return; this._libBusy = 'night';

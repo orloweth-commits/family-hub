@@ -27,7 +27,8 @@ import { calWords, privateWords } from './digest';
  *   5. write what happened on the record's "_status" line
  *
  * The record also carries a "_settings" line, written by the panel:
- * the monthly limit, the reckoned cost of a picture, the style.
+ * the monthly limit, the reckoned cost of a picture, the style (from the
+ * card's configuration only: batch 50).
  * ------------------------------------------------------------------ */
 
 export const NIGHTLY_ID = 'family_hub_nightly_art';
@@ -203,10 +204,17 @@ export const nightlyAutomation = (hass: Hass | undefined, c: FamilyHubConfig, pi
 /** What the panel tells the automation, kept on the record's "_settings" line, and what the automation reports back on "_status". */
 export interface NightStatus { d?: string; made?: number; note?: string }
 type Raw = { uid: string; summary: string; description?: string | null };
-export const syncNightly = async (hass: Hass | undefined, c: FamilyHubConfig, look: string): Promise<NightStatus | null> => {
+/** (batch 50, R-104) The style the pictures are painted in: the house style, or the panel's look as the card's configuration names it. Never a
+ *  screen's own pick or a child's own look: every administrator's screen writes this line, so it must read the same from each of them. */
+export const nightlyStyle = (c: FamilyHubConfig): string => {
+  if (artOf(c).style === 'house') return 'house';
+  const l: string = c.look ?? 'glass';
+  return l !== 'house' && Object.prototype.hasOwnProperty.call(STYLES, l) ? l : 'glass';
+};
+export const syncNightly = async (hass: Hass | undefined, c: FamilyHubConfig): Promise<NightStatus | null> => {
   const list = artListOf(c);
   if (!hass?.states[list]) return null;
-  const a = artOf(c), want = JSON.stringify({ cap: a.cap ?? ART_DEFAULTS.cap, cost: a.cost ?? ART_DEFAULTS.cost, style: a.style === 'house' ? 'house' : look });
+  const a = artOf(c), want = JSON.stringify({ cap: a.cap ?? ART_DEFAULTS.cap, cost: a.cost ?? ART_DEFAULTS.cost, style: nightlyStyle(c) });
   try {
     const items = (await hass.callWS<{ items: Raw[] }>({ type: 'todo/item/list', entity_id: list })).items ?? [];
     const set = items.find((i) => i.summary === '_settings'), status = items.find((i) => i.summary === '_status');

@@ -283,7 +283,11 @@ const hass = {
     if (msg.type === 'assist_pipeline/pipeline/list') return { pipelines: [{ id: 'demo', name: 'Demo chat', language: 'en', conversation_engine: 'conversation.demo', tts_engine: 'tts.demo_voice', tts_voice: window.__pipeVoice ?? 'demo-voice', tts_language: 'en' }] };
     if (msg.type === 'assist_pipeline/pipeline/update') { (window.__calls ||= []).push('ws.pipeline/update ' + JSON.stringify(msg)); window.__pipeVoice = msg.tts_voice; return {}; }
     if (msg.type === 'config_entries/get') return [{ entry_id: 'ma1', domain: 'music_assistant' }];
-    if (msg.type === 'media_source/resolve_media') { const n = String(msg.media_content_id).split('/').pop(); if (!MEDIA[n]) throw new Error('not found'); return { url: MEDIA[n], mime_type: 'image/jpeg' }; }
+    if (msg.type === 'media_source/resolve_media') { const n = String(msg.media_content_id).split('/').pop(); if (!MEDIA[n]) throw new Error('not found');
+      // (batch 50) each address asked for, by file; &artbad=<file> signs that picture's first address so that it will not load (as one signed before a restart)
+      const r = (window.__resolved ||= {}); r[n] = (r[n] ?? 0) + 1;
+      if (q.get('artbad') === n && r[n] === 1) return { url: `data:image/jpeg;base64,${btoa('refused')}`, mime_type: 'image/jpeg' };
+      return { url: MEDIA[n], mime_type: 'image/jpeg' }; }
     if (msg.type === 'media_source/local_source/remove') { delete MEDIA[String(msg.media_content_id).split('/').pop()]; (window.__calls ||= []).push('ws.media remove ' + msg.media_content_id); return null; }
     if (msg.type === 'media_source/browse_media' && String(msg.media_content_id).startsWith('media-source://media_source/local')) return { children: Object.keys(MEDIA).map((title) => ({ title, media_class: 'image', media_content_id: 'media-source://media_source/local/' + title })) };
     if (msg.type === 'media_source/browse_media') return { children: [{ title: 'ABC Kids listen', media_content_id: 'media-source://radio_browser/abckids' }, { title: 'ABC Jazz', media_content_id: 'media-source://radio_browser/abcjazz' }] };

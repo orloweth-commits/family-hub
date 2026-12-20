@@ -5,7 +5,9 @@ import type { Hass } from './types';
  * Pictures kept in Home Assistant's own media, never in the repository:
  * the children's characters, their looks, and the nightly artwork.
  *  - names: a bare file name means Home Assistant's local media ("My media")
- *  - signed addresses: looked up once, kept for half a day
+ *  - signed addresses: looked up once, kept for half a day; one that will
+ *    not load is asked for once more, and all are forgotten when Home
+ *    Assistant comes back (batch 50)
  *  - <fh-pic>: an image that looks its own address up
  *  - making a picture (the AI Task action), squaring it, and keeping it
  * ------------------------------------------------------------------ */
@@ -43,8 +45,10 @@ export const mediaUrl = (name: string, hass: Hass | undefined = hassRef): Promis
   }
   return p;
 };
-/** Forget an address (the file behind a name has been replaced). */
+/** Forget an address (the file behind a name has been replaced, or the address would not load). */
 export const forgetMedia = (name: string): void => { urls.delete(mediaId(name)); };
+/** (batch 50, R-130) Forget every kept address: Home Assistant has come back, and an address it signed before a restart may now be refused. */
+export const forgetAllMedia = (): void => { urls.clear(); };
 
 let files: { names: Set<string>; at: number } | null = null;
 /** The names of the files in local media (kept for a minute). */
@@ -110,7 +114,7 @@ export class FhPic extends LitElement {
   `;
   static properties = { media: {}, label: {}, _url: { state: true }, _in: { state: true } };
   media = ''; label = '';
-  private _url = ''; private _in = false; private _for = '';
+  private _url = ''; private _in = false; private _for = ''; private _asked = '';
   connectedCallback(): void { super.connectedCallback(); pics.add(this); }
   disconnectedCallback(): void { super.disconnectedCallback(); pics.delete(this); }
   /** look the address up again (the connection has only just arrived) */
@@ -122,7 +126,13 @@ export class FhPic extends LitElement {
     void mediaUrl(want).then((u) => { if (this._for === want) { if (u !== this._url) this._in = false; this._url = u; } });
   }
   render(): TemplateResult | typeof nothing {
-    return this._url ? html`<img src=${this._url} alt=${this.label} draggable="false" ?data-in=${this._in} @load=${() => { this._in = true; }} @error=${() => { forgetMedia(this.media); }}>` : nothing;
+    return this._url ? html`<img src=${this._url} alt=${this.label} draggable="false" ?data-in=${this._in} @load=${() => { this._in = true; }} @error=${() => this._failed()}>` : nothing;
+  }
+  /** (batch 50, R-130) An address that will not load is forgotten and asked for once more (once a picture: a file that is really gone is not asked for on a loop). */
+  private _failed(): void {
+    forgetMedia(this.media);
+    if (this._asked === this.media) return;
+    this._asked = this.media; this._for = ''; this.requestUpdate();
   }
 }
 if (!customElements.get('fh-pic')) customElements.define('fh-pic', FhPic);
