@@ -879,7 +879,7 @@ const Yk = {
   clarinet: "own",
   trumpet: "own",
   roar: "own"
-}, W = (a, t, e, i, s, o = {}) => ({ w: a, f: t, t: e, d: i, g: s, ...o }), E = (a, t, e, i, s, o = {}) => ({ w: "noise", f: 0, ft: a, ff: t, t: e, d: i, g: s, ...o }), fi = (a) => Math.max(270, a), Hk = (a) => a.reduce((t, e) => Math.max(t, e.t + e.d), 0), Ek = (a, t, e) => Array.from({ length: t }, (i, s) => a.map((o) => ({ ...o, t: o.t + s * e }))).flat(), up = (a, t) => a.map((e) => {
+}, W = (a, t, e, i, s, o = {}) => ({ w: a, f: t, t: e, d: i, g: s, ...o }), J = (a, t, e, i, s, o = {}) => ({ w: "noise", f: 0, ft: a, ff: t, t: e, d: i, g: s, ...o }), fi = (a) => Math.max(270, a), Hk = (a) => a.reduce((t, e) => Math.max(t, e.t + e.d), 0), Ek = (a, t, e) => Array.from({ length: t }, (i, s) => a.map((o) => ({ ...o, t: o.t + s * e }))).flat(), up = (a, t) => a.map((e) => {
   if (e.w !== "noise") return e.ft ? { ...e, ff: Math.min(e.ff ?? t, t) } : { ...e, ft: "lowpass", ff: t };
   const i = (s) => s === void 0 ? void 0 : Math.min(s, t * 0.8);
   return { ...e, ft: e.ft === "highpass" ? "bandpass" : e.ft, ff: i(e.ff), fto: i(e.fto), cut: t };
@@ -893,9 +893,9 @@ const Yk = {
     pace: 0.86,
     lp: 2800,
     note: (a, t, e, i, s) => [W("sine", s ? a : a * 0.82, t, i, e, { to: s ?? a, gd: s ? i : 0.028 }), W("sine", a * 2, t, i * 0.5, e * 0.14)],
-    click: (a, t, e = 1) => [W("sine", 880 * e, a, 0.026, t, { to: fi(540 * e) }), E("bandpass", 720 * e, a, 0.012, t * 0.6, { q: 1 })],
-    air: (a, t, e, i) => [E("bandpass", i ? 520 : 1500, a, t, e, { fto: i ? 1500 : 520, q: 0.9, a: t * 0.35 })],
-    knock: (a, t, e = 1) => [W("sine", 370 * e, a, 0.075, t, { to: fi(300 * e) }), E("bandpass", 560, a, 0.012, t * 0.4, { q: 1 })],
+    click: (a, t, e = 1) => [W("sine", 880 * e, a, 0.026, t, { to: fi(540 * e) }), J("bandpass", 720 * e, a, 0.012, t * 0.6, { q: 1 })],
+    air: (a, t, e, i) => [J("bandpass", i ? 520 : 1500, a, t, e, { fto: i ? 1500 : 520, q: 0.9, a: t * 0.35 })],
+    knock: (a, t, e = 1) => [W("sine", 370 * e, a, 0.075, t, { to: fi(300 * e) }), J("bandpass", 560, a, 0.012, t * 0.4, { q: 1 })],
     sig: (a) => [...nt.sea.air(0, 0.12, 0.35, !0), ...nt.sea.note(a(4), 0.04, 0.7, 0.1), ...nt.sea.note(a(2), 0.14, 0.7, 0.1), ...nt.sea.note(a(5), 0.24, 0.8, 0.15)],
     poke: () => [W("sine", 520, 0, 0.06, 0.8, { to: 1050 }), W("sine", 760, 0.075, 0.045, 0.6, { to: 1500 }), W("sine", 980, 0.13, 0.03, 0.4, { to: 1800 })]
   },
@@ -907,8 +907,8 @@ const Yk = {
     scale: [0, 2, 4, 7, 9, 12, 14, 16],
     pace: 1,
     note: (a, t, e, i, s) => [W("sine", a, t, i, e, { to: s }), W("sine", a * 2, t, i * 0.55, e * 0.26, { to: s && s * 2 }), W("sine", a * 5.4, t, Math.min(i, 0.022), e * 0.18)],
-    click: (a, t, e = 1) => [W("triangle", 950 * e, a, 0.016, t), E("bandpass", 1900 * e, a, 0.01, t * 0.5, { q: 2 })],
-    air: (a, t, e, i) => [E("bandpass", i ? 700 : 1500, a, t, e * 0.8, { fto: i ? 1500 : 700, q: 0.9, a: t * 0.3, cut: 4e3 })],
+    click: (a, t, e = 1) => [W("triangle", 950 * e, a, 0.016, t), J("bandpass", 1900 * e, a, 0.01, t * 0.5, { q: 2 })],
+    air: (a, t, e, i) => [J("bandpass", i ? 700 : 1500, a, t, e * 0.8, { fto: i ? 1500 : 700, q: 0.9, a: t * 0.3, cut: 4e3 })],
     knock: (a, t, e = 1) => [W("sine", 330 * e, a, 0.08, t), W("triangle", 660 * e, a, 0.016, t * 0.25)],
     sig: (a) => [0, 2, 4, 7].flatMap((t, e) => nt.sunset.note(a(t), e * 0.055, 0.6 + e * 0.1, e === 3 ? 0.2 : 0.09)),
     poke: (a) => [...nt.sunset.note(a(5), 0, 0.6, 0.06), ...nt.sunset.note(a(7), 0.035, 0.8, 0.14)]
@@ -938,10 +938,10 @@ const Yk = {
     root: 523.25,
     scale: [0, 3, 5, 7, 10, 12, 15, 17],
     pace: 0.7,
-    note: (a, t, e, i, s) => [W("triangle", a, t, i * 0.8, e, { to: s, a: 2e-3 }), W("sine", a * 2.7, t, Math.min(i, 0.03), e * 0.22, { a: 2e-3 }), E("bandpass", Math.min(5e3, a * 3), t, 6e-3, e * 0.4, { q: 3, a: 2e-3 })],
-    click: (a, t, e = 1) => [E("bandpass", 2600 * e, a, 0.012, t, { q: 4, a: 2e-3 }), W("triangle", 1560 * e, a, 0.015, t * 0.5, { a: 2e-3 })],
-    air: (a, t, e, i) => [0, 1, 2, 3].map((s) => E("bandpass", 3400, a + s * t / 4, Math.min(0.012, t / 4), e * (i ? 0.4 + 0.2 * s : 1 - 0.2 * s), { q: 2.5, a: 2e-3, cut: 5500 })),
-    knock: (a, t, e = 1) => [W("triangle", 310 * e, a, 0.06, t, { ft: "lowpass", ff: 900 }), E("bandpass", 600, a, 8e-3, t * 0.4, { q: 1 })],
+    note: (a, t, e, i, s) => [W("triangle", a, t, i * 0.8, e, { to: s, a: 2e-3 }), W("sine", a * 2.7, t, Math.min(i, 0.03), e * 0.22, { a: 2e-3 }), J("bandpass", Math.min(5e3, a * 3), t, 6e-3, e * 0.4, { q: 3, a: 2e-3 })],
+    click: (a, t, e = 1) => [J("bandpass", 2600 * e, a, 0.012, t, { q: 4, a: 2e-3 }), W("triangle", 1560 * e, a, 0.015, t * 0.5, { a: 2e-3 })],
+    air: (a, t, e, i) => [0, 1, 2, 3].map((s) => J("bandpass", 3400, a + s * t / 4, Math.min(0.012, t / 4), e * (i ? 0.4 + 0.2 * s : 1 - 0.2 * s), { q: 2.5, a: 2e-3, cut: 5500 })),
+    knock: (a, t, e = 1) => [W("triangle", 310 * e, a, 0.06, t, { ft: "lowpass", ff: 900 }), J("bandpass", 600, a, 8e-3, t * 0.4, { q: 1 })],
     sig: (a) => [...nt.bush.click(0, 0.7), ...nt.bush.click(0.07, 0.8), ...nt.bush.note(a(2), 0.15, 0.8, 0.08), ...nt.bush.note(a(4), 0.24, 0.9, 0.12)],
     poke: (a) => [[0, 5, 1], [0.08, 3, 0.75], [0.14, 2, 0.55], [0.18, 0, 0.4]].flatMap(([t, e, i]) => nt.bush.note(a(e), t, i, 0.04))
   },
@@ -966,12 +966,12 @@ const Yk = {
     root: 587.33,
     scale: [0, 4, 7, 12, 14, 16, 19, 24],
     pace: 0.84,
-    note: (a, t, e, i, s) => [W("triangle", a, t, i, e, { to: s }), W("sine", a * 3.01, t, i * 0.4, e * 0.2), E("bandpass", 4e3, t, 5e-3, e * 0.3, { q: 5, a: 2e-3 })],
-    click: (a, t, e = 1) => [E("bandpass", 1700 * e, a, 9e-3, t, { q: 1.5, a: 2e-3 }), W("sine", fi(430 * e), a, 0.028, t * 0.5, { to: fi(340 * e) })],
-    air: (a, t, e, i) => [E("bandpass", i ? 1800 : 3600, a, t, e * 0.7, { fto: i ? 3600 : 1800, q: 1.4, a: t * 0.3, cut: 5500 })],
-    knock: (a, t, e = 1) => [W("sine", 345 * e, a, 0.07, t, { to: fi(300 * e) }), E("bandpass", 800, a, 0.01, t * 0.4, { q: 1 })],
+    note: (a, t, e, i, s) => [W("triangle", a, t, i, e, { to: s }), W("sine", a * 3.01, t, i * 0.4, e * 0.2), J("bandpass", 4e3, t, 5e-3, e * 0.3, { q: 5, a: 2e-3 })],
+    click: (a, t, e = 1) => [J("bandpass", 1700 * e, a, 9e-3, t, { q: 1.5, a: 2e-3 }), W("sine", fi(430 * e), a, 0.028, t * 0.5, { to: fi(340 * e) })],
+    air: (a, t, e, i) => [J("bandpass", i ? 1800 : 3600, a, t, e * 0.7, { fto: i ? 3600 : 1800, q: 1.4, a: t * 0.3, cut: 5500 })],
+    knock: (a, t, e = 1) => [W("sine", 345 * e, a, 0.07, t, { to: fi(300 * e) }), J("bandpass", 800, a, 0.01, t * 0.4, { q: 1 })],
     sig: (a) => [...nt.fridge.air(0, 0.05, 0.6, !0), ...nt.fridge.click(0.055, 1), ...nt.fridge.note(a(4), 0.12, 0.8, 0.14)],
-    poke: () => [E("bandpass", 1200, 0, 0.05, 0.6, { fto: 2600, q: 2, a: 0.01 }), ...nt.fridge.click(0.055, 1)]
+    poke: () => [J("bandpass", 1200, 0, 0.05, 0.6, { fto: 2600, q: 2, a: 0.01 }), ...nt.fridge.click(0.055, 1)]
   },
   /* Orbit: glass and passing things */
   orbit: {
@@ -994,14 +994,14 @@ const Yk = {
     root: 440,
     scale: [0, 4, 7, 12, 16, 19, 24, 28],
     pace: 0.82,
-    note: (a, t, e, i, s) => [W("triangle", a, t, i, e, { to: s }), E("bandpass", 2200, t, 8e-3, e * 0.45, { q: 1.2, a: 2e-3 })],
-    click: (a, t, e = 1) => [E("bandpass", 1800 * e, a, 7e-3, t * 0.7, { q: 1.2, a: 2e-3 }), W("sine", fi(430 * e), a, 0.04, t, { to: fi(310 * e) })],
-    air: (a, t, e, i) => [0, 1, 2].map((s) => E("bandpass", [1900, 2400, 3e3][i ? s : 2 - s], a + s * t / 3, 0.012, e * (0.6 + 0.2 * s), { q: 2.5, a: 2e-3 })),
-    knock: (a, t, e = 1) => [W("sine", 466 * e, a, 0.09, t, { to: 440 * e }), W("triangle", 932 * e, a, 0.02, t * 0.3), E("bandpass", 1800, a, 6e-3, t * 0.3, { q: 1.2, a: 2e-3 })],
+    note: (a, t, e, i, s) => [W("triangle", a, t, i, e, { to: s }), J("bandpass", 2200, t, 8e-3, e * 0.45, { q: 1.2, a: 2e-3 })],
+    click: (a, t, e = 1) => [J("bandpass", 1800 * e, a, 7e-3, t * 0.7, { q: 1.2, a: 2e-3 }), W("sine", fi(430 * e), a, 0.04, t, { to: fi(310 * e) })],
+    air: (a, t, e, i) => [0, 1, 2].map((s) => J("bandpass", [1900, 2400, 3e3][i ? s : 2 - s], a + s * t / 3, 0.012, e * (0.6 + 0.2 * s), { q: 2.5, a: 2e-3 })),
+    knock: (a, t, e = 1) => [W("sine", 466 * e, a, 0.09, t, { to: 440 * e }), W("triangle", 932 * e, a, 0.02, t * 0.3), J("bandpass", 1800, a, 6e-3, t * 0.3, { q: 1.2, a: 2e-3 })],
     sig: () => [...Js(2093, 0, 0.08, 0.6), ...nt.sports.note(440, 0.12, 0.9, 0.06), ...nt.sports.note(660, 0.21, 0.9, 0.06)],
-    poke: () => [[0, 1], [0.12, 0.7], [0.2, 0.5], [0.25, 0.35]].flatMap(([a, t]) => [W("sine", 520, a, 0.05, t, { to: 380 }), E("bandpass", 2e3, a, 6e-3, t * 0.4, { q: 1.2, a: 2e-3 })]),
+    poke: () => [[0, 1], [0.12, 0.7], [0.2, 0.5], [0.25, 0.35]].flatMap(([a, t]) => [W("sine", 520, a, 0.05, t, { to: 380 }), J("bandpass", 2e3, a, 6e-3, t * 0.4, { q: 1.2, a: 2e-3 })]),
     over: () => {
-      const a = nt.sports, t = (e, i, s) => [E("bandpass", i, e, 0.02, s, { q: 5, a: 2e-3 }), W("triangle", i * 0.75, e, 0.024, s * 0.5, { a: 2e-3 })];
+      const a = nt.sports, t = (e, i, s) => [J("bandpass", i, e, 0.02, s, { q: 5, a: 2e-3 }), W("triangle", i * 0.75, e, 0.024, s * 0.5, { a: 2e-3 })];
       return {
         /* a hockey stick on the ball */
         key: t(0, 2100, 0.8),
@@ -1010,7 +1010,7 @@ const Yk = {
         /* racquet, there and back: pock, and a fifth up, pock */
         tick: [...a.note(440, 0, 0.9, 0.06), ...a.note(660, 0.09, 0.9, 0.06)],
         /* the ball rolled back */
-        untick: [W("sine", 660, 0, 0.13, 0.8, { to: 440 }), E("bandpass", 700, 0, 0.08, 0.3, { q: 0.8, a: 0.01 })],
+        untick: [W("sine", 660, 0, 0.13, 0.8, { to: 440 }), J("bandpass", 700, 0, 0.08, 0.3, { q: 0.8, a: 0.01 })],
         /* the ball let go: one light pock, an octave up */
         set: a.note(880, 0, 0.7, 0.05),
         /* the scoreboard's flaps */
@@ -1018,11 +1018,11 @@ const Yk = {
         /* a short two-note pea whistle */
         done: [...Js(2093, 0, 0.09, 1), ...Js(2637, 0.13, 0.25, 1)],
         /* over the bar: the flight, the net, two notes */
-        unlock: [W("sine", 400, 0, 0.24, 0.6, { to: 1e3, a: 0.02 }), E("bandpass", 3e3, 0.22, 0.14, 0.5, { fto: 1200, q: 1, a: 0.02 }), ...a.note(784, 0.36, 0.8, 0.1), ...a.note(1047, 0.46, 0.9, 0.13)],
+        unlock: [W("sine", 400, 0, 0.24, 0.6, { to: 1e3, a: 0.02 }), J("bandpass", 3e3, 0.22, 0.14, 0.5, { fto: 1200, q: 1, a: 0.02 }), ...a.note(784, 0.36, 0.8, 0.1), ...a.note(1047, 0.46, 0.9, 0.13)],
         /* a ball coming to rest, then a ting */
         coin: [...[[0, 1], [0.1, 0.75], [0.17, 0.55], [0.22, 0.4]].map(([e, i]) => W("sine", 520, e, 0.05, i, { to: 380 })), W("triangle", 1319, 0.27, 0.1, 0.6)],
         /* into the ball bag: the drop, then the net */
-        jar: [E("bandpass", 900, 0, 0.03, 0.8, { q: 1 }), W("sine", 420, 0, 0.06, 0.8, { to: 300 }), E("bandpass", 4e3, 0.07, 0.08, 0.4, { q: 1, a: 0.01 })],
+        jar: [J("bandpass", 900, 0, 0.03, 0.8, { q: 1 }), W("sine", 420, 0, 0.06, 0.8, { to: 300 }), J("bandpass", 4e3, 0.07, 0.08, 0.4, { q: 1, a: 0.01 })],
         /* the referee: pip, peep (three times for the timer) */
         alarm1: [...Js(2350, 0, 0.12, 1), ...Js(2350, 0.17, 0.22, 1)]
       };
@@ -1038,13 +1038,13 @@ const Yk = {
     hush: ["key", "space", "del", "slide", "step", "tune"],
     level: 0.6,
     note: (a, t, e, i, s) => [W("sine", a, t, i, e, { to: s, a: 7e-3 }), W("sine", a * 2, t, i * 0.6, e * 0.28, { to: s && s * 2, a: 7e-3 }), W("sine", a * 3, t, i * 0.3, e * 0.07, { a: 7e-3 })],
-    click: (a, t, e = 1) => [E("bandpass", 820 * e, a, 0.011, t, { q: 0.8, cut: 2200 }), W("sine", 400 * e, a, 0.03, t * 0.8, { to: 330 * e, a: 4e-3 })],
-    air: (a, t, e, i) => [E("bandpass", i ? 450 : 800, a, t, e, { fto: i ? 800 : 450, q: 0.7, a: t * 0.45, cut: 2e3 })],
-    knock: (a, t, e = 1) => [W("sine", 350 * e, a, 0.095, t, { to: 310 * e, a: 6e-3 }), W("sine", 700 * e, a, 0.04, t * 0.3, { to: 620 * e, a: 6e-3 }), E("bandpass", 700, a, 0.014, t * 0.35, { q: 0.8, cut: 1800 })],
+    click: (a, t, e = 1) => [J("bandpass", 820 * e, a, 0.011, t, { q: 0.8, cut: 2200 }), W("sine", 400 * e, a, 0.03, t * 0.8, { to: 330 * e, a: 4e-3 })],
+    air: (a, t, e, i) => [J("bandpass", i ? 450 : 800, a, t, e, { fto: i ? 800 : 450, q: 0.7, a: t * 0.45, cut: 2e3 })],
+    knock: (a, t, e = 1) => [W("sine", 350 * e, a, 0.095, t, { to: 310 * e, a: 6e-3 }), W("sine", 700 * e, a, 0.04, t * 0.3, { to: 620 * e, a: 6e-3 }), J("bandpass", 700, a, 0.014, t * 0.35, { q: 0.8, cut: 1800 })],
     sig: (a) => [...nt.obsidian.note(a(3), 0, 0.7, 0.16), ...nt.obsidian.note(a(0), 0.13, 0.6, 0.22)],
     poke: (a) => nt.obsidian.note(a(5), 0, 0.7, 0.12),
     over: (a) => {
-      const t = nt.obsidian, e = t.note, i = t.click, s = (o, r, n) => [E("bandpass", 1500, 0, 6e-3, n * 0.4, { q: 1.2, a: 2e-3, cut: 3e3 }), W("triangle", o, 0, 0.075, n, { to: r, a: 3e-3, ft: "lowpass", ff: 1500 })];
+      const t = nt.obsidian, e = t.note, i = t.click, s = (o, r, n) => [J("bandpass", 1500, 0, 6e-3, n * 0.4, { q: 1.2, a: 2e-3, cut: 3e3 }), W("triangle", o, 0, 0.075, n, { to: r, a: 3e-3, ft: "lowpass", ff: 1500 })];
       return {
         /* a tap is the damped click and nothing after it */
         tap: i(0, 0.8),
@@ -1121,23 +1121,23 @@ const Yk = {
   return { ...h, ...n, alarm1: l, alarm: Ek(l, 3, 0.46) };
 }, Xk = {
   /* a record sleeve pulled from the crate: card sliding on card, and it stops */
-  sleeve: [E("bandpass", 1600, 0, 0.075, 0.7, { fto: 2800, q: 1.4, a: 0.02, cut: 5e3 }), E("bandpass", 900, 0.078, 0.012, 0.5, { q: 1, a: 2e-3 })],
+  sleeve: [J("bandpass", 1600, 0, 0.075, 0.7, { fto: 2800, q: 1.4, a: 0.02, cut: 5e3 }), J("bandpass", 900, 0.078, 0.012, 0.5, { q: 1, a: 2e-3 })],
   /* the needle goes down: a soft thump, then two crackles (a moment, never a loop) */
-  needle: [W("sine", 340, 0, 0.035, 0.8, { to: 300 }), E("bandpass", 1200, 0, 0.012, 0.6, { q: 1 }), E("bandpass", 4200, 0.07, 4e-3, 0.35, { q: 2, a: 1e-3 }), E("bandpass", 3300, 0.122, 5e-3, 0.25, { q: 2, a: 1e-3 })],
+  needle: [W("sine", 340, 0, 0.035, 0.8, { to: 300 }), J("bandpass", 1200, 0, 0.012, 0.6, { q: 1 }), J("bandpass", 4200, 0.07, 4e-3, 0.35, { q: 2, a: 1e-3 }), J("bandpass", 3300, 0.122, 5e-3, 0.25, { q: 2, a: 1e-3 })],
   /* a coin in the jukebox: the edge rings, it drops, it lands */
-  slot: [W("triangle", 2900, 0, 0.035, 0.6), W("sine", 4350, 0, 0.025, 0.3), E("bandpass", 1100, 0.09, 0.016, 0.8, { q: 1.5 }), W("sine", 520, 0.09, 0.045, 0.7, { to: 400 })],
+  slot: [W("triangle", 2900, 0, 0.035, 0.6), W("sine", 4350, 0, 0.025, 0.3), J("bandpass", 1100, 0.09, 0.016, 0.8, { q: 1.5 }), W("sine", 520, 0.09, 0.045, 0.7, { to: 400 })],
   /* the tuner's detent */
-  tune: [E("bandpass", 2600, 0, 0.01, 0.8, { q: 6, a: 2e-3 }), W("sine", 1500, 0, 0.015, 0.5, { a: 2e-3 })],
+  tune: [J("bandpass", 2600, 0, 0.01, 0.8, { q: 6, a: 2e-3 }), W("sine", 1500, 0, 0.015, 0.5, { a: 2e-3 })],
   /* 60 ms of static between two stations */
-  static: [E("bandpass", 1500, 0, 0.06, 0.8, { fto: 3800, q: 3, a: 8e-3 }), W("sine", 1800, 0, 0.06, 0.12, { to: 2600, a: 0.01 })],
+  static: [J("bandpass", 1500, 0, 0.06, 0.8, { fto: 3800, q: 3, a: 8e-3 }), W("sine", 1800, 0, 0.06, 0.12, { to: 2600, a: 0.01 })],
   /* a rubber pad on the mixing desk */
-  pad: [W("sine", 500, 0, 0.036, 0.9, { to: 380 }), E("bandpass", 1500, 0, 8e-3, 0.5, { q: 1 })],
+  pad: [W("sine", 500, 0, 0.036, 0.9, { to: 380 }), J("bandpass", 1500, 0, 8e-3, 0.5, { q: 1 })],
   /* a rubber stamp: the thunk, the ink */
-  stamp: [E("bandpass", 700, 0, 0.018, 0.8, { q: 1 }), W("sine", 380, 0, 0.05, 0.8, { to: 300 }), E("bandpass", 2e3, 0.02, 0.022, 0.25, { q: 1.5, a: 6e-3 })],
+  stamp: [J("bandpass", 700, 0, 0.018, 0.8, { q: 1 }), W("sine", 380, 0, 0.05, 0.8, { to: 300 }), J("bandpass", 2e3, 0.02, 0.022, 0.25, { q: 1.5, a: 6e-3 })],
   /* the eraser, once */
-  rub: [E("bandpass", 1400, 0, 0.04, 0.8, { fto: 1900, q: 1.2, a: 0.012, cut: 4500 })],
+  rub: [J("bandpass", 1400, 0, 0.04, 0.8, { fto: 1900, q: 1.2, a: 0.012, cut: 4500 })],
   /* stuck up on the fridge: the paper, then the magnet */
-  stick: [E("bandpass", 2e3, 0, 0.04, 0.5, { fto: 3600, q: 1.4, a: 0.012, cut: 5500 }), E("bandpass", 1700, 0.045, 9e-3, 1, { q: 1.5, a: 2e-3 }), W("sine", 430, 0.045, 0.03, 0.5, { to: 340 })]
+  stick: [J("bandpass", 2e3, 0, 0.04, 0.5, { fto: 3600, q: 1.4, a: 0.012, cut: 5500 }), J("bandpass", 1700, 0.045, 9e-3, 1, { q: 1.5, a: 2e-3 }), W("sine", 430, 0.045, 0.03, 0.5, { to: 340 })]
 }, tx = {
   clarinet: [587, 698, 880].map((a, t) => W("square", a, t * 0.16, 0.3, 0.5, { a: 0.012 })),
   trumpet: [523, 523, 784].map((a, t) => W("sawtooth", a, t * 0.14, t === 2 ? 0.5 : 0.12, 0.5, { a: 0.012 })),
@@ -1315,7 +1315,19 @@ const Vr = (a) => (_o.push(a), _o.length > 200 && _o.splice(0, _o.length - 200),
   } catch {
     return Date.now();
   }
-}, dx = { key: 35, step: 35, tap: 45, mid: 90, sheet: 120, error: 250, reward: 150, done: 400, alarm: 1200, own: 300 }, hx = () => {
+}, dx = {
+  key: 35,
+  step: 35,
+  tap: 45,
+  mid: 90,
+  sheet: 120,
+  error: 250,
+  reward: 150,
+  done: 400,
+  alarm: 1200,
+  own: 900
+  /* (batch 48b, R-126) longer than the longest own sound (0.85 s): it never plays over itself, however fast his picture is tapped */
+}, hx = () => {
   try {
     return String(globalThis.__fhScene ?? "");
   } catch {
@@ -6648,16 +6660,16 @@ const w2 = {
   const t = {};
   for (const [e, i] of a) for (const s in i) t[s] = (t[s] ?? 0) + e * i[s];
   return t;
-}, H = (a, t) => va([[1, a], [1, fe(t)]]), Ha = (a) => Object.entries(a).reduce((t, [e, i]) => t + i * (Pv[e] ?? 0), 0), P = (a, t = 2) => +a.toFixed(t), ue = (a) => {
-  const t = Object.entries(a).filter(([, e]) => Math.abs(e) > 1e-4).map(([e, i]) => e === "px" ? `${P(i, 1)}px` : `var(--${e})*${P(i, 4)}`);
+}, E = (a, t) => va([[1, a], [1, fe(t)]]), Ha = (a) => Object.entries(a).reduce((t, [e, i]) => t + i * (Pv[e] ?? 0), 0), H = (a, t = 2) => +a.toFixed(t), ue = (a) => {
+  const t = Object.entries(a).filter(([, e]) => Math.abs(e) > 1e-4).map(([e, i]) => e === "px" ? `${H(i, 1)}px` : `var(--${e})*${H(i, 4)}`);
   return t.length > 1 || (t[0] ?? "").includes("*") ? `calc(${t.join(" + ")})` : t[0] ?? "0px";
 }, cl = (a, t) => {
   const e = 1 - t;
   return va([[e * e * e, a[0]], [3 * e * e * t, a[1]], [3 * e * t * t, a[2]], [t * t * t, a[3]]]);
-}, Mt = (a, t, e = "") => `transform:translate(${ue(a)},${ue(t)})${e}`, za = (a, t) => `@keyframes ${a}{${t.map(([e, i, s]) => `${P(e * 100)}%{${i}${s ? `;animation-timing-function:${s}` : ""}}`).join("")}}`, xe = (a, t, e) => za(a, e.map(([i, s, o]) => [i / t, s, o])), ca = (a) => Array.from({ length: a + 1 }, (t, e) => e / a), Gm = "cubic-bezier(.333,.667,.667,1)", Hv = "cubic-bezier(.333,0,.667,.333)", Id = "cubic-bezier(.333,0,.667,1)", Ev = "cubic-bezier(.2,.8,.2,1)", Jv = "cubic-bezier(.2,1.4,.4,1)", Xv = "cubic-bezier(.4,0,1,1)", ts = "ease-in-out", Je = { aw: 1 }, Oo = { ah: 1 }, zi = { at: 1 }, yi = { dt: 1 }, Mo = { dl: 1 }, Us = H(yi, -5), Dm = [[va([[0.5, { dr: 1 }], [0.5, Je]]), H(Oo, 40)], [H(Je, 30), { ah: 0.25 }], [{ aw: 0.77 }, fe(-150)], [{ cx: 1 }, H(zi, 70)]], Om = [[H(Je, 60), { at: 0.76 }], [{ aw: 0.86 }, fe(-10)], [{ aw: 0.625 }, fe(10)], [{ cx: 1 }, H(zi, 120)]], Zd = (a) => {
+}, Mt = (a, t, e = "") => `transform:translate(${ue(a)},${ue(t)})${e}`, za = (a, t) => `@keyframes ${a}{${t.map(([e, i, s]) => `${H(e * 100)}%{${i}${s ? `;animation-timing-function:${s}` : ""}}`).join("")}}`, xe = (a, t, e) => za(a, e.map(([i, s, o]) => [i / t, s, o])), ca = (a) => Array.from({ length: a + 1 }, (t, e) => e / a), Gm = "cubic-bezier(.333,.667,.667,1)", Hv = "cubic-bezier(.333,0,.667,.333)", Id = "cubic-bezier(.333,0,.667,1)", Ev = "cubic-bezier(.2,.8,.2,1)", Jv = "cubic-bezier(.2,1.4,.4,1)", Xv = "cubic-bezier(.4,0,1,1)", ts = "ease-in-out", Je = { aw: 1 }, Oo = { ah: 1 }, zi = { at: 1 }, yi = { dt: 1 }, Mo = { dl: 1 }, Us = E(yi, -5), Dm = [[va([[0.5, { dr: 1 }], [0.5, Je]]), E(Oo, 40)], [E(Je, 30), { ah: 0.25 }], [{ aw: 0.77 }, fe(-150)], [{ cx: 1 }, E(zi, 70)]], Om = [[E(Je, 60), { at: 0.76 }], [{ aw: 0.86 }, fe(-10)], [{ aw: 0.625 }, fe(10)], [{ cx: 1 }, E(zi, 120)]], Zd = (a) => {
   const t = 1 - Math.pow(1 - a, 1.2);
   return [cl(Om.map((e) => e[0]), t), cl(Om.map((e) => e[1]), t)];
-}, k2 = [[fe(-20), H(Je, 20), { aw: 0.47 }], [H(Je, 20), fe(-20), { aw: 0.59 }], [fe(-20), H(Je, 20), { aw: 0.37 }]], ty = () => {
+}, k2 = [[fe(-20), E(Je, 20), { aw: 0.47 }], [E(Je, 20), fe(-20), { aw: 0.59 }], [fe(-20), E(Je, 20), { aw: 0.37 }]], ty = () => {
   const a = [];
   return k2.forEach(([t, e, i], s) => {
     const o = s * 1200, r = (Ha(i) - Ha(t)) / (Ha(e) - Ha(t)), n = o + 900 * r, l = (h) => va([[1, Us], [h, { am: 1 }]]);
@@ -6668,27 +6680,27 @@ const w2 = {
       a.push([n + (o + 900 - n) * p, `transform:translateY(${ue(l(-1.15 * (2 * p - p * p)))})`]);
     }
   }), a.sort((t, e) => t[0] - e[0]);
-}, ey = H(Mo, -44), ay = H(Oo, -24), Ym = (a) => [va([[1 - a, H(Je, 50)], [a, H({ cx: 1 }, -60)]]), va([[0.5 + 0.9 * a * a, zi], [1, fe(-30 * Math.sin(Math.PI * a))]])], iy = [
+}, ey = E(Mo, -44), ay = E(Oo, -24), Ym = (a) => [va([[1 - a, E(Je, 50)], [a, E({ cx: 1 }, -60)]]), va([[0.5 + 0.9 * a * a, zi], [1, fe(-30 * Math.sin(Math.PI * a))]])], iy = [
   za("gd-soccer", ca(24).map((a) => {
     const t = 1 - Math.pow(1 - a, 1.5);
-    return [a, Mt(cl(Dm.map((e) => e[0]), t), cl(Dm.map((e) => e[1]), t), ` scale(${P(1.3 - 0.5 * t)})`)];
+    return [a, Mt(cl(Dm.map((e) => e[0]), t), cl(Dm.map((e) => e[1]), t), ` scale(${H(1.3 - 0.5 * t)})`)];
   })),
-  za("gd-punt", [[0, Mt({ cx: 1 }, H(zi, 140))], [1, Mt({ aw: 0.86 }, H(zi, 140))]]),
+  za("gd-punt", [[0, Mt({ cx: 1 }, E(zi, 140))], [1, Mt({ aw: 0.86 }, E(zi, 140))]]),
   za("gd-punt-y", [[0, "transform:translateY(0) scale(.65)", Gm], [0.5, `transform:translateY(${ue(va([[-1, zi], [1, fe(-110)]]))}) scale(1.2)`, Hv], [1, "transform:translateY(0) scale(.65)"]]),
   za("gd-torpedo", ca(20).map((a) => {
     const [t, e] = Zd(a), [i, s] = Zd(Math.max(0, a - 0.01)), [o, r] = Zd(Math.min(1, a + 0.01));
-    return [a, Mt(t, e, ` rotate(${P(Math.atan2(Ha(r) - Ha(s), Ha(o) - Ha(i)) * 180 / Math.PI - 180, 1)}deg) scale(${P(1.15 - 0.45 * a)})`)];
+    return [a, Mt(t, e, ` rotate(${H(Math.atan2(Ha(r) - Ha(s), Ha(o) - Ha(i)) * 180 / Math.PI - 180, 1)}deg) scale(${H(1.15 - 0.45 * a)})`)];
   })),
   xe("gd-rally", 3300, k2.flatMap(([a, t], e) => [[e * 1200, `transform:translateX(${ue(a)})`], [e * 1200 + 900, `transform:translateX(${ue(t)})`]])),
   xe("gd-rally-y", 3300, ty()),
-  za("gd-skim", [[0, Mt(fe(-20), { sy: 1 }), Gm], [1, Mt(H(Je, 20), { sy: 1 })]]),
-  za("gd-float", [[0, Mt({ aw: 0.93 }, fe(-30), " scale(1)"), Id], [0.36, Mt({ gx: 1 }, H(zi, 40), " scale(.9)"), Id], [0.8, Mt({ gx: 1 }, H({ ab: 1 }, -6), " scale(1.08)"), Id], [1, Mt(H({ gx: 1 }, 108), va([[0.5, yi], [0.5, { db: 1 }]]), " scale(.94)")]]),
+  za("gd-skim", [[0, Mt(fe(-20), { sy: 1 }), Gm], [1, Mt(E(Je, 20), { sy: 1 })]]),
+  za("gd-float", [[0, Mt({ aw: 0.93 }, fe(-30), " scale(1)"), Id], [0.36, Mt({ gx: 1 }, E(zi, 40), " scale(.9)"), Id], [0.8, Mt({ gx: 1 }, E({ ab: 1 }, -6), " scale(1.08)"), Id], [1, Mt(E({ gx: 1 }, 108), va([[0.5, yi], [0.5, { db: 1 }]]), " scale(.94)")]]),
   /* the corner flag knocked by the last shot of a rally */
   xe("gd-knock", 2300, [
-    ...ca(5).map((a) => [650 * a, Mt(va([[1, Mo], [1, fe(536 - 470 * a)]]), H(Us, -9 + 9 * a * a))]),
-    ...ca(6).slice(1).map((a) => [650 + 400 * a, Mt(H(Mo, 66 - 102 * a), H(Us, -50 * a + 77 * a * a))]),
-    ...ca(5).slice(1).map((a) => [1050 + 450 * a, Mt(H(Mo, -36 + 16 * a), H(Us, 27 + 112 * a * a))]),
-    [2300, Mt(H(Mo, -20), H(Us, 139))]
+    ...ca(5).map((a) => [650 * a, Mt(va([[1, Mo], [1, fe(536 - 470 * a)]]), E(Us, -9 + 9 * a * a))]),
+    ...ca(6).slice(1).map((a) => [650 + 400 * a, Mt(E(Mo, 66 - 102 * a), E(Us, -50 * a + 77 * a * a))]),
+    ...ca(5).slice(1).map((a) => [1050 + 450 * a, Mt(E(Mo, -36 + 16 * a), E(Us, 27 + 112 * a * a))]),
+    [2300, Mt(E(Mo, -20), E(Us, 139))]
   ]),
   xe("gd-knock-sq", 2300, [[0, "transform:scale(1,1)"], [620, "transform:scale(1,1)"], [650, "transform:scale(1.08,.92)"], [720, "transform:scale(1,1)"], [2300, "transform:scale(1,1)"]]),
   xe("gd-flag", 2300, [[0, "transform:rotate(0deg)"], [1050, "transform:rotate(0deg)", Ev], [1170, "transform:rotate(-16deg)", ts], [1420, "transform:rotate(10deg)", ts], [1660, "transform:rotate(-6deg)", ts], [1900, "transform:rotate(3deg)", ts], [2100, "transform:rotate(0deg)"], [2300, "transform:rotate(0deg)"]]),
@@ -6696,10 +6708,10 @@ const w2 = {
   xe("gd-gull", 2300, [...ca(14).map((a) => {
     const [t, e] = Ym(a);
     return [2050 * a, Mt(t, e)];
-  }), [2300, Mt(H({ cx: 1 }, -60), { at: 1.4 })]]),
-  xe("gd-chase", 2300, [[0, Mt(H(Je, 120), { at: 0.6 }, " scale(.6)")], ...ca(18).map((a) => {
+  }), [2300, Mt(E({ cx: 1 }, -60), { at: 1.4 })]]),
+  xe("gd-chase", 2300, [[0, Mt(E(Je, 120), { at: 0.6 }, " scale(.6)")], ...ca(18).map((a) => {
     const [t, e] = Ym(a);
-    return [250 + 2050 * a, Mt(t, H(e, 8 - 16 * Math.abs(Math.sin(3 * Math.PI * a))), " scale(.6)")];
+    return [250 + 2050 * a, Mt(t, E(e, 8 - 16 * Math.abs(Math.sin(3 * Math.PI * a))), " scale(.6)")];
   })]),
   /* sprinkler, line marker, dog */
   xe("gd-head", 2300, [[0, "transform:translateY(18px)", Jv], [240, "transform:translateY(0)"], [2050, "transform:translateY(0)", Xv], [2250, "transform:translateY(18px)"], [2300, "transform:translateY(18px)"]]),
@@ -6707,9 +6719,9 @@ const w2 = {
   xe("gd-spray", 2300, [[0, "opacity:0"], [240, "opacity:0"], [340, "opacity:1"], [1900, "opacity:1"], [2050, "opacity:0"], [2300, "opacity:0"]]),
   xe("gd-bow", 2300, [[0, "opacity:0"], [600, "opacity:0"], [1050, "opacity:.8"], [1650, "opacity:.8"], [2e3, "opacity:0"], [2300, "opacity:0"]]),
   xe("gd-chalk", 2300, [[0, "transform:scaleX(0);opacity:1"], [190, "transform:scaleX(0);opacity:1"], [2e3, "transform:scaleX(.97);opacity:1"], [2300, "transform:scaleX(1);opacity:0"]]),
-  xe("gd-cart", 2300, [[0, `${Mt(fe(-44), H(yi, 3))};opacity:1`], [2e3, `${Mt(H({ aw: 0.4 }, -20), H(yi, 3))};opacity:1`], [2300, `${Mt(H({ aw: 0.4 }, 61), H(yi, 3))};opacity:0`]]),
-  za("gd-dog", [[0, Mt(fe(-60), H(yi, 4))], [1, Mt(H(Je, 60), H(yi, 4))]])
-].join(""), ie = "#2b2f36", Yi = "#f6f3e7", x2 = "#d9e63a", Ls = "#f47b20", sy = "#f5c531", oy = "#9aa5b1", Qt = (a, t, e = 32, i = 32) => `${P(e + a * Math.cos(t * Math.PI / 180), 1)} ${P(i + a * Math.sin(t * Math.PI / 180), 1)}`, id = (a) => `<path d="M${Qt(a, -35)}A${a} ${a} 0 0 1 ${Qt(a, 145)}A${P(a * 1.35, 1)} ${P(a * 1.35, 1)} 0 0 0 ${Qt(a, -35)}z" opacity=".13"/>`, v2 = (() => {
+  xe("gd-cart", 2300, [[0, `${Mt(fe(-44), E(yi, 3))};opacity:1`], [2e3, `${Mt(E({ aw: 0.4 }, -20), E(yi, 3))};opacity:1`], [2300, `${Mt(E({ aw: 0.4 }, 61), E(yi, 3))};opacity:0`]]),
+  za("gd-dog", [[0, Mt(fe(-60), E(yi, 4))], [1, Mt(E(Je, 60), E(yi, 4))]])
+].join(""), ie = "#2b2f36", Yi = "#f6f3e7", x2 = "#d9e63a", Ls = "#f47b20", sy = "#f5c531", oy = "#9aa5b1", Qt = (a, t, e = 32, i = 32) => `${H(e + a * Math.cos(t * Math.PI / 180), 1)} ${H(i + a * Math.sin(t * Math.PI / 180), 1)}`, id = (a) => `<path d="M${Qt(a, -35)}A${a} ${a} 0 0 1 ${Qt(a, 145)}A${H(a * 1.35, 1)} ${H(a * 1.35, 1)} 0 0 0 ${Qt(a, -35)}z" opacity=".13"/>`, v2 = (() => {
   const a = [];
   let t = "", e = "";
   for (let i = 0; i < 5; i++) {
@@ -6721,7 +6733,7 @@ const w2 = {
   let a = "";
   for (let t = -2; t <= 2; t++) for (let e = -3; e <= 3; e++) {
     const i = e * 6 + (t & 1 ? 3 : 0), s = t * 5.2;
-    Math.hypot(i, s) < 11.6 && (a += `M${P(32 + i, 1)} ${P(32 + s, 1)}h.01`);
+    Math.hypot(i, s) < 11.6 && (a += `M${H(32 + i, 1)} ${H(32 + s, 1)}h.01`);
   }
   return `<circle cx="32" cy="32" r="15" fill="#fff"/><g class="gd-m"><path d="${a}" stroke="#a9b1bb" stroke-width="2.400" stroke-linecap="round"/></g>${id(15)}<circle cx="32" cy="32" r="15" fill="none" stroke="${ie}" stroke-opacity=".6" stroke-width="1.800"/>`;
 })(), hy = (() => {
@@ -6734,7 +6746,7 @@ const w2 = {
 })(), py = { soccer: [v2, 40], rugby: [ny, 43], footy: [ly, 43], tennis: [ry, 20], hockey: [dy, 0], floorball: [hy, 32] }, Ua = (a, t = "") => {
   const [e, i] = py[a];
   return `<i class="gd-b gd-${a} ${t}"${i ? ` style="--s:${i}px"` : ""}><i class="gd-k"><i class="gd-spin"><svg viewBox="0 0 64 64">${e}</svg></i></i></i>`;
-}, Dp = (a, t, e, i) => `<i class="gd-p ${a}" style="left:${ue(t)};top:${ue(e)}"><svg viewBox="0 0 1 1" width="1" height="1">${i}</svg></i>`, ze = (a) => d`<i class="gd-in" .innerHTML=${a}></i>`, cy = `<path d="M0 0V-64" stroke="${sy}" stroke-width="3" stroke-linecap="round"/><path d="M1-63 21-55 1-47z" fill="${Ls}"/><path d="M1-55 21-55 1-47z" opacity=".12"/>`, fy = `<ellipse rx="15" ry="6.500" fill="#fff" stroke="#8b9299"/><circle cx="-14" cy="-4" r="5" fill="#fff" stroke="#8b9299"/><circle cx="-15.500" cy="-5" r="1" fill="${ie}"/><path d="M-19-3.500-26-2-19-1z" fill="#f2a31b"/><rect x="-33" y="-3.200" width="9" height="2.600" rx="1" fill="#f4d35e" stroke="#b98a1a" stroke-width=".6"/><g class="gd-wing"><path d="M-6-2Q4-26 20-20Q10-14 8-2z" fill="#aeb4ba" stroke="#5a6068"/></g><path d="M14 0 24-3 22 3z" fill="#5a6068"/>`, my = `<rect x="-5" y="-12" width="10" height="14" rx="2" fill="${ie}"/><rect x="-7" y="-14" width="14" height="4" rx="2" fill="#5a6068"/>`, uy = [16, 26, 36, 46, 56].map((a, t) => `<circle cy="${-a}" r="${P(1.6 + t * 0.25)}" fill="#e3f4ff"/><circle cx="${t % 2 ? 4 : -4}" cy="${-a + 5}" r="1.300" fill="#e3f4ff" opacity=".8"/>`).join(""), gy = [["#e2574c", 38], ["#f4d35e", 34.5], ["#58b368", 31], ["#4f9bd9", 27.5]].map(([a, t]) => `<path d="M${-t} 0A${t} ${t} 0 0 1 ${t} 0" fill="none" stroke="${a}" stroke-width="3"/>`).join(""), by = `<path d="M22-12 40-24" stroke="${ie}" stroke-width="2.400" stroke-linecap="round"/><rect x="2" y="-20" width="22" height="13" rx="3" fill="${Ls}" stroke="${ie}" stroke-width="1.200"/><path d="M8-7 6-1h8l-2-6z" fill="${Yi}"/><g class="gd-wheel"><circle cx="20" cy="-5" r="5" fill="${ie}"/><path d="M20-9v8M16-5h8" stroke="${Yi}" stroke-width="1"/></g>`, wy = `<path class="gd-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.200" fill="none" stroke-linecap="round"/><g class="gd-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="gd-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.500" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.500" r="1" fill="${ie}"/><circle cx="27" cy="-18.500" r="3.600" fill="${x2}" stroke="#7f8c18" stroke-width=".8"/>`, Gt = (a, t) => [P(960 + 830 * a / t, 1), P(250 + 8300 / t, 1)], ky = (a) => {
+}, Dp = (a, t, e, i) => `<i class="gd-p ${a}" style="left:${ue(t)};top:${ue(e)}"><svg viewBox="0 0 1 1" width="1" height="1">${i}</svg></i>`, ze = (a) => d`<i class="gd-in" .innerHTML=${a}></i>`, cy = `<path d="M0 0V-64" stroke="${sy}" stroke-width="3" stroke-linecap="round"/><path d="M1-63 21-55 1-47z" fill="${Ls}"/><path d="M1-55 21-55 1-47z" opacity=".12"/>`, fy = `<ellipse rx="15" ry="6.500" fill="#fff" stroke="#8b9299"/><circle cx="-14" cy="-4" r="5" fill="#fff" stroke="#8b9299"/><circle cx="-15.500" cy="-5" r="1" fill="${ie}"/><path d="M-19-3.500-26-2-19-1z" fill="#f2a31b"/><rect x="-33" y="-3.200" width="9" height="2.600" rx="1" fill="#f4d35e" stroke="#b98a1a" stroke-width=".6"/><g class="gd-wing"><path d="M-6-2Q4-26 20-20Q10-14 8-2z" fill="#aeb4ba" stroke="#5a6068"/></g><path d="M14 0 24-3 22 3z" fill="#5a6068"/>`, my = `<rect x="-5" y="-12" width="10" height="14" rx="2" fill="${ie}"/><rect x="-7" y="-14" width="14" height="4" rx="2" fill="#5a6068"/>`, uy = [16, 26, 36, 46, 56].map((a, t) => `<circle cy="${-a}" r="${H(1.6 + t * 0.25)}" fill="#e3f4ff"/><circle cx="${t % 2 ? 4 : -4}" cy="${-a + 5}" r="1.300" fill="#e3f4ff" opacity=".8"/>`).join(""), gy = [["#e2574c", 38], ["#f4d35e", 34.5], ["#58b368", 31], ["#4f9bd9", 27.5]].map(([a, t]) => `<path d="M${-t} 0A${t} ${t} 0 0 1 ${t} 0" fill="none" stroke="${a}" stroke-width="3"/>`).join(""), by = `<path d="M22-12 40-24" stroke="${ie}" stroke-width="2.400" stroke-linecap="round"/><rect x="2" y="-20" width="22" height="13" rx="3" fill="${Ls}" stroke="${ie}" stroke-width="1.200"/><path d="M8-7 6-1h8l-2-6z" fill="${Yi}"/><g class="gd-wheel"><circle cx="20" cy="-5" r="5" fill="${ie}"/><path d="M20-9v8M16-5h8" stroke="${Yi}" stroke-width="1"/></g>`, wy = `<path class="gd-tail" d="M-14-16Q-22-22-20-28" stroke="#8a5a2b" stroke-width="3.200" fill="none" stroke-linecap="round"/><g class="gd-l1"><path d="M-10-10V0M10-10V0" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/></g><g class="gd-l2"><path d="M-6-10V0M14-10V0" stroke="#6f4620" stroke-width="3" stroke-linecap="round"/></g><rect x="-16" y="-20" width="32" height="12" rx="6" fill="#b9814f" stroke="#6f4620"/><circle cx="19" cy="-21" r="6.500" fill="#b9814f" stroke="#6f4620"/><path d="M15-26 12-18 18-20z" fill="#6f4620"/><circle cx="21" cy="-22.500" r="1" fill="${ie}"/><circle cx="27" cy="-18.500" r="3.600" fill="${x2}" stroke="#7f8c18" stroke-width=".8"/>`, Gt = (a, t) => [H(960 + 830 * a / t, 1), H(250 + 8300 / t, 1)], ky = (a) => {
   const t = a ? { s0: "#131b33", s1: "#3b4673", hill: "#263a52", t1: "#1e3f3d", t2: "#173231", far: "#2a6d47", g1: "#2f7a4b", g2: "#2b7146", chalk: 0.46, wall: "#b9b3a6", roof: "#3a2b2a", court: "#2f6c84", steel: "#55607a", lamp: "#fff3c4", post: "#f6f3e7" } : { s0: "#cbe7f4", s1: "#e6f4f2", hill: "#a8d1b3", t1: "#63a56f", t2: "#4a8d5c", far: "#62b36c", g1: "#58ad63", g2: "#51a55c", chalk: 0.52, wall: "#f1e7d0", roof: "#8a5226", court: "#5fa6c4", steel: "#8b96a3", lamp: "#f6f3e7", post: "#ffffff" }, e = (K, F, R, $, T) => {
     const j = ea(K);
     let Q = "";
@@ -6743,11 +6755,11 @@ const w2 = {
       Q += `M${Math.round(q - V)} ${Math.round(F - V * 0.5 - j() * 10)}a${V} ${V} 0 1 0 ${2 * V} 0a${V} ${V} 0 1 0 ${-2 * V} 0`;
     }
     return Q;
-  }, i = (K, F, R, $) => `<path d="M${K} ${F}V${R}M${K - 9 * $} ${F}L${K} ${F - 60 * $}L${K + 9 * $} ${F}" fill="none" stroke="${t.steel}" stroke-width="${P(4.5 * $, 1)}" stroke-linecap="round"/>${a ? `<circle cx="${K}" cy="${R}" r="${P(44 * $, 1)}" fill="url(#gd-glow)"/>` : ""}<rect x="${P(K - 24 * $, 1)}" y="${P(R - 11 * $, 1)}" width="${P(48 * $, 1)}" height="${P(22 * $, 1)}" rx="${P(3 * $, 1)}" fill="${t.steel}"/><path d="M${P(K - 16 * $, 1)} ${P(R - 4.5 * $, 1)}h${P(32 * $, 1)}M${P(K - 16 * $, 1)} ${P(R + 4.5 * $, 1)}h${P(32 * $, 1)}" stroke="${t.lamp}" stroke-width="${P(6 * $, 1)}" stroke-linecap="round" stroke-dasharray=".01 ${P(10.66 * $)}"/>`, s = (K, F, R) => `<path transform="translate(${K} ${F}) scale(${R})" d="M0 0h120a16 16 0 0 0 0-32h-14a26 26 0 0 0-50-8a20 20 0 0 0-36 12h-20a14 14 0 0 0 0 28z"/>`;
+  }, i = (K, F, R, $) => `<path d="M${K} ${F}V${R}M${K - 9 * $} ${F}L${K} ${F - 60 * $}L${K + 9 * $} ${F}" fill="none" stroke="${t.steel}" stroke-width="${H(4.5 * $, 1)}" stroke-linecap="round"/>${a ? `<circle cx="${K}" cy="${R}" r="${H(44 * $, 1)}" fill="url(#gd-glow)"/>` : ""}<rect x="${H(K - 24 * $, 1)}" y="${H(R - 11 * $, 1)}" width="${H(48 * $, 1)}" height="${H(22 * $, 1)}" rx="${H(3 * $, 1)}" fill="${t.steel}"/><path d="M${H(K - 16 * $, 1)} ${H(R - 4.5 * $, 1)}h${H(32 * $, 1)}M${H(K - 16 * $, 1)} ${H(R + 4.5 * $, 1)}h${H(32 * $, 1)}" stroke="${t.lamp}" stroke-width="${H(6 * $, 1)}" stroke-linecap="round" stroke-dasharray=".01 ${H(10.66 * $)}"/>`, s = (K, F, R) => `<path transform="translate(${K} ${F}) scale(${R})" d="M0 0h120a16 16 0 0 0 0-32h-14a26 26 0 0 0-50-8a20 20 0 0 0-36 12h-20a14 14 0 0 0 0 28z"/>`;
   let o = "";
   if (a) {
     const K = ea(7);
-    for (let F = 0; F < 26; F++) o += `M${P(K() * 1920, 1)} ${P(16 + K() * 190, 1)}h.01`;
+    for (let F = 0; F < 26; F++) o += `M${H(K() * 1920, 1)} ${H(16 + K() * 190, 1)}h.01`;
   }
   const r = `<rect width="1920" height="380" fill="url(#gd-sky)"/>${a ? `<path d="${o}" stroke="#fff" stroke-opacity=".4" stroke-width="2.600" stroke-linecap="round"/>` : `<g fill="#fff" opacity=".75">${s(380, 214, 1.1)}${s(1500, 196, 0.9)}${s(930, 222, 0.6)}</g>`}`;
   let n = "";
@@ -6761,14 +6773,14 @@ const w2 = {
   let f = "";
   for (const [K, F] of [[48, 5.6], [45, 9.5], [42, 9.5], [39, 5.6]]) {
     const [R, $] = Gt(34, K), T = 830 / K;
-    f += `<path d="M${R} ${$}V${P($ - F * T, 1)}" stroke="${t.post}" stroke-width="${P(0.3 * T, 1)}" stroke-linecap="round"/><path d="M${R} ${$}V${P($ - 1.5 * T, 1)}" stroke="${Ls}" stroke-width="${P(0.55 * T, 1)}" stroke-linecap="round"/>`;
+    f += `<path d="M${R} ${$}V${H($ - F * T, 1)}" stroke="${t.post}" stroke-width="${H(0.3 * T, 1)}" stroke-linecap="round"/><path d="M${R} ${$}V${H($ - 1.5 * T, 1)}" stroke="${Ls}" stroke-width="${H(0.55 * T, 1)}" stroke-linecap="round"/>`;
   }
-  const [g, m] = Gt(-34, 41.5), [u, k] = Gt(-34, 44.5), w = Gt(-37.5, 41.5), x = Gt(-37.5, 44.5), _ = P(3.4 * 830 / 41.5, 1), A = P(3.4 * 830 / 44.5, 1), y = `<path d="M${g} ${P(m - _, 1)}L${w}L${x}L${u} ${P(k - A, 1)}V${k}L${g} ${m}z" fill="${t.post}" opacity=".3"/><path d="M${g} ${m}V${P(m - _, 1)}L${u} ${P(k - A, 1)}V${k}" fill="none" stroke="${t.post}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`, S = `<rect y="${c - 4}" width="1920" height="${P(1084 - c, 1)}" fill="${t.g1}"/><path d="${h}" fill="${t.g2}"/><g fill="none" stroke="${Yi}" stroke-opacity="${t.chalk}" stroke-width="3.500" stroke-linejoin="round"><path d="M${Gt(-34, 29.4)}L${Gt(-34, 70)}L${Gt(34, 70)}L${Gt(34, 29.4)}M960 ${c}V942"/><ellipse cx="960" cy="538" rx="166" ry="58"/><path d="M${Gt(34, 42)}L${Gt(27, 42)}L${Gt(27, 45)}L${Gt(34, 45)}"/><path d="${p}"/><path d="M0 942H1920" stroke-width="6"/></g>${y}${f}${i(92, 384, 192, 1)}${i(1828, 384, 192, 1)}`;
+  const [g, m] = Gt(-34, 41.5), [u, k] = Gt(-34, 44.5), w = Gt(-37.5, 41.5), x = Gt(-37.5, 44.5), _ = H(3.4 * 830 / 41.5, 1), A = H(3.4 * 830 / 44.5, 1), y = `<path d="M${g} ${H(m - _, 1)}L${w}L${x}L${u} ${H(k - A, 1)}V${k}L${g} ${m}z" fill="${t.post}" opacity=".3"/><path d="M${g} ${m}V${H(m - _, 1)}L${u} ${H(k - A, 1)}V${k}" fill="none" stroke="${t.post}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`, S = `<rect y="${c - 4}" width="1920" height="${H(1084 - c, 1)}" fill="${t.g1}"/><path d="${h}" fill="${t.g2}"/><g fill="none" stroke="${Yi}" stroke-opacity="${t.chalk}" stroke-width="3.500" stroke-linejoin="round"><path d="M${Gt(-34, 29.4)}L${Gt(-34, 70)}L${Gt(34, 70)}L${Gt(34, 29.4)}M960 ${c}V942"/><ellipse cx="960" cy="538" rx="166" ry="58"/><path d="M${Gt(34, 42)}L${Gt(27, 42)}L${Gt(27, 45)}L${Gt(34, 45)}"/><path d="${p}"/><path d="M0 942H1920" stroke-width="6"/></g>${y}${f}${i(92, 384, 192, 1)}${i(1828, 384, 192, 1)}`;
   return `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gd-sky" x2="0" y2="1"><stop offset=".35" stop-color="${t.s0}"/><stop offset="1" stop-color="${t.s1}"/></linearGradient>${a ? '<radialGradient id="gd-glow"><stop stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' : ""}</defs>${r}${l}${S}</svg>`;
 }, xy = {}, vy = `<svg viewBox="0 0 64 64"><ellipse cx="34" cy="57" rx="30" ry="4" opacity=".14"/><path d="M20 30Q20 11 32 11Q44 11 44 30" fill="none" stroke="#b5713a" stroke-width="3.600" stroke-linecap="round"/><rect x="5" y="25" width="54" height="30" rx="12" fill="#35506b"/><path d="M25 25h14v30H25z" fill="${Ls}"/><path d="M12 31H52" stroke="${oy}" stroke-width="1.600" stroke-dasharray="2.500 2"/><path d="M5 43Q5 55 17 55H47Q59 55 59 43Q57 50 47 50H17Q7 50 5 43z" opacity=".22"/><path d="M27 20h10" stroke="#8a5226" stroke-width="5" stroke-linecap="round"/><g transform="translate(40 36) scale(.42)">${v2}</g></svg>`, yy = `<rect x="9" y="50" width="46" height="8" rx="2.500" fill="${Ls}"/><path d="M9 54h46v1.500Q55 58 52.500 58H11.500Q9 58 9 55.500z" opacity=".16"/><path d="M26 12Q32 7 38 12L49 51H15z" fill="${Ls}"/><path d="M22 26H42L44.300 34H19.700z" fill="${Yi}"/><path d="M32 8.500Q35.500 9 38 12L49 51H32z" opacity=".1"/>`, _y = `<svg viewBox="0 -14 64 78"><ellipse cx="32" cy="60" rx="28" ry="3.500" opacity=".14"/><g id="gd-cone">${yy}</g><use href="#gd-cone" y="-7"/><use href="#gd-cone" y="-14"/></svg>`, Ky = (a) => {
   const t = a.tod !== "day", e = t ? "eve" : "day", i = !!a.lay && !a.lay.phone && a.lay.corner >= 110;
   return d`<div class="gd-world ${t ? "gd-eve" : ""}"><div class="gd-art" .innerHTML=${xy[e] ??= ky(t)}></div><div class="gd-wash"></div>${i ? d`<i class="gd-gear gd-bag" .innerHTML=${vy}></i><i class="gd-gear gd-cones" .innerHTML=${_y}></i>` : b}</div>`;
-}, Ay = ["", "soccer", "rally", "skim", "floorball", "punt", "torpedo"], es = (a, t) => (e) => Ay[e.weekday] === a ? 2 * t : t, Pr = (a) => !a.lay?.phone, Hd = (a) => !!a.lay && !a.lay.phone && a.lay.gutter >= 10, Ed = (a) => !!a.lay && !a.lay.phone && a.lay.corner >= 110 && a.lay.gutter >= 10, Im = ze(Dp("gd-bow", H({ dr: 1 }, 46), H(Oo, -30), gy) + `<i class="gd-p gd-spray" style="left:${ue(H({ dr: 1 }, 46))};top:${ue(H(Oo, -20))}"><i class="gd-sweep"><svg viewBox="0 0 1 1" width="1" height="1">${uy}</svg></i></i>` + Dp("gd-head", H({ dr: 1 }, 46), H(Oo, -6), my)), Uy = [
+}, Ay = ["", "soccer", "rally", "skim", "floorball", "punt", "torpedo"], es = (a, t) => (e) => Ay[e.weekday] === a ? 2 * t : t, Pr = (a) => !a.lay?.phone, Hd = (a) => !!a.lay && !a.lay.phone && a.lay.gutter >= 10, Ed = (a) => !!a.lay && !a.lay.phone && a.lay.corner >= 110 && a.lay.gutter >= 10, Im = ze(Dp("gd-bow", E({ dr: 1 }, 46), E(Oo, -30), gy) + `<i class="gd-p gd-spray" style="left:${ue(E({ dr: 1 }, 46))};top:${ue(E(Oo, -20))}"><i class="gd-sweep"><svg viewBox="0 0 1 1" width="1" height="1">${uy}</svg></i></i>` + Dp("gd-head", E({ dr: 1 }, 46), E(Oo, -6), my)), Uy = [
   { id: "soccer", ms: 5600, move: "gd-st", flip: !1, weight: es("soccer", 4), when: Pr, art: ze(Ua("soccer")) },
   { id: "punt", ms: 5200, move: "gd-st", flip: !1, weight: es("punt", 4), when: Pr, art: ze(Ua("rugby")) },
   { id: "torpedo", ms: 3600, move: "gd-st", flip: !1, weight: es("torpedo", 4), when: Pr, art: ze(Ua("footy")) },
@@ -9494,7 +9506,7 @@ const Os = `
 `, ku = 864e5, lt = (a) => new Date(a.getFullYear(), a.getMonth(), a.getDate()), ft = (a, t) => new Date(a.getFullYear(), a.getMonth(), a.getDate() + t), dt = (a, t) => a.getFullYear() === t.getFullYear() && a.getMonth() === t.getMonth() && a.getDate() === t.getDate(), To = (a) => {
   const t = lt(a), e = (t.getDay() + 6) % 7;
   return ft(t, -e);
-}, xu = (a) => To(new Date(a.getFullYear(), a.getMonth(), 1)), Li = "en-AU", J = (a) => a.toLocaleTimeString(Li, { hour: "numeric", minute: "2-digit", hour12: !0 }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase(), nh = (a) => {
+}, xu = (a) => To(new Date(a.getFullYear(), a.getMonth(), 1)), Li = "en-AU", P = (a) => a.toLocaleTimeString(Li, { hour: "numeric", minute: "2-digit", hour12: !0 }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase(), nh = (a) => {
   const t = a.getHours();
   return { hm: `${t % 12 || 12}:${String(a.getMinutes()).padStart(2, "0")}`, ampm: t < 12 ? "am" : "pm" };
 }, ro = (a) => a.toLocaleDateString(Li, { weekday: "long", day: "numeric", month: "long" }), Wi = (a) => a.toLocaleDateString(Li, { weekday: "short", day: "numeric", month: "short" }), Oa = (a) => a.toLocaleDateString(Li, { weekday: "short" }), s4 = (a, t) => a.getMonth() === t.getMonth() ? `${a.getDate()} – ${t.getDate()} ${t.toLocaleDateString(Li, { month: "long" })}` : `${a.getDate()} ${a.toLocaleDateString(Li, { month: "short" })} – ${t.getDate()} ${t.toLocaleDateString(Li, { month: "short" })}`, o4 = (a) => {
@@ -9512,13 +9524,13 @@ const Os = `
     const s = Math.max(1, Math.round((a.end.getTime() - a.start.getTime()) / ku));
     return { label: s > 1 ? `Day ${Math.min(s, Math.max(1, Math.round((e - lt(a.start).getTime()) / ku) + 1))} of ${s}` : "All day", sort: -2 };
   }
-  return a.start.getTime() >= e ? { label: J(a.start), sort: a.start.getTime() - e } : a.end.getTime() < i ? { label: `until ${J(a.end)}`, sort: 0 } : a.end.getTime() === i ? { label: "until midnight", sort: 0 } : { label: "continues", sort: -1 };
+  return a.start.getTime() >= e ? { label: P(a.start), sort: a.start.getTime() - e } : a.end.getTime() < i ? { label: `until ${P(a.end)}`, sort: 0 } : a.end.getTime() === i ? { label: "until midnight", sort: 0 } : { label: "continues", sort: -1 };
 }, r4 = (a) => {
   if (a.allDay) {
     const t = ft(a.end, -1);
     return t.getTime() > lt(a.start).getTime() ? `All day, ${Wi(a.start)} to ${Wi(t)}` : "All day";
   }
-  return dt(a.start, a.end) || a.end.getTime() === ft(a.start, 1).getTime() ? `${J(a.start)} to ${J(a.end)}` : `${Wi(a.start)} ${J(a.start)} to ${Wi(a.end)} ${J(a.end)}`;
+  return dt(a.start, a.end) || a.end.getTime() === ft(a.start, 1).getTime() ? `${P(a.start)} to ${P(a.end)}` : `${Wi(a.start)} ${P(a.start)} to ${Wi(a.end)} ${P(a.end)}`;
 }, qe = "fh_spend", G2 = ["list", "item", "name", "kid", "cost", "id", "note", "undo"], D2 = (a, t, e) => {
   const i = a.states[`script.${qe}`], s = a.services?.script?.[qe]?.fields;
   return !!i && i.state !== "unavailable" && !!s && G2.every((o) => o in s) && !!a.states[e] && (!t.points || t.points === `input_number.${t.slug}_points`);
@@ -13460,7 +13472,7 @@ const Cu = (a) => {
       return d`${this._wind ? d`<span class="label">Coming up</span>` : b}
         ${h.length ? d`<div class="soon">${h.slice(0, 3).map((m) => {
         const u = f(m.start);
-        return m.priv ? d`<span class="soonpic" role="img" aria-label="Private: ${g(u)}${m.allDay ? "" : `, ${J(m.start)}`}"><span class="e" aria-hidden="true">🔒</span><span class="pt">Private</span>
+        return m.priv ? d`<span class="soonpic" role="img" aria-label="Private: ${g(u)}${m.allDay ? "" : `, ${P(m.start)}`}"><span class="e" aria-hidden="true">🔒</span><span class="pt">Private</span>
           <span class="moons" aria-hidden="true">${u === 0 ? "☀️" : u <= 7 ? Array.from({ length: u }, () => d`<span>🌙</span>`) : "🌙"}</span><span class="sl">${g(u)}</span></span>` : d`<button class="soonpic tap" aria-label="${m.title}: ${g(u)}" @click=${(k) => {
           this._sound("tap"), C(`${m.title}. ${u === 0 ? "Today!" : g(u) + "."}`, k.currentTarget);
         }}>
@@ -13471,7 +13483,7 @@ const Cu = (a) => {
     return d`${this._wind ? d`<span class="label">${`${this.kid.name}’s week`}</span>` : b}
       ${h.length ? h.map((f, g) => d`<div class="wk"><span class="d">${g && c(o(h[g - 1])) === c(o(f)) ? "" : c(o(f))}</span>
         <span style="flex:1;font-weight:var(--w-semi, 600);display:flex;gap:6px;align-items:baseline"><span class="init sm" style="--c:${f.family ? "var(--p-family)" : "var(--kid)"};align-self:center" role="img" aria-label=${f.family ? "Family" : this.kid.name}>${f.family ? "F" : this.kid.name[0]}</span>
-          <span>${f.title}${f.allDay ? p(f) ? d` <span class="muted" style="font-weight:500" data-dayof>· ${p(f)}</span>` : "" : f.start < e ? "" : d` <span class="muted" style="font-weight:500">· ${J(f.start)}</span>`}</span></span></div>`) : d`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
+          <span>${f.title}${f.allDay ? p(f) ? d` <span class="muted" style="font-weight:500" data-dayof>· ${p(f)}</span>` : "" : f.start < e ? "" : d` <span class="muted" style="font-weight:500">· ${P(f.start)}</span>`}</span></span></div>`) : d`<span class="muted" style="font-size:var(--fs-2)">Nothing on this week.</span>`}`;
   }
   _celebration() {
     const t = this._celebrate, e = this._look;
@@ -15896,7 +15908,7 @@ const Gb = async (a) => {
     const e = this._mode;
     this._view = t, Lo("fh-music-view", t), this._viewAsk = !1, t !== e && (clearTimeout(this._coachT), this._coach = !1, this.updateComplete.then(() => {
       const i = this.renderRoot.querySelector(".viewbtn");
-      i && zt("party", i, { burst: !0 }), M("done"), this.renderRoot.querySelector(".panel > .body")?.animate([{ opacity: h1 }, { opacity: 1 }], { duration: Pe(this, "--m-3").ms || 240, easing: "ease-out" });
+      i && zt("party", i, { burst: !0 }), M("nav"), this.renderRoot.querySelector(".panel > .body")?.animate([{ opacity: h1 }, { opacity: 1 }], { duration: Pe(this, "--m-3").ms || 240, easing: "ease-out" });
     }));
   }
   /** The view button: with two views one tap swaps them; with more it opens the picker. */
@@ -19017,7 +19029,7 @@ fh:`, bf = [["yellow", "#ffe680", "Yellow"], ["pink", "#ffb3cf", "Pink"], ["blue
       M("error"), this._say(dl() ? At : "That didn’t save. Try again");
       return;
     }
-    M("done"), this._say(t.remind ? `Saved. A reminder goes to the phones ${jh(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", this._load();
+    M("stick"), this._say(t.remind ? `Saved. A reminder goes to the phones ${jh(t.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, "on $1")}` : "Saved"), this._edit = null, this._field = "", this._load();
   }
   _tick(t, e) {
     return this.hass ? this._once.run(`${t.uid} ${e}`, async () => {
@@ -20320,7 +20332,7 @@ const A1 = 10 * 6e4, H_ = (a, t) => {
   }
   render() {
     if (!this.hass) return b;
-    const t = Rt(this._now), { legs: e, next: i, left: s, who: o, first: r, all: n } = Ec(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords), l = new Set(e.map((y) => y.at)).size > 1, h = n ? "" : Zn(r.map((y) => y.k.name)), p = (y) => J(new Date(new Date(this._now).setHours(Math.floor(y / 60), y % 60, 0, 0))), c = this._now, f = Gh(), g = (y) => t >= (e.find((S) => S.k === y)?.at ?? 1 / 0), m = this.kids.filter((y) => !g(y)), u = m.reduce((y, S) => {
+    const t = Rt(this._now), { legs: e, next: i, left: s, who: o, first: r, all: n } = Ec(this.kids, this.events, this._now, this.leaveBy, this.travel, this.privateWords), l = new Set(e.map((y) => y.at)).size > 1, h = n ? "" : Zn(r.map((y) => y.k.name)), p = (y) => P(new Date(new Date(this._now).setHours(Math.floor(y / 60), y % 60, 0, 0))), c = this._now, f = Gh(), g = (y) => t >= (e.find((S) => S.k === y)?.at ?? 1 / 0), m = this.kids.filter((y) => !g(y)), u = m.reduce((y, S) => {
       for (const K of this._list(S)) hs(K) && (y.total++, K.status === "completed" && y.done++);
       return y;
     }, { done: 0, total: 0 }), k = u.total > 0 && u.done === u.total, w = (y) => Kt(this.hass.states[D(y).avatar]?.state, y.look ? Kt(y.look) : {}), x = (y) => It(w(y), { size: 36, crop: "head", still: !0, age: y.age, ring: I(y.colour), name: y.name }), _ = m.map((y) => ({ k: y, n: this._list(y).filter((S) => hs(S) && S.status !== "completed").length })).filter((y) => y.n > 0), A = this.events.filter((y) => gw(y, c) && y.colour === "family" && !Ar(this.privateWords, y) && !this.kids.some((S) => y.who === S.name || bd(y.title, S.name))).map((y, S) => ({ ev: y, i: S, k: Me(y, c).sort })).sort((y, S) => y.k - S.k || y.i - S.i).map((y) => y.ev);
@@ -21156,7 +21168,7 @@ const z1 = (a, t) => a ? t && t.at >= a.at ? t : a : t ?? null, a0 = "fh-rest", 
   const i = (await yw(a, t)).filter((s) => _w(s.description) && s.uid);
   await a.callService("todo", "add_item", { item: e.until === -1 ? "Family Hub: the screen is open" : M8, description: i0 + JSON.stringify(e) }, { entity_id: t });
   for (const s of i) await a.callService("todo", "remove_item", { item: s.uid }, { entity_id: t });
-}, C1 = (a) => a ? `until ${J(new Date(a))}` : "until a parent opens it", j8 = 3 * 6e4, W8 = 45e3, o0 = 3 * 6e4, C8 = 5 * 6e4, Dh = 6e4, Kw = 10 * 6e4, L8 = 6 * 36e5, L1 = 6, Q8 = 5 * 6e4, B8 = 10, G8 = 30, Q1 = 30 * 6e4, D8 = 5 * 6e4, O8 = 2, Y8 = 15e3, I8 = 5e4, r0 = "fh-reloads", xn = "fh-reload", Oh = "fh-resume", Yh = "fh-reload-night", B1 = "fh-build", G1 = (() => {
+}, C1 = (a) => a ? `until ${P(new Date(a))}` : "until a parent opens it", j8 = 3 * 6e4, W8 = 45e3, o0 = 3 * 6e4, C8 = 5 * 6e4, Dh = 6e4, Kw = 10 * 6e4, L8 = 6 * 36e5, L1 = 6, Q8 = 5 * 6e4, B8 = 10, G8 = 30, Q1 = 30 * 6e4, D8 = 5 * 6e4, O8 = 2, Y8 = 15e3, I8 = 5e4, r0 = "fh-reloads", xn = "fh-reload", Oh = "fh-resume", Yh = "fh-reload-night", B1 = "fh-build", G1 = (() => {
   try {
     return new URL(import.meta.url).pathname;
   } catch {
@@ -21798,7 +21810,7 @@ function Z1(a) {
     ...a.self
   }, h = [], p = { id: "away", name: "Not checked", mark: "wait", words: "Can’t be checked while Home Assistant isn’t answering." }, c = !!t && l.up, f = Math.max(1, Math.round((r - l.heard) / 6e4)), g = t?.config?.version;
   h.push({ id: "house", title: "Home Assistant and the internet", rows: [
-    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${g ? ` (version ${g})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${dt(new Date(l.heard), n) ? "" : `${Fa(new Date(l.heard), n)} `}${J(new Date(l.heard))} (${Pc(f)}). The panel shows what it last had, and reconnects by itself.` },
+    l.up ? { id: "ha", name: "Home Assistant", mark: "ok", words: `Answering${g ? ` (version ${g})` : ""}.` } : { id: "ha", name: "Home Assistant", mark: "bad", words: `Not answering since ${dt(new Date(l.heard), n) ? "" : `${Fa(new Date(l.heard), n)} `}${P(new Date(l.heard))} (${Pc(f)}). The panel shows what it last had, and reconnects by itself.` },
     i?.internet === void 0 ? { id: "net", name: "The internet", mark: "wait", words: "Checking…" } : i.internet ? { id: "net", name: "The internet", mark: "ok", words: "Answering." } : { id: "net", name: "The internet", mark: "bad", words: "Not answering. The rain radar, the wind map, the house voice, Ask and new builds need it; the rest of the panel does not." }
   ] });
   const m = [], u = (e.health?.calendar_minutes ?? 30) * 6e4;
@@ -21839,13 +21851,13 @@ function Z1(a) {
     B.length && h.push({ id: "autos", title: "Scripts and automations", rows: B });
   }
   const A = [], y = l.memory > 0 ? `, using ${Math.round(l.memory / 1e6)} MB` : "";
-  A.push({ id: "screen", name: "This screen", mark: "ok", words: `Called ${l.screen}${l.wall ? ", the wall panel" : ""}. This page loaded ${Fa(new Date(l.loadedAt), n) === "today" ? "" : `${Fa(new Date(l.loadedAt), n)} `}at ${J(new Date(l.loadedAt))}${y}.` });
+  A.push({ id: "screen", name: "This screen", mark: "ok", words: `Called ${l.screen}${l.wall ? ", the wall panel" : ""}. This page loaded ${Fa(new Date(l.loadedAt), n) === "today" ? "" : `${Fa(new Date(l.loadedAt), n)} `}at ${P(new Date(l.loadedAt))}${y}.` });
   const S = l.from;
   A.push(S.where === "jsdelivr" ? { id: "build", name: "This build", mark: "warn", words: `${o} (${S.name}), loaded from jsDelivr: it needs the internet to start. A deploy copies it into Home Assistant.` } : { id: "build", name: "This build", mark: "ok", words: `${o}${S.name ? ` (${S.name})` : ""}, loaded from ${S.where === "house" ? "Home Assistant" : "its own address"}.` });
   const K = i?.build;
   A.push(K === void 0 ? { id: "next", name: "A newer build", mark: "wait", words: "Checking…" } : K === "error" ? { id: "next", name: "A newer build", mark: "wait", words: c ? "Couldn’t be checked just now." : "Can’t be checked while Home Assistant isn’t answering." } : K ? { id: "next", name: "A newer build", mark: "wait", words: `Waiting (${E8(K)}): this screen takes it by itself at its next quiet moment.` } : { id: "next", name: "A newer build", mark: "ok", words: "None waiting: this is the build the dashboard names." });
   const F = l.last;
-  A.push(F ? { id: "reload", name: "Its last reload", mark: "ok", words: `${Fa(new Date(F.at), n).replace(/^./, (T) => T.toUpperCase())} at ${J(new Date(F.at))}: ${zs[F.why] ?? F.why}.` } : { id: "reload", name: "Its last reload", mark: "ok", words: "It has not needed to reload itself." });
+  A.push(F ? { id: "reload", name: "Its last reload", mark: "ok", words: `${Fa(new Date(F.at), n).replace(/^./, (T) => T.toUpperCase())} at ${P(new Date(F.at))}: ${zs[F.why] ?? F.why}.` } : { id: "reload", name: "Its last reload", mark: "ok", words: "It has not needed to reload itself." });
   const R = l.wish, $ = l.wait;
   if (A.push($ === "held back" && R ? { id: "watch", name: "Its watchdog", mark: "bad", words: `Held back a reload (${zs[R]}): it has reloaded too often today. A person should look.` } : R ? { id: "watch", name: "Its watchdog", mark: "wait", words: `Will reload (${zs[R]})${$ ? `, waiting ${P8[$] ?? $}` : ""}.` } : { id: "watch", name: "Its watchdog", mark: "ok", words: "Watching: nothing to do." }), A.push(...NK(e, i?.media, l.cam, l.seenCam, l.seenMic, r, l.wall)), l.wall && kr(e)) {
     const T = i?.frames, j = Array.isArray(T) && T.length > 0 && Number(/\((\d+) a second\)/.exec(T[0])?.[1] ?? 99) < 50;
@@ -23910,7 +23922,7 @@ const eg = () => En && Date.now() < En.until ? En : null, Ph = (a) => {
   _health() {
     const t = Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }), e = RK(t);
     window.__fhHealth = () => TK(Z1({ hass: this.hass, cfg: this.config, reads: this._hreads, cals: this.cals, version: this.version }));
-    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${iA[o]}>${U(aA[o], r)}</span>`, s = this._hreads ? J(new Date(this._hreads.at)) : "";
+    const i = (o, r = 22) => d`<span class="hmark" data-mark=${o} role="img" aria-label=${iA[o]}>${U(aA[o], r)}</span>`, s = this._hreads ? P(new Date(this._hreads.at)) : "";
     return d`<div class="hsum" data-mark=${e.mark} role="status">${i(e.mark, 28)}<span class="sgrow"><b>${e.words}</b>${e.which ? d`<span class="hwhich">${e.which}</span>` : b}<span class="shint">${this._hbusy ? "Checking now…" : s ? `Checked at ${s}. Everything else is as this screen sees it now.` : "Checking now…"}</span></span>
         <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => {
       M("tap"), this._healthRead();
@@ -25023,7 +25035,7 @@ fh:`, AA = (a) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], YA = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, IA = 5e3, hg = 6e4, zl = "0.38.111";
+], YA = d`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, IA = 5e3, hg = 6e4, zl = "0.38.112";
 t6(zl);
 const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3, pg = "family-hub-theme", cg = "family-hub-sounds", np = {
   "clear-night": "Clear",
@@ -25140,7 +25152,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
         if (!i.length) return;
         (r < 0 && o !== e || (t.shiftKey ? r <= 0 : r === i.length - 1)) && (t.preventDefault(), i[t.shiftKey ? i.length - 1 : 0].focus());
       }
-    }, this._clip = {}, this._spanWas = 7, this._doodleLow = !1, this._leftPicKid = 0, this._picHops = 9, this._evOpen = null, this._evAsk = "", this._editScope = "", this._evBusy = !1, this._editEv = null, this._bringWas = /* @__PURE__ */ new Map(), this._jarWas = null, this._wantsChat = [], this._cancelling = !1, this._medPass = 0, this._medLater = (() => {
+    }, this._clip = {}, this._spanWas = 7, this._doodleLow = !1, this._leftPicKid = 0, this._picHops = 9, this._evOpen = null, this._evAsk = "", this._editScope = "", this._evBusy = !1, this._editEv = null, this._bringWas = /* @__PURE__ */ new Map(), this._jarWas = null, this._wantsChat = [], this._cancelling = !1, this._alarmRep = 0, this._timerDone = 0, this._medPass = 0, this._medLater = (() => {
       try {
         return Number(localStorage.getItem("family-hub-med-later")) || 0;
       } catch {
@@ -25519,7 +25531,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       <div class="rclock display" aria-hidden="true">${e.hm}<small>${e.ampm}</small></div>
       <div class="rline" role="status"><span class="rlock" aria-hidden="true">${U("lock", 40)}</span><b>${t.name ? `${t.name}. ` : ""}The screen is resting</b><span data-until>${C1(t.until)}</span></div>
       <div class="rbtns">
-        ${i?.notify?.length ? d`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? "true" : "false"} aria-label=${this._sosResting() ? `Alert sent at ${J(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${i.who ?? "the parents"}`}
+        ${i?.notify?.length ? d`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? "true" : "false"} aria-label=${this._sosResting() ? `Alert sent at ${P(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${i.who ?? "the parents"}`}
           @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
           @keydown=${(s) => {
       (s.key === "Enter" || s.key === " ") && !s.repeat && this._sosDown();
@@ -25534,7 +25546,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     if (t && !this._restList()) return d`${this._sheetHead("Lock the panel", "", "lock")}<span class="muted" data-rest-none>Locking the panel from a phone needs approving from a phone set up. Set it up in Settings, Phones and alerts.</span>`;
     const i = (s) => s ? s < 60 ? `${s} minutes` : "1 hour" : "Until a parent opens it";
     return d`${this._sheetHead(t ? "Lock the panel" : "Lock the screen", t ? "The shared screens rest. The alert button still works." : "The children can’t use it. The alert button still works.", "lock")}
-      <div class="moregrid" role="group" aria-label="How long">${q8.map((s) => d`<button class="morebtn tap" data-rest-for=${s} @click=${() => this._restStart(s)}>${wt("lock", 36)}<span><b>${i(s)}</b><span class="muted">${s ? `Opens by itself at ${J(new Date(Date.now() + s * 6e4))}` : "A parent opens it with the PIN"}</span></span></button>`)}</div>
+      <div class="moregrid" role="group" aria-label="How long">${q8.map((s) => d`<button class="morebtn tap" data-rest-for=${s} @click=${() => this._restStart(s)}>${wt("lock", 36)}<span><b>${i(s)}</b><span class="muted">${s ? `Opens by itself at ${P(new Date(Date.now() + s * 6e4))}` : "A parent opens it with the PIN"}</span></span></button>`)}</div>
       ${t && e ? d`<button class="pill tap" data-act="rest-lift" @click=${() => this._restOpen()}>Open the panel now</button>` : b}
       <span class="muted">Set times, such as meals, are in Settings, Screen.</span>`;
   }
@@ -25623,7 +25635,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   disconnectedCallback() {
     this.removeEventListener("contextmenu", this._noMenu), super.disconnectedCallback(), this._unlockOff?.(), this.removeEventListener("click", this._swallow, !0), window.removeEventListener("pointerup", this._wakeUp, !0), window.removeEventListener("pointercancel", this._wakeUp, !0), this._art.dispose(), this.removeEventListener("click", this._tapMark, !0), this.removeEventListener("click", this._tapSfx), window.removeEventListener("resize", this._onResize), this._ro?.disconnect(), window.removeEventListener("keydown", this._keys);
     for (const t of this._lostSubs.values()) t();
-    this._lostSubs.clear(), clearInterval(this._tick), clearInterval(this._poll), clearInterval(this._photoTimer), clearTimeout(this._toastTimer), clearTimeout(this._dinner?.timer), clearTimeout(this._off?.timer), this._photoTimer = void 0, this._photos = [], this.removeEventListener("pointerdown", this._touched, { capture: !0 }), document.removeEventListener("visibilitychange", this._vis), this._offDkMode?.(), clearTimeout(this._dkFadeTimer), clearInterval(this._pinger), this._offHouse?.(), this._offHouse = void 0, this._houseT.forEach((t) => clearTimeout(t)), this._houseT = [], ba.detach(this._watchHost);
+    this._lostSubs.clear(), clearInterval(this._tick), clearInterval(this._poll), clearInterval(this._photoTimer), clearInterval(this._alarmRep), this._alarmRep = 0, clearTimeout(this._toastTimer), clearTimeout(this._dinner?.timer), clearTimeout(this._off?.timer), this._photoTimer = void 0, this._photos = [], this.removeEventListener("pointerdown", this._touched, { capture: !0 }), document.removeEventListener("visibilitychange", this._vis), this._offDkMode?.(), clearTimeout(this._dkFadeTimer), clearInterval(this._pinger), this._offHouse?.(), this._offHouse = void 0, this._houseT.forEach((t) => clearTimeout(t)), this._houseT = [], ba.detach(this._watchHost);
   }
   /** Whether the house is answering, from Home Assistant's own word on the websocket and this card's ping. */
   _houseEval() {
@@ -25664,7 +25676,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   /** The one plain line while Home Assistant is away, in place of the header's chips (on every page, a child's included). */
   _houseLine() {
     if (ut() || Qk() < Of) return null;
-    const t = new Date(Lk()), e = dt(t, /* @__PURE__ */ new Date()) ? J(t) : `${Oa(t)} ${J(t)}`;
+    const t = new Date(Lk()), e = dt(t, /* @__PURE__ */ new Date()) ? P(t) : `${Oa(t)} ${P(t)}`;
     return d`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(Dk, 9e3)}>${U("alert", 20)}<span>${Gk(e)}</span></button></div>`;
   }
   /** Only a finger or a pen is held back (a double tap is a child's; a mouse's double click is a deliberate adult's). Never the timer's
@@ -25711,7 +25723,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     const o = this._soon.find((l) => !l.allDay && l.start.getTime() > i && l.start.getTime() - i < 18 * 36e5 && !this._private(l));
     if (o) {
       const l = Math.round((o.start.getTime() - i) / 6e4);
-      s.push(l <= 45 ? `${o.title} in ${l} min` : `${dt(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${J(o.start)}`);
+      s.push(l <= 45 ? `${o.title} in ${l} min` : `${dt(o.start, e) ? "" : "Tomorrow: "}${o.title} at ${P(o.start)}`);
     }
     const r = this._bins(e);
     r && r.bins.length && (dt(r.night, e) || dt(r.night, ft(e, 1))) && s.push(`${dt(r.night, e) ? "Bins out tonight" : "Bins out tomorrow night"}: ${r.bins.join(" and ")}`);
@@ -26538,7 +26550,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   /** Ask Home Assistant to do something. Resolves true when it did; when it did not, says so and resolves false. It never throws. */
   async _call(t, e, i, s, o = Date.now() - this._pressAt < 1200 ? this._pressEl : null) {
     const r = await Pa(o?.isConnected ? o : null, this.hass?.callService(t, e, i, s));
-    return r || this._say(dl() ? At : "That did not work. Try again in a moment."), r;
+    return r || (M("error"), this._say(dl() ? At : "That did not work. Try again in a moment.")), r;
   }
   firstUpdated() {
     const t = (e) => {
@@ -26556,9 +26568,9 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   }
   _addTimer(t) {
     const e = this._timerLeft() !== null;
-    M(e ? "tap" : "timer"), this._call("script", "fh_timer_add", { minutes: t }).then((i) => {
+    this._call("script", "fh_timer_add", { minutes: t }).then((i) => {
       const s = this.renderRoot.querySelector(".timerrow");
-      if (i && s && zt(e ? "add" : "rocket", s), i) {
+      if (i && !e && M("timer"), i && s && zt(e ? "add" : "rocket", s), i) {
         const o = Date.now();
         this._bump = o, window.setTimeout(() => {
           this._bump === o && (this._bump = 0);
@@ -26588,14 +26600,22 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       });
     } });
   }
+  _alarmEnd() {
+    clearInterval(this._alarmRep), this._alarmRep = 0, this._alarm = 0;
+  }
   _checkAlarm() {
     const t = Rd(this.hass);
-    if (t?.alarm && t.ts && t.ts !== this._alarmSeen && Date.now() / 1e3 - t.ts < 120) {
-      this._alarmSeen = t.ts, this._alarm = t.ts, M("alarm");
+    if (this._alarm && (!t?.alarm || t.ts !== this._alarm) && this._alarmEnd(), this._timerDone && this._timerLeft() !== null && (this._timerDone = 0), t?.alarm && t.ts && t.ts !== this._alarmSeen && Date.now() / 1e3 - t.ts < 120) {
+      this._alarmEnd(), this._timerDone = 0, this._alarmSeen = t.ts, this._alarm = t.ts, M("alarm");
       let e = 0;
-      const i = window.setInterval(() => {
-        if (!this._alarm || ++e > 12) {
-          clearInterval(i), this._alarm = 0;
+      const i = t.ts;
+      this._alarmRep = window.setInterval(() => {
+        if (!this._alarm) {
+          this._alarmEnd();
+          return;
+        }
+        if (++e > 12) {
+          this._alarmEnd(), this._timerDone = i * 1e3;
           return;
         }
         M("alarm");
@@ -26637,7 +26657,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       t ? localStorage.setItem("family-hub-med-later", String(this._medLater)) : localStorage.removeItem("family-hub-med-later");
     } catch {
     }
-    t ? (this._sheet = "", this._say(`Medicine reminder back at ${J(new Date(this._medLater))}`)) : this.requestUpdate();
+    t ? (this._sheet = "", this._say(`Medicine reminder back at ${P(new Date(this._medLater))}`)) : this.requestUpdate();
   }
   _medTap(t, e, i) {
     if (Rt(/* @__PURE__ */ new Date()) < bt(e) - 60) {
@@ -26650,9 +26670,9 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   }
   /** The question, in the dose's own card: the hour and the day, then two answers that each name their day and where it lies from now. */
   _medQuestion(t) {
-    const e = /* @__PURE__ */ new Date(), i = e.toLocaleDateString("en-AU", { weekday: "long" }), s = ft(e, -1).toLocaleDateString("en-AU", { weekday: "long" }), [o, r] = t.split(":").map(Number), n = J(new Date(new Date(e).setHours(o, r, 0, 0))), l = o < 12 ? "this morning" : o < 17 ? "this afternoon" : "tonight";
+    const e = /* @__PURE__ */ new Date(), i = e.toLocaleDateString("en-AU", { weekday: "long" }), s = ft(e, -1).toLocaleDateString("en-AU", { weekday: "long" }), [o, r] = t.split(":").map(Number), n = P(new Date(new Date(e).setHours(o, r, 0, 0))), l = o < 12 ? "this morning" : o < 17 ? "this afternoon" : "tonight";
     return d`<div class="medask" role="group" aria-label="Which dose is this?" style="display:flex;flex-direction:column;gap:8px">
-      <span class="mq1" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">It is ${J(e)} on ${i}.</span><b style="font-size:var(--fs-3)">Which dose is this?</b>
+      <span class="mq1" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">It is ${P(e)} on ${i}.</span><b style="font-size:var(--fs-3)">Which dose is this?</b>
       <button class="pill tap" data-act="med-today" style="min-height:52px;padding:6px 18px;font-size:var(--fs-2);text-align:left;white-space:normal;justify-content:flex-start" @click=${() => this._medAnswer(!0)}>${i}’s: it is due at ${n} ${l}</button>
       <button class="pill tap" data-act="med-yesterday" style="min-height:52px;padding:6px 18px;font-size:var(--fs-2);text-align:left;white-space:normal;justify-content:flex-start" @click=${() => this._medAnswer(!1)}>${s}’s: it was due at ${n} yesterday</button>
       <button class="pill tap ghost" data-act="med-ask-cancel" style="height:48px;padding:0 18px;font-size:var(--fs-2);align-self:flex-start" @click=${() => {
@@ -26705,7 +26725,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
         l = !0;
         const u = (await G(s.callWS({ type: "call_service", domain: "script", service: "fh_med_record", service_data: { dose: t, by: e }, return_response: !0 })))?.response;
         if (!u?.ok) {
-          u?.reason === "already" && u.at ? this._medAlready = { id: t, at: new Date(u.at * 1e3), by: u.by ?? "" } : this._say("That was not recorded: Home Assistant did not say it was. Please try again.", 7e3);
+          u?.reason === "already" && u.at ? this._medAlready = { id: t, at: new Date(u.at * 1e3), by: u.by ?? "" } : (M("error"), this._say("That was not recorded: Home Assistant did not say it was. Please try again.", 7e3));
           return;
         }
         h = 2;
@@ -26718,7 +26738,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     } catch (c) {
       p && s.callService("input_text", "set_value", { entity_id: `input_text.fh_med_${t}_by`, value: n }).catch(() => {
       }), h === 1 && s.callService("input_datetime", "set_datetime", { entity_id: `input_datetime.fh_med_${t}`, timestamp: o.ts ?? r }).catch(() => {
-      }), l ? this._say(c instanceof rt ? "Home Assistant is slow: this may still be recorded. Check the row before trying again." : "Home Assistant did not say whether it was recorded. Check the row before trying again.", 9e3) : this._say(c instanceof rt ? `${At} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
+      }), M("error"), l ? this._say(c instanceof rt ? "Home Assistant is slow: this may still be recorded. Check the row before trying again." : "Home Assistant did not say whether it was recorded. Check the row before trying again.", 9e3) : this._say(c instanceof rt ? `${At} Nothing was recorded.` : "That was not recorded: Home Assistant did not answer. Please try again.", 7e3);
     } finally {
       this._medBusy = "", this._medBy = "", this.requestUpdate();
     }
@@ -26777,7 +26797,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
         const n = JSON.parse(localStorage.getItem(Nt.MED_KEY) ?? "[]");
         localStorage.setItem(Nt.MED_KEY, JSON.stringify([o, ...n].slice(0, 60)));
       }
-      M("tick"), this._say(`Logged: ${i} for ${e.who} at ${J(s)}`), this._mx = { what: "", other: "", who: "", ago: 0, by: e.by, caps: !0 }, await this._loadMedLog(), this.requestUpdate(), await this.updateComplete;
+      M("tick"), this._say(`Logged: ${i} for ${e.who} at ${P(s)}`), this._mx = { what: "", other: "", who: "", ago: 0, by: e.by, caps: !0 }, await this._loadMedLog(), this.requestUpdate(), await this.updateComplete;
       {
         const n = s.toISOString();
         [...this.renderRoot.querySelectorAll(".sheet .irow[data-at]")].find((h) => h.dataset.at === n)?.scrollIntoView({ block: "nearest", behavior: this.renderRoot.querySelector(".fh[data-calm]") ? "auto" : "smooth" });
@@ -27234,7 +27254,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       else if (x.length && !y) {
         const S = DA(bt(x[0].m.time)), K = `${x.length === 1 ? `${S} dose` : `${x.length} ${S.toLowerCase()} doses`} not recorded`;
         i.push([3.5, d`<button class="cap tap" data-kind="med" data-quiet data-p="3" aria-label=${`Medicine: ${K}: check before giving`} @click=${A}>${wt("pill", 22)}<span class="mq"><b>${K}</b><span>Check before giving</span></span></button>`]);
-      } else !k.length && !w.length && !x.length && _.length && this._now.getHours() < 12 && i.push([5, d`<button class="cap tap ok" data-kind="med" data-p="5" aria-label=${`Medication given${_.length === 1 ? ` at ${J(_[0].s.given)}` : `: ${_.length}`}`} @click=${A}>${wt("pill", 22)}${U("check", 18)}<span>${_.length === 1 ? J(_[0].s.given) : `${_.length} given`}</span></button>`]);
+      } else !k.length && !w.length && !x.length && _.length && this._now.getHours() < 12 && i.push([5, d`<button class="cap tap ok" data-kind="med" data-p="5" aria-label=${`Medication given${_.length === 1 ? ` at ${P(_[0].s.given)}` : `: ${_.length}`}`} @click=${A}>${wt("pill", 22)}${U("check", 18)}<span>${_.length === 1 ? P(_[0].s.given) : `${_.length} given`}</span></button>`]);
     }
     if (this._page !== "kid") for (const u of this._wantsChat) i.push([1.5, d`<button class="cap tap" data-kind="chat" data-p="1" aria-label=${`${u} would like a chat. Tap to dismiss`} @click=${() => {
       this._wantsChat = this._wantsChat.filter((k) => k !== u);
@@ -27246,7 +27266,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     }
     const h = Date.now(), p = this._page === "morning" ? void 0 : this._soon.find((u) => !u.allDay && u.start.getTime() > h && u.start.getTime() - h < 12 * 36e5 && !this._private(u));
     if (p) {
-      const u = Math.round((p.start.getTime() - h) / 6e4), k = p.start.getTime() - h < 6e4 ? "now" : u < 60 ? `in ${u} min` : `${dt(p.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${J(p.start)}`;
+      const u = Math.round((p.start.getTime() - h) / 6e4), k = p.start.getTime() - h < 6e4 ? "now" : u < 60 ? `in ${u} min` : `${dt(p.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${P(p.start)}`;
       i.push([3, d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(p, p.start)}`} @click=${() => this._openEvent(p, p.start)}>${this._chip(p.who, p.colour)}<span class="ell">${p.title}</span><span style="white-space:nowrap">· ${k}</span></button>`]);
     }
     const c = e.music_player ? this.hass?.states[e.music_player] : void 0;
@@ -27309,7 +27329,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     }
     const n = this._soon.find((h) => !h.allDay && h.start.getTime() > i && h.start.getTime() - i < 12 * 36e5 && !this._private(h) && (h.who === t.name || bd(h.title, t.name)));
     if (n) {
-      const h = Math.round((n.start.getTime() - i) / 6e4), p = n.start.getTime() - i < 6e4 ? "now" : h < 60 ? `in ${h} min` : `${dt(n.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${J(n.start)}`;
+      const h = Math.round((n.start.getTime() - i) / 6e4), p = n.start.getTime() - i < 6e4 ? "now" : h < 60 ? `in ${h} min` : `${dt(n.start, /* @__PURE__ */ new Date()) ? "" : "Tomorrow "}${P(n.start)}`;
       s.push([3, d`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(n, n.start)}`} @click=${() => this._openEvent(n, n.start)}>${this._chip(t.name, t.colour)}<span class="ell">Next: ${n.title}</span><span style="white-space:nowrap">· ${p}</span></button>`]);
     }
     const l = s.sort((h, p) => h[0] - p[0]).slice(0, 2).map((h) => h[1]);
@@ -27326,7 +27346,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     if (this._page === "morning" || !this._morningWindow(e) || !t.kids?.length) return null;
     const i = Ec(t.kids, this._soon, e, t.morning?.leave_by ?? "08:15", t.morning?.travel ?? 15, t.private ?? []), s = this._kidOn, o = s ? i.legs.find((A) => A.k === s) : void 0, r = o ? o.at : i.next?.at, n = o ? o.at - Rt(e) : i.left;
     if (r === void 0 || n <= -5) return null;
-    const l = o ? [] : i.all ? [] : i.first.map((A) => A.k), h = l.length > 1 && l.map((A) => A.name).join(" & ").length > 20, p = J(new Date(new Date(e).setHours(Math.floor(r / 60), r % 60, 0, 0))), c = l.length && !h ? `${l.map((A) => A.name).join(" & ")}: ` : "", f = n > 0 ? `${c}${n} min` : `Time to go${l.length && !h ? `, ${Zn(l.map((A) => A.name))}` : ""}!`, g = h ? d`<span class="lvf" aria-hidden="true" style="display:inline-flex;gap:2px;line-height:0">${l.map((A) => this._faceOf(A.name, D(A).slug, 26))}</span>` : b, m = o ? "you leave" : i.all ? "everyone leaves" : `${Zn(l.map((A) => A.name))} ${l.length > 1 ? "leave" : "leaves"}`, u = n <= 0, k = `${e.toDateString()} ${r}`, w = Date.now();
+    const l = o ? [] : i.all ? [] : i.first.map((A) => A.k), h = l.length > 1 && l.map((A) => A.name).join(" & ").length > 20, p = P(new Date(new Date(e).setHours(Math.floor(r / 60), r % 60, 0, 0))), c = l.length && !h ? `${l.map((A) => A.name).join(" & ")}: ` : "", f = n > 0 ? `${c}${n} min` : `Time to go${l.length && !h ? `, ${Zn(l.map((A) => A.name))}` : ""}!`, g = h ? d`<span class="lvf" aria-hidden="true" style="display:inline-flex;gap:2px;line-height:0">${l.map((A) => this._faceOf(A.name, D(A).slug, 26))}</span>` : b, m = o ? "you leave" : i.all ? "everyone leaves" : `${Zn(l.map((A) => A.name))} ${l.length > 1 ? "leave" : "leaves"}`, u = n <= 0, k = `${e.toDateString()} ${r}`, w = Date.now();
     u && !this._leaveSpells.has(k) && (this._leaveSpells.clear(), this._leaveSpells.set(k, w));
     const x = u && w - (this._leaveSpells.get(k) ?? 0) < 6e3, _ = u ? `${$n};--loops:${x && !this._calmNow ? 3 : 0}` : "";
     return d`<button class="cap tap leavecap ${u ? "hot" : ""}" style=${_} data-kind="leave" data-p="0" aria-label=${n > 0 ? `Time to leave: ${n} minute${n === 1 ? "" : "s"} until ${m} at ${p}. Open the morning board` : `${o || i.all || !l.length ? "Time to go" : `Time to go, ${Zn(l.map((A) => A.name))}`}. Open the morning board`} @click=${() => {
@@ -27424,7 +27444,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     }}>Try again</button></span>`;
     if (this._calMissed.length) {
       const s = this._calKept || this._calFull, o = this._calMissed.length < 2 ? this._calMissed[0] : `${this._calMissed.slice(0, -1).join(", ")} and ${this._calMissed[this._calMissed.length - 1]}`;
-      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${dt(new Date(s), /* @__PURE__ */ new Date()) ? J(new Date(s)) : `${Oa(new Date(s))} ${J(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
+      return d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">${s ? `Updated ${dt(new Date(s), /* @__PURE__ */ new Date()) ? P(new Date(s)) : `${Oa(new Date(s))} ${P(new Date(s))}`} · ` : ""}${o} calendar${this._calMissed.length > 1 ? "s" : ""} not read</span>`;
     }
     return e.age === null ? b : d`<span class="calnote" data-act="cal-age" style="padding-block:12.5px;margin-block:-12.5px;min-height:44px;box-sizing:border-box">Updated ${$l(e.age)}</span>`;
   }
@@ -27544,7 +27564,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       this._cancelTimer();
     }}>Cancel</button>` : b}</div>
         <div class="grid3">${[1, 5, 10].map((c) => d`<button class="tap quick" aria-label=${`Add ${c} minute${c > 1 ? "s" : ""}`} @click=${() => this._addTimer(c)}>+${c} min</button>`)}</div>
-        ${s === null ? d`<span class="muted hint" style="font-size:var(--fs-1);white-space:nowrap">Tap +1, +5 or +10 to start</span>` : b}` : d`<span class="label">Kitchen timer</span><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Kitchen timer is not set up</span>`}
+        ${s !== null ? b : this._timerDoneLine() ?? d`<span class="muted hint" style="font-size:var(--fs-1);white-space:nowrap">Tap +1, +5 or +10 to start</span>`}` : d`<span class="label">Kitchen timer</span><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">Kitchen timer is not set up</span>`}
       </section>
 
       ${this.hass?.states[Ho] ? this._jarCard(n, l) : b}
@@ -27708,9 +27728,14 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       e.stopPropagation(), this._offCancel();
     }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
+  /** (batch 48b, R-125) After an alarm nobody stopped: one quiet line in the hint's place on the timer's card, today only. */
+  _timerDoneLine() {
+    const t = this._timerDone ? new Date(this._timerDone) : null;
+    return !t || !dt(t, this._now) ? null : d`<span class="muted hint" data-timerdone role="status" style="font-size:var(--fs-1)">Kitchen timer finished at ${P(t)}</span>`;
+  }
   _alarmView() {
     return d`<button class="alarm" style=${$n} @click=${() => {
-      this._alarm = 0, this._call("input_text", "set_value", { entity_id: "input_text.fh_panel_message", value: "" });
+      this._alarmEnd(), this._call("input_text", "set_value", { entity_id: "input_text.fh_panel_message", value: "" });
     }}>
       <span style="line-height:0">${U("timer", 96)}</span><span class="display" style="font-size:var(--fs-d3);font-weight:var(--w-heavy, 800);text-align:center;padding:0 40px">${Rd(this.hass)?.t || "Timer’s done!"}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Tap to stop</span></button>`;
   }
@@ -27950,7 +27975,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     }, f = (w, x, _) => d`<button class="tap mchip" aria-pressed=${String(w)} @click=${_}>${x}</button>`, g = !(t.med_log && this.hass?.states[t.med_log]), m = (t.meds ?? []).some((w) => {
       const x = this._medStatus(w.id, w.time);
       return !x.given && !x.missing && (x.soon || x.warm || x.quiet);
-    }), u = Date.now() < this._medLater, k = m ? u ? d`<button class="pill tap ghost" data-act="med-back" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${`The reminder is put away until ${J(new Date(this._medLater))}. Show it now`} @click=${() => this._medSnooze(0)}><span><span class="lt30">Back at ${J(new Date(this._medLater))} · </span>show now</span></button>` : d`<button class="pill tap ghost" data-act="med-later" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label="Remind in 30 min: put the reminder away for half an hour" @click=${() => this._medGuard("Remind us about the medicine later?", () => this._medSnooze(30))}><span>Remind in 30 min</span></button>` : b;
+    }), u = Date.now() < this._medLater, k = m ? u ? d`<button class="pill tap ghost" data-act="med-back" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${`The reminder is put away until ${P(new Date(this._medLater))}. Show it now`} @click=${() => this._medSnooze(0)}><span><span class="lt30">Back at ${P(new Date(this._medLater))} · </span>show now</span></button>` : d`<button class="pill tap ghost" data-act="med-later" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label="Remind in 30 min: put the reminder away for half an hour" @click=${() => this._medGuard("Remind us about the medicine later?", () => this._medSnooze(30))}><span>Remind in 30 min</span></button>` : b;
     return d`${this._sheetHead("Medicine", "Kept off the kids’ pages and the night screen.", "pill", k)}
       <div class="med2">
         <div class="icol">
@@ -27960,8 +27985,8 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       return d`<div class="card" style="background:var(--chip);border-radius:18px;gap:8px">
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${U("pill", 24)}</span>
                 <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${w.who ? `${w.who} – ` : ""}${w.label}</b><span class="muted">Due ${c(w.time)}</span></span>
-                ${this._medBusy === w.id ? d`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>` : d`<b class="mstate" ?data-late=${!x.given && !x.missing && !!x.late && !x.past} style="font-size:var(--fs-2);color:${x.given ? "var(--ok)" : x.late && !x.past ? "var(--danger, #dc2626)" : "var(--ink2)"}">${x.given ? `✓ ${J(x.given)}${x.by ? ` · ${x.by}` : ""}` : x.missing ? "Not set up" : x.past ? "Not recorded" : x.late ? "Overdue" : "Not yet"}</b>`}</div>
-              ${x.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAlready?.id === w.id && dt(this._medAlready.at, this._now) && !x.given ? d`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${J(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ""}. Nothing was changed.</b>
+                ${this._medBusy === w.id ? d`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>` : d`<b class="mstate" ?data-late=${!x.given && !x.missing && !!x.late && !x.past} style="font-size:var(--fs-2);color:${x.given ? "var(--ok)" : x.late && !x.past ? "var(--danger, #dc2626)" : "var(--ink2)"}">${x.given ? `✓ ${P(x.given)}${x.by ? ` · ${x.by}` : ""}` : x.missing ? "Not set up" : x.past ? "Not recorded" : x.late ? "Overdue" : "Not yet"}</b>`}</div>
+              ${x.missing ? d`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>` : this._medAlready?.id === w.id && dt(this._medAlready.at, this._now) && !x.given ? d`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${P(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ""}. Nothing was changed.</b>
                   <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => {
         this._medAlready = null, this._sheet = "";
       }}>Close</button></div>` : this._medAsk?.id === w.id ? this._medQuestion(w.time) : x.given && this._medBusy !== w.id ? b : d`
@@ -27973,7 +27998,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
             </div>`;
     })}
           <span class="label">${g ? "Kept on this screen only" : "Given in the last two days"}</span>
-          ${h.length ? h.map((w) => d`<div class="irow" data-at=${w.at.toISOString()}><span style="min-width:0"><b>${w.who}</b> · ${w.what}<br><small class="muted">${/recorded late/.test(w.what) ? "noted " : ""}${w.at.toLocaleDateString("en-AU", { weekday: "short" })} ${J(w.at)}${w.by ? ` · ${w.by}` : ""} · ${p(w.at)}</small></span>
+          ${h.length ? h.map((w) => d`<div class="irow" data-at=${w.at.toISOString()}><span style="min-width:0"><b>${w.who}</b> · ${w.what}<br><small class="muted">${/recorded late/.test(w.what) ? "noted " : ""}${w.at.toLocaleDateString("en-AU", { weekday: "short" })} ${P(w.at)}${w.by ? ` · ${w.by}` : ""} · ${p(w.at)}</small></span>
             <button class="tap" style="width:44px;height:44px;border-radius:50%;flex-shrink:0" aria-label=${`Remove ${w.what} for ${w.who} from the record`} @click=${() => this._medGuard("Remove this from the record?", () => {
       this._unlogMed(w);
     })}>${U("close", 16)}</button></div>`) : this._medRead === "fail" ? d`<div class="mread" role="alert" data-medfail><span class="iline"><b>The record could not be read. Ask a parent before giving anything.</b></span>
@@ -27995,7 +28020,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
           <div class="mrow" style="align-items:center">
             <button class="tap mchip" aria-label="Thirty minutes earlier" data-act="med-30" @click=${() => n({ ago: Math.min(1440, s.ago + 30) })}>− 30 min</button>
             <button class="tap mchip" aria-label="Five minutes earlier" @click=${() => n({ ago: Math.min(1440, s.ago + 5) })}>− 5 min</button>
-            <b class="display" style="font-size:var(--fs-5);min-width:104px;text-align:center;font-variant-numeric:tabular-nums" aria-live="polite">${s.ago ? J(l) : "Now"}</b>
+            <b class="display" style="font-size:var(--fs-5);min-width:104px;text-align:center;font-variant-numeric:tabular-nums" aria-live="polite">${s.ago ? P(l) : "Now"}</b>
             <button class="tap mchip" aria-label="Five minutes later" ?disabled=${s.ago === 0} @click=${() => n({ ago: Math.max(0, s.ago - 5) })}>+ 5 min</button>
             ${s.ago ? d`<span class="muted" style="font-size:var(--fs-1);font-weight:var(--w-semi, 600)">${s.ago} min ago</span>` : b}
           </div>
@@ -28006,7 +28031,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       <div class="sfoot">
         <span class="muted">A record only: it shows what was given and when. Follow the label or your doctor for doses and how long to wait.${g ? d` <span role="note" data-medlocal>“Something else given” is kept on this screen only. No other screen or phone will show it until a shared list is connected to the panel.</span>` : b}</span>
         ${this._medDup ? d`<div class="mdup" role="group" aria-label="Already in the record" data-meddup>
-            <b>${this._medDup.what} was recorded ${p(this._medDup.at) || J(this._medDup.at)}${this._medDup.by ? ` by ${this._medDup.by}` : ""}. Add another line?</b>
+            <b>${this._medDup.what} was recorded ${p(this._medDup.at) || P(this._medDup.at)}${this._medDup.by ? ` by ${this._medDup.by}` : ""}. Add another line?</b>
             <span class="mdupb"><button class="pill tap" data-act="med-dup-no" style="height:56px;padding:0 20px" @click=${() => {
       this._medDup = null, this.requestUpdate();
     }}>Don’t add</button>
@@ -28024,9 +28049,9 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
     if (this._medRead === "fail") return d`<div class="mlast" data-medlast role="status"><span><b>The record could not be read</b>, so what ${t} was last given is not shown here. Ask a parent before giving anything.</span></div>`;
     const o = this._medHis(t, this._now.getTime()), r = e ? o.filter((l) => Nt.sameMed(l.what, e)) : [], n = i ? " on this screen" : "";
     return d`<div class="mlast" data-medlast role="status">
-      ${r.length ? d`<b data-medsame>Last ${r[0].what} for ${t}: ${J(r[0].at)}, ${s(r[0].at)} · ${r.length} in the last 24 hours${n}</b>` : b}
+      ${r.length ? d`<b data-medsame>Last ${r[0].what} for ${t}: ${P(r[0].at)}, ${s(r[0].at)} · ${r.length} in the last 24 hours${n}</b>` : b}
       ${o.length ? d`<span class="muted">For ${t} in the last 24 hours${n}:</span>
-        ${o.slice(0, 3).map((l) => d`<span class="mline">${l.what} · ${J(l.at)} · ${s(l.at)}${l.by ? ` · ${l.by}` : ""}</span>`)}` : d`<span class="muted">Nothing is recorded for ${t} in the last 24 hours${n}.</span>`}
+        ${o.slice(0, 3).map((l) => d`<span class="mline">${l.what} · ${P(l.at)} · ${s(l.at)}${l.by ? ` · ${l.by}` : ""}</span>`)}` : d`<span class="muted">Nothing is recorded for ${t} in the last 24 hours${n}.</span>`}
     </div>`;
   }
   _timerBody() {
@@ -28065,7 +28090,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   }
   /** The alert button's second line: while it rests, when it was sent and the 000 line. */
   _sosSmall(t) {
-    return this._sosResting() ? `Sent at ${J(new Date(this._sosAt))}. If it is serious, call 000.` : this._sos === "sent" ? "Hold again to send another" : t;
+    return this._sosResting() ? `Sent at ${P(new Date(this._sosAt))}. If it is serious, call 000.` : this._sos === "sent" ? "Hold again to send another" : t;
   }
   /** Hold for a second and a half: long enough that a small hand leaning on the glass does not send it. */
   _sosDown() {
@@ -28077,7 +28102,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
   async _sosSend() {
     const t = this._config.emergency, e = t?.notify ?? [];
     this._sos = "sending", this._sosNote = "", this.requestUpdate();
-    const i = J(/* @__PURE__ */ new Date()), o = (await Promise.allSettled(e.map((r) => {
+    const i = P(/* @__PURE__ */ new Date()), o = (await Promise.allSettled(e.map((r) => {
       const [n, l] = r.includes(".") ? r.split(".") : ["notify", r];
       return this.hass.callService(n, l, {
         title: "🚨 Emergency at home",
@@ -28101,7 +28126,7 @@ const ZA = 4e3, rp = "fh-settings-after", PA = 3e4, HA = 350, EA = 700, JA = 1e3
       <div class="sos">
         <div class="sos000"><b>In an emergency call 000</b><span>Ambulance, fire or police. Poisons Information: 13 11 26.</span>
           ${e.address ? d`<span class="sosaddr">You are at <b>${e.address}</b></span>` : b}</div>
-        ${i?.notify?.length ? d`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? "true" : "false"} aria-label=${this._sosResting() ? `Alert sent at ${J(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${i.who ?? "the parents"}`} aria-describedby="sosnote"
+        ${i?.notify?.length ? d`<button class="sosbtn tap" data-s=${this._sos} ?data-sosrest=${this._sosResting()} ?data-hush=${this._sosResting()} aria-disabled=${this._sosResting() ? "true" : "false"} aria-label=${this._sosResting() ? `Alert sent at ${P(new Date(this._sosAt))}. It can be sent again in a minute.` : `Hold to alert ${i.who ?? "the parents"}`} aria-describedby="sosnote"
           @pointerdown=${() => this._sosDown()} @pointerup=${() => this._sosUp()} @pointerleave=${() => this._sosUp()} @pointercancel=${() => this._sosUp()}
           @keydown=${(w) => {
       (w.key === "Enter" || w.key === " ") && !w.repeat && this._sosDown();
@@ -28164,6 +28189,7 @@ Nt.styles = [oe, Pi, pt`${ee(Os)}`, pt`${ee(KA)}`, NA], Nt.properties = {
   _dinner: { state: !0 },
   _off: { state: !0 },
   _alarm: { state: !0 },
+  _timerDone: { state: !0 },
   _pinAsk: { state: !0 },
   _rest: { state: !0 },
   _asker: { state: !0 },

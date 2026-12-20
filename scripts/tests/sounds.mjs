@@ -250,6 +250,62 @@ if (run('rules')) {
     await pg.close(); }
 }
 
+// ---- batch 48b (R-125, R-122 and R-126 in part): the kitchen timer's alarm ends on every screen; a failure makes a sound ----
+// Nothing is played: each line reads what was asked for (window.__fhSounds). Time is the page's own clock.
+if (run('48b')) {
+  const at = async (qs, time = '16:20') => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); const pg = await ctx.newPage(); pg.on('pageerror', (e) => errs.push('48b: ' + String(e)));
+    await pg.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await pg.goto(`http://localhost:${PORT}/?${qs}`); await pg.waitForFunction('window.__ready === true'); await pg.waitForTimeout(700); return pg; };
+  const asked = (pg, name) => pg.evaluate((n) => (window.__fhSounds ?? []).filter((x) => x.s === n).length, name);
+  // the house's message, as the kitchen timer's automation writes it (made-up words), pushed as a change of state; '' clears it, as "Tap to stop" on any screen does
+  const msg = (pg, on) => pg.evaluate(async (on) => { const c = document.querySelector('family-hub-card'), id = 'input_text.fh_panel_message', S = { ...c.hass.states };
+    S[id] = { ...S[id], state: on ? JSON.stringify({ t: 'Timer’s done!', alarm: 1, ts: Math.floor(Date.now() / 1000) }) : '' }; c.hass = { ...c.hass, states: S }; await c.updateComplete; }, on);
+  const each = async (names, fn) => { let pg; try { pg = await fn((x) => { pg = x; return x; }); } catch (e) { for (const n of names) ok(false, n, String(e?.message ?? e).split('\n')[0].slice(0, 160)); } finally { await pg?.context().close().catch(() => {}); } };
+  const A = '48b (R-125): with the alarm sounding here, the message cleared on another screen ends this screen’s rounds with that push of state: no further “alarm” is asked for and the alarm leaves the screen';
+  await each([A], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0')); await msg(pg, true); await pg.clock.runFor(5500);
+    const n0 = await asked(pg, 'alarm'), up0 = await pg.locator('family-hub-card .alarm').count(); await msg(pg, false); await pg.clock.runFor(16_000);
+    const n1 = await asked(pg, 'alarm'), up1 = await pg.locator('family-hub-card .alarm').count(); ok(n0 === 2 && up0 === 1 && n1 === n0 && up1 === 0, A, `asked ${n0} then ${n1}; shown ${up0} then ${up1}`); return pg; });
+  const B = '48b (R-125): a card taken off the page while its alarm sounds asks for no further round';
+  await each([B], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0')); await msg(pg, true); await pg.clock.runFor(5500);
+    const n0 = await asked(pg, 'alarm'); await pg.evaluate(() => document.querySelector('family-hub-card').remove()); await pg.clock.runFor(16_000);
+    const n1 = await asked(pg, 'alarm'); ok(n0 === 2 && n1 === n0, B, `asked ${n0} then ${n1}`); return pg; });
+  const C = '48b (a guard, batch 30b’s rule): a timer that ends on a planner untouched for 75 seconds is on the screen and its ring runs',
+    D = '48b (R-125): after the last round, with nobody stopping it, the timer’s card reads “Kitchen timer finished at 4:21 pm” (the formatter’s form) in the hint’s place, and the alarm has left the screen',
+    E = '48b (R-125): a timer started again takes the “finished at” line away';
+  await each([C, D, E], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0&idle=3')); await pg.clock.runFor(76_000); await msg(pg, true); await pg.waitForTimeout(300);
+    const c = await pg.evaluate(() => { const a = document.querySelector('family-hub-card').shadowRoot.querySelector('.alarm'); if (!a) return null; const r = a.getBoundingClientRect(), cs = getComputedStyle(a), an = a.getAnimations({ subtree: true }); return { w: Math.round(r.width), h: Math.round(r.height), vis: cs.visibility, op: Number(cs.opacity), anims: an.length, running: an.filter((x) => x.playState === 'running').length, state: cs.animationPlayState }; });
+    ok(!!c && c.w > 600 && c.h > 400 && c.vis === 'visible' && c.op > 0 && c.anims > 0 && c.running === c.anims && !/paused/.test(c.state), C, JSON.stringify(c));
+    const hint0 = await pg.locator('family-hub-card aside .tmr .hint').allInnerTexts(); await pg.clock.runFor(66_000); await pg.waitForTimeout(200);
+    const n = await asked(pg, 'alarm'), up = await pg.locator('family-hub-card .alarm').count(), line = (await pg.locator('family-hub-card aside .tmr [data-timerdone]').allInnerTexts()).join('|').replace(/\u00a0/g, ' '), hint = (await pg.locator('family-hub-card aside .tmr .hint').allInnerTexts()).join('|').replace(/\u00a0/g, ' ');
+    ok(n === 13 && up === 0 && line === 'Kitchen timer finished at 4:21 pm' && hint === line, D, `asked ${n}; shown ${up}; line “${line}”; the hint’s place “${hint}”`);
+    await pg.evaluate(async () => { const c = document.querySelector('family-hub-card'), S = { ...c.hass.states }; S['timer.kitchen'] = { ...S['timer.kitchen'], state: 'active', attributes: { ...S['timer.kitchen'].attributes, duration: '0:05:00', finishes_at: new Date(Date.now() + 300_000).toISOString() } }; c.hass = { ...c.hass, states: S }; await c.updateComplete; });
+    await pg.waitForTimeout(200); const gone = await pg.locator('family-hub-card aside .tmr [data-timerdone]').count();
+    await pg.evaluate(async () => { const c = document.querySelector('family-hub-card'), S = { ...c.hass.states }; S['timer.kitchen'] = { ...S['timer.kitchen'], state: 'idle' }; c.hass = { ...c.hass, states: S }; await c.updateComplete; }); await pg.waitForTimeout(200);
+    const after = await pg.locator('family-hub-card aside .tmr [data-timerdone]').count(), back = (await pg.locator('family-hub-card aside .tmr .hint').allInnerTexts()).join('|');
+    ok(line.startsWith('Kitchen timer finished at') && hint0.join('|') === 'Tap +1, +5 or +10 to start' && gone === 0 && after === 0 && back === 'Tap +1, +5 or +10 to start', E, `before “${hint0.join('|')}”; while it runs ${gone}; after it ${after}, “${back}”`); return pg; });
+  const F = '48b (R-122): a refused timer step asks for the error sound and never for the timer’s start sound',
+    G = '48b (R-122): an accepted start asks for the timer’s start sound only once the call has answered (not at the press)';
+  await each([F], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0&fail=1&slow=300')); await pg.locator('family-hub-card aside .quick').first().click(); await pg.clock.runFor(1500); await pg.waitForTimeout(200);
+    const e = await asked(pg, 'error'), t = await asked(pg, 'timer'); ok(e >= 1 && t === 0, F, `error ${e}, timer ${t}`); return pg; });
+  await each([G], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0&slow=1500')); await pg.clock.pauseAt(await pg.evaluate(() => Date.now() + 3000));
+    await pg.locator('family-hub-card aside .quick').first().click(); await pg.clock.runFor(700); const t0 = await asked(pg, 'timer'); await pg.clock.runFor(1500); const t1 = await asked(pg, 'timer'), e = await asked(pg, 'error');
+    ok(t0 === 0 && t1 === 1 && e === 0, G, `timer at 0.7 s ${t0}, after the answer ${t1}; error ${e}`); return pg; });
+  const H = '48b (R-126): eight taps on his picture in two seconds play his own sound no more than twice';
+  await each([H], async (keep) => { const pg = keep(await at('look=glass&page=planner&timer=0'));
+    await pg.evaluate(async () => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, kids: c._config.kids.map((k, i) => (i === 0 ? { ...k, sound: 'roar' } : k)) }); await c.updateComplete; c._kid = 0; c._page = 'kid'; await c.updateComplete; });
+    await pg.waitForTimeout(900); await pg.clock.pauseAt(await pg.evaluate(() => Date.now() + 3000)); const btn = pg.locator('family-hub-card fh-kid .avbtn').first();
+    for (let i = 0; i < 8; i++) { await btn.click(); await pg.clock.runFor(250); }
+    const got = await pg.evaluate(() => (window.__fhSounds ?? []).filter((x) => x.s === 'roar').map((x) => (x.played ? 'played' : x.why)));
+    ok(got.length === 8 && got.filter((x) => x === 'played').length === 2, H, got.join(', ')); return pg; });
+  const I = '48b (R-126): a Music view change asks for a quiet class (“nav”), not “done”', J = '48b (R-126): a saved note asks for a quiet class (“stick”), not “done”', QUIET = ['key', 'step', 'tap', 'mid', 'sheet'];
+  await each([I], async (keep) => { const pg = keep(await at('look=glass&page=music&timer=0')); await pg.waitForTimeout(600);
+    const r = await pg.evaluate(async () => { const m = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-music'), n = (window.__fhSounds ?? []).length; m._setView(m._mode === 'list' ? 'house' : 'list'); await m.updateComplete; await new Promise((y) => setTimeout(y, 50)); return (window.__fhSounds ?? []).slice(n).map((x) => [x.s, window.fhSound.CLASS[x.s]]); });
+    ok(r.length >= 1 && r.every(([, c]) => QUIET.includes(c)) && r.some(([n]) => n === 'nav') && !r.some(([n]) => n === 'done'), I, JSON.stringify(r)); return pg; });
+  await each([J], async (keep) => { const pg = keep(await at('look=glass&page=notes&timer=0')); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(async () => { const N = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-notes'), n = (window.__fhSounds ?? []).length; N._new('note'); await N.updateComplete; N._edit = { ...N._edit, text: 'Hats are by the door' }; await N._save(); await N.updateComplete; return { said: N._msg ?? '', got: (window.__fhSounds ?? []).slice(n).map((x) => [x.s, window.fhSound.CLASS[x.s]]) }; });
+    ok(r.got.some(([n]) => n === 'stick') && !r.got.some(([n]) => n === 'done') && r.got.filter(([n]) => n !== 'open' && n !== 'close').every(([, c]) => QUIET.includes(c)), J, JSON.stringify(r)); return pg; });
+}
+// ---- end batch 48b ----
+
 console.log('errors:', errs.length ? errs.join('\n') : 'none'); if (errs.length) fails++;
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 await browser.close(); srv.close(); process.exit(fails ? 1 : 0);

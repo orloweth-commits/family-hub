@@ -1030,7 +1030,7 @@ export class FhMusic extends LitElement {
   private _setView(v: ViewId): void {
     const was = this._mode; this._view = v; lsSet('fh-music-view', v); this._viewAsk = false; if (v === was) return;
     clearTimeout(this._coachT); this._coach = false;
-    this.updateComplete.then(() => { const b = this.renderRoot.querySelector('.viewbtn'); if (b) spark('party', b, { burst: true }); sfx('done');
+    this.updateComplete.then(() => { const b = this.renderRoot.querySelector('.viewbtn'); if (b) spark('party', b, { burst: true }); sfx('nav'); // (batch 48b, R-126) a view change is a change of place: the quiet class, not "done"
       // the stage fades up to the new view (opacity only, --m-3). Never from nothing: a view can take a few frames to draw (the Scene's world),
       // and a fade that starts at 0 shows an empty page all that time (backlog 64)
       this.renderRoot.querySelector('.panel > .body')?.animate([{ opacity: FADE_FROM }, { opacity: 1 }], { duration: motion(this, '--m-3').ms || 240, easing: 'ease-out' }); });
