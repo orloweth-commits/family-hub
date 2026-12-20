@@ -6,6 +6,7 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
+import { OnePress } from './onepress';
 import './groceries';
 import './kid';
 import './home';
@@ -97,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.110';
+const VERSION = '0.38.111';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -743,7 +744,7 @@ export class FamilyHubCard extends LitElement {
     // (batch 12) a press a child's page will drop draws the soft bloom: asked at the moment of the touch
     // (batch 27) and a press the morning board will drop
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
-    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ });
+    spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ || !!hit('[data-wait]') /* (batch 48a) a control whose request is still out: the press is dropped */ });
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
@@ -1936,7 +1937,7 @@ export class FamilyHubCard extends LitElement {
   private _tapMark = (e: Event): void => {
     this._asksAt = sfxAsked(); this._tapWhat = '';
     let b: HTMLElement | null = null;
-    for (const n of e.composedPath()) { if (!(n instanceof HTMLElement)) continue; if (n.hasAttribute('data-hush')) return; if (!b && (n.classList.contains('tap') || n.getAttribute('role') === 'switch')) b = n; if (n === this) break; }
+    for (const n of e.composedPath()) { if (!(n instanceof HTMLElement)) continue; if (n.hasAttribute('data-hush') || n.hasAttribute('data-wait') /* (batch 48a) a press on a control whose request is still out is dropped: no sound */) return; if (!b && (n.classList.contains('tap') || n.getAttribute('role') === 'switch')) b = n; if (n === this) break; }
     if (b) this._tapWhat = b.getAttribute('role') === 'switch' ? (b.getAttribute('aria-checked') === 'true' ? 'off' : 'on') : 'tap';
   };
   /** On the way back up, after the handlers and the re-draw they asked for: a sheet that opened, a tick, a page change have spoken by now. */
@@ -2084,9 +2085,14 @@ export class FamilyHubCard extends LitElement {
     sfx('done');
     this._say('Calling everyone for dinner');
   }
+  /** (batch 48a, R-107) the flips whose request is still out: a second press on one is taken and dropped (onepress.ts) */
+  private _once = new OnePress(this);
   private _media(service: string): void {
-    const m = this._config.music_player;
-    if (m) void this._call('media_player', service, { entity_id: m });
+    const m = this._config.music_player; if (!m) return;
+    // Play or Pause flips a state, so a second press while the first is out would undo it: one request at a time.
+    // Next and previous are pressed again on purpose and are never held back
+    if (service === 'media_play_pause') void this._once.run(`${service} ${m}`, () => this._call('media_player', service, { entity_id: m }, undefined, null));
+    else void this._call('media_player', service, { entity_id: m });
   }
   /** Ask, the children's chat. After any child's bedtime, and in quiet hours, it is for parents to open. */
   private _chatLate(now = new Date()): boolean {
@@ -2558,7 +2564,7 @@ export class FamilyHubCard extends LitElement {
         </div>
         <div class="ctl">
           <button class="tap" aria-label="Previous track" @click=${() => this._media('media_previous_track')}>${solid('prev')}</button>
-          <button class="tap round" style="width:48px;height:48px" aria-label=${playing ? 'Pause' : 'Play'} @click=${() => this._media('media_play_pause')}>${solid(playing ? 'pause' : 'play', 20)}</button>
+          <button class="tap round" style="width:48px;height:48px" aria-label=${playing ? 'Pause' : 'Play'} ?data-wait=${this._once.has(`media_play_pause ${c.music_player}`)} ?data-busy=${this._once.shown(`media_play_pause ${c.music_player}`)} aria-busy=${this._once.shown(`media_play_pause ${c.music_player}`) ? 'true' : nothing} @click=${() => this._media('media_play_pause')}>${solid(playing ? 'pause' : 'play', 20)}</button>
           <button class="tap" aria-label="Next track" @click=${() => this._media('media_next_track')}>${solid('next')}</button>
         </div>
       </section>` : nothing}
