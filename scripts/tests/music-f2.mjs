@@ -606,6 +606,59 @@ for (const qs of ['page=music&mtab=shelves&shelf=Family&dark=1', 'page=music&mvi
       return page; }); }
 }
 // ---- end batch 45 ----
+// ---- batch 77 (the owner's ask of 20 Dec): a room shows what is really playing, also music started on the speaker itself (the Sonos app, Siri,
+// a phone by AirPlay). The preview's &outside=<rooms> gives those rooms the speaker's own player beside Music Assistant's, named the same;
+// a line plays music on it by a push of state, as Home Assistant would ----
+{ const line = async (name, f) => { let page; try { page = await f((p) => { page = p; return p; }); } catch (e) { ok(name, false, String(e?.message ?? e).split('\n')[0].slice(0, 160)); } finally { await page?.context().close().catch(() => {}); } };
+  const PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  /** a push of state, as Home Assistant sends one: a new states object with this entity changed */
+  const push = (page, id, state, attrs = {}) => page.evaluate(([id, state, attrs]) => { const c = document.querySelector('family-hub-card'), k = c.hass.states[id]; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...k, state, attributes: { ...k.attributes, ...attrs } } } }; }, [id, state, attrs]).then(() => page.waitForTimeout(350));
+  const SONG_A = { media_title: 'Song A', media_artist: 'Band A', media_content_type: 'music', entity_picture: PIC };
+  const zone = (page, id) => M(page).locator(`.mzone[data-zone="media_player.${id}"]`);
+  const tile = async (page, id) => { const z = zone(page, id); return { playing: await z.evaluate((e) => e.hasAttribute('data-playing')), words: (await z.locator('.zname').innerText({ timeout: 3000 })).replace(/\s+/g, ' ').trim(), mark: await z.locator('[data-outside]').count(), art: await z.locator('.puck').getAttribute('style').catch(() => '') ?? '' }; };
+  const focus = async (page, id) => { await mus(page, `(m) => { m._coach = false; m._peek = true; m._focus = 'media_player.${id}'; }`); await page.waitForTimeout(400); };
+  const hero = async (page) => (await M(page).locator('.stage .titles').innerText({ timeout: 3000 })).replace(/\s+/g, ' ').trim();
+  const L1 = 'batch 77: Music Assistant’s Lounge idle and the Sonos’s own player playing “Song A”: the Lounge tile reads playing with “Song A” and its cover, and the player shows “Song A” and its artist';
+  await line(L1, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await mus(page, `(m) => { m._coach = false; }`);
+    await push(page, 'media_player.lounge_room_sonos_own', 'playing', SONG_A); const t = await tile(page, 'lounge_room_sonos'); await focus(page, 'lounge_room_sonos'); const h = await hero(page);
+    ok(L1, t.playing && /Song A/.test(t.words) && t.art.includes(PIC) && /Song A/.test(h) && /Band A/.test(h), { t: { ...t, art: t.art.includes(PIC) }, h }); return page; });
+  const L2 = 'batch 77: that tile and the player carry the mark “Started elsewhere”, and both lose it once Music Assistant’s copy plays';
+  await line(L2, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos_own', 'playing', SONG_A); await focus(page, 'lounge_room_sonos');
+    const before = { tile: (await tile(page, 'lounge_room_sonos')).mark, words: await M(page).locator('.mzone[data-zone="media_player.lounge_room_sonos"] [data-outside]').innerText().catch(() => ''), hero: await M(page).locator('.stage [data-outside]').count() };
+    await push(page, 'media_player.lounge_room_sonos', 'playing', { media_title: 'Keepy Uppy', media_artist: 'Bluey' }); const t = await tile(page, 'lounge_room_sonos'), after = { tile: t.mark, hero: await M(page).locator('.stage [data-outside]').count(), words: t.words };
+    ok(L2, before.tile === 1 && before.words === 'Started elsewhere' && before.hero === 1 && after.tile === 0 && after.hero === 0 && /Keepy Uppy/.test(after.words), { before, after }); return page; });
+  const L3 = 'batch 77: Pause on that room goes to the Sonos’s own player (media_play_pause), never to Music Assistant’s; “Quieter” sends volume_set to the Sonos’s own player too';
+  await line(L3, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos_own', 'playing', SONG_A); await focus(page, 'lounge_room_sonos'); await clear(page);
+    await M(page).locator('.stage .ctl .go').click({ timeout: 3000 }); await page.waitForTimeout(400); const pause = await calls(page, /^media_player\./);
+    await mus(page, `(m) => { m._peek = false; }`); await page.waitForTimeout(400); // the player is put away: it lies over the tile's “Quieter”
+    await clear(page); await zone(page, 'lounge_room_sonos').getByRole('button', { name: 'Quieter in Lounge' }).click({ timeout: 3000 }); await page.waitForTimeout(400); const vol = await calls(page, /^media_player\./);
+    ok(L3, pause.length === 1 && /^media_player\.media_play_pause media_player\.lounge_room_sonos_own /.test(pause[0]) && vol.length === 1 && /^media_player\.volume_set media_player\.lounge_room_sonos_own /.test(vol[0]), { pause, vol }); return page; });
+  const L4 = 'batch 77 (a guard: main shows only Music Assistant’s): with both copies playing, Music Assistant’s wins: through four pushes of the Sonos’s own title the tile reads only Music Assistant’s, with no mark';
+  await line(L4, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos', 'playing', { media_title: 'Keepy Uppy', media_artist: 'Bluey' }); const seen = [];
+    for (const n of ['A', 'B', 'C', 'D']) { await push(page, 'media_player.lounge_room_sonos_own', 'playing', { ...SONG_A, media_title: `Song ${n}` }); const t = await tile(page, 'lounge_room_sonos'); seen.push(`${t.words}|${t.mark}`); }
+    ok(L4, seen.every((x) => /Keepy Uppy/.test(x) && !/Song/.test(x) && x.endsWith('|0')), seen); return page; });
+  const L5 = 'batch 77 (a guard): the Sonos’s own player carrying the TV’s sound never shows as music: the Lounge tile stays quiet, with no mark';
+  await line(L5, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos_own', 'playing', { source: 'TV', media_title: 'TV', media_content_id: 'x-sonos-htastream:RINCON_1:spdif', media_content_type: 'music' });
+    const t = await tile(page, 'lounge_room_sonos'); ok(L5, !t.playing && /Quiet/.test(t.words) && t.mark === 0, t); return page; });
+  const L6 = 'batch 77: the Sonos’s own new title reaches the tile with the next push of state, with no call sent';
+  await line(L6, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos_own', 'playing', SONG_A); await clear(page);
+    await push(page, 'media_player.lounge_room_sonos_own', 'playing', { ...SONG_A, media_title: 'Song B' }); const t = await tile(page, 'lounge_room_sonos'), sent = await calls(page, /^(media_player|music_assistant)\./);
+    ok(L6, /Song B/.test(t.words) && !/Song A/.test(t.words) && sent.length === 0, { words: t.words, sent }); return page; });
+  const L7 = 'batch 77: after Riley’s bedtime, “Louder” on his room playing music from his HomePod itself asks first and sends nothing; after the PIN the volume goes to the HomePod’s own player';
+  await line(L7, async (keep) => { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU' }); const page = keep(await ctx.newPage()); page.on('pageerror', (e) => errs.push(String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T20:30:00+08:00') }); await page.goto(`http://localhost:${PORT}/?look=glass&calm=1&page=music&outside=rileys_homepod`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    await push(page, 'media_player.rileys_homepod_own', 'playing', { media_title: 'Sleep Sounds', media_artist: 'Rain', media_content_type: 'music', app_id: 'com.apple.Music' }); await mus(page, `(m) => { m._coach = false; }`); await clear(page);
+    const t = await tile(page, 'rileys_homepod'); await zone(page, 'rileys_homepod').getByRole('button', { name: /^Louder in / }).click({ timeout: 3000 }); await page.waitForTimeout(400);
+    const pad = await M(page).locator('fh-pin').count(), why = await M(page).locator('fh-pin').getAttribute('reason').catch(() => ''), first = await calls(page, /volume_set/);
+    if (pad) await pin(page); const after = await calls(page, /volume_set/);
+    ok(L7, t.playing && /Sleep Sounds/.test(t.words) && pad === 1 && /after bedtime/.test(why ?? '') && first.length === 0 && after.length === 1 && /media_player\.rileys_homepod_own /.test(after[0]), { t: t.words, pad, why, first, after }); return page; });
+  const L8 = 'batch 77: Music Assistant’s Lounge paused on an old queue while the Sonos plays its own music: no queue is asked for, and Up next says what plays was started elsewhere (no rows)';
+  await line(L8, async (keep) => { const page = keep(await open('page=music&outside=lounge_room_sonos')); await push(page, 'media_player.lounge_room_sonos', 'paused', { media_title: 'Old song', media_content_id: 'apple_music://track/1' });
+    await push(page, 'media_player.lounge_room_sonos_own', 'playing', SONG_A); await page.evaluate(() => { window.__queueAsked = []; }); await mus(page, `(m) => { m._coach = false; m._focus = 'media_player.lounge_room_sonos'; m._tab = 'next'; }`); await page.waitForTimeout(800);
+    const asked = await page.evaluate(() => (window.__queueAsked ?? []).filter((e) => e === 'media_player.lounge_room_sonos').length), words = (await M(page).locator('.body').innerText({ timeout: 3000 })).replace(/\s+/g, ' '), rows = await M(page).locator('.uprow').count();
+    ok(L8, asked === 0 && /started elsewhere/.test(words) && rows === 0, { asked, words: words.slice(0, 160), rows }); return page; });
+}
+// ---- end batch 77 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 

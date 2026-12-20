@@ -39,7 +39,7 @@ import { Watchdog, watchdog, QUIET_MS, type WatchHost } from './watchdog';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import { DOWN_MORE, DOWN_SHOW_MS, asAt, downFor, downLine, followList, houseUp, keep, keepRange, kept, keptRange, noteKept, onHouse, setHouse } from './house';
 import { keyboard, keysCss, typeKey } from './keys';
-import { findRoom, kidSpeaker, play, rooms, sleepIn } from './ma';
+import { F_NEXT, F_PREV, OUTSIDE, PHONE_SAYS, can, findRoom, fromPhone, isMusic, kidSpeaker, maOf, play, roomNow, rooms, sleepIn, twinsOf, type RoomNow } from './ma';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { icon, solid, weatherIcon } from './icons';
 import { haDigest } from './digest';
@@ -98,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.112';
+const VERSION = '0.38.113';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -880,8 +880,11 @@ export class FamilyHubCard extends LitElement {
     const home = this._config?.music_home ?? [];
     const ids = home.length ? home : [...rooms(h, this._config?.music_players ?? []).map((p) => p.entity_id), ...(this._config?.music_players ?? []), this._config?.music_player ?? ''];
     // the TV's sound through the lounge's Sonos is not music: the panel should not jump to Music every time the TV is on
-    return ids.some((id) => { const x = id ? h.states[id] : undefined; return !!x && x.state === 'playing' && !isTvSound(x); });
+    // (batch 77) a room is asked what it really plays (roomNow): music started on the speaker itself counts, the TV's sound and a film never do
+    return ids.some((id) => { const x = id ? roomNow(h, id)?.show : undefined; return !!x && x.state === 'playing' && isMusic(x); });
   }
+  /** (batch 77) What the main player's room is really playing (roomNow): what the rail, the header's chip and the dock show, and where their Pause goes. */
+  private _np(): RoomNow | undefined { const id = this._config?.music_player; return id && this.hass ? roomNow(this.hass, id) : undefined; }
   /**
    * (batch 21, the plan's section 6 item 2) What holds the panel: one table, three columns, each case ticked for each.
    * `home`: going home waits three minutes untouched (`_midWay`) rather than the plain wait. `art`: the screensaver does not come up, and gives
@@ -1002,7 +1005,8 @@ export class FamilyHubCard extends LitElement {
   private _watch(): string[] {
     const c = this._config;
     // (the asks list: the bell, and the dinner line kept on it, must not wait for the next minute's tick)
-    return [askList(c), c.weather, this._warnId(), c.music_player, c.reminders, 'timer.kitchen', 'input_text.fh_panel_message', 'input_number.family_jar',
+    const h = this.hass, ma = c.music_player && h ? maOf(h, c.music_player) : undefined, room = ma && h ? [ma, ...twinsOf(h, ma)] : [];
+    return [askList(c), c.weather, this._warnId(), c.music_player, ...room, c.reminders, 'timer.kitchen', 'input_text.fh_panel_message', 'input_number.family_jar',
       ...(c.people ?? []).map((p) => p.entity), ...(c.kids ?? []).map((k) => kidEntities(k).avatar),
       ...(c.meds ?? []).flatMap((m) => [`input_datetime.fh_med_${m.id}`, `input_text.fh_med_${m.id}_by`])].filter((x): x is string => !!x);
   }
@@ -2102,10 +2106,12 @@ export class FamilyHubCard extends LitElement {
   private _once = new OnePress(this);
   private _media(service: string): void {
     const m = this._config.music_player; if (!m) return;
+    // (batch 77) to the copy that is playing: Music Assistant's, or the speaker's own for music started elsewhere (one press at a time is still the room's)
+    const to = this._np()?.to ?? m;
     // Play or Pause flips a state, so a second press while the first is out would undo it: one request at a time.
     // Next and previous are pressed again on purpose and are never held back
-    if (service === 'media_play_pause') void this._once.run(`${service} ${m}`, () => this._call('media_player', service, { entity_id: m }, undefined, null));
-    else void this._call('media_player', service, { entity_id: m });
+    if (service === 'media_play_pause') void this._once.run(`${service} ${m}`, () => this._call('media_player', service, { entity_id: to }, undefined, null));
+    else void this._call('media_player', service, { entity_id: to });
   }
   /** Ask, the children's chat. After any child's bedtime, and in quiet hours, it is for parents to open. */
   private _chatLate(now = new Date()): boolean {
@@ -2263,7 +2269,7 @@ export class FamilyHubCard extends LitElement {
       const when = next.start.getTime() - now < 60_000 ? 'now' : mins < 60 ? `in ${mins} min` : `${sameDay(next.start, new Date()) ? '' : 'Tomorrow '}${fmtTime(next.start)}`;
       chips.push([3, html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(next.who, next.colour)}<span class="ell">${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`]);
     }
-    const m = c.music_player ? this.hass?.states[c.music_player] : undefined;
+    const m = this._np()?.show;
     if (m?.state === 'playing' && !isTvSound(m) && this._page !== 'music' && this._page !== 'planner') chips.push([6, html`<button class="cap tap" data-kind="music" data-p="6" aria-label=${`Playing: ${m.attributes.media_title ?? 'music'}. Open Music`} @click=${() => { this._page = 'music'; }}>${icon('music', 20)}<span class="ell">${m.attributes.media_title ?? 'Playing'}</span></button>`]);
     // the header says two things at most, the first two in the one order; _fitHeader then takes out whole chips that do not fit the row
     // a school morning's leaving clock comes first and is never one of the two: the timer and a dose keep their places beside it (0.38.49)
@@ -2555,8 +2561,8 @@ export class FamilyHubCard extends LitElement {
   }
 
   private _aside(): TemplateResult {
-    const c = this._config, m = c.music_player ? this.hass?.states[c.music_player] : undefined;
-    const playing = m?.state === 'playing';
+    const c = this._config, np = this._np(), m = np?.show, out = !!np?.outside;
+    const playing = m?.state === 'playing', title = m?.attributes.media_title ?? (out && fromPhone(m) ? PHONE_SAYS : undefined), skip = (bit: number): boolean => !out || can(m, bit);
     const left = this._timerLeft();
     const mm = left !== null ? Math.floor(left / 60000) : 0, ss = left !== null ? Math.floor((left % 60000) / 1000) : 0;
     const jar = num(this.hass, 'input_number.family_jar'), target = c.jar?.target ?? 120;
@@ -2571,14 +2577,14 @@ export class FamilyHubCard extends LitElement {
         <div class="np-main" style="display:flex;align-items:center;gap:10px">
           <div class="art" style=${m.attributes.entity_picture ? `--pic:url(${m.attributes.entity_picture})` : ''}></div>
           <div class="np-row" style="display:flex;flex-direction:column;gap:1px;min-width:0;flex:1">
-            <span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere">${m.attributes.media_title ?? (m.state === 'off' ? 'Off' : 'Nothing playing')}</span>
-            <span class="muted" style="font-size:var(--fs-1);line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere">${[m.attributes.media_artist, m.attributes.friendly_name].filter(Boolean).join(' · ')}</span>
+            <span style="font-size:var(--fs-2);font-weight:var(--w-bold, 700);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere">${title ?? (m.state === 'off' ? 'Off' : 'Nothing playing')}</span>
+            <span class="muted" ?data-outside=${out} style="font-size:var(--fs-1);line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere">${[m.attributes.media_artist, out ? OUTSIDE : m.attributes.friendly_name].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
         <div class="ctl">
-          <button class="tap" aria-label="Previous track" @click=${() => this._media('media_previous_track')}>${solid('prev')}</button>
+          <button class="tap" aria-label="Previous track" ?disabled=${!skip(F_PREV)} @click=${() => this._media('media_previous_track')}>${solid('prev')}</button>
           <button class="tap round" style="width:48px;height:48px" aria-label=${playing ? 'Pause' : 'Play'} ?data-wait=${this._once.has(`media_play_pause ${c.music_player}`)} ?data-busy=${this._once.shown(`media_play_pause ${c.music_player}`)} aria-busy=${this._once.shown(`media_play_pause ${c.music_player}`) ? 'true' : nothing} @click=${() => this._media('media_play_pause')}>${solid(playing ? 'pause' : 'play', 20)}</button>
-          <button class="tap" aria-label="Next track" @click=${() => this._media('media_next_track')}>${solid('next')}</button>
+          <button class="tap" aria-label="Next track" ?disabled=${!skip(F_NEXT)} @click=${() => this._media('media_next_track')}>${solid('next')}</button>
         </div>
       </section>` : nothing}
 
@@ -2633,7 +2639,7 @@ export class FamilyHubCard extends LitElement {
 
   private _artData(playing: boolean): ArtData {
     const c = this._config, st = this.hass?.states ?? {}, now = this._now, mins = now.getHours() * 60 + now.getMinutes();
-    const w = c.weather ? st[c.weather] : undefined, mpS = c.music_player ? st[c.music_player] : undefined;
+    const w = c.weather ? st[c.weather] : undefined, mpS = this._np()?.show;
     const sunUp = this._sunUp();
     const pic = playing ? (mpS?.attributes.entity_picture as string | undefined) : undefined;
     const g = c.groceries ? Number(st[c.groceries]?.state) : NaN;
@@ -2644,7 +2650,7 @@ export class FamilyHubCard extends LitElement {
       frac: (mins - m0) / Math.max(1, m1 - m0), moon: moonAge(now), south: (this.hass?.config?.latitude ?? -32) < 0 };
   }
   private _dock(): TemplateResult {
-    const mp = this._config.music_player, playing = !!mp && this.hass?.states[mp]?.state === 'playing';
+    const playing = this._np()?.show.state === 'playing';
     const live = this._artData(playing);
     const item = (ic: string, label: string, on: () => void, current = false, nav = ic) =>
       html`<button class="item tap" data-nav=${nav} aria-current=${current ? 'page' : 'false'} ?data-playing=${ic === 'music' && playing} @click=${() => { if (this._notesHold()) return; sfx('nav'); on(); }}>${art(ic, 26, live)}<span class="lb" data-t=${label}>${label}</span></button>`;

@@ -7,7 +7,7 @@ import { kidEntities, slotVar, type ColourSlot, type Hass, type HassEntity, type
 import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, readMs, sfx, shortNames, windDown, inTime, SlowError, SLOW_SAY } from './util';
 import { spark } from './sparks';
 import { keyboard, keysCss, typeKey } from './keys';
-import { findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, sameSong, search, shelfEntity, sibling, sleepIn, sleepOff, sourceOf, tracksOf, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
+import { F_NEXT, F_PREV, F_REPEAT, F_SEEK, F_SHUFFLE, OUTSIDE, PHONE_SAYS, can, fromPhone, roomNow, findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, sameSong, search, shelfEntity, sibling, sleepIn, sleepOff, sourceOf, tracksOf, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
 import { VIEWS, crateView, deskView, dialView, miniKeys, sceneView, stepBtn, blank, viewMarks, viewPicker, viewsCss, volCtl, volKey, TAP_SLOP, type Ctx, type Mark, type Room, type ViewId } from './musicviews';
 import { avatarCss, decodeLook, renderAvatar } from './avatar';
 import { LINES, houseVoice, lineReady, voiceReady, speechReady } from './voice';
@@ -424,6 +424,8 @@ export class FhMusic extends LitElement {
     .zname span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .zname b { font-size: var(--fs-3); font-weight: var(--w-bold, 700); }
     .zname span { font-size: var(--fs-2); color: var(--ink2); font-weight: var(--w-semi, 600); }
+    /* (batch 77) the mark on music started outside the panel: plain words, quieter than the title */
+    .zname .outm, .rtx .outm { display: block; font-style: normal; font-size: var(--fs-1); color: var(--ink2); font-weight: var(--w-semi, 600); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mzone > .join { position: absolute; right: 12px; top: 6px; }
     .grab { position: absolute; right: 6px; bottom: var(--lvl); width: 56px; height: 44px; margin-bottom: -22px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: ns-resize; outline: none; border-radius: 12px; transition: bottom var(--mt-2, 160ms) ease-out; z-index: 1; }
     .grab i { display: block; width: 52px; height: 14px; box-sizing: border-box; border-radius: 7px; background: var(--knob, #fff); box-shadow: inset 0 0 0 3px var(--c), 0 2px 5px rgba(0,0,0,.3); transition: transform var(--m-2, 160ms) var(--e-spring, ease); }
@@ -775,10 +777,26 @@ export class FhMusic extends LitElement {
       all = want.map((z) => findRoom(h, found, z.id) ?? h.states[z.id] ?? ({ entity_id: z.id, state: 'unavailable', attributes: { friendly_name: z.name || z.id.split('.').pop() } } as unknown as HassEntity))
         .filter((p) => !seen.has(p.entity_id) && !!seen.add(p.entity_id));
     }
+    all = all.map((p) => this._really(p));
     if (!this.hide.length) return all;
     const gone = new Set(this.hide.map((id) => findRoom(h, all, id)?.entity_id ?? id));
     return all.filter((p) => !gone.has(p.entity_id));
   }
+  /** (batch 77) A Music Assistant room playing music started outside the panel (the Sonos app, Siri, a phone by AirPlay) is shown as that music:
+   *  the room keeps its own id and name (its place, focus and volume knob), with the twin's state, title, artist and cover, no group, and
+   *  `fh_outside` naming the twin that Pause and the volume go to. Up next, the jukebox, Put back, moving and pinning stay Music Assistant's. */
+  private _really(p: HassEntity): HassEntity {
+    const r = this.hass ? roomNow(this.hass, p.entity_id) : undefined;
+    if (!r?.outside || r.show.entity_id === p.entity_id) return p;
+    const s = r.show, title = s.attributes.media_title ?? (fromPhone(s) ? PHONE_SAYS : undefined);
+    return { ...s, entity_id: p.entity_id, attributes: { ...s.attributes, friendly_name: p.attributes.friendly_name, group_members: [], media_title: title, fh_outside: s.entity_id } } as HassEntity;
+  }
+  /** The twin a room's music comes from when it was started outside the panel; '' when it is Music Assistant's (or nothing plays). */
+  private _outside(p?: HassEntity): string { return String(p?.attributes.fh_outside ?? ''); }
+  /** Where a room's Pause, skip, seek and volume go: its twin while the music is the twin's, else the room. */
+  private _to(id: string): string { return this._outside(this._list.find((x) => x.entity_id === id)) || id; }
+  /** Said when the music to move, share or pin was started outside the panel: it belongs to the speaker, not to Music Assistant. */
+  private _stays(what: string): void { this._say(`Music started elsewhere can’t be ${what} from here.`); }
   private _off(p?: HassEntity): boolean { return !p || p.state === 'unavailable'; }
   /** Home speakers that cannot be reached right now. */
   private get _offline(): HassEntity[] { return this._list.filter((p) => this._off(p)); }
@@ -875,17 +893,19 @@ export class FhMusic extends LitElement {
     const p = this._cur;
     if (!this.hass || !p) return;
     // refresh "up next" when the track or the room changes
-    const key = `${p.entity_id}|${p.attributes.media_content_id ?? ''}|${p.state === 'playing'}`;
-    if (key !== this._qKey) { this._qKey = key; queue(this.hass, p.entity_id).then((q) => { this._q = q; this._feed(); }); }
+    const key = `${p.entity_id}|${p.attributes.media_content_id ?? ''}|${p.state === 'playing'}|${this._outside(p)}`;
+    // (batch 77) music started elsewhere has no queue of Music Assistant's to show (its own copy may still name an old one): none is asked for
+    if (key !== this._qKey) { this._qKey = key; if (this._outside(p)) this._q = null; else queue(this.hass, p.entity_id).then((q) => { this._q = q; this._feed(); }); }
     // Up next's playlist: loaded when the tab is open and the room's source has changed
-    const src = this._tab === 'next' ? sourceOf(p.entity_id) : '';
+    const src = this._tab === 'next' && !this._outside(p) ? sourceOf(p.entity_id) : '';
     if (this._tab === 'next' && `${p.entity_id}|${src}` !== this._upSrc) {
       this._upSrc = `${p.entity_id}|${src}`; this._upList = null;
       if (src) tracksOf(this.hass, p.entity_id, src).then((l) => { if (this._upSrc === `${p.entity_id}|${src}`) this._upList = l; }, () => { this._upList = []; });
     }
     if (ch.has('hass')) {
       // the music ran out: the jukebox plays the next pick, otherwise "keep it going" starts a radio from the last thing played
-      const state = `${p.entity_id}:${p.state}`;
+      // (batch 77) music started elsewhere that ends is not the panel's music running out: the jukebox and "keep it going" wait
+      const state = `${p.entity_id}:${p.state}${this._outside(p) ? ':elsewhere' : ''}`;
       if (this._was === `${p.entity_id}:playing` && p.state === 'idle') { if (!this._feed(true) && this._keep && this._lastUri) play(this._h, p.entity_id, this._lastUri, 'play', true).catch(() => { /* this service has no radio mode */ }); }
       this._was = state;
     }
@@ -907,7 +927,11 @@ export class FhMusic extends LitElement {
     if (!id) return;
     const p = this._list.find((x) => x.entity_id === id) ?? this.hass!.states[id], st = p?.state, starts = service === 'media_play' || (service === 'media_play_pause' && st !== 'playing' && st !== 'buffering');
     if (this._off(p)) { this._say(`${this._name(p)} is offline`); return; }
-    const run = (): void => { this._h.callService('media_player', service, { entity_id: id, ...data }).catch((e: unknown) => this._oops(`${this._name(p)} didn’t answer`, e)); };
+    // (batch 77) music started elsewhere: the speaker's own player is asked, and only for what it says it can do
+    const to = this._outside(p) || id, twin = to !== id ? this.hass!.states[to] : undefined;
+    const need = { media_next_track: F_NEXT, media_previous_track: F_PREV, media_seek: F_SEEK, shuffle_set: F_SHUFFLE, repeat_set: F_REPEAT }[service];
+    if (twin && need && !can(twin, need)) { this._say(`${this._name(p)} can’t do that from here.`); return; }
+    const run = (): void => { this._h.callService('media_player', service, { entity_id: to, ...data }).catch((e: unknown) => this._oops(`${this._name(p)} didn’t answer`, e)); };
     if (starts) this._gentle(id, run); else run();
   }
   /** `back`, when given, is offered with the toast as “Put back”: it plays again what the room played before (batch 19). */
@@ -926,11 +950,13 @@ export class FhMusic extends LitElement {
   private _sleepLeft(p?: HassEntity): number | null { const until = p ? this._sleepAt[p.entity_id] : undefined; return until && until > Date.now() ? Math.max(1, Math.ceil((until - Date.now()) / 60_000)) : null; }
   /** Note a fade as running in a room, or as over there (everywhere, when the house's script could only be switched off whole). */
   private _fadeOn(id: string, mins: number): void { this._sleepAt = { ...this._sleepAt, [id]: Date.now() + mins * 60_000 }; }
+  /** (batch 77) the player each room's fade was started on (a twin's, for music started elsewhere), so its Cancel names the same one */
+  private _sleepTo: Record<string, string> = {};
   private _fadeOver(id: string, all = false): void { const rest = { ...this._sleepAt }; delete rest[id]; this._sleepAt = all ? {} : rest; }
   /** Call off one room's fade (batch 45, R-082). "Cancelled" is said once Home Assistant has taken the call. Where the house's script can only be
    *  switched off whole, every room's fade has ended with it, and the line says so when another room was fading. */
   private _sleepCancel(p: HassEntity, quiet = false): void {
-    const id = p.entity_id, off = sleepOff(this._h, id);
+    const id = p.entity_id, off = sleepOff(this._h, this._sleepTo[id] ?? id);
     if (!off) { if (!quiet) this._say('Couldn’t cancel the sleep fade'); return; }
     const others = off.all && Object.keys(this._sleepAt).some((x) => x !== id && this._sleepAt[x] > Date.now());
     this._sleepBusy.add(id);
@@ -945,10 +971,10 @@ export class FhMusic extends LitElement {
     const id = p.entity_id;
     if (this._sleepBusy.has(id)) return;
     if (this._sleepLeft(p) !== null) { this._sleepCancel(p); return; }
-    const mins = this.sleepMinutes, go = sleepIn(this._h, id, mins);
+    const mins = this.sleepMinutes, to = this._outside(p) || id, go = sleepIn(this._h, to, mins);
     if (!go) { this._say('The sleep timer needs the Family Hub sleep script in Home Assistant'); return; }
     this._sleepBusy.add(id);
-    go.then(() => { this._fadeOn(id, mins); this._say(`${this._name(p)} will fade out in ${mins} minutes`, () => this._sleepCancel(p)); },
+    go.then(() => { this._fadeOn(id, mins); this._sleepTo[id] = to; this._say(`${this._name(p)} will fade out in ${mins} minutes`, () => this._sleepCancel(p)); },
       (e: unknown) => this._oops('The sleep fade didn’t start', e)).finally(() => this._sleepBusy.delete(id));
   }
 
@@ -963,6 +989,7 @@ export class FhMusic extends LitElement {
   private _join(id: string): void {
     const cur = this._cur, mine = cur && this._leader(cur), src = mine ?? this._source();
     if (!src) { this._focus = id; this._say('Nothing is playing yet'); return; }
+    if (this._outside(src) && id !== src.entity_id) { this._stays('shared with another room'); return; }
     if (id === src.entity_id) { if (mine) this._svc('media_play_pause', {}, id); else this._focus = id; return; }
     if (this._group(src).includes(id)) { if (mine) this._h.callService('media_player', 'unjoin', {}, { entity_id: id }).catch((e: unknown) => this._oops('Couldn’t take that room out', e)); else this._focus = id; return; }
     this._gentle(id, () => { this._h.callService('media_player', 'join', { group_members: [id] }, { entity_id: src.entity_id })
@@ -990,12 +1017,14 @@ export class FhMusic extends LitElement {
   private _spread(): void {
     const src = this._source();
     if (!src) { this._say('Nothing is playing yet'); return; }
+    if (this._outside(src)) { this._stays('shared with another room'); return; }
     if (this._allJoined) { this._say(`Already playing in the whole house. “Just ${this._name(this._leader(src) ?? src)}” takes the other rooms out.`); return; }
     this._wholeHouse(() => { this._focus = src.entity_id; this._everywhere(true, src); });
   }
   private _everywhere(on: boolean, p = this._cur): void {
     if (!p) return;
     if (this._off(p)) { this._say(`${this._name(p)} is offline`); return; }
+    if (on && this._outside(p)) { this._stays('shared with another room'); return; }
     if (!on) { for (const id of this._mix(p)) this._h.callService('media_player', 'unjoin', {}, { entity_id: id }).catch((e: unknown) => this._oops('Couldn’t take that room out', e)); return; }
     const h = this._h, was = this._mix(p), ids = this._homeList.filter((x) => !this._off(x)).map((x) => x.entity_id).filter((id) => id !== p.entity_id), off = this._offline.map((x) => this._name(x));
     if (!ids.length) { this._say(off.length ? 'Every other speaker is offline' : 'There is only one speaker'); return; }
@@ -1014,6 +1043,7 @@ export class FhMusic extends LitElement {
   private _wholeBusy = false;
   private _move(to: HassEntity, from = this._cur): void {
     if (!from) return;
+    if (this._outside(from)) { this._stays('moved'); return; }
     if (this._asleep(to.entity_id) && this._cleared !== to.entity_id && this._cleared !== '*') { this._gentle(to.entity_id, () => this._move(to, from)); return; }
     if (!hasMa(this.hass!)) { this._h.callService('media_player', 'join', { group_members: [to.entity_id] }, { entity_id: from.entity_id }).then(() => this._say(`${this._name(to)} added (moving music needs Music Assistant)`)).catch((e: unknown) => this._oops(`Couldn’t add that room`, e)); return; }
     this._h.callService('music_assistant', 'transfer_queue', { source_player: from.entity_id, auto_play: true }, { entity_id: to.entity_id })
@@ -1068,7 +1098,7 @@ export class FhMusic extends LitElement {
     if (!back) sfx('set');
     if (!back && from !== undefined && Math.abs(v - from) > 30) this._say(`${this._name(p)}: volume ${from} to ${v}`, () => this._setVol(id, from, true, true), `Back to ${from}`);
     const clear = (): void => { if (this._dv[id] === v) { const { [id]: _gone, ...rest } = this._dv; this._dv = rest; } };
-    this._h.callService('media_player', 'volume_set', { entity_id: id, volume_level: v / 100 })
+    this._h.callService('media_player', 'volume_set', { entity_id: this._to(id), volume_level: v / 100 })
       .then(() => { window.setTimeout(clear, 900); }, (e: unknown) => { clear(); this._oops(`Couldn’t change the volume in ${this._name(this._list.find((x) => x.entity_id === id))}`, e); }); // hold the new level until Home Assistant reports it
   }
   /** "Turn … up? It is after bedtime." One pad for every raise waiting (the Desk's whole-house fader can raise two bedrooms at once). A right PIN sends what the thumb showed (one step); Cancel, or another question taking the pad's place, puts each thumb back. */
@@ -1186,6 +1216,7 @@ export class FhMusic extends LitElement {
   }
   /** The speaker a room's music comes from, if anything is on there (playing or paused). */
   private _leader(p: HassEntity): HassEntity | undefined {
+    if (this._outside(p)) return p; // (batch 77) music started elsewhere is its own, never part of Music Assistant's groups
     const mem = (x: HassEntity): string[] => (x.attributes.group_members as string[] | undefined) ?? [];
     const own = mem(p);
     let lead = p;
@@ -1289,6 +1320,7 @@ export class FhMusic extends LitElement {
       if (d && far < 40 && (!d.over || d.over === lead?.entity_id)) d = null;
       if (!d) { if (lead) { this._focus = lead.entity_id; this._svc('media_play_pause', {}, lead.entity_id); } return; } // a record that was only tapped is played by its click
       this._carried = Date.now();
+      if (d.over.startsWith('pin:') && !item && this._outside(lead)) { this._stays('pinned'); return; }
       if (d.over.startsWith('pin:')) { this._pinDrop(d.over.slice(4), item ?? this._nowHit(lead)); return; }
       const to = d.over && d.over !== 'all' ? this._list.find((x) => x.entity_id === d!.over) ?? this.hass!.states[d.over] : undefined;
       if (lead && d.over === 'all') this._wholeHouse(() => { this._focus = lead.entity_id; this._everywhere(true, lead); });
@@ -1317,12 +1349,12 @@ export class FhMusic extends LitElement {
       const vol = this._volOf(p), offline = this._off(p), can = vol !== null && !offline, linked = !!lead && this._group(lead).length > 1;
       const colour = lead && lead.entity_id !== mine?.entity_id ? `--c:var(--p-${[3, 5, 4, 2][others.indexOf(lead.entity_id) % 4]});` : '';
       const what = offline ? 'Offline' : lead ? (playing ? String(lead.attributes.media_title ?? 'Music') : 'Paused') : asleep ? 'Asleep' : 'Quiet';
-      const art = lead?.attributes.entity_picture ? `--art:url(${lead.attributes.entity_picture})` : '';
-      return html`<div class="mzone" data-zone=${id} ?data-offline=${offline} ?data-focus=${focus} ?data-live=${!!lead} ?data-playing=${playing} ?data-asleep=${asleep} ?data-linked=${linked} ?data-held=${this._held === id} ?data-hot=${drag?.over === id && drag.from !== id} style="${colour}--v:${vol ?? 0}" @pointerdown=${(e: PointerEvent) => this._volDown(e, p)}>
+      const art = lead?.attributes.entity_picture ? `--art:url(${lead.attributes.entity_picture})` : '', out = !!this._outside(lead);
+      return html`<div class="mzone" data-zone=${id} ?data-outside=${out} ?data-offline=${offline} ?data-focus=${focus} ?data-live=${!!lead} ?data-playing=${playing} ?data-asleep=${asleep} ?data-linked=${linked} ?data-held=${this._held === id} ?data-hot=${drag?.over === id && drag.from !== id} style="${colour}--v:${vol ?? 0}" @pointerdown=${(e: PointerEvent) => this._volDown(e, p)}>
         ${lead && can ? html`<span class="pool"></span>` : nothing}
         ${lead ? html`<span class="zspk" aria-hidden="true" style="--amp:${(1.15 + (vol ?? 40) / 100 * 1.5).toFixed(2)}"><i></i><i></i>${focus ? html`<b></b>` : nothing}</span>` : nothing}
         ${drag && lead?.entity_id !== id ? html`<span class="land" aria-hidden="true"></span>` : nothing}
-        <button class="zname tap" aria-pressed=${String(focus)} aria-label="${z.name}: ${what}${vol !== null ? `, volume ${vol}` : ''}${linked ? ', linked with another room' : ''}" @click=${() => { this._focus = id; }}><b>${asleep ? '☾ ' : ''}${z.name}${linked ? html`<i class="linkd" aria-hidden="true"></i>` : nothing}</b><span>${what}</span></button>
+        <button class="zname tap" aria-pressed=${String(focus)} aria-label="${z.name}: ${what}${out ? `, ${OUTSIDE.toLowerCase()}` : ''}${vol !== null ? `, volume ${vol}` : ''}${linked ? ', linked with another room' : ''}" @click=${() => { this._focus = id; }}><b>${asleep ? '☾ ' : ''}${z.name}${linked ? html`<i class="linkd" aria-hidden="true"></i>` : nothing}</b><span>${what}</span>${out ? html`<i class="outm" data-outside aria-hidden="true">${OUTSIDE}</i>` : nothing}</button>
         ${id === mine?.entity_id || offline ? nothing : html`<button class="join tap" aria-pressed=${String(inmix)} aria-label="${inmix ? 'Remove' : 'Add'} ${z.name} ${inmix ? 'from' : 'to'} the music" @click=${() => this._join(id)}>${inmix ? '✓' : '＋'}</button>`}
         ${can ? html`${stepBtn(z.name, vol!, true, () => this._volStep(id, 5))}
           <span class="grab" role="slider" tabindex="0" aria-label="Volume in ${z.name}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${vol!} aria-valuetext="${vol} per cent${lead ? '' : ', quiet'}" @keydown=${volKey(vol!, (v) => this._setVol(id, v, true))}><i></i></span>
@@ -1390,7 +1422,7 @@ export class FhMusic extends LitElement {
     if (!room) { this._start(m, 'play', false, room); return; }
     // what the room was playing, so the toast can put it back (batch 19): only music that was playing in this room's own music (not a room
     // listening to another's), that is not this record, and that can be asked for again (not a stream's web address)
-    const lead = this._leader(room), at = room.entity_id, was = undo && lead?.entity_id === at && lead.state === 'playing' ? String(lead.attributes.media_content_id ?? '') : '';
+    const lead = this._leader(room), at = room.entity_id, was = undo && lead?.entity_id === at && lead.state === 'playing' && !this._outside(lead) ? String(lead.attributes.media_content_id ?? '') : '';
     const back = was && was !== m.uri && !/^https?:/i.test(was) ? (): void => {
       if (this._sleepLeft(room) !== null) this._sleepCancel(room, true);
       play(this._h, at, was).then(() => { this._lastUri = was; this._say('Put back as it was'); }).catch((e: unknown) => this._oops('Couldn’t put it back', e));
@@ -1416,7 +1448,7 @@ export class FhMusic extends LitElement {
   }
   /** What is playing, as something a shelf can hold. Null when the speaker does not say what it is playing. */
   private _nowHit(p: HassEntity | undefined = this._cur && this._leader(this._cur)): MediaHit | null {
-    if (!p) return null;
+    if (!p || this._outside(p)) return null; // (batch 77) a twin's song is not one Music Assistant can play again
     const a = p.attributes, cur = this._cur, q = cur && this._leader(cur)?.entity_id === p.entity_id ? this._q?.current : undefined;
     const uri = q?.uri || String(a.media_content_id ?? ''), pic = q?.img ?? (/^https?:/.test(String(a.entity_picture ?? '')) ? String(a.entity_picture) : undefined);
     return uri ? { name: q?.name || String(a.media_title ?? 'Music'), uri, type: q?.type ?? 'track', img: pic, sub: a.media_artist ? String(a.media_artist) : undefined } : null;
@@ -1593,7 +1625,7 @@ export class FhMusic extends LitElement {
 
   private _hero(p: HassEntity): TemplateResult {
     const a = p.attributes, playing = p.state === 'playing', art = a.entity_picture ? `url(${a.entity_picture})` : '';
-    const vol = this._volOf(p), mix = this._mix(p).length, q = this._q;
+    const vol = this._volOf(p), mix = this._mix(p).length, q = this._q, out = this._outside(p), twin = out ? this.hass!.states[out] : undefined, may = (bit: number): boolean => !twin || can(twin, bit);
     const dur = Number(a.media_duration) || 0, at = a.media_position_updated_at ? new Date(a.media_position_updated_at).getTime() : 0;
     const pos = dur ? Math.min(dur, (Number(a.media_position) || 0) + (playing && at ? (this._now - at) / 1000 : 0)) : 0, frac = dur ? pos / dur : 0;
     const deck = lookArt(getLook(), 'player', { img: a.entity_picture, frac, playing });
@@ -1605,15 +1637,16 @@ export class FhMusic extends LitElement {
       <div class="deck">${deck === nothing ? html`<div class="cover ${playing ? '' : 'paused'}"></div>` : deck}</div>
       <div class="titles" style="display:flex;flex-direction:column;gap:2px;min-width:0">
         <span class="display" style="font-size:var(--fs-5);font-weight:var(--w-heavy, 800);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.media_title ?? (p.state === 'off' ? 'Off' : 'Nothing playing')}</span>
-        <span style="font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.media_artist ?? a.media_album_name ?? 'Search, pick from a shelf or tap a station'}</span>
+        <span style="font-size:var(--fs-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.media_artist ?? a.media_album_name ?? (out ? '' : 'Search, pick from a shelf or tap a station')}</span>
+        ${out ? html`<span class="outm" data-outside style="font-size:var(--fs-1);font-weight:var(--w-semi, 600);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${OUTSIDE}</span>` : nothing}
       </div>
       ${dur ? html`<div class="bar" role="progressbar" aria-label="Track progress" aria-valuenow=${Math.round(frac * 100)} aria-valuemin="0" aria-valuemax="100"><i style="width:${frac * 100}%"></i></div>` : nothing}
       <div class="ctl">
-        <button class="tap" aria-label="Shuffle" aria-pressed=${String(!!a.shuffle)} @click=${() => this._svc('shuffle_set', { shuffle: !a.shuffle })}>${icon('shuffle', 22)}</button>
-        <button class="tap" aria-label="Previous" @click=${() => this._svc('media_previous_track')}>${solid('prev', 28)}</button>
+        <button class="tap" aria-label="Shuffle" aria-pressed=${String(!!a.shuffle)} ?disabled=${!may(F_SHUFFLE)} @click=${() => this._svc('shuffle_set', { shuffle: !a.shuffle })}>${icon('shuffle', 22)}</button>
+        <button class="tap" aria-label="Previous" ?disabled=${!may(F_PREV)} @click=${() => this._svc('media_previous_track')}>${solid('prev', 28)}</button>
         <button class="tap go" aria-label=${playing ? 'Pause' : 'Play'} @click=${() => this._svc('media_play_pause')}>${solid(playing ? 'pause' : 'play', 30)}</button>
-        <button class="tap" aria-label="Next" @click=${() => this._svc('media_next_track')}>${solid('next', 28)}</button>
-        <button class="tap" aria-label="Save this song to favourites" @click=${() => this._heart()}>♥</button>
+        <button class="tap" aria-label="Next" ?disabled=${!may(F_NEXT)} @click=${() => this._svc('media_next_track')}>${solid('next', 28)}</button>
+        ${/* (batch 77) favourites are Music Assistant's: a song started elsewhere is not one it can save */ out ? nothing : html`<button class="tap" aria-label="Save this song to favourites" @click=${() => this._heart()}>♥</button>`}
       </div>
       <button class="upnext tap" aria-label=${q?.next ? `Up next: ${q.next.name}. See what comes after it` : 'See what comes next'} @click=${() => { this._peek = false; this._tab = 'next'; }}>${q?.next ? html`<span>Up next</span><b style="overflow:hidden;text-overflow:ellipsis">${q.next.name}</b>${q.items > 2 ? html`<span>+${q.items - 2} more</span>` : nothing}` : this._juke.on ? html`<span>🎶 Jukebox is on · ${this._juke.picks.filter((x) => !x.done).length} waiting</span>` : nothing}</button>
       <div class="mini">
@@ -1632,14 +1665,14 @@ export class FhMusic extends LitElement {
   private _tools(): TemplateResult {
     const cur = this._cur, mine = cur && this._leader(cur), mode = this._mode, off = this._offline, ma = hasMa(this.hass!);
     // the room in focus is quiet and music is playing somewhere else: one tap brings it here (the same as carrying it)
-    const from = !mine && cur && !this._off(cur) && ma ? this._source() : undefined;
+    const from = !mine && cur && !this._off(cur) && ma ? this._source() : undefined, elsewhere = !!this._outside(from) || !!this._outside(mine);
     const marks = this._marks, at = Math.min(this._coachAt, marks.length - 1);
     return html`
         <button class="viewbtn tap" aria-haspopup=${this._offered.length > 2 ? 'dialog' : nothing} aria-label="Change the view" data-to=${this._offered.length > 2 ? nothing : this._offered.find((v) => v !== mode) ?? nothing} @click=${() => this._switch()}><i class="pinw" aria-hidden="true"></i>Switcheroo</button>
         ${mode === 'house' ? nothing : html`<button class="pill tap wholeb" data-drop="all" aria-pressed=${String(this._allJoined)} ?data-hot=${this._carry?.over === 'all'} @click=${() => this._spread()}>${this._allJoined ? icon('check', 20) : icon('home', 20)}Whole house</button>`}
         ${mine && this._mix(mine).length ? html`<button class="pill tap" style="font-size:var(--fs-2)" @click=${() => this._everywhere(false, mine)}>Just ${this._name(mine)}</button>` : nothing}
-        ${from && cur ? html`<button class="pill tap moveh" style="font-size:var(--fs-2)" @click=${() => this._move(cur, from)}>Move the music to ${this._name(cur)}</button>` : nothing}
-        ${mine && ma && mode !== 'list' ? html`<button class="round tap pinb" aria-label="Pin what is playing to a shelf" @click=${() => this._pinPlaying()}>📌</button>` : nothing}
+        ${from && cur && !elsewhere ? html`<button class="pill tap moveh" style="font-size:var(--fs-2)" @click=${() => this._move(cur, from)}>Move the music to ${this._name(cur)}</button>` : nothing}
+        ${mine && ma && mode !== 'list' && !elsewhere ? html`<button class="round tap pinb" aria-label="Pin what is playing to a shelf" @click=${() => this._pinPlaying()}>📌</button>` : nothing}
         ${off.length ? html`<button class="offnote tap" data-offnote @click=${() => this._say(`Offline: ${off.map((p) => this._name(p)).join(', ')}`)}>${icon('plug', 18)}${off.length === this._list.length ? 'Every speaker is offline' : `${off.length} ${off.length === 1 ? 'speaker' : 'speakers'} offline`}</button>` : nothing}
         <button class="round tap helpb" aria-label="How this view works" aria-expanded=${String(this._coach)} @click=${() => this._showCoach(true)}>?</button>
         <span class="hint" role="note" ?data-on=${this._coach}>${marks.length > 1 ? html`<i class="hstep">${at + 1} of ${marks.length}</i>` : nothing}${marks[at]?.text ?? ''}</span>`;
@@ -1697,10 +1730,10 @@ export class FhMusic extends LitElement {
       return html`<div class="spk ${focus ? 'focus' : inmix ? 'inmix' : ''}" data-zone=${id} ?data-offline=${offline}>
         <div class="top"><button class="rsel tap" aria-pressed=${String(focus)} @click=${() => { this._focus = id; }}>
           <span class="thumb ${playing ? 'eq' : ''}" style=${a.entity_picture ? `--art:url(${a.entity_picture})` : ''}>${playing ? html`<i></i><i></i><i></i>` : icon('music', 20)}</span>
-          <span class="rtx"><span class="sn2">${name}${linked ? html`<i class="linkd" role="img" aria-label="linked with another room"></i>` : nothing}</span><span class="rst">${what}</span></span></button>
+          <span class="rtx"><span class="sn2">${name}${linked ? html`<i class="linkd" role="img" aria-label="linked with another room"></i>` : nothing}</span><span class="rst">${what}</span>${this._outside(p) ? html`<span class="outm" data-outside>${OUTSIDE}</span>` : nothing}</span></button>
           ${id === mine?.entity_id || offline ? nothing : html`<button class="join tap" aria-pressed=${String(inmix)} aria-label="${inmix ? 'Remove' : 'Add'} ${name} ${inmix ? 'from' : 'to'} the music" @click=${() => this._join(id)}>${inmix ? '✓' : '＋'}</button>`}</div>
         ${vol !== null && !offline ? volCtl({ name, v: vol, live: !!lead, held: this._held === id, set: (v, commit) => this._setVol(id, v, commit), drop: () => this._volDrop(id) }) : nothing}
-        ${!focus && !inmix && !offline && ma && cur?.state === 'playing' ? html`<button class="pill tap moveb" @click=${() => this._move(p)}>Move the music here</button>` : nothing}
+        ${!focus && !inmix && !offline && ma && cur?.state === 'playing' && !this._outside(cur) ? html`<button class="pill tap moveb" @click=${() => this._move(p)}>Move the music here</button>` : nothing}
       </div>`;
     })}</div>`}`;
   }
@@ -1843,6 +1876,9 @@ export class FhMusic extends LitElement {
   private _nextTab(): TemplateResult {
     const cur = this._cur, q = this._q, a = cur?.attributes ?? {};
     const head = html`<div class="rhead rnote">${this._playsIn(cur, 'Coming up in')}</div>${this._roomPop((id) => id === cur?.entity_id, (id) => { this._focus = id; }, 'left', false, 'Tap a room to see what plays next there.')}`;
+    if (cur && this._outside(cur)) {
+      return html`${head}<div class="empty upempty" data-outside><span style="color:var(--ink2)">${icon('queue', 44)}</span><span>${this._name(cur)} is playing music started elsewhere.</span><span class="soft">What comes next shows here for music started from the panel.</span></div>`;
+    }
     if (!cur || (cur.state !== 'playing' && cur.state !== 'paused')) {
       return html`${head}<div class="empty upempty"><span style="color:var(--ink2)">${icon('queue', 44)}</span><span>Nothing is playing in ${this._name(cur)}.</span><span class="soft">Start something from Shelves, the Jukebox or Search, and what comes next shows here.</span></div>`;
     }
