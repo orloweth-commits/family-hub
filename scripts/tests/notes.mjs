@@ -172,5 +172,23 @@ console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
     ok(L2, quiet && !one.skipped && (one.asked ?? []).length === 1 && sentTo.filter((x) => /^notify\./.test(x)).length >= 1 && /Hats for sport/.test(JSON.stringify(one.sent)) && !!upd && /"sent":true/.test(upd.description ?? ''), { quiet, sentTo, err: (py.stderr || '').split('\n').slice(-3).join(' ').slice(0, 200), skipped: out.map((r) => [r.name, !!r.skipped]) });
   } catch (e) { for (const n of [L1, L2]) ok(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
 // ---- end batch 46 ----
+// ---- batch 48a (R-107): a note's tick is one request at a time ----
+{ let page; const L1 = '48a (R-107): with answers taking 1.5 s, two presses 400 ms apart on a line of a list on the board send one save, the line ends ticked, and while it waits it reads as waiting (data-wait, aria-busy)',
+    L2 = '48a (R-107): once the save has answered the line no longer reads as waiting, and the next press on it is sent (the line ends unticked)';
+  try { page = await open('page=notes&slow=1500');
+    const T = 'family-hub-card fh-notes .note .ntick', at = await page.locator(T).evaluateAll((b) => b.findIndex((x) => x.getAttribute('aria-checked') === 'false')), tick = page.locator(T).nth(at); // (the first line not yet ticked, by its place: it stays that line once ticked)
+    const read = () => tick.evaluate((b) => ({ on: b.getAttribute('aria-checked') === 'true', wait: b.hasAttribute('data-wait'), busy: b.getAttribute('aria-busy') === 'true', dim: b.hasAttribute('data-busy') }));
+    const saves = async () => (await calls(page, '^todo\\.update_item todo\\.family_notes')).length;
+    const was = await read(); await page.evaluate(() => { window.__calls = []; window.__fhSounds = window.__fhSounds ?? []; });
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000)); // the page's own clock, far enough ahead that a slow round trip never lands past it
+    const h0 = await page.evaluate(() => (window.__fhSounds ?? []).length);
+    await tick.click({ timeout: 3000 }); await page.clock.runFor(400); const mid = await read(), h1 = await page.evaluate(() => (window.__fhSounds ?? []).length);
+    await tick.click({ timeout: 3000 }); await page.clock.runFor(50); const h2 = await page.evaluate(() => (window.__fhSounds ?? []).length); await page.clock.runFor(3200);
+    const n1 = await saves(), end = await read();
+    ok(L1, !was.on && n1 === 1 && end.on && mid.on && mid.wait && mid.busy && mid.dim && h1 === h0 + 1 && h2 === h1, { was, mid, end, saves: n1, sounds: [h0, h1, h2] });
+    await tick.click({ timeout: 3000 }); await page.clock.runFor(3200); const n2 = await saves(), last = await read();
+    ok(L2, !end.wait && !end.busy && !end.dim && n2 === 2 && !last.on, { end, last, saves: n2 });
+  } catch (e) { for (const n of [L1, L2]) ok(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+// ---- end batch 48a ----
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

@@ -444,4 +444,50 @@ await section('leftovers: the Orbit medication chip says how many and names nobo
   console.log('leftover: Sports timer pills at 1024 x 768:', q.map((x) => `${x.text} ${x.lines} line, ${x.gap} px clear, ${x.fs} px`).join(' ; '), ok(q.length === 3 && q.every((x) => x.lines === 1 && x.gap >= 6 && x.fs >= 15 && x.h >= 44))); await p.context().close(); }
 });
 
+// ---- batch 48a (R-107): a waiting control takes no second press ----
+// A control that flips a state (the rail's Play or Pause) sends one request at a time: with Home Assistant's answers taking 1.5 s a
+// second press is taken and dropped (the soft bloom, no sound) and the control reads as waiting. A control meant to be pressed again
+// (the kitchen timer's "+1 min") is never held back. Time is the page's own: the clock is paused and stepped.
+await section('batch 48a (R-107): a waiting control takes no second press', async () => {
+  const line = (name, cond, got) => console.log(`${name}:`, typeof got === 'string' ? got : JSON.stringify(got ?? ''), ok(!!cond));
+  // each line in a block of its own: one that stops prints its FAIL line and the next carries on
+  const wrap = async (names, fn) => { let p; try { p = await fn((x) => { p = x; return x; }); } catch (e) { for (const n of names) line(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 160)); } finally { await p?.context().close().catch(() => {}); } };
+  const sent = (p, src) => p.evaluate((re) => (window.__calls ?? []).filter((c) => new RegExp(re).test(c)).length, src);
+  const still = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now() + 3000)); // far enough ahead that a slow round trip never lands past it
+  const player = (p) => p.evaluate(() => { const c = document.querySelector('family-hub-card'); return c.hass.states[c._config.music_player]?.state; });
+  const PP = 'family-hub-card aside button.round', busy = (p) => p.locator(PP).evaluate((b) => ({ wait: b.hasAttribute('data-wait'), busy: b.getAttribute('aria-busy') === 'true', dim: b.hasAttribute('data-busy'), name: b.getAttribute('aria-label') }));
+  const A = '48a (R-107): with answers taking 1.5 s, two presses 400 ms apart on the player’s Pause send one “media_play_pause” and the player ends paused',
+    B = '48a (R-107): once that answer is in, Pause no longer reads as waiting and the next press on it is sent (the player plays again)';
+  await wrap([A, B], async (keep) => { const p = keep(await openAt(1920, 1080, 'look=glass&page=planner&slow=1500'));
+    const was = await player(p); await p.evaluate(() => { window.__calls = []; }); await still(p);
+    await p.locator(PP).click({ timeout: 3000 }); await p.clock.runFor(400); await p.locator(PP).click({ timeout: 3000 }); await p.clock.runFor(3200);
+    const n1 = await sent(p, 'media_play_pause'), s1 = await player(p), b1 = await busy(p);
+    line(A, was === 'playing' && n1 === 1 && s1 === 'paused', { was, calls: n1, ends: s1 });
+    await p.locator(PP).click({ timeout: 3000 }); await p.clock.runFor(3200);
+    const n2 = await sent(p, 'media_play_pause'), s2 = await player(p);
+    line(B, !b1.wait && !b1.busy && !b1.dim && b1.name === 'Play' && n2 === 2 && s2 === 'playing', { after: b1, calls: n2, ends: s2 }); return p; });
+  const C = '48a (R-107): while Pause waits it reads as waiting (aria-busy, data-busy), and a finger’s second press on it draws one soft bloom (fewer pieces than the first press’s), asks for no sound and sends nothing';
+  await wrap([C], async (keep) => { const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); const p = keep(await c.newPage()); p.on('pageerror', (e) => errs.push(String(e)));
+    await p.clock.install({ time: new Date('2026-11-10T16:20:00+08:00') }); await p.goto('http://localhost:' + PORT + '/?look=glass&page=planner&slow=1500'); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(900);
+    await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]));
+    // the touch blooms drawn, each as its number of pieces as it was drawn (a soft bloom has fewer), written down by an observer: a bloom lasts about half a second of real time
+    await p.evaluate(() => { const card = document.querySelector('family-hub-card'); card.style.setProperty('--press', '0'); const w = window, seen = new WeakSet(); w.__fx = [];
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { const all = n instanceof Element ? [n, ...n.querySelectorAll('.spk-fx')] : []; for (const e of all) if (!seen.has(e) && e.matches?.('.spk-fx[data-kind="touch"]')) { seen.add(e); w.__fx.push(e.children.length); } } }).observe(card.shadowRoot, { childList: true, subtree: true }); });
+    const cdp = await c.newCDPSession(p), at = await p.locator(PP).evaluate((b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const tap = async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.evaluate(() => document.querySelector('family-hub-card').updateComplete); };
+    const blooms = () => p.evaluate(() => window.__fx.splice(0)), heard = () => p.evaluate(() => (window.__fhSounds ?? []).length);
+    await p.evaluate(() => { window.__calls = []; }); await still(p);
+    await tap(); const b0 = await blooms(); await p.clock.runFor(400); const mid = await busy(p), h0 = await heard(); // (the first press's own sounds are asked for within these 400 ms)
+    await tap(); await p.clock.runFor(350); const b1 = await blooms(), h1 = await heard(); await p.clock.runFor(3200);
+    const n = await sent(p, 'media_play_pause');
+    line(C, mid.wait && mid.busy && mid.dim && b0.length === 1 && b1.length === 1 && b1[0] < b0[0] && h1 === h0 && n === 1, { waiting: mid, blooms: [b0, b1], sounds: [h0, h1], calls: n }); return p; });
+  const D = '48a (a guard, for the exemption): three presses of the kitchen timer’s “+1 min” 150 ms apart send three calls';
+  await wrap([D], async (keep) => { const p = keep(await openAt(1920, 1080, 'look=glass&page=planner&slow=1500'));
+    await p.evaluate(() => { window.__calls = []; }); await still(p); const plus = p.locator('family-hub-card aside .quick').first();
+    for (let i = 0; i < 3; i++) { await plus.click({ timeout: 3000 }); await p.clock.runFor(150); }
+    await p.clock.runFor(3200); const n = await sent(p, 'fh_timer_add');
+    line(D, n === 3, { label: await plus.getAttribute('aria-label'), calls: n }); return p; });
+});
+// ---- end batch 48a ----
+
 await finish();

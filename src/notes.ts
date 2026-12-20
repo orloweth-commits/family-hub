@@ -7,6 +7,7 @@ import { FitController, getShape, linger, sfx, watched, wasSlow, SLOW_SAY } from
 import { slotVar, type CalEvent, type ColourSlot, type FamilyHubConfig, type Hass } from './types';
 import './pin';
 import { nudge } from './nudge';
+import { OnePress } from './onepress';
 
 /**
  * The Notes page (0.38.52): the family's noticeboard. Post-it notes, lists that tick off (packing for a trip), and reminders that
@@ -229,13 +230,18 @@ export class FhNotes extends LitElement {
     void this._load();
   }
   /** a tick on a list, straight from the board: saved at once, the board shows it before the list answers */
-  private async _tick(n: Note, i: number): Promise<void> {
-    if (!this.hass) return;
-    const next = structuredClone(n); next.items[i].d = !next.items[i].d; sfx(next.items[i].d ? 'tick' : 'untick');
-    this._notes = (this._notes ?? []).map((x) => (x.uid === n.uid ? next : x));
-    const ok = await watched(null, saveNote(this.hass, this.entity, next));
-    if (!ok) { sfx('error'); this._say('That tick didn’t save'); void this._load(); return; }
-    if (next.items.length && next.items.every((x) => x.d)) this._say(`All packed: ${summaryOf(next)}`);
+  /** (batch 48a, R-107) the ticks whose save is still out, by note and line: a second press on one is taken and dropped (onepress.ts) */
+  private _once = new OnePress(this);
+  private _tick(n: Note, i: number): Promise<void> {
+    if (!this.hass) return Promise.resolve();
+    // a tick flips a line, so a second press while its save is out would flip it back and save that: one save at a time a line
+    return this._once.run(`${n.uid} ${i}`, async () => {
+      const next = structuredClone(n); next.items[i].d = !next.items[i].d; sfx(next.items[i].d ? 'tick' : 'untick');
+      this._notes = (this._notes ?? []).map((x) => (x.uid === n.uid ? next : x));
+      const ok = await watched(null, saveNote(this.hass!, this.entity, next));
+      if (!ok) { sfx('error'); this._say('That tick didn’t save'); void this._load(); return; }
+      if (next.items.length && next.items.every((x) => x.d)) this._say(`All packed: ${summaryOf(next)}`);
+    });
   }
   private async _setDone(n: Note, done: boolean): Promise<void> {
     if (!this.hass) return;
@@ -290,7 +296,7 @@ export class FhNotes extends LitElement {
       ${n.from || n.to !== 'Everyone' ? html`<div class="nwho">${n.from ? html`${this._face(n.from, 26)}<span>${n.from}</span>` : nothing}${n.to !== 'Everyone' ? html`<span class="nto">→</span>${this._face(n.to, 26)}<span>${n.to}</span>` : nothing}${n.pin ? html`<span class="npinned" title="Pinned">📌</span>` : nothing}</div>` : n.pin ? html`<div class="nwho"><span class="npinned">📌</span></div>` : nothing}
       ${n.title ? html`<h3 class="ntitle">${n.title}</h3>` : nothing}
       ${n.text ? html`<p class="ntext">${n.text}</p>` : nothing}
-      ${n.items.length ? html`<ul class="nitems">${show.map((it, k) => html`<li><button class="ntick tap" role="checkbox" aria-checked=${String(it.d)} aria-label=${it.t} @click=${(e: Event) => { e.stopPropagation(); void this._tick(n, k); }}><span class="nbox" aria-hidden="true">${it.d ? icon('check', 18) : nothing}</span><span class="nt">${it.t}</span></button></li>`)}</ul>
+      ${n.items.length ? html`<ul class="nitems">${show.map((it, k) => html`<li><button class="ntick tap" role="checkbox" aria-checked=${String(it.d)} aria-label=${it.t} ?data-wait=${this._once.has(`${n.uid} ${k}`)} ?data-busy=${this._once.shown(`${n.uid} ${k}`)} aria-busy=${this._once.shown(`${n.uid} ${k}`) ? 'true' : nothing} @click=${(e: Event) => { e.stopPropagation(); void this._tick(n, k); }}><span class="nbox" aria-hidden="true">${it.d ? icon('check', 18) : nothing}</span><span class="nt">${it.t}</span></button></li>`)}</ul>
         ${n.items.length > show.length ? html`<span class="nmore">+${n.items.length - show.length} more</span>` : nothing}
         <span class="ncount">${open ? `${open} of ${n.items.length} to go` : 'All done ✓'}</span>` : nothing}
       ${n.remind || n.event ? html`<div class="nchips">${n.remind ? html`<span class="nchip ${late ? 'late' : ''}">${icon('timer', 16)}${whenWords(n.remind)}${n.sent ? ' · sent' : ''}</span>` : nothing}${n.event ? html`<span class="nchip">${icon('calendar', 16)}${n.event.title} · ${dayWords(n.event.day)}</span>` : nothing}</div>` : nothing}
