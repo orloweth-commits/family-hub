@@ -25,7 +25,7 @@ import './chat';
 import { AI_NOTE } from './chat';
 import './settings';
 import { configError } from './validate';
-import { isTvSound, mediaUrl, setMediaHass } from './media';
+import { forgetAllMedia, isTvSound, mediaUrl, setMediaHass } from './media';
 import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
@@ -98,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.114';
+const VERSION = '0.38.115';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -698,6 +698,7 @@ export class FamilyHubCard extends LitElement {
     this._houseT.forEach((t) => clearTimeout(t)); this._houseT = [];
     if (!isUp) { this._houseT.push(window.setTimeout(() => this.requestUpdate(), DOWN_SHOW_MS + 50)); this.requestUpdate(); return; }
     // back: everything that was read once is read again now, and again a little later (just after a restart Home Assistant may still be loading its calendars)
+    forgetAllMedia(); // (batch 50, R-130) a picture's address signed before a restart may be refused now: each is asked for afresh
     const again = (): void => { if (!this.isConnected) return; this._fetchedKey = ''; this._refresh(); void this._loadSoon(); this._waitSeen = ''; this._dnSeen = ''; this.requestUpdate(); };
     again(); this._houseT.push(window.setTimeout(again, 60_000), window.setTimeout(again, 3 * 60_000));
   }
@@ -1036,8 +1037,9 @@ export class FamilyHubCard extends LitElement {
     if (ch.has('hass')) this._watchJar();
     if (ch.has('_page')) this._use.open(this._page);
     if (ch.has('_sheet')) { if (this._sheet) this._use.open(`s-${this._sheet}`); if (this._sheet !== 'sitter' && this._wifiUntil) this._wifiUntil = 0; }
-    // the nightly artwork reads its limit and its style from the record: keep that line in step with this screen
-    if (this.hass && this._config) { const key = `${JSON.stringify(this._config.art ?? {})}|${this._lk}|${!!this.hass.states[artListOf(this._config)]}`; if (key !== this._nightKey) { this._nightKey = key; void syncNightly(this.hass, this._config, this._lk); } }
+    // the nightly artwork reads its limit and its style from the record: keep that line in step with the card's configuration
+    // (batch 50, R-104: never this screen's look or a child's own, which a pick or his page standing open would have written for every screen)
+    if (this.hass && this._config) { const key = `${JSON.stringify(this._config.art ?? {})}|${this._config.look ?? ''}|${!!this.hass.states[artListOf(this._config)]}`; if (key !== this._nightKey) { this._nightKey = key; void syncNightly(this.hass, this._config); } }
     if (ch.has('hass') || ch.has('_view') || ch.has('_anchor') || this._span !== this._spanWas) { this._spanWas = this._span; this._refresh(); }
     if (ch.has('hass')) this._checkAlarm();
     const root = this.renderRoot.querySelector('.fh');
@@ -2846,7 +2848,7 @@ export class FamilyHubCard extends LitElement {
       <button class="round tap xbtn" aria-label="Close" @click=${() => { this._sheet = ''; }}>${icon('close', 20)}</button></div>`;
   }
   private _themeBody(): TemplateResult {
-    return html`${this._sheetHead('Pick a look', 'Changes the whole panel.', 'palette')}
+    return html`${this._sheetHead('Pick a look', 'For this screen only. Other screens and the nightly pictures are not changed.', 'palette')}
       <div class="themes looks">
         ${LOOKS.map((l) => html`<button class="tcard tap" aria-pressed=${String(l.id === this._look)} @click=${() => this._setLook(l.id)}>
           ${lookPreview(l, 96, themeStyle(themeById(this._theme), this._dk), this._dk && hasDark(themeById(this._theme)))}

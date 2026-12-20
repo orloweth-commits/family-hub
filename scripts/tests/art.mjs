@@ -446,6 +446,28 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   ok('batch 76: Settings, Artwork has “Pictures for new jobs and events” (on), and a press turns it off (art.pictures false)', on0 === 'true' && draft === false, { on0, draft });
   await p.context().close(); }
 // ---- end batch 76 ----
+// ---- batch 50: a look does not change the painter (R-104): the record's "_settings" line keeps the configuration's style ----
+{ const T = { timeout: 3000 };
+  const p = await open('look=glass&artn=3');
+  const rec = () => p.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items.find((i) => i.summary === '_settings') ?? null);
+  const style = (r) => { try { return JSON.parse(r?.description || '{}').style ?? ''; } catch { return '?'; } };
+  await p.waitForFunction(() => (window.__calls ?? []).some((c) => /todo\.(add|update)_item todo\.family_hub_art.*_settings/.test(c)), null, T).catch(() => {});
+  const r0 = await rec(), uid = r0?.uid ?? '-';
+  const writes = () => calls(p, `todo\\.update_item todo\\.family_hub_art.*${uid}`);
+  const w0 = (await writes()).length;
+  // one screen picks Fridge door in Looks
+  await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'themes'; }); await p.waitForTimeout(500);
+  try { await p.locator('family-hub-card .looks button.tcard', { hasText: 'Fridge door' }).click(T); } catch { /* reported below */ }
+  await p.waitForTimeout(1200);
+  const picked = await card(p, (c) => c._look), r1 = await rec(), w1 = (await writes()).length;
+  ok('batch 50: after a screen picks Fridge door, the record’s “_settings” line still reads the configuration’s style (glass), and no todo.update_item wrote it', picked === 'fridge' && style(r0) === 'glass' && style(r1) === 'glass' && w1 === w0, { picked, before: style(r0), after: style(r1), writes: w1 - w0 });
+  // the eldest's page in his own look, standing open
+  await p.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._setLook('glass'); localStorage.setItem('family-hub-kid-riley', JSON.stringify({ look: 'orbit' })); await c.updateComplete; c._kid = 0; c._page = 'kid'; await c.updateComplete; });
+  await p.waitForTimeout(1500);
+  const lk = await card(p, (c) => c._lk), r2 = await rec(), w2 = (await writes()).length;
+  ok('batch 50: with a child’s page open in his own look (Orbit), the line still reads glass and nothing wrote it', lk === 'orbit' && style(r2) === 'glass' && w2 === w0, { lk, after: style(r2), writes: w2 - w0 });
+  await p.context().close(); }
+// ---- end batch 50 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 if (errs.length) console.log('page errors:\n - ' + [...new Set(errs)].join('\n - '));
 await browser.close(); srv.close();

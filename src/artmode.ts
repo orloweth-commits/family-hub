@@ -2,11 +2,13 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { FamilyHubConfig, Hass } from './types';
 import { ART_DEFAULTS, adoptArt, artListOf, artOf, loadArt, pickArt, showableArt, type ArtItem } from './artlib';
-import { mediaUrl } from './media';
+import { forgetMedia, mediaUrl } from './media';
 import { checkWaiting } from './artcheck';
 import { CameraWatch, type CamFault } from './presence';
 import { isWall } from './trust';
 import { hm, minsNow, bedtimeFor, getShape } from './util';
+/** Whether a picture's address loads in full (the screensaver shows nothing half-fetched). */
+const loads = (url: string): Promise<boolean> => new Promise<boolean>((yes) => { const im = new Image(); im.onload = () => yes(true); im.onerror = () => yes(false); im.src = url; });
 
 /* ------------------------------------------------------------------ *
  * Art mode: the panel's screensaver. After a while with nobody using it
@@ -130,7 +132,7 @@ export class ArtMode {
       void todays; // (2 Dec) the order is random now: today's events no longer choose it
     } finally { this._loading = false; }
   }
-  /** The next picture, drawn at random (2 Dec): found, fetched and ready before it is shown, so the cross-fade never shows half a picture. One that cannot be fetched is skipped. */
+  /** The next picture, drawn at random (2 Dec): found, fetched and ready before it is shown, so the cross-fade never shows half a picture. One that cannot be fetched, even at a fresh address, is skipped. */
   private async _next(): Promise<void> {
     this._shownAt = Date.now();
     const s = await this._fetch();
@@ -149,8 +151,11 @@ export class ArtMode {
       const it = pickArt(this._pool, this._seen, this.cur?.file); if (!it) return null;
       this._seen.add(it.file);
       if (it.file === this.cur?.file) return null;
-      const url = await mediaUrl(it.file, this.host.hass);
-      if (!url || !await new Promise<boolean>((yes) => { const im = new Image(); im.onload = () => yes(true); im.onerror = () => yes(false); im.src = url; })) continue;
+      let url = await mediaUrl(it.file, this.host.hass);
+      let ok = !!url && await loads(url);
+      // (batch 50, R-130) a kept address that will not load (Home Assistant signed it before a restart) is forgotten and asked for once more
+      if (!ok && url) { forgetMedia(it.file); url = await mediaUrl(it.file, this.host.hass); ok = !!url && await loads(url); }
+      if (!ok) continue;
       return { url, file: it.file };
     }
     return null;

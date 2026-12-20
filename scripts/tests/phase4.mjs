@@ -174,6 +174,12 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
     await page.context().close(); }
   for (const [n, c] of known) console.log(`     known, set aside: ${n} x${c}`);
   ok(`7 the glossary guard (a guard): no banned word on the fit check's ${PAGES.length} pages, apart from the known rows`, fresh.length === 0, fresh.slice(0, 8).join(' | ')); }
+// ---- batch 50: the Looks sheet says it is for this screen (R-104) ----
+{ const page = await open('look=glass&page=planner&sheet=themes&timer=0');
+  const sub = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('.shead .muted')?.textContent ?? '');
+  ok('batch 50: Looks says it is for this screen, not the whole panel', /this screen/i.test(sub) && !/whole panel/i.test(sub), sub);
+  await page.context().close(); }
+// ---- end batch 50 ----
 ok('the bundle carries its version', /0\.3\d\.\d/.test(fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.js'), 'utf8')));
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

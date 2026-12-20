@@ -427,6 +427,26 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
 }
 // ---- end batch 74 ----
 
+// ---- batch 50: a picture whose address will not load is asked for again (R-130) ----
+{ // the one picture's first address is refused (as one signed before a restart): it is asked for once more and shown
+  const page = await open('idle=1&artn=1&artbad=fhart-demo-0.jpg');
+  await ahead(page, '01:10'); await page.waitForTimeout(800);
+  const img = await page.evaluate(() => { const i = document.querySelector('family-hub-card').shadowRoot.querySelector('.artm img.aimg'); return i ? { src: i.getAttribute('src')?.slice(0, 30) ?? '', ok: i.complete && i.naturalWidth > 0 } : null; });
+  const asked = await page.evaluate(() => window.__resolved?.['fhart-demo-0.jpg'] ?? 0);
+  ok('batch 50: a picture whose kept address fails is asked for again (two lookups) and shown', await up(page) === 1 && asked === 2 && !!img?.ok, { up: await up(page), asked, img });
+  await shut(page); }
+{ // Home Assistant goes and comes back: every kept address is asked for afresh
+  const page = await open('idle=1&artn=2');
+  await ahead(page, '01:10');
+  for (let i = 0; i < 4; i++) { if (Object.keys(await page.evaluate(() => window.__resolved ?? {})).filter((n) => /^fhart-demo-/.test(n)).length >= 2) break; await card(page, async (c) => { await c._art._next(); }); await page.waitForTimeout(300); }
+  const before = await page.evaluate(() => ({ ...(window.__resolved ?? {}) }));
+  await page.evaluate(() => window.__haDown(true)); await page.clock.runFor(3000); await page.evaluate(() => window.__haDown(false)); await page.clock.runFor(2000); await page.waitForTimeout(300);
+  const cur = await card(page, (c) => c._art.cur?.file ?? ''), other = ['fhart-demo-0.jpg', 'fhart-demo-1.jpg'].find((n) => n !== cur);
+  await card(page, async (c) => { await c._art._next(); }); await page.waitForTimeout(300);
+  const after = await page.evaluate(() => ({ ...(window.__resolved ?? {}) }));
+  ok('batch 50: once Home Assistant is back, a picture already looked up is looked up again before it is shown', !!other && (before[other] ?? 0) >= 1 && (after[other] ?? 0) === (before[other] ?? 0) + 1, { cur, other, before: before[other], after: after[other] });
+  await shut(page); }
+// ---- end batch 50 ----
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);
