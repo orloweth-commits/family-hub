@@ -42,8 +42,10 @@ export interface MapZoneConfig { name?: string; player: string }
 /** A room on the Music page's house view. `zones` splits one open room between speakers; `kids` makes it a bedroom that goes quiet at their bedtime; `stairs` draws a stairwell. */
 export interface MapRoomConfig { name?: string; player?: string; zones?: MapZoneConfig[]; size?: number; kids?: string[]; stairs?: boolean }
 export interface MapFloorConfig { name?: string; rooms: MapRoomConfig[] }
-/** (batch 73) see KidConfig.sign_off */
-export type SignOff = 'big' | 'jobs' | 'all';
+/** (batch 78) per section: each true holds that section's items whose tick pays something for a parent's yes */
+export interface SignOffSet { routine?: boolean; practice?: boolean; jobs?: boolean }
+/** (batch 73) see KidConfig.sign_off; (batch 78) the object form is the one Settings writes */
+export type SignOff = 'big' | 'jobs' | 'all' | SignOffSet;
 export interface KidConfig {
   name: string; colour: ColourSlot;
   /** the name this child's helpers were made under, when it is not his name now (Settings writes it when a child is renamed, so todo.<id>_chores, input_number.<id>_points and the rest stay his) */
@@ -96,8 +98,10 @@ export interface KidConfig {
   /** (batch 72) "First the routine, then the jobs": his practice and family jobs wait while the part of the day he is in has routine steps left (a missed
    *  earlier part never locks a later one; `@open` jobs, a running timer and a job a parent sent back never wait). Default true */
   routine_first?: boolean;
-  /** (batch 73) which of his ticks wait for a parent's yes (a phone's Approve, or the PIN here) before they count: `big` (default) jobs worth
-   *  approve.jobs_from points or more; `jobs` every family job too; `all` every job and routine step. Practice never waits. */
+  /** (batch 73) which of his ticks wait for a parent's yes (a phone's Approve, or the PIN here) before they count. Big jobs (worth
+   *  approve.jobs_from points or more) always do. (batch 78) `{ routine, practice, jobs }`: each true holds that section's items whose
+   *  tick pays something (points, a marble, a growth mark). The older words still read: `big` (default) none of the three, `jobs` family jobs, `all` routines and family jobs. An item's own
+   *  `@ask` (always) or `@noask` (never) wins over all of it. */
   sign_off?: SignOff;
   /** older mode: plainer words for a child who has outgrown stars and ranks: no rank names in his studio, his week open first, no pictures on the morning board,
    *  and his "Talk to a parent" never shows on the wall. Since 0.38.104 (batch 75) it no longer changes the layout of his page: every reading child has the

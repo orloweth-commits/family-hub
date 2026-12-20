@@ -1,5 +1,5 @@
 import { sameAuto, stamped } from './stamp';
-import type { FamilyHubConfig, Hass } from './types';
+import type { FamilyHubConfig, Hass, SignOff, SignOffSet } from './types';
 import { kidEntities } from './types';
 
 /* ------------------------------------------------------------------ *
@@ -30,11 +30,28 @@ export interface ApproveConfig {
 export const JOBS_FROM = 15;
 /** The points from which a ticked job waits for a parent; Infinity when no job does. */
 export const jobsFrom = (a: { jobs_from?: number } | undefined): number => { const n = a?.jobs_from ?? JOBS_FROM; return Number.isFinite(n) && n > 0 ? n : Infinity; };
-/** (batch 73) Whether a tick of this item waits for a parent, by the child's `sign_off` (big: worth `jobs_from` or more; jobs: every family job
- *  too; all: every job and routine step). Practice never waits. Whether it can ask a phone is `askReady`'s question; a caller with no phones
- *  set up waits for the PIN only when the child's own setting asked for more than big jobs. */
-export const waitsForParent = (c: { lane: string; pts: number }, signOff: string | undefined, a: { jobs_from?: number } | undefined): boolean =>
-  c.lane !== 'grow' && (signOff === 'all' || (signOff === 'jobs' && c.lane === 'job') || c.pts >= jobsFrom(a));
+/** (batch 78) A child's `sign_off` as its three sections. The older words: `big` (or none) none of them, `jobs` family jobs, `all` routines
+ *  and family jobs. */
+export const signOffSet = (s: SignOff | undefined): Required<SignOffSet> => {
+  if (s && typeof s === 'object') return { routine: s.routine === true, practice: s.practice === true, jobs: s.jobs === true };
+  return { routine: s === 'all', practice: false, jobs: s === 'jobs' || s === 'all' };
+};
+/** Why a tick of this item waits for a parent, or null when it does not:
+ *  - 'item': its own line says `@ask` (always). `@noask` (never) lets it through, big job or not.
+ *  - 'section': his switch for its section (routines, practice, family jobs) is on and the tick pays something: its points, a family job's
+ *    marble or a practice's growth mark (practice.ts' `awardData`). A routine step worth no points pays nothing, so the switches leave it
+ *    alone: a parent can still mark it Always.
+ *  - 'big': worth approve.jobs_from points or more (15 unless set; practice never counts as big, as before).
+ *  Whether it can ask a phone is `askReady`'s question; with no phones set up a caller waits for the PIN only for 'item' and 'section' (a
+ *  big job alone never did). (batch 73's rule, batch 78's form.) */
+export const waitWhy = (c: { lane: string; pts: number; ask?: boolean }, signOff: SignOff | undefined, a: { jobs_from?: number } | undefined): 'item' | 'section' | 'big' | null => {
+  if (c.ask === true) return 'item';
+  if (c.ask === false) return null;
+  const s = signOffSet(signOff), earns = c.pts > 0 || c.lane === 'job' || c.lane === 'grow'; // (the review) a 0-point job still drops a marble
+  if (earns && (c.lane === 'routine' ? s.routine : c.lane === 'grow' ? s.practice : s.jobs)) return 'section';
+  if (c.lane !== 'grow' && c.pts >= jobsFrom(a)) return 'big';
+  return null;
+};
 export const APPROVE_ID = 'family_hub_approve';
 export const ASK_LIST = 'todo.family_hub_asks';
 export const ASK_PREFIX = 'ask ';
@@ -155,7 +172,10 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       { variables: { jd: "{{ (jobs[cl]['items'] | selectattr('uid', 'eq', rec.uid) | map(attribute='description') | map('default', '', true) | map('string') | list) if (cl and yes and rec.list == cl and jobs is defined and jobs is mapping and cl in jobs) else [] }}" } },
       // (batch 36) the job's line without its paid mark (batch 35: "10 @paid:<day>" is a job worth 10); 'job ' first, so it is never a number
       { variables: { canjob: '{{ jd | count > 0 }}', jtext: "{{ 'job ' ~ ((jd | first | default('')) | regex_replace('\\s*@paid:\\S*', '') | trim) }}" } },
-      { variables: { jpts: "{{ 0 if '@grow' in jtext else ((jtext | regex_findall_index('\\+(\\d+)') | int(0)) if jtext is search('\\+\\d+') else (jtext[4:] | trim | int(0))) }}", jjar: "{{ 0 if ('@grow' in jtext or '@routine' in jtext) else 1 }}" } },
+      // (batch 78) a practice asked about pays its +N (as the panel has since batch 70) and its growth mark, never a marble
+      { variables: { jpts: "{{ (jtext | regex_findall_index('\\+(\\d+)') | int(0)) if jtext is search('\\+\\d+') else (jtext[4:] | trim | int(0)) }}", jgrow: "{{ 1 if '@grow' in jtext else 0 }}" } },
+      // (batch 78's review) a marble only for what the panel reads as a family job: @job, or points with no lane tag (util.ts' parseChore)
+      { variables: { jjar: "{{ 1 if ('@job' in jtext or ((jpts | int(0)) > 0 and '@grow' not in jtext and '@routine' not in jtext)) else 0 }}" } },
       // a chat asked for: either answer only marks it seen; nothing is spent, ticked or given
       { variables: { ischat: "{{ rec is mapping and rec.k == 'chat' }}" } },
       { variables: { verdict: "{{ 'ok' if (can or canjob or ischat) else ('short' if yes else 'no') }}" } },
@@ -168,13 +188,13 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       { variables: { usetick: "{{ canjob and own and has_value('script.fh_tick') }}", usespend: "{{ can and own and has_value('script.fh_spend') }}" } },
       { if: [{ condition: 'template', value_template: '{{ canjob }}' }], then: [
         { if: [{ condition: 'template', value_template: '{{ usetick }}' }],
-          then: [{ action: 'script.fh_tick', data: { list: '{{ cl }}', item: '{{ rec.uid }}', done: true, kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' }, response_variable: 'said', continue_on_error: true },
+          then: [{ action: 'script.fh_tick', data: { list: '{{ cl }}', item: '{{ rec.uid }}', done: true, kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: '{{ jgrow }}', reason: '{{ rec.name }}' }, response_variable: 'said', continue_on_error: true },
             // (the script leaves a job it could not pay ticked: the caller puts it back, as the panel does)
             { if: [{ condition: 'template', value_template: "{{ said is mapping and said.reason | default('') == 'not paid' }}" }],
               then: [{ action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'needs_action' }, continue_on_error: true }] }],
           else: [
             { action: 'todo.update_item', target: { entity_id: '{{ cl }}' }, data: { item: '{{ rec.uid }}', status: 'completed' } },
-            { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: 0, reason: '{{ rec.name }}' } }
+            { action: 'script.fh_add_points', data: { kid: '{{ rec.kid }}', points: '{{ jpts }}', lifetime: true, jar: '{{ jjar }}', grow: '{{ jgrow }}', reason: '{{ rec.name }}' } }
           ] }
       ] },
       { if: [{ condition: 'template', value_template: '{{ can }}' }], then: [

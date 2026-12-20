@@ -8,7 +8,7 @@ import { DOWN_SAY, houseUp, onHouse } from './house';
 export type Lane = 'routine' | 'job' | 'grow';
 export type Slot = 'am' | 'after' | 'bed' | 'any';
 export interface Chore { uid: string; summary: string; status: 'needs_action' | 'completed'; description?: string }
-export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** (batch 70) the day rule: `@days:mon,thu` (weekdays, 0 = Sunday), `@school`, `@weekly[:sat]` (the weekday it starts showing, Monday when none) */ days: number[]; school: boolean; weekly: number | null; /** shown done because it was paid this house week (its tick was reset at night) */ weekDone?: boolean; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean; /** (batch 72) `@open`: never waits for the routine (a job that happens at a set moment: setting the table, the bins) */ open?: boolean }
+export interface ParsedChore extends Chore { lane: Lane; slot: Slot; pts: number; minutes: number; /** (batch 70) the day rule: `@days:mon,thu` (weekdays, 0 = Sunday), `@school`, `@weekly[:sat]` (the weekday it starts showing, Monday when none) */ days: number[]; school: boolean; weekly: number | null; /** shown done because it was paid this house week (its tick was reset at night) */ weekDone?: boolean; /** a picture chosen for this job: an emoji at the start of its name, or @icon:🦷 in its description */ pic?: string; /** @song: a timed job that plays music until its time is up */ song?: boolean; /** (batch 72) `@open`: never waits for the routine (a job that happens at a set moment: setting the table, the bins) */ open?: boolean; /** (batch 78) `@ask` (true): its tick always waits for a parent; `@noask` (false): never, a big job too; none: as his setting */ ask?: boolean }
 
 const LEAD_PIC = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s+(?=\S)/u;
 /** (batch 35, R-028) A job's "paid" mark on its own line, after a space: `@paid:YYYY-MM-DD`, written by `script.fh_tick` once its payment
@@ -31,8 +31,11 @@ export const parseChore = (c: Chore): ParsedChore => {
   const lead = LEAD_PIC.exec(c.summary), tagged = /@icon[:=]\s*(\S+)/.exec(d);
   const r = dayRule(d);
   // (batch 70) practice pays its points too (its +N); it still adds no marble to the jar (practice.ts' tickData)
-  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), open: /(?:^|\s)@open(?=\s|$)/i.test(d), lane, slot, pts, minutes: mins ? Number(mins[1]) : 0, ...r };
+  return { ...c, summary: lead ? c.summary.slice(lead[0].length) : c.summary, pic: tagged?.[1] ?? lead?.[1], song: /@song/.test(d), open: /(?:^|\s)@open(?=\s|$)/i.test(d), ask: askTag(d), lane, slot, pts, minutes: mins ? Number(mins[1]) : 0, ...r };
 };
+
+/** (batch 78) An item's own choice: `@ask` true, `@noask` false, neither undefined (`@noask` wins if both were typed). */
+export const askTag = (d: string): boolean | undefined => /(?:^|\s)@noask(?=\s|$)/i.test(d) ? false : /(?:^|\s)@ask(?=\s|$)/i.test(d) ? true : undefined;
 
 /* ---------------- (batch 70) day rules ---------------- */
 

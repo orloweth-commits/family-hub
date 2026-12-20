@@ -181,7 +181,11 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
     if (c.speaker !== undefined && !/^media_player\.[a-z0-9_]+$/.test(String(c.speaker))) return `Family Hub: ${k.name ?? 'a child'}’s cues.speaker should be a speaker, e.g. media_player.sams_room`;
   }
   for (const k of (config.kids ?? []) as { name?: string; sign_off?: unknown }[]) {
-    if (k?.sign_off !== undefined && !['big', 'jobs', 'all'].includes(String(k.sign_off))) return `Family Hub: ${k.name ?? 'a child'}’s sign_off should be big, jobs or all`;
+    // (batch 78) the object form Settings writes: routine, practice and jobs, each true or false, and nothing else
+    const so = k?.sign_off, bad = `Family Hub: ${k?.name ?? 'a child'}’s sign_off should be big, jobs or all, or { routine, practice, jobs } each true or false`;
+    if (so === undefined) continue;
+    if (so && typeof so === 'object' && !Array.isArray(so)) { if (Object.entries(so).some(([key, v]) => !['routine', 'practice', 'jobs'].includes(key) || typeof v !== 'boolean')) return bad; continue; }
+    if (typeof so !== 'string' || !['big', 'jobs', 'all'].includes(so)) return bad;
   }
   const sl = (config as { screen_lock?: { times?: unknown } }).screen_lock;
   if (sl !== undefined) {

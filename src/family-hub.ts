@@ -48,7 +48,7 @@ import { haTerm, termEnds, termOn, termWords } from './term';
 import { HOL_THEMES, guessTheme, holNow, parseYmd, holOn, holScene, holSoon, holWords, holidayCss, loadHolidays, removeHoliday, saveHoliday, themeOf, type Holiday, type HolTheme } from './holiday';
 import { DINNER_MAX, dinnerClean, dinnersReady, loadDinners, setDinner, toBuy, ymdOf, type Dinner } from './dinner';
 import { NOTE_MAX, NOTICED, holdNote, leaveNote, noteClean, notesReady, releaseNotes } from './noticed';
-import { answerAsk, approveOn, askList, askPhones, askParse, askReady, haApprove, openAsks, type Ask } from './approve';
+import { answerAsk, approveOn, askList, askPhones, askParse, askReady, ASK_LIST, haApprove, newAskId, openAsks, sendAsk, signOffSet, waitWhy, type Ask } from './approve';
 import { BEAT_MS, USE_FLUSH_MS, UseLog, agoWords, calHealth, calWarning, haTrust, isWall, restoreCalls, snapParse, snapText, snapshotOf, useTotals, type HaTrust } from './trust';
 import { BINS, isBin, isPrivate, askByChild, askFor, calShows, kidEntities, num, slotVar, type CalEvent, type CalendarConfig, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type PersonConfig } from './types';
 import {
@@ -56,7 +56,7 @@ import {
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
 import { nudge, type HoldsWords } from './nudge';
 import { dueToday, setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
-import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
+import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, practiceDoneLine, practiceWaitLine, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
 const FREE_DAY = html`<svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -98,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.116';
+const VERSION = '0.38.117';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -305,7 +305,7 @@ export class FamilyHubCard extends LitElement {
   static digest = { haDigest };
   /** the automation that hears a phone's Approve or Not yet (approve.ts), built from this configuration; null when no phone is named */
   approveSetup(): Record<string, unknown> | null { return haApprove(this._config); }
-  static approve = { haApprove, askParse };
+  static approve = { haApprove, askParse, waitWhy, signOffSet };
   /* ---------------- approvals: what the children's pages need, and the bell (approve.ts) ---------------- */
   private _asksFor?: FamilyHubConfig; private _asksObj?: { notify: string[]; list: string; jobs_from?: number };
   /** one object for as long as the configuration stands, so a child's page is not redrawn for it */
@@ -2048,8 +2048,28 @@ export class FamilyHubCard extends LitElement {
       keepTimer(e.slug, null); retryAt.delete(e.slug);
       // (batch 70) a practice that is no longer today's (its day rule) or already done this week is not ticked or paid by its timer
       if (c && dueToday(c) !== 'show') return;
-      let ticked = false;
-      if (kind === 'practice' && c && c.status !== 'completed') {
+      let ticked = false, asked: 'asked' | 'nophone' | 'pin' | '' = '';
+      // (batch 78, the owner's ask) a practice that waits for a parent (his Practice switch, or its own @ask) is not paid by its end: the
+      // end asks the parents' phones (once: an open ask for it is not sent again) and the job stays unticked until the yes. With no phones
+      // set up it is left for a parent to tick (his page asks for the PIN); with no PIN set either nothing guards it (batch 73's rule), so
+      // it is paid as before. A parent's own screen is a parent's yes. A send that fails is tried again in 30 s, five times at most, as a
+      // refused tick is; after the fifth it is left for a parent to tick, and his page says so
+      const why = kind === 'practice' && c && c.status !== 'completed' && !ownDevice() ? waitWhy(c, k.sign_off, this._config.approve) : null;
+      if (why && c) {
+        const a = this._config.approve, phone = askReady(h, a);
+        if (phone) {
+          try {
+            const open = await inTime(openAsks(h, a!.list ?? ASK_LIST));
+            const n = open.some((x) => x.k === 'job' && x.uid === c.uid) ? 1 : await inTime(sendAsk(h, a!, { v: 1, id: newAskId(), k: 'job', kid: e.slug, who: k.name, name: c.summary, cost: c.pts, t: Date.now(), list: e.chores, uid: c.uid }));
+            endTries.delete(p.uid); asked = n ? 'asked' : 'nophone';
+          } catch {
+            const n = (endTries.get(p.uid) ?? 0) + 1; endTries.set(p.uid, n);
+            if (n < 5) { if (!keptTimer(e.slug)) keepTimer(e.slug, p); retryAt.set(e.slug, Date.now() + 30_000); return; }
+            endTries.delete(p.uid); asked = 'pin';
+          }
+        } else if (why !== 'big' && this._config.parent_pin) asked = 'pin';
+      }
+      if (!asked && kind === 'practice' && c && c.status !== 'completed') {
         // (batch 35, R-028) one act: ticked and paid, or put back (the card, not the script, puts it back). Not done: the timer is kept
         // (unless a new one has been started meanwhile) and the end tried again in 30 s; a repeat that finds it done and paid does nothing
         // A put-back (nothing was paid) is tried again in 30 s, five times at most; an end that may still land (SlowError) is not tried
@@ -2064,14 +2084,15 @@ export class FamilyHubCard extends LitElement {
       }
       // a song's end is the music stopping: the pause is sent (not when found late: something else may be playing there by then), and nothing is added to it
       if (kind === 'song') { if (!late) this._tidySong(k, 0); }
-      else if ((kind === 'wedge' || ticked) && !late) this._endSound(k);
-      const page = this.renderRoot.querySelector('fh-kid') as (HTMLElement & { kid?: KidConfig; timerEnded?: (x: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean }) => void }) | null;
-      if (page?.kid?.name === k.name && page.timerEnded) { if (!(late && kind === 'wedge')) page.timerEnded({ kind, uid: p.uid, mins: p.mins, ticked }); return; }
+      else if ((kind === 'wedge' || ticked || asked) && !late) this._endSound(k);
+      const page = this.renderRoot.querySelector('fh-kid') as (HTMLElement & { kid?: KidConfig; timerEnded?: (x: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean; asked?: 'asked' | 'nophone' | 'pin' | '' }) => void }) | null;
+      if (page?.kid?.name === k.name && page.timerEnded) { if (!(late && kind === 'wedge')) page.timerEnded({ kind, uid: p.uid, mins: p.mins, ticked, asked }); return; }
       // his page is shut: the starter's line is the card's toast (spoken only where his cues are on, as on his page; nothing when found late);
       // the rest waits for his page
       if (kind === 'wedge') { if (!late) { const m = c && c.status !== 'completed' ? 'Two minutes done. You’ve started: keep going!' : 'Two minutes done. Nice start.'; this._say(m); if (k.cues?.on) say(m); } }
       else if (kind === 'song') tell(e.slug, { msg: 'Time’s up! All done? Tick it off.', at: Date.now(), uid: p.uid });
-      else if (ticked) tell(e.slug, { msg: `Practice done – ${p.mins} minutes. Sounding good!`, at: Date.now(), ticked: true });
+      else if (ticked) tell(e.slug, { msg: practiceDoneLine(p.mins), at: Date.now(), ticked: true });
+      else if (asked) tell(e.slug, { msg: practiceWaitLine(p.mins, asked), at: Date.now(), uid: p.uid });
     } finally { paying.delete(p.uid); }
   }
   /** One sound of the "done" class at that child's own level, whichever page is open: Soft at most in wind-down and in quiet hours, none

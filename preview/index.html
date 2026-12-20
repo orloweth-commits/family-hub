@@ -446,6 +446,9 @@ if (q.get('asks') || q.get('note') || q.get('noteseen')) { const t0 = Date.now()
 // &house=1: the preview shaped as the house is (plan section 3, item 6): a private lock on every day, a full week, the house's eight short
 // usuals, a named treat in the jar, and the voices only as a list (the house has no voice.voice: 0.38.28)
 if (q.get('privev')) el.setConfig({ ...el._config, private: [...(el._config.private ?? []), 'physio', 'orthodontist'] });
+// (batch 78) &so=<child>:<sections> (repeatable): that child's sign_off, e.g. &so=0:practice,routine (the object form Settings writes),
+// &so=0:none (every section off) or &so=1:jobs (the older words)
+if (q.getAll('so').length) { const n = JSON.parse(JSON.stringify(el._config)); for (const v of q.getAll('so')) { const [i, w] = v.split(':'); const k = n.kids[Number(i)]; if (!k) continue; k.sign_off = ['big', 'jobs', 'all'].includes(w) ? w : Object.fromEntries(['routine', 'practice', 'jobs'].map((x) => [x, (w ?? '').split(',').includes(x)])); } el.setConfig(n); }
 // (batch 24b) window.__behind(id, state, attributes): another screen has written this helper; only a fresh read sees it.
 window.__behind = (id, state, attributes = {}) => { (window.__behindStates ??= {})[id] = { entity_id: id, state, attributes, last_changed: new Date().toISOString() }; };
 // (batch 24b) &medscript=1: the house has script.fh_med_record. It answers as the real one does (never a thrown error for a refusal):
