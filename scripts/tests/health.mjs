@@ -25,8 +25,9 @@ const AU = [{ name: 'Microsoft James - English (Australia)', lang: 'en-AU', loca
 /** `media`: this screen's cameras and microphones and whether the site may use them (0.38.36's two rows); by default one of each,
  *  allowed, as the kitchen panel has. `gum` is what opening the camera gives: a label (a working camera) or an error's name. */
 const MEDIA = { cams: 1, mics: 1, cam: 'granted', mic: 'granted', gum: 'USB Camera (0c45:636b)' };
-const open = async (qs, { net = true, before = null, time = '2026-11-10T16:20', w = 1920, h = 1080, voices = AU, media = {} } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
+/** `tz`: this screen's own time zone (batch 49's "Its clock"); the preview's Home Assistant is in Australia/Perth. */
+const open = async (qs, { net = true, before = null, time = '2026-11-10T16:20', w = 1920, h = 1080, voices = AU, media = {}, tz = 'Australia/Perth' } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: tz, locale: 'en-AU', hasTouch: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.route(/cdn\.jsdelivr\.net|api\.rainviewer\.com/, (r) => (net ? r.fulfill({ status: 200, body: 'ok' }) : r.abort('internetdisconnected')));
@@ -228,11 +229,11 @@ for (const [label, qs, media, id, mark, re] of [
   ok('with no PIN set yet, Health can be read (as Advanced can)', await S(page, (s) => s._pane === 'health' && s.shadowRoot.querySelectorAll('.hrow').length > 10), await S(page, (s) => s._pane));
   await page.context().close(); }
 
-// 6b. this screen's own voice (0.38.28): named in the voice group; Australian or British a tick, American or none worth a look.
+// 6b. this screen's own voice (0.38.28; since batch 49 in "This screen", not the voice group): Australian or British a tick, American or none worth a look.
 // The list is read whenever the sheet asks again, so a voice that loads later is seen.
 { const page = await open(`page=planner&${WIRED}`); await health(page);
-  const r = await row(page, 'ownvoice'), g = await S(page, (s) => [...s.shadowRoot.querySelectorAll('.scard[data-group="voice"] .hrow')].map((x) => x.dataset.row));
-  ok('the voice group names this screen’s own voice: Australian, a tick', r?.mark === 'ok' && r.words === 'James - English (Australia) (Australian): it speaks when the house voice can’t.' && g.join(',') === 'voice,allowance,ownvoice', [r, g]);
+  const r = await row(page, 'ownvoice'), g = await S(page, (s) => [...s.shadowRoot.querySelectorAll('.scard[data-group="voice"] .hrow')].map((x) => x.dataset.row)), sc = await S(page, (s) => [...s.shadowRoot.querySelectorAll('.scard[data-group="screen"] .hrow')].map((x) => x.dataset.row));
+  ok('“This screen” names this screen’s own voice: Australian, a tick (batch 49 moved it from the voice group)', r?.mark === 'ok' && r.words === 'James - English (Australia) (Australian): it speaks when the house voice can’t.' && g.join(',') === 'voice,allowance' && sc.includes('ownvoice'), [r, g, sc]);
   await page.context().close(); }
 for (const [label, vs, mark, re] of [
   ['an American voice first in the list, a British one later: the British one, a tick', [{ name: 'Google US English', lang: 'en-US', localService: false }, { name: 'Microsoft Hazel - English (United Kingdom)', lang: 'en-GB', localService: true }], 'ok', /^Hazel - English \(United Kingdom\) \(British\): it speaks when the house voice can’t\. No Australian voice on this screen\.$/],
@@ -367,6 +368,66 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
       a?.mark === 'warn' && /^Each spend is two calls, so a failed second one can leave a reward owed without its points taken\. In Home Assistant: add the script fh_spend /.test(a?.words ?? '') && b?.mark === 'ok' && b?.words === 'A spend and its reward are one act (the script fh_spend).' && g.includes('autos'), { a, b, g });
   } catch (e) { ok(`36: Spending points (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
 // ---- end batch 36 ----
+
+// ---- batch 49 (R-127, R-023, R-131, R-021, R-011): two honest rows. "Scripts and automations" says each script the panel calls is there, each
+//      helper and list answers, each automation it writes is switched on, and Ask's helper cannot control the house; "This screen" says who it is
+//      signed in as, how its clock stands against Home Assistant's time zone, and names its two voices ----
+{ const line = async (name, fn) => { try { await fn(); } catch (e) { ok(`49: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  const once = async (qs, opt, ids) => { const page = await open(`page=planner&${WIRED}${qs}`, opt); await health(page); const out = {}; for (const id of ids) out[id] = await row(page, id); out.sum = await summary(page); await page.context().close(); return out; };
+  await line('Scripts', async () => {
+    const a = await once('', {}, ['scripts']), b = await once('&noscript=fh_add_points', {}, ['scripts']);
+    ok('49 (R-127): “Scripts”: with every script there, a tick that counts them and says which the panel does without; with the add-points script absent, not working, and the row names it and what it is for (main: no such row)',
+      a.scripts?.mark === 'ok' && a.scripts.words === 'All 4 the panel calls are there. Not there, so the panel does without: script.fh_med_record (one record of a dose, whichever screen writes it).'
+      && b.scripts?.mark === 'bad' && b.scripts.words.startsWith('Not in Home Assistant: script.fh_add_points (the points for a tick, a spend and the end of term). A tap that needs it fails until it is back.') && /Scripts \(scripts and automations\)/.test(b.sum?.text ?? ''), { a: a.scripts, b: b.scripts, sum: b.sum });
+  });
+  await line('Helpers and lists', async () => {
+    const page = await open(`page=planner&${WIRED}`); await health(page); const a = await row(page, 'helpers');
+    // a list Home Assistant no longer has, and a helper that is there but cannot be read (pushed as a new states object)
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'), S = { ...c.hass.states }; delete S['todo.rewards_owed']; S['input_number.family_jar'] = { ...S['input_number.family_jar'], state: 'unavailable' }; c.hass = { ...c.hass, states: S }; });
+    await again(page); const b = await row(page, 'helpers'); await page.context().close();
+    ok('49 (R-127): “Helpers and lists”: all answering is a tick with their count; a list that is gone and a helper that cannot be read are each named with what they are for, worth a look (main: no such row)',
+      a?.mark === 'ok' && /^All \d+ answer\.$/.test(a.words) && b?.mark === 'warn'
+      && b.words === 'Not in Home Assistant: todo.rewards_owed (rewards to hand over). There, but could not be read just now: input_number.family_jar (the family jar). What each is for does not work until Home Assistant has it.', { a, b });
+  });
+  await line('an automation switched off', async () => {
+    const a = await once('', {}, ['autos']), b = await once('&approveauto=off', {}, ['autos']);
+    ok('49 (R-127): “Scripts and automations”: an automation the card writes that is switched off in Home Assistant is named, worth a look, and for Approve from a phone the row says a child’s ask now asks for the PIN at the wall (main: a tick)',
+      a.autos?.mark === 'ok' && !/Switched off/.test(a.autos.words) && b.autos?.mark === 'warn'
+      && / Switched off in Home Assistant, so it does nothing: Approve from a phone\. Until Approve from a phone is there and on, a child’s ask is not sent to the phones: it asks for the PIN at the wall\./.test(b.autos.words), { a: a.autos, b: b.autos });
+  });
+  await line('Ask and the house', async () => {
+    const a = await once('', {}, ['ask']), b = await once('&control=typed', {}, ['ask']), c = await once('&control=spoken', {}, ['ask']);
+    ok('49 (R-023): “Ask and the house”: a helper that cannot control the house, typed or spoken, is a tick; a stand-in helper that can is worth a look and named, and so is another helper answering the spoken questions (main: no such row)',
+      a.ask?.mark === 'ok' && a.ask.words === 'Ask’s helper cannot control the house, typed or spoken.'
+      && b.ask?.mark === 'warn' && b.ask.words.startsWith('Ask’s helper (conversation.demo_chat) can control the house:') && /In Home Assistant: open that helper’s own settings/.test(b.ask.words)
+      && c.ask?.mark === 'warn' && c.ask.words.startsWith('A spoken question is answered by another helper (conversation.demo), which can control the house; a typed one is not.'), { a: a.ask, b: b.ask, c: c.ask });
+  });
+  await line('Its sign-in', async () => {
+    const a = await once('', {}, ['admin']), b = await once('&admin=0', {}, ['admin']), c = await once('&admin=0&wall=1', {}, ['admin']);
+    ok('49 (R-131): “Its sign-in”: an administrator reads so; a screen that is not reads so, with what it cannot do; the wall panel signed in as one is worth a look (main: no such row)',
+      a.admin?.mark === 'ok' && a.admin.words === 'Signed in as Alex, an administrator: this screen can save Settings and write the automations.'
+      && b.admin?.mark === 'ok' && b.admin.words === 'Signed in as Panel, who is not an administrator: this screen cannot save Settings and cannot write or check the automations.'
+      && c.admin?.mark === 'warn' && c.admin.words.endsWith(' The wall panel also chooses the night’s pictures and checks the nightly artwork, which need an administrator.'), { a: a.admin, b: b.admin, c: c.admin });
+  });
+  await line('Its clock', async () => {
+    const a = await once('', {}, ['clock']), b = await once('', { tz: 'Australia/Sydney' }, ['clock']), c = await once('', { tz: 'Asia/Singapore' }, ['clock']), d = await once('', { tz: 'Australia/Adelaide' }, ['clock']);
+    ok('49 (R-011, R-021): “Its clock”: in Home Assistant’s time zone, a tick; a page opened in another zone shows the clock warning with how far and which way; a zone of another name at the same time is a tick (main: no such row)',
+      a.clock?.mark === 'ok' && a.clock.words === 'In Home Assistant’s time zone (Australia/Perth).'
+      && b.clock?.mark === 'warn' && b.clock.words === '3 hours ahead of Home Assistant’s (this screen is in Australia/Sydney, the house in Australia/Perth): “today”, the medicine times, bin night and a new event’s time can be wrong on this screen. Set this device’s time zone to the house’s.'
+      && c.clock?.mark === 'ok' && c.clock.words === 'In Asia/Singapore: the same time as Home Assistant’s (Australia/Perth).'
+      && d.clock?.mark === 'warn' && d.clock.words.startsWith('2 hours 30 min ahead of Home Assistant’s '), { a: a.clock, b: b.clock, c: c.clock, d: d.clock });
+  });
+  await line('This screen’s own voice', async () => {
+    const NET = [{ name: 'Google UK English Female', lang: 'en-GB', localService: false }, { name: 'Microsoft David - English (United States)', lang: 'en-US', localService: true }];
+    const OK = [{ name: 'Google UK English Female', lang: 'en-GB', localService: false }, { name: 'Microsoft James - English (Australia)', lang: 'en-AU', localService: false }, { name: 'Microsoft Hazel - English (United Kingdom)', lang: 'en-GB', localService: true }];
+    const a = await once('', { voices: NET }, ['ownvoice']), b = await once('', { voices: OK }, ['ownvoice']), c = await once('', { voices: [NET[0]] }, ['ownvoice']);
+    ok('49 (R-011): “This screen’s own voice” names both voices, the browser’s first choice and the one that lives on the screen, and is worth a look when the one on the screen is neither Australian nor British (main: a tick that names only the first)',
+      a.ownvoice?.mark === 'warn' && a.ownvoice.words === 'Google UK English Female (British, made on the internet): it speaks when the house voice can’t. With the network away David - English (United States) (American), which lives on this screen, speaks instead. The voice on this screen is neither Australian nor British. Add the English (Australia) speech pack.'
+      && b.ownvoice?.mark === 'ok' && b.ownvoice.words === 'James - English (Australia) (Australian, made on the internet): it speaks when the house voice can’t. With the network away Hazel - English (United Kingdom) (British), which lives on this screen, speaks instead.'
+      && c.ownvoice?.mark === 'warn' && /With the network away no English voice lives on this screen, so the browser chooses\. Add the English \(Australia\) speech pack\.$/.test(c.ownvoice.words), { a: a.ownvoice, b: b.ownvoice, c: c.ownvoice });
+  });
+}
+// ---- end batch 49 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 if (fails.length) console.log('failed:\n - ' + fails.join('\n - '));

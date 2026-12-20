@@ -47,8 +47,19 @@ export const askList = (cfg: FamilyHubConfig | undefined): string => cfg?.approv
 export const askPhones = (cfg: FamilyHubConfig | undefined): string[] => [...new Set((cfg?.approve?.notify ?? []).filter((n) => NOTIFY.test(n)))];
 /** Approvals are wanted (a phone is named). Whether they can work yet also needs the list: see `askReady`. */
 export const approveOn = (cfg: FamilyHubConfig | undefined): boolean => askPhones(cfg).length > 0;
-export const askReady = (hass: Hass | undefined, a: { notify?: string[]; list?: string; jobs_from?: number } | undefined): boolean => !!a && (a.notify ?? []).length > 0 && !!hass?.states[a.list ?? ASK_LIST];
-export const approveEntity = (hass: Hass | undefined): string | undefined => Object.keys(hass?.states ?? {}).find((e) => e.startsWith('automation.') && hass!.states[e].attributes.id === APPROVE_ID);
+/** (batch 49, R-127) Also needs the automation that answers the phones to be there and switched on: without it a parent's Approve does
+ *  nothing, so the ask is not sent and the caller falls back to the PIN at the wall. */
+export const askReady = (hass: Hass | undefined, a: { notify?: string[]; list?: string; jobs_from?: number } | undefined): boolean => !!a && (a.notify ?? []).length > 0 && !!hass?.states[a.list ?? ASK_LIST] && approveLive(hass);
+// (batch 49) asked on every draw of the bell and of each child's page: the entity found last time is tried first (an automation keeps its
+// entity id), and the whole list is searched only while there is none
+let approveAt: string | undefined;
+export const approveEntity = (hass: Hass | undefined): string | undefined => {
+  const S = hass?.states; if (!S) return undefined;
+  if (approveAt && S[approveAt]?.attributes.id === APPROVE_ID) return approveAt;
+  return (approveAt = Object.keys(S).find((e) => e.startsWith('automation.') && S[e].attributes.id === APPROVE_ID));
+};
+/** (batch 49, R-127) The approvals automation is in Home Assistant and switched on. */
+export const approveLive = (hass: Hass | undefined): boolean => { const e = approveEntity(hass); return !!e && hass!.states[e]?.state === 'on'; };
 
 export const newAskId = (): string => 'a' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 export const askText = (a: Ask): string => ASK_PREFIX + JSON.stringify(a);

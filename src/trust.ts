@@ -240,3 +240,23 @@ export const haTrust = (cfg: FamilyHubConfig, owedEntity = 'todo.rewards_owed', 
   }
   return out;
 };
+
+/* ---------------- this screen's clock against Home Assistant's (batch 49 of the December review, R-011, R-021) ---------------- */
+// Every "is it today?" on the panel is asked of the screen's own clock. A screen in another time zone (a phone carried interstate, a wall
+// PC set up in the wrong zone) can read the wrong day for medicine, bins, today and new events: the health sheet says so in "This screen".
+
+/** How many minutes a time zone is ahead of UTC at a moment; null when the browser does not know the zone. */
+export const zoneOffset = (zone: string, at: number): number | null => {
+  try {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(at));
+    const n = (t: string): number => Number(p.find((x) => x.type === t)?.value ?? 0);
+    return Math.round((Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute')) - Math.floor(at / 60_000) * 60_000) / 60_000);
+  } catch { return null; }
+};
+/** This screen's time zone, and how far its clock stands from the house's: minutes ahead (+) or behind (−). Null when either zone is not known. */
+export const clockGap = (houseZone: string | undefined, at: number, mine?: string): { mine: string; gap: number } | null => {
+  let z = mine; try { z ??= Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* not known */ }
+  if (!houseZone || !z) return null;
+  const a = zoneOffset(z, at), b = zoneOffset(houseZone, at);
+  return a === null || b === null ? null : { mine: z, gap: a - b };
+};
