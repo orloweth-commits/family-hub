@@ -1,4 +1,5 @@
 import type { Hass, HassEntity, KidConfig } from './types';
+import { isTvSound } from './media';
 
 /* ------------------------------------------------------------------ *
  * Music helpers. When Music Assistant is installed its players are used
@@ -32,6 +33,58 @@ export const findRoom = (h: Hass, list: HassEntity[], id?: string): HassEntity |
   const name = String(h.states[id]?.attributes.friendly_name ?? '').toLowerCase().trim();
   return list.find((p) => p.entity_id === id) ?? (name ? list.find((p) => String(p.attributes.friendly_name ?? '').toLowerCase().trim() === name) : undefined);
 };
+
+/* (batch 77) What a room is really playing. Where Music Assistant runs, a speaker is in Home Assistant twice: Music Assistant's player, which
+ * knows only what Music Assistant plays, and the speaker's own (Sonos, a HomePod's Apple TV entity), which reports whatever it plays: music from
+ * the Sonos app, asked of Siri, or sent from a phone by AirPlay. Every place that asks "is this room playing?" asks roomNow. Nothing polls:
+ * Home Assistant pushes each entity's changes. */
+const MP = 'media_player.';
+const isMa = (h: Hass, id: string): boolean => platform(h, id) === 'music_assistant';
+const named = (s?: HassEntity): string => String(s?.attributes.friendly_name ?? '').toLowerCase().trim();
+/** Not music: a film, a show, a game or an app on a television (an Apple TV), or the TV's own sound through a speaker (batch 9). */
+const NOT_MUSIC = /video|movie|tvshow|episode|season|channel|game|app$/i;
+export const isMusic = (s?: HassEntity): boolean => !!s && !isTvSound(s) && !NOT_MUSIC.test(String(s.attributes.media_content_type ?? ''));
+const twinCache = new WeakMap<object, { n: number; at: Map<string, string[]> }>();
+/** A Music Assistant player's twins: the speaker's own players on the same device where Home Assistant says so, else of the same name
+ *  (findRoom's rule). Never one of another name: a guess across rooms would show one room's music in another. */
+export const twinsOf = (h: Hass, ma: string): string[] => {
+  const n = Object.keys(h.states).length; let c = twinCache.get(h.states);
+  if (!c || c.n !== n) { c = { n, at: new Map() }; twinCache.set(h.states, c); }
+  let t = c.at.get(ma);
+  if (!t) {
+    const dev = h.entities?.[ma]?.device_id, name = named(h.states[ma]);
+    t = Object.keys(h.states).filter((id) => id.startsWith(MP) && id !== ma && !isMa(h, id) && ((!!dev && h.entities?.[id]?.device_id === dev) || (!!name && named(h.states[id]) === name)));
+    c.at.set(ma, t);
+  }
+  return t;
+};
+/** The Music Assistant player that is this speaker's twin, if there is one. */
+export const maOf = (h: Hass, id: string): string | undefined => isMa(h, id) ? id : maPlayers(h).find((p) => twinsOf(h, p.entity_id).includes(id))?.entity_id;
+const on = (s: HassEntity): boolean => s.state === 'playing' || s.state === 'buffering';
+export interface RoomNow { /** what to show */ show: HassEntity; /** where its Pause and volume go */ to: string; /** started outside the panel (its Music Assistant copy is not playing it) */ outside: boolean }
+/** What a room is playing, asked by either of its players' ids. Music Assistant's copy wins while it plays (one title, no flicker between two);
+ *  else a twin playing music; else Music Assistant's paused music; else a twin paused on music of its own (a twin paused on Music Assistant's
+ *  last song is that song left behind, not outside music); else the player asked about, as it is (the TV's sound stays the TV's: batch 9). */
+export const roomNow = (h: Hass, id: string): RoomNow | undefined => {
+  const base = h.states[id]; if (!base) return undefined;
+  const ma = maOf(h, id), m = ma ? h.states[ma] : undefined;
+  if (!ma || !m || m.state === 'unavailable') return { show: base, to: id, outside: false };
+  const own = [...(id === ma ? [] : [id]), ...twinsOf(h, ma).filter((x) => x !== id)].map((x) => h.states[x]).filter((s): s is HassEntity => !!s && s.state !== 'unavailable' && isMusic(s));
+  if (on(m)) return { show: m, to: ma, outside: false };
+  const playing = own.find(on); if (playing) return { show: playing, to: playing.entity_id, outside: true };
+  if (m.state === 'paused') return { show: m, to: ma, outside: false };
+  const left = String(m.attributes.media_title ?? ''), paused = own.find((s) => s.state === 'paused' && String(s.attributes.media_title ?? '') !== left);
+  if (paused) return { show: paused, to: paused.entity_id, outside: true };
+  return { show: base, to: id, outside: false };
+};
+/** A twin's music reported before its title (a HomePod given music by AirPlay names it a moment later): said plainly until the title comes. */
+export const PHONE_SAYS = 'Playing from a phone';
+export const fromPhone = (s?: HassEntity): boolean => /airplay/i.test(`${s?.attributes.app_id ?? ''} ${s?.attributes.source ?? ''}`);
+/** The mark on a room, the player and the planner's rail when its music was started outside the panel (the glossary's words). */
+export const OUTSIDE = 'Started elsewhere';
+/** What a twin can be asked to do (its supported_features). */
+export const can = (s: HassEntity | undefined, bit: number): boolean => !!s && (Number(s.attributes.supported_features) & bit) !== 0;
+export const F_SEEK = 2, F_VOLUME = 4, F_PREV = 16, F_NEXT = 32, F_SHUFFLE = 32768, F_REPEAT = 262144;
 
 /** A child's own speaker: `speaker:` in their config, else the room whose name contains theirs. */
 export const kidSpeaker = (h: Hass, kid: KidConfig, list: HassEntity[]): HassEntity | undefined => {

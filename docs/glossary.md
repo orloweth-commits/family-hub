@@ -143,6 +143,11 @@ A toast is a sentence and ends with a full stop.
 |---|---|---|
 | Tap to talk | Say it, Speak | Where the panel listens. |
 | Call | Say it, Announce | Where the panel speaks into a room. |
+| Started elsewhere | Outside music | (Batch 77) The mark on a Music room's tile, the player and the planner's rail when the music was started on the speaker itself (the Sonos app, Siri, a phone by AirPlay), not from the panel. Its Pause and volume go to the speaker's own player. |
+| Playing from a phone | | (Batch 77) A room's title while music sent to it by AirPlay has not yet named itself. |
+| Music started elsewhere can’t be moved (shared with another room, pinned to a shelf) from here. | | (Batch 77) Said when that music is carried to another room, spread to the whole house or pinned: it is the speaker's, not Music Assistant's. |
+| (Room) can’t do that from here. | | (Batch 77) A skip, seek, shuffle or repeat that the speaker's own player does not offer, for music started elsewhere. |
+| (Room) is playing music started elsewhere. | | (Batch 77) Up next for such a room, with no rows: what comes next is known only for music started from the panel. |
 
 ## Weather
 

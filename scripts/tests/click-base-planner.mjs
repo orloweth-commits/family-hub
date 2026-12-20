@@ -490,4 +490,26 @@ await section('batch 48a (R-107): a waiting control takes no second press', asyn
 });
 // ---- end batch 48a ----
 
+// ---- batch 77 (the owner's ask of 20 Dec): the rail's player shows what its room is really playing ----
+// The main player set to Music Assistant's Lounge (idle) and the Sonos's own player playing music started on it: the rail shows that music
+// with the mark "Started elsewhere", and its Pause goes to the Sonos's own player, one press at a time (batch 48a's rule).
+await section('batch 77: the rail’s player shows what its room is really playing', async () => {
+  const line = (name, cond, got) => console.log(`${name}:`, typeof got === 'string' ? got : JSON.stringify(got ?? ''), ok(!!cond));
+  const wrap = async (names, fn) => { let p; try { p = await fn((x) => { p = x; return x; }); } catch (e) { for (const n of names) line(n, false, String(e?.message ?? e).split('\n')[0].slice(0, 160)); } finally { await p?.context().close().catch(() => {}); } };
+  const setUp = async (p) => { await p.evaluate(() => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, music_player: 'media_player.lounge_room_sonos' }); c._page = 'planner';
+    const id = 'media_player.lounge_room_sonos_own', k = c.hass.states[id]; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...k, state: 'playing', attributes: { ...k.attributes, media_title: 'Song A', media_artist: 'Band A', media_content_type: 'music' } } } }; }); await p.waitForTimeout(600); };
+  const NP = 'family-hub-card aside .np', PP = 'family-hub-card aside button.round';
+  const E = '77: the main player is Music Assistant’s Lounge (idle) and the Sonos’s own player plays “Song A”: the rail reads “Song A”, “Band A” and “Started elsewhere”, with Pause';
+  await wrap([E], async (keep) => { const p = keep(await openAt(1920, 1080, 'look=glass&page=planner&outside=lounge_room_sonos')); await setUp(p);
+    const words = (await p.locator(NP).innerText({ timeout: 3000 })).replace(/\s+/g, ' ').trim(), btn = await p.locator(PP).getAttribute('aria-label', { timeout: 3000 });
+    line(E, /Song A/.test(words) && /Band A/.test(words) && /Started elsewhere/.test(words) && btn === 'Pause', { words, btn }); return p; });
+  const F = '77 (48a’s rule on it): with answers taking 1.5 s, two presses 400 ms apart on that Pause send one “media_play_pause”, to the Sonos’s own player, and none to Music Assistant’s';
+  await wrap([F], async (keep) => { const p = keep(await openAt(1920, 1080, 'look=glass&page=planner&outside=lounge_room_sonos&slow=1500')); await setUp(p);
+    await p.evaluate(() => { window.__calls = []; }); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 3000));
+    await p.locator(PP).click({ timeout: 3000 }); await p.clock.runFor(400); await p.locator(PP).click({ timeout: 3000 }); await p.clock.runFor(3200);
+    const sent = await p.evaluate(() => (window.__calls ?? []).filter((c) => /media_play_pause/.test(c)));
+    line(F, sent.length === 1 && /media_player\.lounge_room_sonos_own /.test(sent[0]), sent); return p; });
+});
+// ---- end batch 77 ----
+
 await finish();
