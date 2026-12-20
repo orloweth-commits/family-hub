@@ -68,13 +68,17 @@ export const readAutos = async (hass: Hass): Promise<HeldAutos> => {
   return out;
 };
 
-export interface AutoState { def: AutoDef; state: 'same' | 'changed' | 'missing'; by: string }
+export interface AutoState { def: AutoDef; state: 'same' | 'changed' | 'missing'; by: string; /** (batch 49, R-127) there, but switched off in Home Assistant: it does nothing until it is switched on again */ off: boolean }
+/** An automation's entity, by the id it was written under (the nightly artwork's, which has none on its state, by its name). */
+const autoEntity = (hass: Hass | undefined, def: AutoDef): string | undefined => (def.key === 'nightly' ? nightlyEntity(hass)
+  : Object.keys(hass?.states ?? {}).find((e) => e.startsWith('automation.') && hass!.states[e].attributes.id === def.id));
 /** Each automation the card writes (or that was installed by hand from what it gives), as it stands. Skipped: one it would not write
  *  and Home Assistant does not hold. */
 export const autoStates = (hass: Hass | undefined, cfg: FamilyHubConfig, held: HeldAutos): AutoState[] => AUTOS.flatMap((def) => {
   const h = held[def.key] ?? null, want = autoWant(def.key, hass, cfg, h);
   if (!want) return [];
-  return [{ def, state: !h ? 'missing' : sameAuto(h, want, def.key === 'cues') ? 'same' : 'changed', by: stampOf(h) }];
+  const e = h ? autoEntity(hass, def) : undefined;
+  return [{ def, state: !h ? 'missing' : sameAuto(h, want, def.key === 'cues') ? 'same' : 'changed', by: stampOf(h), off: !!e && hass!.states[e]?.state === 'off' }];
 });
 
 /** The note reminders, written by a parent's press on the health row (nothing writes them by itself since batch 25). A new one starts switched on. */

@@ -16,16 +16,20 @@ import { TICK_FIELDS, TICK_SCRIPT } from './practice';
 import { SPEND_FIELDS, SPEND_SCRIPT } from './spend';
 import { houseUp, heardAt } from './house';
 import { reachable } from './online';
-import { agoWords, forWords, isWall, screenId } from './trust';
+import { agoWords, clockGap, forWords, isWall, screenId } from './trust';
 import { lastReload, loadedFrom, buildShort, watchdog, WAIT_SAY, WHY_SAY, type Why } from './watchdog';
 import { houseVoice, voiceCap, voiceInUse, voiceUsed } from './voice';
 import { fmtTime, sameDay } from './dates';
-import { accentOf, ownVoice } from './util';
+import { accentOf, ownVoice, pickVoice } from './util';
 import { kidEntities, type FamilyHubConfig, type Hass, type HassEntity } from './types';
 import { camState, readMedia, seenDevice, type MediaRead } from './presence';
 import { picsWords } from './picsnight';
 import { picsHeld } from './pics';
 import { autoStates, readAutos, type AutoKey, type HeldAutos } from './autos';
+import { approveOn, askList } from './approve';
+import { CUE_SCRIPT, cuesOn } from './cues';
+import { artListOf } from './artlib';
+import { notesListOf } from './notes';
 
 export type Mark = 'ok' | 'warn' | 'bad' | 'wait';
 export interface HealthRow { id: string; name: string; mark: Mark; words: string;
@@ -34,7 +38,7 @@ export interface HealthRow { id: string; name: string; mark: Mark; words: string
 export interface HealthGroup { id: string; title: string; rows: HealthRow[] }
 export interface LogLine { day: string; screen: string; words: string }
 /** What had to be asked for. `undefined`: not answered yet; 'error': could not be read. */
-export interface HealthReads { at: number; /** the wall's frame counts, newest first, at most nine (batch 18) */ frames?: string[] | 'error'; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error'; /** (batch 25) Home Assistant's copy of each automation the card writes; 'admin': this screen may not read them */ autos?: HeldAutos | 'error' | 'admin' }
+export interface HealthReads { at: number; /** the wall's frame counts, newest first, at most nine (batch 18) */ frames?: string[] | 'error'; internet?: boolean; /** this screen's camera and microphone: found, and allowed (never opened by the sheet) */ media?: MediaRead; snap?: string | null | 'error'; log?: LogLine[] | 'error'; build?: string | 'error'; /** (batch 25) Home Assistant's copy of each automation the card writes; 'admin': this screen may not read them */ autos?: HeldAutos | 'error' | 'admin'; /** (batch 49, R-023) the helper that answers a spoken Ask question: the conversation agent of Ask's voice pipeline; null: no such pipeline */ pipe?: { engine: string } | null | 'error' }
 /** What this screen knows of its calendars (the card's own record of when each was last read). */
 export interface CalSeen { seen: Record<string, number>; since: number }
 
@@ -123,6 +127,15 @@ export async function readHealth(hass: Hass | undefined, cfg: FamilyHubConfig, n
     if (hass.user && !hass.user.is_admin) { out.autos = 'admin'; return; }
     try { out.autos = await within(readAutos(hass), 8000); } catch { out.autos = 'error'; }
   })());
+  const pipe = cfg.chat?.agent ? cfg.chat.pipeline : undefined;
+  if (pipe) jobs.push((async () => {
+    if (!hass || !houseUp()) { out.pipe = 'error'; return; }
+    try {
+      const all = await within(hass.callWS<{ pipelines?: { id: string; conversation_engine?: string }[] }>({ type: 'assist_pipeline/pipeline/list' }), 8000);
+      const mine = (all.pipelines ?? []).find((x) => x.id === pipe);
+      out.pipe = mine ? { engine: String(mine.conversation_engine ?? '') } : null;
+    } catch { out.pipe = 'error'; }
+  })());
   jobs.push(within(readMedia(), 4000).then((m) => { out.media = m; }, () => { /* the rows say Checking… */ }));
   jobs.push((async () => {
     if (!houseUp()) { out.build = 'error'; return; }
@@ -172,7 +185,7 @@ export interface HealthInput {
   /** what this screen knows of itself; the tests pass their own */
   self?: { up?: boolean; heard?: number; screen?: string; wall?: boolean; loadedAt?: number; memory?: number; from?: ReturnType<typeof loadedFrom>;
     last?: { at: number; why: Why; note?: string } | null; wish?: string; wait?: string;
-    cam?: ReturnType<typeof camState>; seenCam?: ReturnType<typeof seenDevice>; seenMic?: ReturnType<typeof seenDevice> };
+    cam?: ReturnType<typeof camState>; seenCam?: ReturnType<typeof seenDevice>; seenMic?: ReturnType<typeof seenDevice>; /** this screen's time zone */ zone?: string };
 }
 
 export function healthGroups(i: HealthInput): HealthGroup[] {
@@ -229,13 +242,6 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     else rows.push({ id: 'voice', name, mark: 'ok', words: 'Ready. It is made on the internet: with the internet down, only lines said before can play.' });
     if (hv) rows.push(used >= cap ? { id: 'allowance', name: 'Today’s allowance', mark: 'warn', words: `Used up (${used.toLocaleString('en-AU')} of ${cap.toLocaleString('en-AU')} new characters): new lines are spoken in the screen’s own voice until midnight.` }
       : { id: 'allowance', name: 'Today’s allowance', mark: 'ok', words: `${used.toLocaleString('en-AU')} of ${cap.toLocaleString('en-AU')} new characters used.` });
-    // the screen's own voice: what speaks here when the house voice can't (over the allowance, slow, the internet down). Read from
-    // this screen, so it is shown while Home Assistant is away too. American only when the screen has no other English voice.
-    if (hv) { const o = ownVoice(), acc = o ? accentOf(o.lang) : '';
-      rows.push(o === undefined ? { id: 'ownvoice', name: 'This screen’s own voice', mark: 'warn', words: 'This browser can’t speak: when the house voice can’t say something, nothing is said.' }
-        : o === null ? { id: 'ownvoice', name: 'This screen’s own voice', mark: 'warn', words: 'None in English on this screen: when the house voice can’t say something, the browser chooses. Add the English (Australia) speech pack.' }
-          : acc === 'Australian' || acc === 'British' ? { id: 'ownvoice', name: 'This screen’s own voice', mark: 'ok', words: `${o.name.replace(/^Microsoft /, '')} (${acc}${o.local ? '' : ', made on the internet'}): it speaks when the house voice can’t.${acc === 'British' ? ' No Australian voice on this screen.' : ''}` }
-            : { id: 'ownvoice', name: 'This screen’s own voice', mark: 'warn', words: `${o.name.replace(/^Microsoft /, '')} (${acc}): no Australian or British voice on this screen. Add the English (Australia) speech pack.` }); }
     groups.push({ id: 'voice', title: 'The voice', rows });
   }
 
@@ -268,13 +274,25 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
   { const row = autosRow(hass, cfg, reads?.autos, ha), tick = tickRow(hass, cfg, ha), spend = spendRow(hass, cfg, ha);
     // (batch 76) the night's pictures for new jobs, rewards and events: last night's count and requests
     const pw = picsWords(hass, cfg, picsHeld()), pics: HealthRow | null = pw ? { id: 'pics', name: 'Pictures', ...pw } : null;
-    const rows = [row, tick, spend, pics].filter((r): r is HealthRow => !!r);
+    // (batch 49, R-127, R-023) what Home Assistant must hold for the panel's taps to work: each script it calls, each helper and list it
+    // reads or writes, and that Ask's helper cannot control the house
+    const rows = [row, scriptsRow(hass, cfg, ha), helpersRow(hass, cfg, ha), tick, spend, askRow(hass, cfg, reads?.pipe, ha), pics].filter((r): r is HealthRow => !!r);
     if (rows.length) groups.push({ id: 'autos', title: 'Scripts and automations', rows }); }
 
   // this screen
   const screen: HealthRow[] = [];
   const mb = me.memory > 0 ? `, using ${Math.round(me.memory / 1e6)} MB` : '';
   screen.push({ id: 'screen', name: 'This screen', mark: 'ok', words: `Called ${me.screen}${me.wall ? ', the wall panel' : ''}. This page loaded ${dayWords(new Date(me.loadedAt), today) === 'today' ? '' : `${dayWords(new Date(me.loadedAt), today)} `}at ${fmtTime(new Date(me.loadedAt))}${mb}.` });
+  // (batch 49, R-131) who this screen is signed in as, and what a screen that is not an administrator cannot do
+  const u = hass?.user;
+  if (u) screen.push(u.is_admin ? { id: 'admin', name: 'Its sign-in', mark: 'ok', words: `Signed in as ${u.name}, an administrator: this screen can save Settings and write the automations.` }
+    : { id: 'admin', name: 'Its sign-in', mark: me.wall ? 'warn' : 'ok', words: `Signed in as ${u.name}, who is not an administrator: this screen cannot save Settings and cannot write or check the automations.${me.wall ? ' The wall panel also chooses the night’s pictures and checks the nightly artwork, which need an administrator.' : ''}` });
+  // (batch 49, R-011, R-021) this screen's clock against Home Assistant's time zone: every "is it today?" is asked of the screen's own clock
+  { const zone = hass?.config?.time_zone, g = clockGap(zone, now, i.self?.zone);
+    if (g && g.gap === 0) screen.push({ id: 'clock', name: 'Its clock', mark: 'ok', words: g.mine === zone ? `In Home Assistant’s time zone (${zone}).` : `In ${g.mine}: the same time as Home Assistant’s (${zone}).` });
+    else if (g) { const m = Math.abs(g.gap), hrs = Math.floor(m / 60), far = `${hrs ? `${hrs} hour${hrs === 1 ? '' : 's'}` : ''}${hrs && m % 60 ? ' ' : ''}${m % 60 ? `${m % 60} min` : ''}`;
+      screen.push({ id: 'clock', name: 'Its clock', mark: 'warn', words: `${far} ${g.gap > 0 ? 'ahead of' : 'behind'} Home Assistant’s (this screen is in ${g.mine}, the house in ${zone}): “today”, the medicine times, bin night and a new event’s time can be wrong on this screen. Set this device’s time zone to the house’s.` }); }
+    else if (ha) screen.push({ id: 'clock', name: 'Its clock', mark: 'wait', words: 'Can’t be checked: Home Assistant has not said its time zone.' }); }
   const f = me.from;
   screen.push(f.where === 'jsdelivr' ? { id: 'build', name: 'This build', mark: 'warn', words: `${version} (${f.name}), loaded from jsDelivr: it needs the internet to start. A deploy copies it into Home Assistant.` }
     : { id: 'build', name: 'This build', mark: 'ok', words: `${version}${f.name ? ` (${f.name})` : ''}, loaded from ${f.where === 'house' ? 'Home Assistant' : 'its own address'}.` });
@@ -291,6 +309,7 @@ export function healthGroups(i: HealthInput): HealthGroup[] {
     : wish ? { id: 'watch', name: 'Its watchdog', mark: 'wait', words: `Will reload (${WHY_SAY[wish]})${wait ? `, waiting ${WAIT_SAY[wait] ?? wait}` : ''}.` }
       : { id: 'watch', name: 'Its watchdog', mark: 'ok', words: 'Watching: nothing to do.' });
   screen.push(...mediaRows(cfg, reads?.media, me.cam, me.seenCam, me.seenMic, now, me.wall));
+  screen.push(voiceRow(!!hv));
   // (batch 18) the wall's frame counts, newest first; the kill criterion in force is the touch bloom taking the wall under 50 a second
   if (me.wall && logList(cfg)) {
     const fr = reads?.frames, low = Array.isArray(fr) && fr.length > 0 && Number(/\((\d+) a second\)/.exec(fr[0])?.[1] ?? 99) < 50;
@@ -360,15 +379,119 @@ export function autosRow(hass: Hass | undefined, cfg: FamilyHubConfig, held: Hea
   const mine = all.filter((x) => x.def.home !== 'hand'), hand = all.filter((x) => x.def.home === 'hand');
   const off = mine.filter((x) => x.state !== 'same');
   const by = (b: string): string => (b ? `written by ${b}` : 'written by an earlier build');
-  const odd = hand.filter((x) => x.state !== 'same');
-  const handWords = odd.length ? ` Installed by hand, so checked only: ${odd.map((x) => `${x.def.name} ${x.state === 'missing' ? 'is not found under its own name' : 'differs from what the card gives now'}`).join('; ')}.` : '';
-  if (!off.length) return { id, name, mark: 'ok', words: `${mine.length === 1 ? 'The one the card writes is' : `All ${mine.length} the card writes are`} as this build would write ${mine.length === 1 ? 'it' : 'them'}.${handWords}` };
+  const odd = hand.filter((x) => x.state !== 'same' || x.off);
+  const handWords = odd.length ? ` Installed by hand, so checked only: ${odd.map((x) => `${x.def.name} ${[x.state === 'missing' ? 'is not found under its own name' : x.state === 'changed' ? 'differs from what the card gives now' : '', x.off ? 'is switched off' : ''].filter(Boolean).join(' and ')}`).join('; ')}.` : '';
+  // (batch 49, R-127) there, but switched off in Home Assistant: it does nothing until it is switched on again, whatever its text says
+  const asleep = mine.filter((x) => x.state !== 'missing' && x.off);
+  // a child's ask goes to the phones only while the approvals automation is there and on (approve.ts `askReady`)
+  const noApprove = approveOn(cfg) && mine.some((x) => x.def.key === 'approve' && (x.state === 'missing' || x.off));
+  const offWords = `${asleep.length ? ` Switched off in Home Assistant, so ${asleep.length === 1 ? 'it does' : 'they do'} nothing: ${asleep.map((x) => x.def.name).join('; ')}.` : ''}${noApprove ? ' Until Approve from a phone is there and on, a child’s ask is not sent to the phones: it asks for the PIN at the wall.' : ''}`;
+  if (!off.length) return { id, name, mark: asleep.length ? 'warn' : 'ok', words: `${mine.length === 1 ? 'The one the card writes is' : `All ${mine.length} the card writes are`} as this build would write ${mine.length === 1 ? 'it' : 'them'}.${offWords}${handWords}` };
   const list = off.map((x) => `${x.def.name} (${x.state === 'missing' ? 'not set up yet' : by(x.by)})`).join('; ');
   const linked = off.filter((x) => x.def.home !== 'row' && x.def.home !== 'hand'), notes = off.find((x) => x.def.home === 'row');
   return { id, name, mark: 'warn',
-    words: `${off.length === 1 ? 'Not as the card would write it now' : 'Not as the card would write them now'}: ${list}.${linked.length ? ` ${linked.length === 1 ? 'Its name opens' : 'Each name opens'} its card in Settings.` : ''}${notes ? ` ${notes.def.name} ${notes.state === 'missing' ? 'are set up' : 'are written'} from here.` : ''}${handWords}`,
+    words: `${off.length === 1 ? 'Not as the card would write it now' : 'Not as the card would write them now'}: ${list}.${linked.length ? ` ${linked.length === 1 ? 'Its name opens' : 'Each name opens'} its card in Settings.` : ''}${notes ? ` ${notes.def.name} ${notes.state === 'missing' ? 'are set up' : 'are written'} from here.` : ''}${offWords}${handWords}`,
     links: linked.map((x) => ({ key: x.def.key, name: x.def.name })),
     ...(notes ? { act: { key: notes.def.key, label: notes.state === 'missing' ? 'Set it up' : 'Update it' } } : {}) };
+}
+
+/* ---------------- (batch 49, R-127, R-023) what Home Assistant must hold for a tap to work ---------------- */
+
+const listed = (a: { id: string; what: string }[]): string => a.map((x) => `${x.id} (${x.what})`).join('; ');
+const there = (hass: Hass, id: string): 'ok' | 'never' | 'unread' => { const s = hass.states[id]; return !s ? 'never' : s.state === 'unavailable' ? 'unread' : 'ok'; };
+
+/** Each script the panel calls by name, with what it is for. `must`: something stops working without it; the others are used only when there. */
+export function scriptsOf(hass: Hass | undefined, cfg: FamilyHubConfig): { id: string; what: string; must: boolean }[] {
+  const out: { id: string; what: string; must: boolean }[] = [], add = (id: string | undefined, what: string, must = true): void => { if (id && id.startsWith('script.') && !out.some((x) => x.id === id)) out.push({ id, what, must }); };
+  if (cfg.kids?.length) add('script.fh_add_points', 'the points for a tick, a spend and the end of term');
+  if (hass?.states['timer.kitchen']) add('script.fh_timer_add', 'the kitchen timer’s start and its “+ minutes”');
+  add(cfg.announce_script, 'the dinner call');
+  if (cuesOn(cfg)) add(cfg.cues?.script ?? CUE_SCRIPT, 'the spoken cues');
+  add(cfg.wall_exit, '“Leave the panel”');
+  if (cfg.meds?.length) add('script.fh_med_record', 'one record of a dose, whichever screen writes it', false);
+  if (cfg.music_player || cfg.music_players?.length || cfg.music_map?.length) add('script.fh_music_sleep', 'Music’s sleep fade', false);
+  return out;
+}
+/** The scripts: there and answering. The two with a row of their own (a tick, a spend) are not repeated here. */
+export function scriptsRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolean): HealthRow | null {
+  const all = scriptsOf(hass, cfg), name = 'Scripts', id = 'scripts';
+  if (!all.length) return null;
+  if (!ha || !hass) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  const gone = all.filter((x) => x.must && there(hass, x.id) === 'never'), dead = all.filter((x) => there(hass, x.id) === 'unread'), without = all.filter((x) => !x.must && there(hass, x.id) === 'never');
+  const spare = without.length ? ` Not there, so the panel does without: ${listed(without)}.` : '';
+  if (!gone.length && !dead.length) { const n = all.length - without.length; return { id, name, mark: 'ok', words: `${n === 1 ? 'The one the panel calls is' : `All ${n} the panel calls are`} there.${spare}` }; }
+  const n = gone.length + dead.length;
+  return { id, name, mark: 'bad', words: `${gone.length ? `Not in Home Assistant: ${listed(gone)}. ` : ''}${dead.length ? `There, but not answering: ${listed(dead)}. ` : ''}A tap that needs ${n === 1 ? 'it' : 'one of them'} fails until ${n === 1 ? 'it is' : 'they are'} back.${spare}` };
+}
+
+/** Each helper and list the panel reads or writes, with what it is for. A daily medicine's two helpers are marked (`med`): its reminder
+ *  cannot show without them. */
+export function helpersOf(cfg: FamilyHubConfig): { id: string; what: string; med?: boolean }[] {
+  const out: { id: string; what: string; med?: boolean }[] = [], add = (id: string | undefined | false, what: string, med = false): void => { if (id && typeof id === 'string' && !out.some((x) => x.id === id)) out.push({ id, what, ...(med ? { med } : {}) }); };
+  for (const k of cfg.kids ?? []) { const e = kidEntities(k), n = k.name;
+    add(e.chores, `${n}’s jobs`); add(e.points, `${n}’s points`); add(e.lifetime, `${n}’s lifetime points`); add(e.streak, `${n}’s good days in a row`);
+    add(e.avatar, `${n}’s character`); add(e.week, `${n}’s week`); add(e.goal, `${n}’s saving goal`); add(e.grow, `${n}’s practice count`); }
+  if (cfg.kids?.length) { add('input_number.family_jar', 'the family jar'); add('todo.rewards_owed', 'rewards to hand over'); }
+  add('timer.kitchen', 'the kitchen timer'); add('input_text.fh_panel_message', 'the dinner line and the timer’s alarm');
+  add(cfg.groceries ?? 'todo.shopping_list', 'Groceries'); add(cfg.reminders, 'reminders'); add(notesListOf(cfg), 'Notes');
+  if (approveOn(cfg)) add(askList(cfg), 'what is waiting for a parent');
+  for (const m of cfg.meds ?? []) { add(`input_datetime.fh_med_${m.id}`, 'a daily medicine: when it was given', true); add(`input_text.fh_med_${m.id}_by`, 'a daily medicine: who gave it', true); }
+  if (cfg.meds?.length) add(cfg.med_log, 'the medicine record');
+  if (cfg.art) add(artListOf(cfg), 'the artwork’s record');
+  add(cfg.voice?.count, 'the house voice’s count for today');
+  add(cfg.health?.heartbeat, 'the wall panel’s heartbeat'); add(cfg.health?.backup, 'the nightly snapshot'); add(cfg.health?.log, 'the health log'); add(cfg.health?.use_log, 'the use counts');
+  return out;
+}
+export function helpersRow(hass: Hass | undefined, cfg: FamilyHubConfig, ha: boolean): HealthRow | null {
+  const all = helpersOf(cfg), name = 'Helpers and lists', id = 'helpers';
+  if (!all.length) return null;
+  if (!ha || !hass) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  const never = all.filter((x) => there(hass, x.id) === 'never'), unread = all.filter((x) => there(hass, x.id) === 'unread');
+  if (!never.length && !unread.length) return { id, name, mark: 'ok', words: `All ${all.length} answer.` };
+  // a dose whose helpers are missing: two cases, never a silent one (the Medicine sheet says the same in its own row)
+  const medNever = never.some((x) => x.med), medUnread = unread.some((x) => x.med);
+  return { id, name, mark: 'warn', words: `${never.length ? `Not in Home Assistant: ${listed(never)}.` : ''}${never.length && unread.length ? ' ' : ''}${unread.length ? `There, but could not be read just now: ${listed(unread)}.` : ''}`
+    + `${medNever ? ' Medicine reminders are not set up for a dose without its helpers: nothing shows for it at the top of the screen.' : ''}${medUnread ? ' A medicine that could not be read: ask a parent before giving.' : ''}`
+    + ' What each is for does not work until Home Assistant has it.' };
+}
+
+/** (R-023) Ask's helper must not be able to control the house: a typed question goes to the configured helper, a spoken one to whatever
+ *  helper Ask's voice pipeline names. Home Assistant marks a conversation helper that can control it (its first supported feature). */
+const CONTROL = 1, BUILT_IN = /^(conversation\.home_assistant|homeassistant)$/;
+export function askRow(hass: Hass | undefined, cfg: FamilyHubConfig, pipe: HealthReads['pipe'], ha: boolean): HealthRow | null {
+  const agent = cfg.chat?.agent, name = 'Ask and the house', id = 'ask';
+  if (!agent) return null;
+  if (!ha || !hass) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
+  const st = hass.states[agent];
+  if (!st || st.state === 'unavailable') return { id, name, mark: 'bad', words: `Ask’s helper (${agent}) is ${st ? 'not answering' : 'not in Home Assistant'}, so Ask cannot answer.` };
+  const controls = (e: string): boolean | null => (BUILT_IN.test(e) ? true : hass.states[e] ? (Number(hass.states[e].attributes.supported_features ?? 0) & CONTROL) === CONTROL : null);
+  const fix = ' In Home Assistant: open that helper’s own settings and take away its control of Home Assistant.';
+  if (controls(agent)) return { id, name, mark: 'warn', words: `Ask’s helper (${agent}) can control the house: a child’s question could switch things on or change the lists.${fix}` };
+  if (!cfg.chat?.pipeline) return { id, name, mark: 'ok', words: 'Ask’s helper cannot control the house.' };
+  if (pipe === undefined) return { id, name, mark: 'wait', words: 'Checking…' };
+  if (pipe === 'error') return { id, name, mark: 'wait', words: 'Ask’s helper cannot control the house when a question is typed. Who answers a spoken one couldn’t be read just now.' };
+  if (pipe === null) return { id, name, mark: 'warn', words: 'Ask’s helper cannot control the house when a question is typed. Its voice pipeline is not in Home Assistant, so a spoken question gets no answer.' };
+  const spoken = pipe.engine === agent ? false : controls(pipe.engine);
+  if (spoken) return { id, name, mark: 'warn', words: `A spoken question is answered by another helper (${pipe.engine}), which can control the house; a typed one is not. In Home Assistant: give Ask’s voice pipeline the helper that cannot.` };
+  if (spoken === null) return { id, name, mark: 'warn', words: `Ask’s helper cannot control the house when a question is typed. A spoken one is answered by ${pipe.engine || 'a helper with no name'}, which could not be checked.` };
+  return { id, name, mark: 'ok', words: 'Ask’s helper cannot control the house, typed or spoken.' };
+}
+
+/** (batch 49, R-011; the row of 0.38.28, moved here from the voice group) This screen's two voices: the browser's first choice (which may
+ *  be made on the internet) and the best voice that lives on the screen itself, which is the one that speaks when the network is away.
+ *  Australian or British is a tick; anything else, or none, is worth a look. Read from this screen, so shown while Home Assistant is away. */
+export function voiceRow(house: boolean): HealthRow {
+  const id = 'ownvoice', name = 'This screen’s own voice', role = house ? 'it speaks when the house voice can’t' : 'it does the speaking on this screen';
+  const o = ownVoice(), acc = o ? accentOf(o.lang) : '', fine = (a: string): boolean => a === 'Australian' || a === 'British', short = (n: string): string => n.replace(/^Microsoft /, '');
+  if (o === undefined) return { id, name, mark: 'warn', words: house ? 'This browser can’t speak: when the house voice can’t say something, nothing is said.' : 'This browser can’t speak: nothing is said aloud on this screen.' };
+  if (o === null) return { id, name, mark: 'warn', words: `None in English on this screen: ${house ? 'when the house voice can’t say something, ' : ''}the browser chooses. Add the English (Australia) speech pack.` };
+  if (o.local) return fine(acc) ? { id, name, mark: 'ok', words: `${short(o.name)} (${acc}): ${role}.${acc === 'British' ? ' No Australian voice on this screen.' : ''}` }
+    : { id, name, mark: 'warn', words: `${short(o.name)} (${acc}): no Australian or British voice on this screen. Add the English (Australia) speech pack.` };
+  // the first choice is made on the internet: with the network away the words are said by the best voice that lives on the screen
+  let l: SpeechSynthesisVoice | null = null; try { l = pickVoice(speechSynthesis.getVoices().filter((x) => x.localService !== false)); } catch { /* none */ }
+  const lacc = l ? accentOf(l.lang) : '', good = fine(acc) && !!l && fine(lacc);
+  return { id, name, mark: good ? 'ok' : 'warn', words: `${short(o.name)} (${acc}, made on the internet): ${role}. With the network away ${l ? `${short(l.name)} (${lacc}), which lives on this screen, speaks instead` : 'no English voice lives on this screen, so the browser chooses'}.`
+    + `${good ? '' : l && !fine(lacc) ? ' The voice on this screen is neither Australian nor British. Add the English (Australia) speech pack.' : !l ? ' Add the English (Australia) speech pack.' : ' No Australian or British voice comes first. Add the English (Australia) speech pack.'}` };
 }
 
 /** The sheet's summary: one line, and which rows it is about (so the problems are named at the top, wherever they sit below). */

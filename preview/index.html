@@ -142,7 +142,7 @@ const hass = {
   // Settings saves into the dashboard, which only an administrator may do: &admin=0 signs the preview in as someone who is not one, &yaml=1 pretends the dashboard is a YAML file
   user: { name: q.get('admin') === '0' ? 'Panel' : 'Alex', is_admin: q.get('admin') !== '0' },
   panels: { lovelace: { title: 'Home', config: { mode: q.get('yaml') ? 'yaml' : 'storage' } } },
-  config: { latitude: -31.95, longitude: 115.86 },
+  config: { latitude: -31.95, longitude: 115.86, time_zone: q.get('hatz') ?? 'Australia/Perth' }, // (batch 49) &hatz=<zone>: Home Assistant's own time zone
   states: Object.fromEntries([
     ...(q.get('sun') ? [st('sun.sun', q.get('sun') === 'below' ? 'below_horizon' : 'above_horizon', { elevation: q.get('sun') === 'below' ? -12 : 40 })] : []), ...(q.get('lux') ? [st('sensor.kitchen_light', q.get('lux'), { unit_of_measurement: 'lx', device_class: 'illuminance' })] : []),
     st('weather.home', q.get('wx') === 'rain' ? 'rainy' : 'sunny', { temperature: 24, humidity: 58, wind_speed: 14, wind_bearing: 'SW', friendly_name: 'Home' }),
@@ -151,6 +151,10 @@ const hass = {
       st('sensor.home_rain_chance_0', q.get('wx') === 'rain' ? '90' : '5'), st('sensor.home_rain_amount_range_0', q.get('wx') === 'rain' ? '4 to 10' : '0'), st('sensor.home_fire_danger_0', 'Moderate'), st('sensor.home_astronomical_sunrise_time_0', new Date(new Date().setHours(5, 11, 0, 0)).toISOString()), st('sensor.home_astronomical_sunset_time_0', new Date(new Date().setHours(18, 51, 0, 0)).toISOString()),
       st('sensor.home_warnings', q.get('wx') === 'rain' ? '1' : '0', { warnings: q.get('wx') === 'rain' ? [{ short_title: 'Severe Thunderstorm Warning', phase: 'new', expiry_time: new Date(Date.now() + 3600000).toISOString() }] : [] })]),
     // daily medicine helpers: last given yesterday morning (so today reads as due); &meds=new is a helper nobody has ever set, &meds=missing has none
+    // (batch 49) the scripts the panel calls by name, unless &noscript=fh_add_points,dinner names them away; Ask's helper and the helper of its
+    // voice pipeline, neither able to control the house unless &control=typed or &control=spoken
+    ...['fh_add_points', 'fh_timer_add', 'dinner', 'fh_announce'].filter((n) => !(q.get('noscript') ?? '').split(',').includes(n)).map((n) => st(`script.${n}`, 'off')),
+    st('conversation.demo_chat', 'unknown', { friendly_name: 'Demo chat', supported_features: q.get('control') === 'typed' ? 1 : 0 }), st('conversation.demo', 'unknown', { friendly_name: 'Demo voice helper', supported_features: q.get('control') === 'spoken' ? 1 : 0 }),
     ...(q.get('meds') === 'missing' ? [] : ['riley_am', 'charlie_am'].flatMap((id) => { const never = q.get('meds') === 'new', d = new Date(); d.setHours(0, 0, 0, 0); const ts = never ? d.getTime() / 1000 : d.getTime() / 1000 - 17 * 3600; return [st(`input_datetime.fh_med_${id}`, 'x', { timestamp: ts }), st(`input_text.fh_med_${id}_by`, never ? 'unknown' : 'Sam')]; })),
     st('person.alex', 'home'), st('person.sam', 'not_home'),
     st('media_player.lounge', 'playing', { friendly_name: 'Lounge', media_title: 'ABC Jazz', media_artist: 'Radio' }),
@@ -418,6 +422,9 @@ for (const n of (q.get('outside') || '').split(',').filter(Boolean)) { const ma 
 if (q.get('cues') === 'twin' || q.get('twin')) hass.states['media_player.rileys_rileys_homepod'] = { entity_id: 'media_player.rileys_rileys_homepod', state: 'idle', attributes: { friendly_name: 'Riley’s HomePod', volume_level: 0.3 } };
 // (&notes=1 gives the mock the asks list with no phone named: "I noticed" notes need the list, not a phone)
 if ((q.get('approve') && q.get('approve') !== 'nolist') || q.get('notes') || q.get('asks') || q.get('note') || q.get('noteseen')) { store['todo.family_hub_asks'] = []; hass.states['todo.family_hub_asks'] = { entity_id: 'todo.family_hub_asks', state: '0', attributes: { friendly_name: 'Family Hub asks', supported_features: 15 } }; }
+// (batch 49, R-127) a house where approvals work has the automation that answers the phones, switched on: &approveauto=off switches it off,
+// &approveauto=none leaves it out (a child's ask then falls back to the PIN at the wall)
+if ((q.get('approve') || q.get('asks')) && q.get('approveauto') !== 'none') hass.states[AUTO_EID.family_hub_approve] = { entity_id: AUTO_EID.family_hub_approve, state: q.get('approveauto') === 'off' ? 'off' : 'on', attributes: { friendly_name: 'Family Hub: approve from a phone', id: 'family_hub_approve' } };
 // &asks=reward,job,chat: something already waiting on the asks list, so a page opens with the bell and its sheet can be walked (backlog 71);
 // &note=<words>: a parent's note waiting over Riley's page (79). Lines as approve.ts and noticed.ts write them
 // &noteseen=<days>: (batch 16) a note to Charlie he said thanks for that many days ago: its line is still on the list, marked seen. Every context

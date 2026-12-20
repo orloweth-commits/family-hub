@@ -98,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.113';
+const VERSION = '0.38.114';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -1671,18 +1671,26 @@ export class FamilyHubCard extends LitElement {
    * ("…dose not recorded: check before giving", plain) until the end of that part of the day (noon for a morning dose, 5 pm for an
    * afternoon one, midnight for an evening one), then nothing on the header: the 7:30 pm digest names it. The sheet still says Overdue all day.
    */
-  private _medStatus(id: string, time: string): { given: Date | null; by: string; due: boolean; late: boolean; soon: boolean; warm: boolean; quiet: boolean; past: boolean; missing: boolean } {
+  private _medStatus(id: string, time: string): { given: Date | null; by: string; due: boolean; late: boolean; soon: boolean; warm: boolean; quiet: boolean; past: boolean; missing: boolean; never: boolean; unread: boolean } {
     const st = this.hass?.states[`input_datetime.fh_med_${id}`];
-    const raw = this.hass?.states[`input_text.fh_med_${id}_by`]?.state ?? '';
+    // (batch 49, R-127) a dose whose helper is missing: two cases, never a silent one. `never`: the helper has never existed, so there is
+    // nothing to remind with (no chip; the sheet and Health say so). `unread`: it is there but cannot be read now, so the last good answer
+    // this screen had stands (the chip keeps it) and the sheet says to ask a parent before giving.
+    const never = !!this.hass && !st, unread = !!st && st.state === 'unavailable';
+    let stamp = st?.attributes.timestamp as number | undefined, raw = this.hass?.states[`input_text.fh_med_${id}_by`]?.state ?? '';
+    if (st && !unread) this._medKept.set(id, { ts: stamp, by: raw });
+    else if (unread) { const k = this._medKept.get(id); stamp = k?.ts; raw = k?.by ?? ''; }
     const by = ['unknown', 'unavailable'].includes(raw) ? '' : raw;
-    const ts = st?.attributes.timestamp ? new Date(st.attributes.timestamp * 1000) : null;
+    const ts = stamp ? new Date(stamp * 1000) : null;
     const neverSet = !!ts && !by && ts.getHours() === 0 && ts.getMinutes() === 0 && ts.getSeconds() === 0;
     const given = ts && !neverSet && sameDay(ts, new Date()) ? ts : null;
     // (batch 24, R-005) the plain header line lasts at least two hours after the amber ones, whatever the dose's time (a 10:30 am dose had none)
     const n = minsNow(this._now), t = hm(time), off = Math.max(t + MED_WARM + 120, medPartEnd(t));
     return { given, by, due: !given && n >= t - 60, late: !given && n > t + 45, soon: !given && n >= t - 60 && n < t, warm: !given && n >= t && n < t + MED_WARM,
-      quiet: !given && n >= t + MED_WARM && n < off, past: !given && n >= t + MED_WARM, missing: !st || st.state === 'unavailable' };
+      quiet: !given && n >= t + MED_WARM && n < off, past: !given && n >= t + MED_WARM, missing: !st || unread, never, unread };
   }
+  /** (batch 49) Each daily medicine's last good reading on this screen, for while its helper cannot be read (in memory: nothing is stored). */
+  private _medKept = new Map<string, { ts: number | undefined; by: string }>();
   /** Recording or taking back a dose, adding to or removing from the record, and "Later" are a parent's job, and always ask: the strict pad,
    *  which the unlock window does not pass and whose PIN opens no window (meds_pin: false turns this off). One PIN covers the action it was
    *  asked for and that dose's own Undo; anything else on the sheet passes for 30 seconds after the PIN, and never once the sheet has closed. */
@@ -2239,7 +2247,8 @@ export class FamilyHubCard extends LitElement {
     const msg = panelMsg(this.hass);
     if (msg && !msg.alarm) chips.push([4, html`<span class="cap" data-kind="msg" data-p="4"><span class="ell">${msg.t}</span></span>`]);
     {
-      const all = (c.meds ?? []).map((m) => ({ m, s: this._medStatus(m.id, m.time) }));
+      // (batch 49, R-127) a dose whose helper has never existed raises no chip: no tap could clear it (the sheet and Health say it is not set up)
+      const all = (c.meds ?? []).map((m) => ({ m, s: this._medStatus(m.id, m.time) })).filter((x) => !x.s.never);
       const warm = all.filter((x) => x.s.warm), soon = all.filter((x) => x.s.soon), quiet = all.filter((x) => x.s.quiet), done = all.filter((x) => x.s.given);
       const open = () => { this._sheet = 'meds'; };
       // a shared wall: the chip says how many, never who (names are inside the sheet). "Later" in the sheet puts it away for half an hour.
@@ -2909,7 +2918,7 @@ export class FamilyHubCard extends LitElement {
     const local = !(c.med_log && this.hass?.states[c.med_log]);
     // "Later" puts the reminder chip at the top of the screen away for half an hour (a parent's call, like recording a dose)
     // (batch 43, R-009) only while a reminder shows (the header's chip: the hour before, the amber hours, the plain line after them)
-    const due = (c.meds ?? []).some((d) => { const s = this._medStatus(d.id, d.time); return !s.given && !s.missing && (s.soon || s.warm || s.quiet); }), away = Date.now() < this._medLater;
+    const due = (c.meds ?? []).some((d) => { const s = this._medStatus(d.id, d.time); return !s.given && !s.never && (s.soon || s.warm || s.quiet); }), away = Date.now() < this._medLater;
     const later = !due ? nothing : away ? html`<button class="pill tap ghost" data-act="med-back" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label=${`The reminder is put away until ${fmtTime(new Date(this._medLater))}. Show it now`} @click=${() => this._medSnooze(0)}><span><span class="lt30">Back at ${fmtTime(new Date(this._medLater))} · </span>show now</span></button>`
       : html`<button class="pill tap ghost" data-act="med-later" style="height:48px;padding:0 16px;font-size:var(--fs-2);flex-shrink:0" aria-label="Remind in 30 min: put the reminder away for half an hour" @click=${() => this._medGuard('Remind us about the medicine later?', () => this._medSnooze(30))}><span>Remind in 30 min</span></button>`;
     return html`${this._sheetHead('Medicine', 'Kept off the kids’ pages and the night screen.', 'pill', later)}
@@ -2922,8 +2931,9 @@ export class FamilyHubCard extends LitElement {
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${icon('pill', 24)}</span>
                 <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${d.who ? `${d.who} – ` : ''}${d.label}</b><span class="muted">Due ${t12(d.time)}</span></span>
                 ${this._medBusy === d.id ? html`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>`
-                : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
-              ${s.missing ? html`<span class="muted" role="note">Not set up yet, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>`
+                : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.unread ? 'Could not be read' : s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
+              ${s.unread ? html`<span class="mnote" role="alert" data-medunread style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${s.given ? `Last read on this screen: given at ${fmtTime(s.given)}${s.by ? ` by ${s.by}` : ''}. Just now it` : 'It'} could not be read: ask a parent before giving.</span>`
+                : s.missing ? html`<span class="muted" role="note" data-mednever>Medicine reminders are not set up for this one, so it cannot be recorded here. A parent can finish setting it up in Settings, under Medicines.</span>`
                 : this._medAlready?.id === d.id && sameDay(this._medAlready.at, this._now) && !s.given ? html`<div class="medalready" role="alert" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:var(--fs-3)">Already recorded today at ${fmtTime(this._medAlready.at)}${this._medAlready.by ? ` by ${this._medAlready.by}` : ''}. Nothing was changed.</b>
                   <button class="pill tap" data-act="med-already-close" style="height:52px;padding:0 22px;font-size:var(--fs-2);align-self:flex-start" @click=${() => { this._medAlready = null; this._sheet = ''; }}>Close</button></div>`
                 : this._medAsk?.id === d.id ? this._medQuestion(d.time) : s.given && this._medBusy !== d.id ? nothing : html`

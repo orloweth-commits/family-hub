@@ -635,6 +635,17 @@ else {
 }
 // ---- end batch 75 ----
 
+// ---- batch 49 (R-127): a child's ask goes to the phones only while the automation that answers them is there and switched on ----
+{ try {
+    const tryIt = async (qs) => { const page = await open(`look=glass&page=kid&kid=0&approve=1&shuffle=0${qs}`); await rich(page); await page.waitForTimeout(300);
+      await row(page, 'Pick the family movie').click({ timeout: 3000 }); await page.waitForTimeout(300);
+      const r = { pad: await K(page).locator('fh-pin').count(), ask: await K(page).locator('.rw.ask[data-ask]').count(), sent: (await calls(page, /^notify\./)).length }; await page.context().close(); return r; };
+    const on = await tryIt(''), off = await tryIt('&approveauto=off'), none = await tryIt('&approveauto=none');
+    ok('49 (R-127): with the approvals automation switched off, or not there, a big reward asks for the PIN at the wall and no ask is offered or sent (main: “Ask a parent?”, for an answer nothing could act on); with it on, the ask is offered as before',
+      on.ask === 1 && on.pad === 0 && off.pad === 1 && off.ask === 0 && off.sent === 0 && none.pad === 1 && none.ask === 0 && none.sent === 0, { on, off, none });
+  } catch (e) { ok(`49: the approvals automation off (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
+// ---- end batch 49 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

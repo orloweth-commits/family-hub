@@ -14,7 +14,7 @@ export interface Hass {
   user?: { name: string; is_admin: boolean };
   /** the dashboard being shown, and what Home Assistant knows about each dashboard (Settings uses both to find where the card is saved) */
   panelUrl?: string; panels?: Record<string, { config?: { mode?: string } | null; title?: string | null }>;
-  config?: { latitude?: number; longitude?: number; version?: string };
+  config?: { latitude?: number; longitude?: number; version?: string; /** (batch 49) Home Assistant's own time zone, such as Australia/Perth */ time_zone?: string };
   callService(domain: string, service: string, data?: Record<string, unknown>, target?: Record<string, unknown>): Promise<unknown>;
   callApi<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T>;
   callWS<T>(msg: Record<string, unknown>): Promise<T>;

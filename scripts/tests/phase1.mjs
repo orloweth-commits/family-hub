@@ -124,7 +124,7 @@ for (const look of ['glass', 'obsidian', 'sports']) {
 // 3. plain words in the medication sheet
 { const page = await open('look=glass&page=planner&sheet=meds&meds=missing');
   const t = await C(page).locator('.sheet').innerText();
-  ok('no helper or setting names reach the screen', !/med_log|input_datetime|input_text|fh_med|card settings/.test(t) && /Not set up yet/.test(t) && /Settings, under Medicines/.test(t), t.replace(/\s+/g, ' ').slice(0, 160));
+  ok('no helper or setting names reach the screen', !/med_log|input_datetime|input_text|fh_med|card settings/.test(t) && /Medicine reminders are not set up/.test(t) && /Settings, under Medicines/.test(t), t.replace(/\s+/g, ' ').slice(0, 160));
   await page.context().close(); }
 
 // 4. wind-down keeps no score
@@ -651,6 +651,35 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   ok('batch 43: with no reminder showing (4:20 pm) the sheet has no "Remind in 30 min"; with one (7:30 am) it reads "Remind in 30 min"', chipPm === 0 && pm === 0 && am === 'Remind in 30 min', { chipPm, pm, am });
   await page.context().close(); }
 // ---- end batch 43 ----
+
+// ---- batch 49 (R-127): a daily medicine whose helpers are missing: two cases, never a silent one. 9:30 am on a school day: after the morning
+//      board, in the hours when a 6:30 am dose not recorded shows the header's plain line ----
+{ const meds = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'meds'; }); await page.waitForTimeout(700); };
+  try {
+    const page = await open('look=glass&page=planner&meds=missing', '09:30');
+    const chips = await med(page).count(); await meds(page);
+    const t = (await C(page).locator('.sheet').innerText()).replace(/\s+/g, ' ');
+    const notes = await C(page).locator('.sheet [data-mednever]').count(), given = await C(page).locator('.sheet [data-act="given"]').count();
+    ok('49 (R-127): helpers that have never existed raise no chip in the header (main: “2 morning doses not recorded”, which no tap could clear); each dose’s row on the Medicine sheet says “Medicine reminders are not set up for this one …”, with no “Given by”',
+      chips === 0 && notes === 2 && /Medicine reminders are not set up for this one, so it cannot be recorded here\. A parent can finish setting it up in Settings, under Medicines\./.test(t) && given === 0, { chips, notes, given, t: t.slice(0, 220) });
+    await page.context().close();
+  } catch (e) { ok(`49: helpers that have never existed (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+  try {
+    const page = await open('look=glass&page=planner', '09:30');
+    const push = (patch) => page.evaluate((patch) => { const c = document.querySelector('family-hub-card'), S = { ...c.hass.states }; for (const [id, v] of Object.entries(patch)) S[id] = { ...S[id], ...v }; c.hass = { ...c.hass, states: S }; }, patch);
+    const words = async () => ((await med(page).count()) ? (await med(page).first().innerText()).replace(/\s+/g, ' ').trim() : '');
+    // the eldest's dose is read as given today at 6:40 am; then both of its helpers stop answering (there, but unavailable)
+    await push({ 'input_datetime.fh_med_riley_am': { state: '2026-11-10 06:40:00', attributes: { timestamp: new Date('2026-11-10T06:40:00+08:00').getTime() / 1000 } }, 'input_text.fh_med_riley_am_by': { state: 'Sam' } }); await page.waitForTimeout(400);
+    const before = await words();
+    await push({ 'input_datetime.fh_med_riley_am': { state: 'unavailable', attributes: {} }, 'input_text.fh_med_riley_am_by': { state: 'unavailable' } }); await page.waitForTimeout(400);
+    const after = await words(); await meds(page);
+    const note = await C(page).locator('.sheet [data-medunread]').count() ? (await C(page).locator('.sheet [data-medunread]').first().innerText()).replace(/\s+/g, ' ').trim() : '', state = (await C(page).locator('.sheet .mstate').first().innerText()).trim();
+    ok('49 (R-127): a helper that is there but cannot be read now: the header’s chip keeps its last good answer (one dose not recorded, as before it went; main: two), and the dose’s row says “Could not be read”, what was last read, and “ask a parent before giving” (main: “Not set up”)',
+      /^Morning dose not recorded/.test(before) && after === before && state === 'Could not be read' && /^Last read on this screen: given at 6:40\s?am by Sam\. Just now it could not be read: ask a parent before giving\.$/.test(note), { before, after, state, note });
+    await page.context().close();
+  } catch (e) { ok(`49: a helper that cannot be read (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); }
+}
+// ---- end batch 49 ----
 
 // ---- batch 48b (R-122 in part): the Medicine sheet's failure makes a sound ----
 { let page; const L = '48b (R-122): a dose that could not be recorded (the read never answers) asks for the error sound as well as saying so';
