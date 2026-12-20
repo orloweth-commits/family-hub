@@ -694,6 +694,175 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     ok(L, e0 === 0 && e1 === 1 && /Nothing was recorded/.test(t), { before: e0, after: e1, toast: t });
   } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
 // ---- end batch 48b ----
+
+// ---- batch 53 (R-022, R-014, N15): the PIN pad keeps its count through a reload, in one stored entry, with rests that lengthen to five minutes
+//      at most; a pressed key shows nothing and only the dots typed so far are drawn; his pads' count is on the same ladder; a padlock on a
+//      parent's own screen with its question; the open padlock and a close the panel made both end Settings' own minute; the wall's way out
+//      uses the strict pad. Each line is its own block: a missing element prints one FAIL line and the next carries on
+{ const KS = 'This one is for a parent.';
+  const L = async (name, fn) => { try { await fn(); } catch (e) { ok(`batch 53: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 110)})`, false); } };
+  const at = async (qs, time = '16:20', { w = 1920, h = 1080, own = false } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true });
+    if (own) await ctx.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+    const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push('pad53: ' + String(e)));
+    await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto(`http://localhost:${PORT}/?${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
+  const P = (page) => C(page).locator('fh-pin:not([data-pass])');
+  const pads = (page) => P(page).count();
+  const card = (page, fn, arg) => page.evaluate(fn, arg);
+  const looks = async (page) => { await card(page, () => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(500); };
+  const shut = async (page) => { await card(page, () => { const c = document.querySelector('family-hub-card'); c._pinAsk = null; c._sheet = ''; }); await page.waitForTimeout(300); };
+  const wrong = async (page, n = 1) => { for (let i = 0; i < n; i++) { for (const d of '9999') await P(page).getByRole('button', { name: d, exact: true }).click({ timeout: 3000 }); await page.waitForTimeout(700); } };
+  const padState = (page) => P(page).evaluate((p) => ({ wait: p._wait, note: p.shadowRoot.querySelector('.note')?.textContent.trim() ?? '', off: p.shadowRoot.querySelectorAll('.grid button[disabled]').length })).catch(() => null);
+  const reload = async (page) => { await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); };
+  const focused = (page) => card(page, () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a?.getAttribute?.('data-act') ?? a?.tagName ?? ''; });
+
+  // done 1: two wrong, a reload and one more: the pad rests (on main the count lived in memory, and a reload cleared it)
+  await L('two wrong, a reload, one more', async () => { const page = await at('look=glass&page=planner&timer=0');
+    await looks(page); await wrong(page, 2); await shut(page); await reload(page); await looks(page); await wrong(page, 1); const s = await padState(page);
+    ok('batch 53: two wrong PINs, a reload and one more: the pad rests, its keys off, and says when it opens again', !!s && s.off >= 10 && s.wait > 0 && /^Too many tries\. Ask a parent to help\. It opens again in (1:00|0:5\d), at 4:2\d\s?pm\.$/.test(s.note), s);
+    await page.context().close(); });
+
+  // done 3: a pressed key looks as it does at rest, in the six looks (each look's own press rules answered)
+  for (const look of ['glass', 'glass&dark=1', 'fridge', 'orbit', 'sports', 'obsidian']) await L(`a pressed key (${look})`, async () => { const page = await at(`look=${look}&page=planner&timer=0`);
+    await looks(page); await page.waitForTimeout(600);
+    const key = P(page).getByRole('button', { name: '5', exact: true }), b = await key.boundingBox();
+    const st = () => key.evaluate((e) => { const c = getComputedStyle(e); return [c.opacity, c.transform, c.boxShadow, c.backgroundColor, c.filter, c.outlineStyle].join(' | '); });
+    const rest = await st(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(250); const down = await st(); await page.mouse.up();
+    ok(`batch 53: ${look}: a pressed key of the pad looks as it does at rest (no dimming, no shift, no glow)`, rest === down, { rest, down });
+    await page.context().close(); });
+
+  // done 3: no bloom inside the pad (a finger's touch on a key); a touch on the header before it does bloom, so the watch can see one
+  await L('no bloom inside the pad', async () => { const page = await at('look=glass&page=planner&timer=0');
+    await card(page, () => { window.__blooms = 0; new MutationObserver((m) => { for (const x of m) for (const n of x.addedNodes) if (n.nodeType === 1 && (n.matches('.spk-fx[data-kind="touch"]') || n.querySelector('.spk-fx[data-kind="touch"]'))) window.__blooms++; }).observe(document.querySelector('family-hub-card').shadowRoot, { childList: true, subtree: true }); });
+    const cdp = await page.context().newCDPSession(page), touch = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await page.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(300); };
+    const clk = await C(page).locator('header .clock').boundingBox(); await touch(clk.x + clk.width / 2, clk.y + clk.height / 2); const outside = await card(page, () => window.__blooms);
+    await looks(page); await page.waitForTimeout(600); await page.clock.runFor(800);
+    const k = await P(page).getByRole('button', { name: '5', exact: true }).boundingBox(); await touch(k.x + k.width / 2, k.y + k.height / 2);
+    const inside = (await card(page, () => window.__blooms)) - outside, typed = await P(page).evaluate((p) => p._typed?.length ?? -1);
+    ok('batch 53: a finger’s touch on a key of the pad draws no bloom (one on the header does)', outside >= 1 && inside === 0 && typed === 1, { outside, inside, typed });
+    await page.context().close(); });
+
+  // done 3: only the dots typed so far; the dot at the next frame (a guard: on main it already was); no animation starts inside the pad after a key
+  await L('the dots', async () => { const page = await at('look=glass&page=planner&timer=0'); await looks(page); await page.waitForTimeout(800);
+    const before = await P(page).evaluate((p) => ({ dots: p.shadowRoot.querySelectorAll('.dots span').length, label: p.shadowRoot.querySelector('.dots').getAttribute('aria-label') }));
+    const next = await P(page).evaluate((p) => new Promise((res) => { [...p.shadowRoot.querySelectorAll('.grid button')].find((b) => b.getAttribute('aria-label') === '5').click(); requestAnimationFrame(() => res({ on: p.shadowRoot.querySelectorAll('.dots span.on').length, all: p.shadowRoot.querySelectorAll('.dots span').length, label: p.shadowRoot.querySelector('.dots').getAttribute('aria-label') })); }));
+    ok('batch 53: before a key the pad draws no dot and says "No digits entered"; after one key, one dot and "1 digit entered" (only the dots typed so far)', before.dots === 0 && before.label === 'No digits entered' && next.all === 1 && next.label === '1 digit entered', { before, next });
+    ok('batch 53: the dot is drawn at the frame after its key (guard)', next.on === 1, next);
+    await page.waitForTimeout(800); const k = await P(page).getByRole('button', { name: '6', exact: true }).boundingBox();
+    await page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+    const anims = await P(page).evaluate((p) => p.shadowRoot.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName || a.transitionProperty || a.constructor.name));
+    ok('batch 53: after a key no animation starts inside the pad (no fade on the dot, no press on the key)', anims.length === 0, anims);
+    await page.context().close(); });
+
+  // done 4: three wrong PINs on pads opened from the youngest's cog, a reload, a tap on the cog: no pad; Medicine's strict pad then takes the
+  //         right PIN at once, and that clears his count (the cog opens a pad again)
+  await L('his count through a reload', async () => { const page = await at('look=glass&page=kid&kid=2', '08:10'); const cog = () => C(page).locator('header [data-act="looks"]');
+    for (let i = 0; i < 3; i++) { await page.clock.runFor(4000); await cog().click(); await page.waitForTimeout(300); await wrong(page); }
+    await reload(page); await page.clock.runFor(4000); await card(page, () => { if (window.__fhSaid) window.__fhSaid.length = 0; }); await cog().click(); await page.waitForTimeout(400);
+    const n = await pads(page), said = await card(page, (ks) => (window.__fhSaid ?? []).filter((l) => l.text === ks && l.path !== 'repeat').length, KS);
+    await card(page, async () => { window.__calls = []; const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400);
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click(); await page.waitForTimeout(300);
+    const st = await padState(page); await pin(page); const c = await calls(page, 'set_value|set_datetime|fh_med_record');
+    await shut(page); await page.clock.runFor(4000); await cog().click(); await page.waitForTimeout(400); const after = await pads(page);
+    ok('batch 53: three wrong PINs on his pads, a reload, a tap on his cog: no pad, his line said; Medicine’s strict pad then takes the right PIN at once, and his cog opens a pad again', n === 0 && said === 1 && !!st && !st.wait && c.length >= 1 && after === 1, { n, said, st, calls: c.length, after });
+    await page.context().close(); });
+
+  // done 5: the rests lengthen, 1, 2, then 5 minutes, and never more (four rests on one pad, each waited out)
+  await L('the ladder', async () => { const page = await at('look=glass&page=planner&timer=0'); await looks(page); const rests = [], kept = [];
+    for (let i = 0; i < 4; i++) { await wrong(page, 3); const s = await padState(page); rests.push(s?.wait ?? -1);
+      kept.push(await card(page, () => { try { const r = JSON.parse(localStorage.getItem('fh-pin-rest')); return r ? Math.round((r.shared.until - Date.now()) / 1000) : null; } catch { return 'unreadable'; } }));
+      await page.clock.runFor(Math.max(0, s?.wait ?? 0) * 1000 + 1500); await page.waitForTimeout(300); }
+    const near = (x, n) => typeof x === 'number' && x <= n && x >= n - 3;
+    ok('batch 53: the rests lengthen, 1 minute, then 2, then 5, and never more than five minutes (kept in this browser’s storage)', near(rests[0], 60) && near(rests[1], 120) && near(rests[2], 300) && near(rests[3], 300) && kept.every((x, i) => near(x, [60, 120, 300, 300][i])), { rests, kept });
+    await page.context().close(); });
+
+  // (the review) with this browser's storage full (every write refused: Doodle keeps unsent drawings there) the count still works, in memory
+  await L('storage full', async () => { const page = await at('look=glass&page=planner&timer=0');
+    await card(page, () => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'fh-pin-rest') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+    await looks(page); await wrong(page, 3); const s = await padState(page); await page.clock.runFor(2200); await page.waitForTimeout(300); const later = await padState(page);
+    ok('batch 53: with the storage full, three wrong PINs still rest the pad, and it stays resting a second later', !!s && s.wait >= 57 && !!later && later.wait >= 55 && later.off >= 10, { s, later });
+    await page.context().close(); });
+  // (the review) a rest kept from before the clock stepped back never ends more than five minutes from now, and is brought in where it is kept
+  await L('the clock steps back', async () => { const page = await at('look=glass&page=planner&timer=0');
+    await card(page, () => { localStorage.setItem('fh-pin-rest', JSON.stringify({ day: '2026-11-10', shared: { misses: 0, until: Date.now() + 3600_000, step: 3 }, kid: { misses: 0, until: 0, step: 0 } })); });
+    await looks(page); const s = await padState(page), kept = await card(page, () => Math.round((JSON.parse(localStorage.getItem('fh-pin-rest')).shared.until - Date.now()) / 1000));
+    ok('batch 53: a rest kept as ending an hour from now (the clock stepped back) shows five minutes at most, and the kept end is brought in', !!s && s.wait > 0 && s.wait <= 300 && kept <= 300, { s, kept });
+    await page.context().close(); });
+
+  // done 6: a right PIN clears the count: after a rest, the right PIN, a reload and three wrong, the rest is one minute again
+  await L('a right PIN clears the count', async () => { const page = await at('look=glass&page=planner&timer=0'); await looks(page); await wrong(page, 3); const first = (await padState(page))?.wait;
+    await page.clock.runFor(61_500); await page.waitForTimeout(300); await pin(page); const gone = await card(page, () => localStorage.getItem('fh-pin-rest'));
+    await shut(page); await reload(page); await looks(page); await wrong(page, 3); const again = (await padState(page))?.wait;
+    ok('batch 53: a right PIN clears the count: after a rest, the right PIN, a reload and three wrong, the rest is one minute again (guard: on main every rest is a minute)', first >= 57 && again >= 57 && again <= 60 && gone === null, { first, again, gone });
+    await page.context().close(); });
+
+  // done 7: with the pad resting in this browser, a screen marked a parent's own still records a dose (a guard: the mark passed on main too)
+  await L('a parent’s own screen while the pad rests', async () => { const page = await at('look=glass&page=planner&timer=0'); await looks(page); await wrong(page, 3); const resting = ((await padState(page))?.wait ?? 0) > 0;
+    await shut(page); await card(page, () => localStorage.setItem('fh-parent-device', '1')); await reload(page);
+    await card(page, async () => { window.__calls = []; const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400);
+    await C(page).locator('.sheet [data-act="given"]').first().click(); await page.waitForTimeout(600); const c = await calls(page, 'fh_med_'), n = await pads(page);
+    ok('batch 53: with the pad resting, a screen marked a parent’s own still records a dose at once (guard)', resting && n === 0 && c.length >= 2, { resting, pads: n, calls: c.length });
+    await page.context().close(); });
+
+  // R-014: the padlock on a parent's own screen, its question, Escape, a tap outside, "Ask for the PIN again"
+  await L('the padlock on a parent’s own screen', async () => { const page = await at('look=glass&page=planner&timer=0&unlock=5', '16:20', { own: true });
+    const pl = C(page).getByRole('button', { name: 'No PIN on this screen. Tap to change.', exact: true });
+    const n = await pl.count(), win = await C(page).locator('header [data-act="lock"]').count();
+    ok('batch 53: with the mark set the header shows a padlock named exactly "No PIN on this screen. Tap to change." (the window’s padlock never shows there)', n === 1 && win === 0, { n, win });
+    await pl.click(); await page.waitForTimeout(600);
+    const q = await card(page, () => { const r = document.querySelector('family-hub-card').shadowRoot, s = r.querySelector('.scrim > .sheet'); let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+      return { mark: localStorage.getItem('fh-parent-device'), role: s?.getAttribute('role'), name: s?.getAttribute('aria-label') ?? '', text: (s?.innerText ?? '').replace(/\s+/g, ' '), btns: [...(s?.querySelectorAll('[data-act^="own-"]') ?? [])].map((b) => b.innerText.trim()), focusIn: !!s && !!a && (s === a || s.contains(a)) }; });
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+    const tabIn = await card(page, () => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('.scrim > .sheet'); let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return !!s && !!a && s.contains(a); });
+    ok('batch 53: one tap on it leaves the mark set and opens a named dialog (focus inside, Tab stays inside) saying it will ask for the PIN again and naming "Settings, Screen", with "Ask for the PIN again" and "Leave it"', q.mark === '1' && q.role === 'dialog' && !!q.name && q.text.includes('This screen will ask for the PIN again. You can turn this back on in Settings, Screen.') && JSON.stringify(q.btns) === '["Ask for the PIN again","Leave it"]' && q.focusIn && tabIn, { ...q, tabIn });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    const esc = { mark: await card(page, () => localStorage.getItem('fh-parent-device')), sheet: await card(page, () => document.querySelector('family-hub-card')._sheet), focus: await focused(page) };
+    await pl.click(); await page.waitForTimeout(600); const box = await C(page).locator('.scrim > .sheet').boundingBox();
+    await page.mouse.click(Math.max(8, box.x - 60), box.y + box.height / 2); await page.waitForTimeout(500);
+    const out = { mark: await card(page, () => localStorage.getItem('fh-parent-device')), sheet: await card(page, () => document.querySelector('family-hub-card')._sheet) };
+    ok('batch 53: Escape leaves the mark set and gives focus back to the padlock; a tap outside leaves it set too', esc.mark === '1' && esc.sheet === '' && esc.focus === 'own-pin' && out.mark === '1' && out.sheet === '', { esc, out });
+    await pl.click(); await page.waitForTimeout(600); await C(page).locator('.sheet [data-act="own-off"]').click(); await page.waitForTimeout(500);
+    const off = { mark: await card(page, () => localStorage.getItem('fh-parent-device')), n: await pl.count(), toast: await toast(page) };
+    ok('batch 53: "Ask for the PIN again" takes the mark off and the padlock goes', off.mark === null && off.n === 0, off);
+    await page.context().close(); });
+  // (the review) a window opened by a PIN, then the mark set: the window's padlock gives way to the mark's
+  await L('the mark set inside a window', async () => { const page = await at('look=glass&page=planner&timer=0&unlock=5');
+    await looks(page); await pin(page); await shut(page); const win = await C(page).locator('header [data-act="lock"]').count();
+    await card(page, async () => { localStorage.setItem('fh-parent-device', '1'); const c = document.querySelector('family-hub-card'); c.requestUpdate(); await c.updateComplete; }); await page.waitForTimeout(300);
+    const now = { win: await C(page).locator('header [data-act="lock"]').count(), own: await C(page).locator('header [data-act="own-pin"]').count() };
+    ok('batch 53: with a window open and then the mark set, the header shows the mark’s padlock only, never both', win === 1 && now.win === 0 && now.own === 1, { win, ...now });
+    await page.context().close(); });
+
+  // N15: the open padlock ends Settings' own minute; a close the panel made starts none
+  const settingsByCog = async (page) => { await card(page, () => { document.querySelector('family-hub-card')._sheet = 'sitter'; }); await page.waitForTimeout(500); await C(page).locator('.sheet [data-act="settings"]').click(); await page.waitForTimeout(600); };
+  const settingsUp = (page) => page.waitForFunction(() => document.querySelector('family-hub-card')._sheet === 'settings', null, { timeout: 8000 }).then(() => true, () => false);
+  await L('the open padlock ends Settings’ minute', async () => { const page = await at('look=glass&page=planner&timer=0&unlock=5');
+    await settingsByCog(page); const asked = await pads(page); await pin(page); const up = await settingsUp(page); await page.waitForTimeout(400);
+    await C(page).locator('fh-settings').getByRole('button', { name: 'Close settings' }).click(); await page.waitForTimeout(500);
+    await C(page).locator('header [data-act="lock"]').click(); await page.waitForTimeout(400);
+    await settingsByCog(page); const again = await pads(page);
+    ok('batch 53: PIN, Settings, close, tap the open padlock, tap the cog: one visible pad', asked === 1 && up && again === 1, { asked, up, again });
+    await page.context().close(); });
+  await L('a close the panel made', async () => { const page = await at('look=glass&page=planner&timer=0&home=30');
+    await settingsByCog(page); await pin(page); const up = await settingsUp(page); await page.waitForTimeout(400);
+    await card(page, () => { document.querySelector('family-hub-card')._lastTouch = Date.now() - 10 * 60_000; }); await page.clock.runFor(3000); await page.waitForTimeout(600);
+    const home = await card(page, () => document.querySelector('family-hub-card')._sheet);
+    await card(page, () => { document.querySelector('family-hub-card')._lastTouch = Date.now(); }); /* a parent comes back: a touch */
+    await settingsByCog(page); const n = await pads(page);
+    ok('batch 53: Settings left to go home (the panel closes it), then the cog: one visible pad', up && home === '' && n === 1, { up, home, n });
+    await page.context().close(); });
+
+  // R-014's door half: the wall's hidden way out (the clock held five seconds) shows the strict pad inside the window
+  await L('the wall’s way out', async () => { const page = await at('look=glass&page=planner&timer=0&unlock=5');
+    await looks(page); await pin(page); await shut(page);
+    const open = /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? '');
+    await card(page, () => localStorage.setItem('fh-wall', 'true'));
+    const clk = await C(page).locator('header .clock').boundingBox(); await page.mouse.move(clk.x + clk.width / 2, clk.y + clk.height / 2); await page.mouse.down(); await page.clock.runFor(5300); await page.mouse.up(); await page.waitForTimeout(500);
+    const n = await pads(page), strict = await P(page).evaluate((p) => p.strict).catch(() => null), sheet = await card(page, () => document.querySelector('family-hub-card')._sheet);
+    ok('batch 53: inside the window the wall’s hidden way out shows the strict pad, not the wall sheet', open && n === 1 && strict === true && sheet !== 'wall', { open, pads: n, strict, sheet });
+    await card(page, () => localStorage.removeItem('fh-wall'));
+    await page.context().close(); });
+}
+// ---- end batch 53 ----
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

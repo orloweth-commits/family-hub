@@ -268,4 +268,34 @@ await section('D11. All off leaves the panel\'s own backlight alone (161)', asyn
   console.log('D11 Undo turns on what it turned off, not the backlight:', on.slice(0, 140), ok(/light\.max/.test(on) && !/panel_backlight/.test(on))); await p.context().close(); }
 });
 
+// ---- batch 53 (R-014's door half): a lock or a cover asks for the PIN on every tap, on the strict pad: inside the panel's window it shows and
+//      sends nothing, and ten seconds after a right PIN a second tap asks again. House opened from the youngest's page gives him his own pads
+await section('batch 53: locks and doors always ask', async () => {
+  const H = (p) => p.locator('fh-home'), pads = (p) => H(p).locator('fh-pin:not([data-pass])').count();
+  const type = async (p) => { for (const d of '1234') await H(p).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(500); };
+  const sent = async (p, re) => (await calls(p)).split('\n').filter((c) => re.test(c));
+  for (const [what, name, re] of [['the lock', /Front door/, /\block\.(un)?lock\b/], ['the cover', /Garage door/, /\bcover\.(open|close)_cover\b/]]) {
+    page = await open('look=glass&page=planner&timer=0&unlock=5');
+    await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="looks"]').click(); await page.waitForTimeout(400);
+    for (const d of '1234') await page.locator('family-hub-card fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500);
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._page = 'home'; }); await page.waitForTimeout(700);
+    const win = /^Unlocked for parents/.test(await page.locator('family-hub-card header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? '');
+    await page.evaluate(() => { window.__calls = []; }); await H(page).getByRole('button', { name }).click(); await page.waitForTimeout(400);
+    const n1 = await pads(page), strict = await H(page).locator('fh-pin').evaluate((x) => x.strict).catch(() => null), s1 = await sent(page, re);
+    console.log(`53 ${what}: inside the window a tap shows the strict pad and sends nothing:`, JSON.stringify({ win, pads: n1, strict, sent: s1.length }), ok(win && n1 === 1 && strict === true && s1.length === 0));
+    await type(page); const s2 = await sent(page, re);
+    await page.clock.runFor(10_000); await page.waitForTimeout(300); await page.evaluate(() => { window.__calls = []; });
+    await H(page).getByRole('button', { name }).click(); await page.waitForTimeout(400); const n2 = await pads(page), s3 = await sent(page, re);
+    console.log(`53 ${what}: the right PIN sends it once; ten seconds on a second tap shows the pad again and sends nothing:`, JSON.stringify({ first: s2.length, pads: n2, then: s3.length }), ok(s2.length === 1 && n2 === 1 && s3.length === 0));
+    await page.close(); }
+  // (the review) House opened from the youngest's page: the garage's pad is his, so his play never rests a parent's pads
+  page = await open('look=glass&page=kid&kid=2');
+  await page.evaluate(() => { document.querySelector('family-hub-card')._page = 'home'; }); await page.waitForTimeout(700);
+  const me = await H(page).evaluate((h) => h.me).catch(() => '');
+  await H(page).getByRole('button', { name: /Garage door/ }).click(); await page.waitForTimeout(400);
+  const kid = await H(page).locator('fh-pin').evaluate((x) => x.kid).catch(() => null);
+  console.log('53 House opened from the youngest’s page: the garage’s pad is his:', JSON.stringify({ me, kid }), ok(!!me && kid === true));
+  await page.close();
+});
+// ---- end batch 53 ----
 await finish();

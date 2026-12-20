@@ -4,8 +4,8 @@ import { LookController } from './looks';
 import { icon } from './icons';
 import { art } from './art';
 import type { Hass, HassEntity } from './types';
-import { FitController, bedtimeFor, getNarrow, getShape, hm, inTime, minsNow, SlowError, SLOW_SAY } from './util';
-import './pin';
+import { FitController, bedtimeFor, getNarrow, getShape, hm, inTime, minsNow, say, SlowError, SLOW_SAY } from './util';
+import { KID_SAY, kidRest } from './pin';
 
 const CONTROL = ['light', 'switch', 'fan', 'cover', 'lock', 'climate', 'media_player', 'input_boolean'];
 const ON = new Set(['on', 'open', 'playing', 'unlocked', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only', 'paused', 'idle']);
@@ -188,7 +188,9 @@ export class FhHome extends LitElement {
     this._tickT = window.setInterval(() => { this._tick++; if (Date.now() >= this._unlocked) this._lockNow(); }, 1000);
   }
   /** what House's own minute was opened for: the automations, or (since batch 53, a lock or a door never opens it) a sleeping child's room */
-  private _forWhat(): string { const f = this._unlockedFor; return !f ? 'automations' : f.startsWith('room:') ? (this._rooms().find((r) => `room:${r.id}` === f)?.name ?? 'this room') : (this.hass?.states[f]?.attributes.friendly_name ?? 'this room'); }
+  private _forWhat(): string { const f = this._unlockedFor; return !f ? 'automations' : (this._rooms().find((r) => `room:${r.id}` === f)?.name ?? 'this room'); }
+  /** (batch 53) House opened from a picture-mode child's page: its pads are his (batch 15's rules), so a garage tapped in play never rests a parent's pads */
+  private _picMe(): boolean { return !!this.me && this.kids.some((k) => k.name === this.me && (k as { mode?: string }).mode === 'picture'); }
   private _lockNow(): void { clearInterval(this._tickT); this._tickT = undefined; this._unlocked = 0; this._unlockedFor = ''; this._all = false; }
   disconnectedCallback(): void { super.disconnectedCallback(); this._lockNow(); }
   private _askPin: (() => void) | null = null;
@@ -268,6 +270,7 @@ export class FhHome extends LitElement {
   private _askStrict = false;
   private _guard(fn: () => void, device = '', why = '', strict = false): void {
     if (!this.pin) { this._tell('Set a parent PIN to change this from the panel.'); return; }
+    if (this._picMe() && kidRest()) { say(KID_SAY); return; } // his pads rest: no pad, the line said
     if (!strict && Date.now() < this._unlocked && (!device || this._unlockedFor === device)) { fn(); return; }
     this._askFor = strict ? '' : device; this._askWhy = why; this._askStrict = strict; this._askPin = fn;
   }
@@ -360,7 +363,7 @@ export class FhHome extends LitElement {
           </div>
         </section>
       </div>
-      ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} reason=${this._askWhy || 'Parents only'} .strict=${this._askStrict} @ok=${() => { const f = this._askPin!, strict = this._askStrict; this._askPin = null; if (!strict) this._open(this._askFor); f(); }} @cancel=${() => { this._askPin = null; }}></fh-pin>` : nothing}`;
+      ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} reason=${this._askWhy || 'Parents only'} .strict=${this._askStrict} .kid=${this._picMe()} @ok=${() => { const f = this._askPin!, strict = this._askStrict; this._askPin = null; if (!strict) this._open(this._askFor); f(); }} @cancel=${() => { this._askPin = null; }}></fh-pin>` : nothing}`;
   }
 }
 if (!customElements.get('fh-home')) customElements.define('fh-home', FhHome);

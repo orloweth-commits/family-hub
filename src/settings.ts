@@ -362,7 +362,7 @@ export class FhSettings extends LitElement {
     window.removeEventListener('keydown', this._keys, true); clearInterval(this._noteT); this._camStop();
     // closed by a parent (its own close, or Count frames): Settings' own minute starts now. Taken away by the dashboard drawing itself
     // again (the card left the page with Settings still inside it): Settings comes back on the same pane. (batch 53, N15) closed by the
-    // panel itself (going home, the screensaver, a lock: the card dropped Settings and stayed): its minute ends, so the cog asks again
+    // panel itself (going home, the screensaver: the card dropped Settings and stayed): its minute ends, so the cog asks again
     const redrawn = !this._closed && this.getRootNode() instanceof ShadowRoot;
     if (this._closed || this._frames || redrawn) pinMark(); else pinForget();
     wantPane(this._closed ? '' : this._pane); if (redrawn) resumeSoon();
@@ -434,8 +434,10 @@ export class FhSettings extends LitElement {
     const  has = this.config.parent_pin !== undefined && this.config.parent_pin !== null && String(this.config.parent_pin) !== '';
     if (this._pinDirty) {
       // (batch 53) the current PIN typed here counts as a pad's would: wrong ones join the shared count, and the pad's rest holds here too
-      if (has) { const r = restEnds(); if (r) return restLine(r);
-        if (p.cur !== String(this.config.parent_pin)) { const until = pinTyped(false); return until ? restLine(until) : 'That is not the current PIN.'; }
+      // an empty box is not a try; a wrong one is cleared, so a second press of Save is not a second try of the same typo
+      if (has) { const r = restEnds(); if (r) return restLine(r, Date.now(), false);
+        if (!p.cur) return 'Type the current PIN first.';
+        if (p.cur !== String(this.config.parent_pin)) { const until = pinTyped(false); this._pin = { ...p, cur: '' }; return until ? restLine(until, Date.now(), false) : 'That is not the current PIN.'; }
         pinTyped(true); }
       if (!isPin(p.next)) return 'A PIN is 4 to 8 digits.';
       if (weakPin(p.next)) return WEAK_PIN; // (batch 53, R-022) refused as a new PIN only: one already saved is never refused
@@ -1120,7 +1122,7 @@ export class FhSettings extends LitElement {
         ${this._row('Numbers move on the PIN pad', 'A new order each time, so nobody can learn the PIN by watching.', this._sw('Numbers move on the PIN pad', d.pin_shuffle !== false, () => this._edit((x) => { if (x.pin_shuffle === false) delete x.pin_shuffle; else x.pin_shuffle = false; })))}
         ${this._row('Recording medicine', 'Ask for the PIN before a medicine is recorded or a record is removed, even while unlocked.', this._sw('PIN for recording medicine', d.meds_pin !== false, () => this._edit((x) => { if (x.meds_pin === false) delete x.meds_pin; else x.meds_pin = false; })))}
         ${d.chat?.agent ? this._row(`${d.chat.name || 'Ask'} after bedtime`, 'After any child’s bedtime and in quiet hours, the helper opens only with the PIN.', this._sw('PIN for Ask after bedtime', d.chat.pin_after_bedtime !== false, () => this._edit((x) => { if (x.chat!.pin_after_bedtime === false) delete x.chat!.pin_after_bedtime; else x.chat!.pin_after_bedtime = false; }))) : nothing}
-        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, unticking an old job, and rewards marked “Needs PIN”. The PIN is asked every time for locks and doors.</span>
+        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, unticking an old job, and rewards marked “Needs PIN”. The PIN is asked every time for locks and doors, except on a parent’s own phone or tablet.</span>
       </div>` : nothing}`;
   }
 

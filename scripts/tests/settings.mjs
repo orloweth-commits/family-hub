@@ -190,23 +190,23 @@ await S(page).locator('.sft [data-act="discard"]').click(); await go(page, 'pin'
 await S(page).getByLabel('Current PIN').fill('1234'); await S(page).getByLabel('New PIN', { exact: true }).fill('123'); await S(page).getByLabel('New PIN again').fill('123');
 await save(page);
 ok('a 3-digit PIN is blocked', (await state(page)) === 'A PIN is 4 to 8 digits.' && await saves(page) === 0 && await cfg(page, '(c) => c.parent_pin') === '1234');
-await S(page).getByLabel('New PIN', { exact: true }).fill('4321'); await S(page).getByLabel('New PIN again').fill('4322'); await save(page);
+await S(page).getByLabel('New PIN', { exact: true }).fill('4721'); await S(page).getByLabel('New PIN again').fill('4722'); await save(page);
 ok('two different new PINs are blocked', (await state(page)) === 'The two new PINs are not the same.' && await saves(page) === 0);
-await S(page).getByLabel('Current PIN').fill('9999'); await S(page).getByLabel('New PIN again').fill('4321'); await save(page);
+await S(page).getByLabel('Current PIN').fill('9999'); await S(page).getByLabel('New PIN again').fill('4721'); await save(page);
 ok('a wrong current PIN is blocked', (await state(page)) === 'That is not the current PIN.' && await saves(page) === 0);
 
 // 9. changing the PIN: the old one stops working, the new one works
 await S(page).getByLabel('Current PIN').fill('1234'); await save(page);
-ok('PIN changed', await cfg(page, '(c) => c.parent_pin') === '4321' && (await state(page)) === 'All saved' && await S(page).getByLabel('New PIN', { exact: true }).inputValue() === '');
+ok('PIN changed', await cfg(page, '(c) => c.parent_pin') === '4721' && (await state(page)) === 'All saved' && await S(page).getByLabel('New PIN', { exact: true }).inputValue() === '');
 ok('the PIN is in no earlier version', await page.evaluate(() => !localStorage.getItem('family-hub-settings-history').includes('1234') && !JSON.stringify(window.__dash.family_hub_previous).includes('1234')));
 await S(page).getByRole('switch', { name: 'PIN for recording medicine' }).click(); await S(page).getByRole('switch', { name: 'PIN for Ask after bedtime' }).click(); await save(page);
-await pin(page, '4321'); // since batch 1 of the full review a change to the PIN section asks for the PIN as it stands
+await pin(page, '4721'); // since batch 1 of the full review a change to the PIN section asks for the PIN as it stands
 ok('PIN switches saved', await cfg(page, '(c) => `${c.meds_pin} ${c.chat.pin_after_bedtime}`') === 'false false');
 await S(page).getByRole('button', { name: 'Close settings' }).click(); await page.waitForTimeout(400); await page.clock.fastForward(61_000);
 await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300);
 await pin(page, '1234');
 ok('the old PIN no longer opens Settings', await S(page).count() === 0 && await page.locator('fh-pin').count() === 1);
-await page.waitForTimeout(500); await pin(page, '4321');
+await page.waitForTimeout(500); await pin(page, '4721');
 ok('the new PIN does', await S(page).count() === 1);
 await page.close();
 
@@ -556,8 +556,8 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   // guards (they pass on 0.38.57 too): another section's save; a new PIN typed with the right Current PIN
   await page.waitForTimeout(300); await go(page, 'house'); await S(page).getByLabel('What the family is called').fill('team'); await saveB(page);
   ok('another section’s save shows no visible pad (guard)', await seen(page) === 0 && await cfg(page, '(c) => c.family_name') === 'team', { pads: await seen(page) });
-  await go(page, 'pin'); await S(page).getByLabel('Current PIN').fill('1234'); await S(page).getByLabel('New PIN', { exact: true }).fill('4321'); await S(page).getByLabel('New PIN again').fill('4321'); await saveB(page);
-  ok('a new PIN typed with the right Current PIN shows no visible pad, and parent_pin is the new PIN (guard)', await seen(page) === 0 && await cfg(page, '(c) => c.parent_pin') === '4321', { pads: await seen(page) });
+  await go(page, 'pin'); await S(page).getByLabel('Current PIN').fill('1234'); await S(page).getByLabel('New PIN', { exact: true }).fill('4721'); await S(page).getByLabel('New PIN again').fill('4721'); await saveB(page);
+  ok('a new PIN typed with the right Current PIN shows no visible pad, and parent_pin is the new PIN (guard)', await seen(page) === 0 && await cfg(page, '(c) => c.parent_pin') === '4721', { pads: await seen(page) });
   await page.close();
 
   // a parent's own screen (question 1b's default): the PIN section saves with no pad, and no padlock shows (it has no window)
@@ -909,6 +909,44 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   } catch (e) { ok(`74: Screen rests (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
   await pg.close(); }
 // ---- end batch 74 ----
+// ---- batch 53 (R-022, R-014): a new PIN that is easy to guess is refused; a weak PIN already saved still opens, the other sections still save,
+//      and Settings, PIN says once that it is easy to guess; a wrong Current PIN counts with the pad's; the padlock's question names the section
+//      that holds the switch; Settings, PIN says "locks and doors". Each line is its own block
+{ const L = async (name, fn) => { const pages = []; try { await fn(async (qs) => { const p = await open(qs); pages.push(p); return p; }); } catch (e) { ok(`53: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 110)})`, false); } finally { for (const p of pages) await p.evaluate(() => localStorage.removeItem('fh-pin-rest')).catch(() => {}), await p.close().catch(() => {}); } };
+  const change = async (pg, cur, next) => { await S(pg).getByLabel('Current PIN').fill(cur); await S(pg).getByLabel('New PIN', { exact: true }).fill(next); await S(pg).getByLabel('New PIN again').fill(next); await pg.waitForTimeout(100); await save(pg); return { said: await state(pg), pin: await cfg(pg, '(c) => String(c.parent_pin)'), saves: await saves(pg) }; };
+  await L('refused PINs', async (open) => { const pg = await open('look=glass&sheet=settings&pane=pin');
+    const a = await change(pg, '1234', '1234'), b = await change(pg, '1234', '2014'), c = await change(pg, '1234', '0000'), d = await change(pg, '1234', '7890');
+    const W = 'That PIN is easy to guess: a run, a repeat or a year. Please choose another.';
+    ok('53: Settings, PIN refuses "1234", "2014", "0000" and "7890" as a new PIN with a kind line, and saves nothing', [a, b, c, d].every((r) => r.said === W && r.pin === '1234' && r.saves === 0), { a, b, c, d }); });
+  await L('a weak PIN already saved', async (open) => { const pg = await open('look=glass');
+    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet [data-act="info"]').click(); await pg.waitForTimeout(300);
+    await pg.getByRole('button', { name: 'Settings, for parents' }).click(); await pg.waitForTimeout(300); await pin(pg, '1234'); const opened = await S(pg).count();
+    await go(pg, 'house'); await S(pg).getByLabel('What the family is called').fill('crew'); await save(pg); const saved = await cfg(pg, '(c) => c.family_name');
+    await go(pg, 'pin'); const note = await S(pg).locator('[data-weakpin]').allInnerTexts(), elsewhere = [];
+    for (const p of ['children', 'screen', 'house']) { await go(pg, p); elsewhere.push(await S(pg).locator('[data-weakpin]').count()); }
+    ok('53: with a weak PIN in place ("1234", the preview’s), the right PIN still opens Settings, another section still saves, and only Settings, PIN says once that it is easy to guess', opened === 1 && saved === 'crew' && note.length === 1 && /easy to guess/.test(note[0]) && elsewhere.every((n) => n === 0), { opened, saved, note, elsewhere }); });
+  await L('a wrong Current PIN', async (open) => { const pg = await open('look=glass&sheet=settings&pane=pin'); const r = [];
+    const empty = await change(pg, '', '4721'), box = await S(pg).getByLabel('Current PIN').inputValue();
+    for (let i = 0; i < 3; i++) { r.push((await change(pg, '9999', '4721')).said); if (!i) r.push(await S(pg).getByLabel('Current PIN').inputValue()); }
+    const right = await change(pg, '1234', '4721');
+    ok('53: Settings’ Current PIN counts with the pad’s: an empty box is no try; a wrong one is cleared; the third wrong rests the PIN like a pad (it says when it opens again), and the right PIN waits for the rest', empty.said === 'Type the current PIN first.' && r[0] === 'That is not the current PIN.' && r[1] === '' && r[2] === r[0] && /^Too many tries\. It opens again in \d:\d\d, at /.test(r[3]) && /^Too many tries/.test(right.said) && right.pin === '1234', { empty: empty.said, box, r, right }); });
+  await L('the padlock names the section', async (open) => { await (await open('look=glass')).evaluate(() => localStorage.setItem('fh-parent-device', '1'));
+    const pg = await open('look=glass&page=planner&timer=0');
+    await pg.locator('family-hub-card').getByRole('button', { name: 'No PIN on this screen. Tap to change.', exact: true }).click({ timeout: 4000 }); await pg.waitForTimeout(500);
+    const q = (await pg.locator('family-hub-card .scrim > .sheet').innerText()).replace(/\s+/g, ' '), named = (/Settings, ([A-Z][a-z]+(?: [a-z]+)*)\./.exec(q) ?? [])[1] ?? '';
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet [data-act="info"]').click(); await pg.waitForTimeout(300);
+    await pg.getByRole('button', { name: 'Settings, for parents' }).click(); await pg.waitForTimeout(600);
+    await S(pg).locator('.snav button', { hasText: named }).first().click(); await pg.waitForTimeout(300);
+    const row = await S(pg).locator('.scard[data-screen]', { hasText: 'A parent’s own phone or tablet' }).count(), sw = await S(pg).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' }).count();
+    ok('53: the section the padlock’s question names (Settings, Screen) holds the switch “A parent’s own phone or tablet”', named === 'Screen' && row === 1 && sw === 1, { named, row, sw });
+    await pg.evaluate(() => localStorage.removeItem('fh-parent-device')); });
+  await L('locks and doors', async (open) => { const pg = await open('look=glass&unlock=5&sheet=settings&pane=pin'); /* the sentence shows while pin_minutes is set */
+    const txt = (await S(pg).locator('.scard', { hasText: 'What the PIN guards' }).innerText()).replace(/\s+/g, ' '), row = (await S(pg).locator('.scard', { hasText: 'What the PIN guards' }).locator('.shint').last().innerText()).replace(/\s+/g, ' ');
+    const sentence = /(Medicine, locks and doors|Locks and doors), the settings on this page and the “This screen only” switches in Settings, Screen ask every time/.test(txt); /* (an earlier section may have saved the medicine PIN off in this browser) */
+    ok('53: Settings, PIN: the sentence says locks and doors ask every time, the hint under it says "locks and doors", and "doors and garage" is gone', sentence && /locks and doors/.test(row) && !/doors and garage/i.test(txt), { sentence, row, txt: sentence ? '' : txt.slice(0, 600) }); });
+}
+// ---- end batch 53 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');

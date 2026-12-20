@@ -14,7 +14,7 @@ export const TIME_RE = /^\d{1,2}:\d{2}(:\d{2})?$/;
 export const isTime = (t: unknown): boolean => { if (!TIME_RE.test(String(t ?? ''))) return false; const [h, m] = String(t).split(':').map(Number); return h < 24 && m < 60; };
 export const isPin = (p: unknown): boolean => /^\d{4,8}$/.test(String(p ?? ''));
 /** (batch 53, R-022) a PIN a family would guess first: one digit over and over (0000), a run up or down (1234, 9876, 7890), a pair or a
- *  half said twice (1212, 123123), or a year (1990 to 2099 as four digits). Settings refuses one as a new PIN; one already saved is never
+ *  half said twice (1212, 123123), or a year (1900 to 2099 as four digits). Settings refuses one as a new PIN; one already saved is never
  *  refused (the card still opens with it, and Settings says once that it is easy to guess). */
 export const weakPin = (p: unknown): boolean => {
   const s = String(p ?? '');

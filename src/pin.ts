@@ -19,21 +19,26 @@ type Count = { misses: number; until: number; step: number };
 type Rests = { day: string; shared: Count; kid: Count };
 const zero = (): Count => ({ misses: 0, until: 0, step: 0 });
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
-const countOf = (c: unknown): Count => { const o = (c ?? {}) as Partial<Count>; return { misses: num(o.misses), until: num(o.until), step: num(o.step) }; };
-/** where the count lives when this browser's storage cannot be used: memory, as before batch 53 */
+const countOf = (c: unknown): Count => { const o = (c ?? {}) as Partial<Count>; return { misses: Math.floor(num(o.misses)), until: num(o.until), step: Math.floor(num(o.step)) }; };
+/** where the count lives when this browser's storage cannot be used (it throws, or it is full and the last write failed: the panel's Doodle
+ *  keeps unsent drawings there): memory, as before batch 53, so a full storage never stops the count */
 let MEM: Rests = { day: '', shared: zero(), kid: zero() };
+let MEM_ONLY = false;
 const readRests = (): Rests => {
   const day = houseDay();
   let r: Partial<Rests> | null = MEM;
-  try { const raw = localStorage.getItem(REST_KEY); r = raw ? JSON.parse(raw) as Partial<Rests> : null; } catch { r = MEM; }
-  // the nightly fresh start: a count from an earlier house day is gone
+  if (!MEM_ONLY) try { const raw = localStorage.getItem(REST_KEY); r = raw ? JSON.parse(raw) as Partial<Rests> : null; } catch { r = MEM; }
+  // the nightly fresh start: a count from an earlier house day is gone (a tablet whose date is moved loses its count too: accepted)
   if (!r || r.day !== day) return { day, shared: zero(), kid: zero() };
-  return { day, shared: countOf(r.shared), kid: countOf(r.kid) };
+  const out = { day, shared: countOf(r.shared), kid: countOf(r.kid) }, cap = Date.now() + REST_MAX;
+  // a rest never ends more than five minutes from now, even after the clock steps back: the end is brought in and kept there
+  if (out.shared.until > cap || out.kid.until > cap) { out.shared.until = Math.min(out.shared.until, cap); out.kid.until = Math.min(out.kid.until, cap); keepRests(out); }
+  return out;
 };
 const keepRests = (r: Rests): void => {
   MEM = r;
   const none = (c: Count): boolean => !c.misses && !c.until && !c.step;
-  try { if (none(r.shared) && none(r.kid)) localStorage.removeItem(REST_KEY); else localStorage.setItem(REST_KEY, JSON.stringify(r)); } catch { /* storage unavailable: memory keeps it */ }
+  try { if (none(r.shared) && none(r.kid)) localStorage.removeItem(REST_KEY); else localStorage.setItem(REST_KEY, JSON.stringify(r)); MEM_ONLY = false; } catch { MEM_ONLY = true; /* full or unavailable: memory keeps it */ }
 };
 /** One wrong PIN on a shared pad or on his: the end of the rest it starts, or 0 when it starts none. */
 const miss = (who: 'shared' | 'kid'): number => {
@@ -43,8 +48,8 @@ const miss = (who: 'shared' | 'kid'): number => {
 };
 /** A right PIN on any pad: both counts and the ladder start again. */
 const allClear = (): void => keepRests({ day: houseDay(), shared: zero(), kid: zero() });
-/** When a rest ends (0: not resting). Never more than five minutes from now, whatever is stored. */
-export const restEnds = (who: 'shared' | 'kid' = 'shared'): number => { const u = readRests()[who].until, now = Date.now(); return u > now ? Math.min(u, now + REST_MAX) : 0; };
+/** When a rest ends (0: not resting). Never more than five minutes from now, whatever is stored (readRests brings a later end in). */
+export const restEnds = (who: 'shared' | 'kid' = 'shared'): number => { const u = readRests()[who].until; return u > Date.now() ? u : 0; };
 /** What a pad opened for a picture-mode child says (once, when the tap that opened it said nothing), and what an opener says while resting. */
 export const KID_SAY = 'This one is for a parent.';
 /** A pad opened for a picture-mode child closes this long after it opens, unless the PIN is right, whatever keys are pressed meanwhile. */
@@ -55,9 +60,9 @@ export const kidRest = (): boolean => restEnds('kid') > 0;
  *  the rest it starts (0 when it starts none); a right one clears the count. */
 export const pinTyped = (right: boolean): number => { if (right) { allClear(); return 0; } return miss('shared'); };
 /** What a resting pad says: when it opens again, as a clock time and as the minutes and seconds left (batch 53). */
-export const restLine = (until: number, now = Date.now()): string => {
+export const restLine = (until: number, now = Date.now(), help = true): string => {
   const s = Math.max(0, Math.ceil((until - now) / 1000));
-  return `Too many tries. Ask a parent to help. It opens again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}, at ${fmtTime(new Date(until))}.`;
+  return `Too many tries.${help ? ' Ask a parent to help.' : ''} It opens again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}, at ${fmtTime(new Date(until))}.`;
 };
 /** A press outside a pad is not heard by whatever it landed on: the click that follows it is swallowed here (one listener, set once). */
 let SWALLOW = false;
@@ -142,6 +147,8 @@ export class FhPin extends LitElement {
        so whoever watches cannot learn the PIN from which key moved. Each look's own press rules are answered here */
     .grid button, .back { transition: none !important; }
     .grid button:active, .back:active { opacity: 1 !important; transform: none !important; }
+    :host(:not([data-look="sports"])) .grid button:active, :host(:not([data-look="sports"])) .back:active { box-shadow: none !important; }
+    :host([data-look="sports"]) .grid button:active { background: var(--panel2) !important; box-shadow: inset 0 0 0 1.5px var(--line), inset 0 -3.5px 0 var(--ink3) !important; }
     @keyframes shake { 20%, 60% { transform: translateX(calc(-10px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(10px * var(--m-d, 1))); } }
   `];
   static properties = { pin: {}, reason: {}, strict: { type: Boolean }, kid: { type: Boolean }, quiet: { type: Boolean }, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
