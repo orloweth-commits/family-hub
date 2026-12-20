@@ -19,7 +19,7 @@ import { byWeek, getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from '
 import { backlightOk, isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
-import { nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, pinsOf, syncNightly, type NightStatus } from './nightly';
+import { MORE_MAX, nextRunDay, nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, paintMore, pinsOf, syncNightly, type NightStatus } from './nightly';
 import { AUTOS, sameAuto, stamped, syncNotes, type AutoKey } from './autos';
 import { CameraWatch, cameraFault, threshold, type CamFault } from './presence';
 import { decodeLook } from './avatar';
@@ -1172,6 +1172,20 @@ export class FhSettings extends LitElement {
   private _libBusy = ''; private _zap = ''; private _libShow: 'art' | 'look' = 'art';
   private _cam: CameraWatch | null = null; private _camTick = 0; private _camT?: number; private _camSeen = 0;
   private _night: NightStatus | null = null;
+  /** (batch 79) One night of twelve pictures, each from the children's likes (on the record's "_settings" line); a second press puts that night back to three. */
+  private _moreRow(cost: number): TemplateResult {
+    const set = !!this._night?.more && this._night.on === nextRunDay(), when = set ? 'tonight' : 'at the next 2 am';
+    return this._row(`Paint ${MORE_MAX} tonight from their likes`, set
+      ? `Set: ${this._night!.more} pictures ${when}, each made from what the children like (about US$${((this._night!.more ?? MORE_MAX) * cost).toFixed(2)}). The night after goes back to three.`
+      : `Once: ${MORE_MAX} pictures at the next 2 am, each from one or two of the likes written for each child, about US$${(MORE_MAX * cost).toFixed(2)}. Then three a night again.`,
+      html`<button class="pill tap" data-act="night-more" aria-pressed=${String(set)} ?disabled=${!!this._libBusy} @click=${() => void this._paintMore(set ? 3 : MORE_MAX)}>${set ? 'Back to three' : `Paint ${MORE_MAX} tonight`}</button>`);
+  }
+  private async _paintMore(n: number): Promise<void> {
+    this._libBusy = 'more';
+    try { const r = await paintMore(this.hass, this.config, n); if (r) this._night = r; this._say(n > 3 ? `${n} pictures will be painted at 2 am from the children’s likes.` : 'Back to three pictures tonight.'); }
+    catch { this._say('That did not save. Try again.', { bad: true }); }
+    finally { this._libBusy = ''; }
+  }
   private async _loadLib(): Promise<void> { this._lib = await loadArt(this.hass, artListOf(this._draft)); this._night = await syncNightly(this.hass, this.config); }
   /** Write (or rewrite) the nightly automation in Home Assistant from the saved configuration. A new one is left switched off. */
   private async _setUpNightly(existing?: string): Promise<void> {
@@ -1266,6 +1280,7 @@ export class FhSettings extends LitElement {
         ${nightly ? html`${this._row('Three new artworks every night', `At 2 am, about US$${(3 * (a.cost ?? ART_DEFAULTS.cost)).toFixed(2)} a night. ${S[nightly].attributes.last_triggered ? `Last ran ${new Date(String(S[nightly].attributes.last_triggered)).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Has not run yet.'}${this._night?.d ? ` ${this._night.made ?? 0} painted on ${this._night.d}. ${this._night.note ?? ''}` : ''}`, this._sw('Nightly artwork', S[nightly].state === 'on', () => { void Promise.resolve(this.hass?.callService('automation', S[nightly].state === 'on' ? 'turn_off' : 'turn_on', {}, { entity_id: nightly })).then(() => window.setTimeout(() => this.requestUpdate(), 600)); }))}
           ${this._nightStat(nightly)}`
           : this._row('Three new artworks every night', nightlyMissing(this.hass, this.config) || `Painted in Home Assistant at 2 am from the saved character sheets, about US$${(3 * (a.cost ?? ART_DEFAULTS.cost)).toFixed(2)} a night. It is set up switched off.`, html`<button class="pill tap" data-act="night-setup" ?disabled=${!!this._libBusy || !!nightlyMissing(this.hass, this.config)} @click=${() => void this._setUpNightly()}>Set it up</button>`)}
+        ${nightly ? this._moreRow(a.cost ?? ART_DEFAULTS.cost) : nothing}
         ${paint ? this._row('Pictures for new jobs and events', 'One small request a night, only when something is new. A picture you choose always wins.', this._sw('Pictures for new jobs and events', a.pictures !== false, () => set((x) => { if (x.pictures === false) delete x.pictures; else x.pictures = false; }))) : nothing}
         ${nightly ? this._row('The artwork is painted', '', this._seg('Artwork style', a.style ?? 'look', [['look', 'In the panel’s look'], ['house', 'In the house style']], (v) => set((x) => { if (v === 'look') delete x.style; else x.style = v; }))) : nothing}
       </div>

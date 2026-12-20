@@ -468,6 +468,39 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   ok('batch 50: with a child’s page open in his own look (Orbit), the line still reads glass and nothing wrote it', lk === 'orbit' && style(r2) === 'glass' && w2 === w0, { lk, after: style(r2), writes: w2 - w0 });
   await p.context().close(); }
 // ---- end batch 50 ----
+// ---- batch 79: twelve pictures from what they like, for one night (the owner's ask of 20 Dec) ----
+{ const T = { timeout: 3000 };
+  const p = await open('painted=1&sheet=settings&pane=pictures&artn=5');
+  await p.locator('fh-settings [data-act="night-setup"]').click(T).catch(() => {}); await p.waitForTimeout(2200);
+  const A = await p.evaluate(() => window.__apiBody), list = A?.variables?.list ?? 'todo.family_hub_art';
+  const at = (h, d = '10') => `2026-11-${d}T${h}:00+08:00`;
+  const states = Object.fromEntries(['family', 'riley', 'charlie', 'max'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n } }]));
+  const night = (sdesc, extra = []) => { const items = [{ uid: 's', summary: '_settings', description: JSON.stringify(sdesc) }, ...extra];
+    const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items } }, rec2: { [list]: { items } }, cal: {} } }] }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
+    const asked = r?.asked ?? [], plan = asked.find((a) => a.action === 'ai_task.generate_data')?.data ?? {};
+    return { err: r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 160) : ''), paints: asked.filter((a) => a.action === 'ai_task.generate_image').length, words: String(plan.instructions ?? ''), fields: Object.keys(plan.structure ?? {}).filter((k) => /^scene/.test(k)).length, stopped: /limit/i.test(String(r?.stopped ?? '')) }; };
+  const base = { cap: 40, cost: 0.3, style: 'glass' };
+  const twelve = night({ ...base, more: 12, on: '2026-11-10' });
+  ok('batch 79: with “more”: 12 set for tonight, the plan is asked for twelve pictures made from the boys’ interests, and twelve are painted', !twelve.err && twelve.paints === 12 && /12 cheerful pictures/.test(twelve.words) && /made from the boys’ interests/.test(twelve.words) && twelve.fields >= 12, { err: twelve.err, paints: twelve.paints, fields: twelve.fields, first: twelve.words.split('\n')[0].slice(0, 80) });
+  const plain = night(base), other = night({ ...base, more: 12, on: '2026-11-11' });
+  ok('batch 79: an ordinary night, or twelve set for another night, paints three with the usual rules', !plain.err && plain.paints === 3 && other.paints === 3 && /three cheerful pictures/.test(plain.words) && /Picture 2 is one of tonight’s adventures/.test(plain.words), { plain: plain.paints, other: other.paints, err: plain.err || other.err });
+  const lots = Array.from({ length: 140 }, (_, i) => ({ uid: 'm' + i, summary: `fhart-old-${i}.jpg`, description: JSON.stringify({ d: '2026-11-0' + (1 + (i % 9)), kind: 'art' }) }));
+  const full12 = night({ ...base, cap: 45, more: 12, on: '2026-11-10' }, lots), full3 = night({ ...base, cap: 45 }, lots);
+  ok('batch 79: the monthly limit is read from the line (US$45, not the default 40) and counts tonight’s twelve (140 this month: twelve would pass it and stop; three would not)', full12.paints === 0 && full12.stopped && full3.paints === 3, { twelve: full12.paints, stopped: full12.stopped, three: full3.paints });
+  // the button in Settings, Artwork
+  const rec = () => p.evaluate(async (l) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: l })).items.find((i) => i.summary === '_settings')?.description ?? '', list);
+  await p.locator('fh-settings [data-act="night-more"]').click(T).catch(() => {}); await p.waitForTimeout(800);
+  const d1 = await rec();
+  await p.evaluate(() => { const c = document.querySelector('family-hub-card'), n = JSON.parse(JSON.stringify(c._config)); n.art = { ...(n.art ?? {}), cap: 45 }; c.setConfig(n); }); await p.waitForTimeout(1200);
+  const d2 = await rec();
+  const pressed = await p.locator('fh-settings [data-act="night-more"]').getAttribute('aria-pressed', T).catch(() => null);
+  ok('batch 79: “Paint 12 tonight” writes twelve for the next run (11 Nov) on the record, and the card’s own sync keeps it', /"more":12/.test(d1) && /"on":"2026-11-11"/.test(d1) && /"more":12/.test(d2) && /"cap":45/.test(d2) && pressed === 'true', { d1, d2, pressed });
+  await p.locator('fh-settings [data-act="night-more"]').click(T).catch(() => {}); await p.waitForTimeout(800);
+  const d3 = await rec();
+  ok('batch 79: a second press puts the night back to three', /"more":12/.test(d1) && !!d3 && !/"more"/.test(d3), d3);
+  await p.context().close(); }
+// ---- end batch 79 ----
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 if (errs.length) console.log('page errors:\n - ' + [...new Set(errs)].join('\n - '));
 await browser.close(); srv.close();
