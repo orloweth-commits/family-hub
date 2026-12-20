@@ -12,13 +12,13 @@ import { calShows, isPrivate, kidEntities, num, slotVar, type CalendarConfig, ty
 import { spark } from './sparks';
 import { houseDay, schoolCalKey, todayList, bedtimeFor, hm, changed, linger, watched, inTime, SlowError, daySlot, FitController, minsNow, parseChore, say, say as sayLine, scrollCue, sfx, windDown, motion, ymd, fitBox, reachLine, NOW_TALL, NOW_MIN, TICK_HOLD_MS, TICK_SETTLE_MS, doneSay, askedSay, ALL_DONE_SAY, JAR_SAY, FIRST_SAY, firstWords, showLine, readMs, failLine, failShown, toastShut, CHECKING_SHOW, CHECKING_SAY, type FailKey, type Chore, type ParsedChore, type Sfx, type Slot } from './util';
 import { followList, houseUp, keep, kept } from './house';
-import { allDoneSaid, keepAllDone, keepTicks, keepTimer, keptTimer, paying, practiceWaitLine, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
+import { allDoneSaid, keepAllDone, keepTicks, keepTimer, keptTimer, paying, practiceDoneLine, practiceWaitLine, tell, told, tickAndPay, TickRefused, type Practice } from './practice';
 import { JAR, JAR_RULE, jarAdded, jarBase, jarPic } from './jar';
 import './studio';
 import { catalogueOf, itemEmoji, WARDROBE } from './wardrobe';
 import type { ArtConfig } from './artlib';
 import { KID_SAY, kidRest, onUnlock, ownDevice, parentUnlocked, unlockLeft } from './pin';
-import { answerToldHere, askParse, askReady, newAskId, sendAsk, takeBackAsk, waitWhy, type Answer, type Ask, type Verdict } from './approve';
+import { answerToldHere, askParse, askReady, newAskId, openAsks, sendAsk, takeBackAsk, waitWhy, type Answer, type Ask, type Verdict } from './approve';
 /** a line of the asks list, as Home Assistant gives it */
 type AskItem = { uid?: string; summary: string; status: string; description?: string | null };
 import { BRING_HEAD, bringCss, bringTile, tileOf } from './bring';
@@ -1039,6 +1039,11 @@ export class FhKid extends LitElement {
   private _jobAsked(c: ParsedChore): boolean { return this._asked.some((a) => a.k === 'job' && a.uid === c.uid); }
   private async _askJob(c: ParsedChore): Promise<void> {
     if (this._asking || !this.hass) return;
+    // (batch 78's review) an ask another screen, or the card's timer end, has already sent: not sent again (as the morning board does)
+    this._asking = true;
+    try { const open = (await inTime(openAsks(this.hass, this.asks!.list ?? 'todo.family_hub_asks'))).find((a) => a.k === 'job' && a.uid === c.uid);
+      if (open) { if (!this._jobAsked(c)) this._asked = [...this._asked, open]; this._asking = false; this._say(`Asked. Waiting for a parent: ${c.summary}.`); if (this._picMode) say(askedSay(c.summary, true)); return; } }
+    catch { /* not read: ask as before (the automation and fh_tick pay a job once whatever) */ }
     const ask: Ask = { v: 1, id: newAskId(), k: 'job', kid: this._e.slug, who: this.kid.name, name: c.summary, cost: c.pts, t: Date.now(), list: this._e.chores, uid: c.uid };
     this._asking = true; this._asked = [...this._asked, ask]; this._clearNotYet((x) => x.k === 'job' && x.uid === c.uid);
     try {
@@ -1511,18 +1516,18 @@ export class FhKid extends LitElement {
   }
   /** (batch 30a, R-055) The card has ended one of his timers while this page shows him: it has already ticked and paid a practice and
    *  asked for the sound; the page says so in its own words (his cues speak the starter's line, as before). */
-  timerEnded(e: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean; asked?: 'asked' | 'pin' | '' }): void {
+  timerEnded(e: { kind: 'practice' | 'wedge' | 'song'; uid: string; mins: number; ticked: boolean; asked?: 'asked' | 'nophone' | 'pin' | '' }): void {
     this._practice = null;
     const c = this._chores.find((x) => x.uid === e.uid);
     if (e.kind === 'wedge') { const m = c && c.status !== 'completed' ? 'Two minutes done. You’ve started: keep going!' : 'Two minutes done. Nice start.'; this._say(m); if (this.kid.cues?.on) say(m); return; }
     if (e.kind === 'song') { this._say('Time’s up! All done? Tick it off.'); return; }
     // (batch 78) his practice waits for a parent: asked on the phones (his row shows ⏳ once the asks list is read again), or a parent ticks it here
-    if (e.asked) { this._say(practiceWaitLine(e.mins, e.asked)); if (this._picMode) say(e.asked === 'asked' ? askedSay(c?.summary ?? 'Practice', true) : 'Find a parent.'); if (e.asked === 'asked') void this._loadAsks(); return; }
+    if (e.asked) { this._say(practiceWaitLine(e.mins, e.asked)); if (this._picMode) say(e.asked === 'asked' ? askedSay(c?.summary ?? 'Practice', true) : 'Find a parent.'); if (e.asked !== 'pin') void this._loadAsks(); return; }
     if (!e.ticked) return;
     this._chores = this._chores.map((x) => x.uid === e.uid ? { ...x, status: 'completed' } : x);
     const row = this.renderRoot.querySelector(`[data-uid="${CSS.escape(e.uid)}"]`);
     if (row) { spark('tick', row.querySelector('.check') ?? row); const w = (c?.summary ?? '').toLowerCase(); if (/trumpet|clarinet|piano|practice|music/.test(w)) spark('tada', row, { variant: /clarinet/.test(w) ? 'clarinet' : undefined }); }
-    this._say(`Practice done – ${e.mins} minutes. Sounding good!`);
+    this._say(practiceDoneLine(e.mins));
     this._maybeAllDone();
   }
 

@@ -862,11 +862,11 @@ export class FhSettings extends LitElement {
     const from = this._draft.approve?.jobs_from ?? JOBS_FROM, s = signOffSet(k.sign_off), all = s.routine && s.practice && s.jobs;
     const put = (p: Partial<SignOffSet>): void => set((x) => { const n = { ...signOffSet(x.sign_off), ...p }; if (!n.routine && !n.practice && !n.jobs) delete x.sign_off; else x.sign_off = n; });
     return html`<div class="scard" data-card="signoff"><h3>Ticks that wait for a parent <span class="muted">the tick and its points come with a yes</span></h3>
-      ${this._row('Everything that earns', 'Every routine step, practice and family job worth points.', this._sw('Everything that earns', all, () => put({ routine: !all, practice: !all, jobs: !all })))}
+      ${this._row('Everything that earns', 'Every routine step worth points, every practice and every family job.', this._sw('Everything that earns', all, () => put({ routine: !all, practice: !all, jobs: !all })))}
       ${this._row('Routines', 'Routine steps worth points.', this._sw('Routines', s.routine, () => put({ routine: !s.routine })))}
-      ${this._row('Practice', 'Ticked by hand, or when its timer ends.', this._sw('Practice', s.practice, () => put({ practice: !s.practice })))}
-      ${this._row('Family jobs', 'Family jobs worth points.', this._sw('Family jobs', s.jobs, () => put({ jobs: !s.jobs })))}
-      <span class="shint" data-bigjobs>${from > 0 ? `Big jobs, worth ${from} points or more (set under Phones and alerts), always wait.` : 'Big jobs: none, as set under Phones and alerts.'} A tick that waits asks a parent’s phone. With no phone set up, the switches above wait for the PIN here and big jobs do not. A job’s own “Waits for a parent” choice wins over these.</span>
+      ${this._row('Practice', 'Every practice (each adds to his growing count), ticked by hand or when its timer ends.', this._sw('Practice', s.practice, () => put({ practice: !s.practice })))}
+      ${this._row('Family jobs', 'Every family job (each adds a marble to the jar).', this._sw('Family jobs', s.jobs, () => put({ jobs: !s.jobs })))}
+      <span class="shint" data-bigjobs>A tick that waits asks a parent’s phone; with no phone set up, the switches above wait for the PIN here. ${from > 0 ? `Big jobs (worth ${from} points or more, set under Phones and alerts) also wait while a phone is set up.` : 'Big jobs: none, as set under Phones and alerts.'} A job’s own “Waits for a parent” choice wins over all of these.</span>
     </div>`;
   }
   /** The job list of the child being edited. `only` keeps it to the morning routine, exactly what the Out the door board shows (the Mornings pane). */

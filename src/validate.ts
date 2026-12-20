@@ -185,7 +185,7 @@ const cardRules = (config: FamilyHubConfig | null | undefined): string | null =>
     const so = k?.sign_off, bad = `Family Hub: ${k?.name ?? 'a child'}’s sign_off should be big, jobs or all, or { routine, practice, jobs } each true or false`;
     if (so === undefined) continue;
     if (so && typeof so === 'object' && !Array.isArray(so)) { if (Object.entries(so).some(([key, v]) => !['routine', 'practice', 'jobs'].includes(key) || typeof v !== 'boolean')) return bad; continue; }
-    if (!['big', 'jobs', 'all'].includes(String(so))) return bad;
+    if (typeof so !== 'string' || !['big', 'jobs', 'all'].includes(so)) return bad;
   }
   const sl = (config as { screen_lock?: { times?: unknown } }).screen_lock;
   if (sl !== undefined) {

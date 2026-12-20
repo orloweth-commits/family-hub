@@ -38,20 +38,20 @@ export const signOffSet = (s: SignOff | undefined): Required<SignOffSet> => {
 };
 /** Why a tick of this item waits for a parent, or null when it does not:
  *  - 'item': its own line says `@ask` (always). `@noask` (never) lets it through, big job or not.
- *  - 'section': his switch for its section (routines, practice, family jobs) is on and it earns points. Nothing is minted by an item worth
- *    nothing, so the switches leave it alone: a parent can still mark it Always.
+ *  - 'section': his switch for its section (routines, practice, family jobs) is on and the tick pays something: its points, a family job's
+ *    marble or a practice's growth mark (practice.ts' `awardData`). A routine step worth no points pays nothing, so the switches leave it
+ *    alone: a parent can still mark it Always.
  *  - 'big': worth approve.jobs_from points or more (15 unless set; practice never counts as big, as before).
  *  Whether it can ask a phone is `askReady`'s question; with no phones set up a caller waits for the PIN only for 'item' and 'section' (a
  *  big job alone never did). (batch 73's rule, batch 78's form.) */
 export const waitWhy = (c: { lane: string; pts: number; ask?: boolean }, signOff: SignOff | undefined, a: { jobs_from?: number } | undefined): 'item' | 'section' | 'big' | null => {
   if (c.ask === true) return 'item';
   if (c.ask === false) return null;
-  const s = signOffSet(signOff), earns = c.pts > 0;
+  const s = signOffSet(signOff), earns = c.pts > 0 || c.lane === 'job' || c.lane === 'grow'; // (the review) a 0-point job still drops a marble
   if (earns && (c.lane === 'routine' ? s.routine : c.lane === 'grow' ? s.practice : s.jobs)) return 'section';
   if (c.lane !== 'grow' && c.pts >= jobsFrom(a)) return 'big';
   return null;
 };
-export const waitsForParent = (c: { lane: string; pts: number; ask?: boolean }, signOff: SignOff | undefined, a: { jobs_from?: number } | undefined): boolean => waitWhy(c, signOff, a) !== null;
 export const APPROVE_ID = 'family_hub_approve';
 export const ASK_LIST = 'todo.family_hub_asks';
 export const ASK_PREFIX = 'ask ';
@@ -173,7 +173,9 @@ export const haApprove = (cfg: FamilyHubConfig | undefined, owedEntity = 'todo.r
       // (batch 36) the job's line without its paid mark (batch 35: "10 @paid:<day>" is a job worth 10); 'job ' first, so it is never a number
       { variables: { canjob: '{{ jd | count > 0 }}', jtext: "{{ 'job ' ~ ((jd | first | default('')) | regex_replace('\\s*@paid:\\S*', '') | trim) }}" } },
       // (batch 78) a practice asked about pays its +N (as the panel has since batch 70) and its growth mark, never a marble
-      { variables: { jpts: "{{ (jtext | regex_findall_index('\\+(\\d+)') | int(0)) if jtext is search('\\+\\d+') else (jtext[4:] | trim | int(0)) }}", jjar: "{{ 0 if ('@grow' in jtext or '@routine' in jtext) else 1 }}", jgrow: "{{ 1 if '@grow' in jtext else 0 }}" } },
+      { variables: { jpts: "{{ (jtext | regex_findall_index('\\+(\\d+)') | int(0)) if jtext is search('\\+\\d+') else (jtext[4:] | trim | int(0)) }}", jgrow: "{{ 1 if '@grow' in jtext else 0 }}" } },
+      // (batch 78's review) a marble only for what the panel reads as a family job: @job, or points with no lane tag (util.ts' parseChore)
+      { variables: { jjar: "{{ 1 if ('@job' in jtext or ((jpts | int(0)) > 0 and '@grow' not in jtext and '@routine' not in jtext)) else 0 }}" } },
       // a chat asked for: either answer only marks it seen; nothing is spent, ticked or given
       { variables: { ischat: "{{ rec is mapping and rec.k == 'chat' }}" } },
       { variables: { verdict: "{{ 'ok' if (can or canjob or ischat) else ('short' if yes else 'no') }}" } },
