@@ -449,6 +449,10 @@ const WALK = (k, [st, base]) => { const c = document.querySelector('family-hub-c
     const h = c.hass; return h.callWS({ type: 'todo/item/list', entity_id: 'todo.rewards_owed' })
       .then((r) => r.items.some((i) => /sab1234$/.test(i.description ?? '')) ? null : h.callService('todo', 'add_item', { item: `${k.kid.name}: Pick a story`, description: '10/11/2026 · 20 pts · sab1234' }, { entity_id: 'todo.rewards_owed' }))
       .then(() => { k._openP = new Set(['sab1234']); k.requestUpdate(); return k.updateComplete; }); }
+  // (batch 78) his Routines switch on: a routine step worth points he has ticked waits for a parent (⏳ in his strip; a tap says it was asked).
+  // The plan asked for a practice here, but his picture-mode page shows no practice: the routine is what can wait on it
+  if (st === 'a routine step waiting for a parent (batch 78)') { const r = k._chores.find((x) => x.lane === 'routine' && x.status !== 'completed' && x.pts > 0 && x.slot === 'after');
+    if (r) { k.signOff = { routine: true }; k._asked = [{ v: 1, id: 'a78', k: 'job', kid: 'max', who: 'Max', name: r.summary, cost: r.pts, t: 1, list: k._e.chores, uid: r.uid }]; } }
   if (base !== undefined) { const id = k._e.points; c.hass = { ...c.hass, states: { ...c.hass.states, [id]: { ...c.hass.states[id], state: String(base) } } }; }
   k.requestUpdate(); return k.updateComplete; };
 const KIDQ = (page, fn, arg) => page.evaluate(([src, arg]) => { const k = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'); return (0, eval)(`(${src})`)(k, arg); }, [fn.toString(), arg]);
@@ -467,7 +471,7 @@ const FACE = (k) => { const f = k.shadowRoot.querySelector('.feel.three button')
 const EMOJI = /[\p{Extended_Pictographic}️]/u;
 const STATES41 = [['by day', '2026-11-10T16:20'], ['the strip, two done (batch 71)', '2026-11-14T08:00'], ['the strip, jobs waiting (batch 72)', '2026-11-14T08:00'], ['in wind-down', '2026-11-10T19:10'], ['at night', '2026-11-10T21:30'], ['with the morning done', '2026-11-10T09:30', ['Breakfast']], ['the morning done in the window (batch 28)', '2026-11-10T07:20', ['Breakfast']],
   ['the all-done page', '2026-11-10T16:20', ['Toys away']], ['my stars', '2026-11-10T16:20', null, 90], ['open jar', '2026-11-10T16:20'], ['coming up', '2026-11-10T16:20'], ['spend', '2026-11-10T16:20', null, 90],
-  ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20'], ['a wait shown (batch 35)', '2026-11-10T16:20'], ['a spend to undo (batch 34)', '2026-11-10T16:20', null, 90], ['end of term', '2026-11-10T16:20'], ['end of term folded', '2026-11-10T16:20']];
+  ['note', '2026-11-10T16:20'], ['answer', '2026-11-10T16:20'], ['answer folded', '2026-11-10T16:20'], ['not yet', '2026-11-10T16:20', null, 90], ['owed and asked', '2026-11-10T16:20', null, 90], ['face happy', '2026-11-10T16:20'], ['face okay', '2026-11-10T16:20'], ['face sad', '2026-11-10T16:20'], ['parent’s list', '2026-11-10T16:20'], ['a failure shown', '2026-11-10T16:20'], ['a wait shown (batch 35)', '2026-11-10T16:20'], ['a spend to undo (batch 34)', '2026-11-10T16:20', null, 90], ['end of term', '2026-11-10T16:20'], ['end of term folded', '2026-11-10T16:20'], ['a routine step waiting for a parent (batch 78)', '2026-11-10T16:20']];
 { let face = 0; const small = [], quiet = [], many = [], emoji = [], bar = []; let walked = 0;
   for (const [st, time, pre, base] of STATES41) {
     // (batch 72) &first=1: the card's default, "Routine first" on (the preview's children have it off otherwise)

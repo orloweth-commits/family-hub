@@ -844,15 +844,52 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   await pg.close(); }
 // ---- end batch 72 ----
 // ---- batch 73: which of a child's ticks wait for a parent ----
+// (rewritten in batch 78: the three-way choice is now a card of switches; the older words still read)
 { const pg = await open('look=glass&sheet=settings&pane=children');
   try {
-    const grp = S(pg).getByRole('group', { name: 'Ticks that wait for a parent' }), was = await grp.getByRole('button', { name: 'Big jobs' }).getAttribute('aria-pressed');
-    await grp.getByRole('button', { name: 'Every job' }).click(); await pg.waitForTimeout(150); await save(pg); const jobs = await cfg(pg, '(c) => c.kids[0].sign_off');
-    await S(pg).getByRole('group', { name: 'Ticks that wait for a parent' }).getByRole('button', { name: 'Big jobs' }).click(); await pg.waitForTimeout(150); await save(pg); const gone = await cfg(pg, '(c) => "sign_off" in c.kids[0]');
-    ok('73: Settings, Children has “Ticks that wait for a parent” (Big jobs with nothing set); “Every job” saves `sign_off: jobs`, Big jobs takes the key away', was === 'true' && jobs === 'jobs' && gone === false, { was, jobs, gone });
+    const card = S(pg).locator('[data-card="signoff"]'), was = await card.getByRole('switch', { name: 'Family jobs' }).getAttribute('aria-checked');
+    await card.getByRole('switch', { name: 'Family jobs' }).click({ timeout: 3000 }); await pg.waitForTimeout(150); await save(pg); const jobs = await cfg(pg, '(c) => JSON.stringify(c.kids[0].sign_off)');
+    await S(pg).locator('[data-card="signoff"]').getByRole('switch', { name: 'Family jobs' }).click(); await pg.waitForTimeout(150); await save(pg); const gone = await cfg(pg, '(c) => "sign_off" in c.kids[0]');
+    ok('73 (rewritten for 78): Settings, Children has “Ticks that wait for a parent” (nothing on with nothing set); Family jobs saves it, and off again takes the key away', was === 'false' && jobs === '{"routine":false,"practice":false,"jobs":true}' && gone === false, { was, jobs, gone });
   } catch (e) { ok(`73: Jobs that wait for a parent (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
   await pg.close(); }
 // ---- end batch 73 ----
+// ---- batch 78 (the owner's ask of 20 Dec): a parent says yes to what earns, per section or per item ----
+{ const pg = await open('look=glass&sheet=settings&pane=children');
+  const sw = (n) => S(pg).locator('[data-card="signoff"]').getByRole('switch', { name: n, exact: true });
+  const on = async () => Object.fromEntries(await Promise.all(['Everything that earns', 'Routines', 'Practice', 'Family jobs'].map(async (n) => [n, await sw(n).getAttribute('aria-checked', { timeout: 3000 })])));
+  try {
+    const was = await on();
+    await sw('Everything that earns').click({ timeout: 3000 }); await pg.waitForTimeout(150); const all = await on(); await save(pg); const v1 = await cfg(pg, '(c) => JSON.stringify(c.kids[0].sign_off)');
+    await sw('Practice').click(); await pg.waitForTimeout(150); const two = await on(); await save(pg); const v2 = await cfg(pg, '(c) => JSON.stringify(c.kids[0].sign_off)');
+    await sw('Routines').click(); await sw('Family jobs').click(); await pg.waitForTimeout(150); await save(pg); const gone = await cfg(pg, '(c) => "sign_off" in c.kids[0]');
+    ok('78: Settings, Children: “Ticks that wait for a parent” has Everything that earns, Routines, Practice and Family jobs, all off with nothing set; Everything that earns turns all three on and saves `sign_off` as { routine, practice, jobs }; Practice off then reads Everything that earns off; all off takes the key away',
+      Object.values(was).every((x) => x === 'false') && Object.values(all).every((x) => x === 'true') && v1 === '{"routine":true,"practice":true,"jobs":true}'
+      && two['Everything that earns'] === 'false' && two.Practice === 'false' && v2 === '{"routine":true,"practice":false,"jobs":true}' && gone === false, { was, all, v1, two, v2, gone });
+  } catch (e) { ok(`78: the section switches (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+{ const pg = await open('look=glass&sheet=settings&pane=children&so=0:jobs');
+  const sw = (n) => S(pg).locator('[data-card="signoff"]').getByRole('switch', { name: n, exact: true });
+  try {
+    const read = await Promise.all(['Routines', 'Practice', 'Family jobs'].map((n) => sw(n).getAttribute('aria-checked', { timeout: 3000 })));
+    await save(pg).catch(() => {}); const kept = await cfg(pg, '(c) => JSON.stringify(c.kids[0].sign_off)');
+    await sw('Routines').click(); await pg.waitForTimeout(150); await save(pg); const v = await cfg(pg, '(c) => JSON.stringify(c.kids[0].sign_off)');
+    ok('78: a child on the older “jobs” reads as Family jobs on (Routines and Practice off) and keeps its word until a switch is changed; Routines on then writes the object form', read.join() === 'false,false,true' && kept === '"jobs"' && v === '{"routine":true,"practice":false,"jobs":true}', { read, kept, v });
+  } catch (e) { ok(`78: the older words in Settings (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+{ const pg = await open('look=glass&sheet=settings&pane=children&stab=jobs');
+  const last = (re) => pg.evaluate((src) => window.__calls.filter((c) => new RegExp(src).test(c)).pop() ?? '', re);
+  const edit = async (choice) => { await S(pg).getByRole('button', { name: 'Change Set the table' }).click({ timeout: 3000 }); await pg.waitForTimeout(200);
+    const was = await S(pg).getByRole('group', { name: 'Waits for a parent' }).locator('[aria-pressed="true"]').innerText({ timeout: 3000 });
+    await S(pg).getByRole('group', { name: 'Waits for a parent' }).getByRole('button', { name: choice, exact: true }).click(); await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600);
+    return { was, w: /"description":"([^"]*)"/.exec(await last('^todo\\.update_item'))?.[1] ?? '', ask: await S(pg).getByRole('button', { name: 'Change Set the table' }).locator('[data-ask]').count(), noask: await S(pg).getByRole('button', { name: 'Change Set the table' }).locator('[data-noask]').count() }; };
+  try {
+    const a = await edit('Always'), n = await edit('Never'), b = await edit('As his setting');
+    ok('78: the job editor’s “Waits for a parent” (As his setting, Always, Never) writes `@ask` (“+10 @job @after @ask”, the list shows “Asks a parent”), then `@noask` (“Never asks”), each read back, and As his setting takes the tag away',
+      a.was === 'As his setting' && a.w === '+10 @job @after @ask' && a.ask === 1 && n.was === 'Always' && n.w === '+10 @job @after @noask' && n.noask === 1 && b.was === 'Never' && b.w === '+10 @job @after' && b.ask + b.noask === 0, { a, n, b });
+  } catch (e) { ok(`78: Waits for a parent (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+  await pg.close(); }
+// ---- end batch 78 ----
 // ---- batch 74: set times when the screens rest ----
 { const pg = await open('look=glass&sheet=settings&pane=screen');
   try {

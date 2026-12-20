@@ -30,6 +30,8 @@ const lsSet = (k: string, v: unknown): void => { try { localStorage.setItem(k, J
 export const keptTimer = (slug: string): Practice | null => { const p = lsGet<Practice | null>(practiceKey(slug), null); return p && typeof p.end === 'number' && typeof p.uid === 'string' ? p : null; };
 export const keepTimer = (slug: string, p: Practice | null): void => lsSet(practiceKey(slug), p);
 export const tell = (slug: string, t: Told | null): void => lsSet(toldKey(slug), t);
+/** (batch 78) A practice whose end waits for a parent: asked on the phones, or (none set up) for a parent to tick here. */
+export const practiceWaitLine = (mins: number, how: 'asked' | 'pin'): string => `Practice done – ${mins} minute${mins === 1 ? '' : 's'}. ${how === 'asked' ? 'Waiting for a parent to say yes.' : 'A parent ticks this one.'}`;
 export const told = (slug: string): Told | null => lsGet<Told | null>(toldKey(slug), null);
 /** A fresh tick, as his page reads it (a fresh one may be taken back without a parent for a moment). */
 export const markTicked = (uid: string, done: boolean): void => { const t = lsGet<Record<string, number>>('fh-ticks', {}); if (done) delete t[uid]; else t[uid] = Date.now(); keepTicks(t); };

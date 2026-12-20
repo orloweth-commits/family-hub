@@ -646,6 +646,73 @@ else {
   } catch (e) { ok(`49: the approvals automation off (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } }
 // ---- end batch 49 ----
 
+// ---- batch 78 (the owner's ask of 20 Dec): a parent says yes to what earns, per section or per item ----
+{ const RQ = 'look=glass&page=kid&kid=0&shuffle=0&timer=0', RL = 'todo.riley_chores';
+  const kidOf = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-kid'));
+  const desc = (page, name, d) => page.evaluate(async ([n, d]) => { const h = document.querySelector('family-hub-card').hass, it = (await h.callWS({ type: 'todo/item/list', entity_id: 'todo.riley_chores' })).items.find((i) => i.summary.startsWith(n)); await h.callService('todo', 'update_item', { item: it.uid, description: d }, { entity_id: 'todo.riley_chores' }); return it.uid; }, [name, d]);
+  const add = (page, name, d) => page.evaluate(async ([n, d]) => { const h = document.querySelector('family-hub-card').hass; await h.callService('todo', 'add_item', { item: n, description: d }, { entity_id: 'todo.riley_chores' }); }, [name, d]);
+  const statusOf = (page, name) => page.evaluate(async (n) => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.riley_chores' })).items.find((i) => i.summary.startsWith(n))?.status ?? '', name);
+  const tickRow = async (page, name) => { await K(page).locator('.job.row', { hasText: name }).first().locator('.hit').click({ force: true, timeout: 3000 }); await page.waitForTimeout(800); };
+  const asksOpen = async (page) => (await list(page, ASKS)).filter((i) => i.status === 'needs_action').map((i) => JSON.parse(i.description.slice(4)));
+  const pays = async (page) => (await calls(page, /fh_add_points|fh_tick/)).length;
+  const fresh = (page) => page.evaluate(() => { window.__calls = []; if (window.__fhSounds) window.__fhSounds.length = 0; });
+  // one tick by hand: what it asked, whether it ticked, whether anything was paid
+  const tryTick = async (qs, name, setup) => { const page = await open(`${RQ}${qs}`); try { if (setup) await setup(page); await page.waitForTimeout(700); await fresh(page); await tickRow(page, name);
+      return { asked: (await asksOpen(page)).filter((a) => a.name.startsWith(name)).length, status: await statusOf(page, name), pays: await pays(page), pad: await K(page).locator('fh-pin').count() }; }
+    finally { await page.context().close(); } };
+  const CLAR = (p) => desc(p, 'Clarinet practice', '+10 @grow @after');
+  // each line stands alone, so a fail-first run on main's build prints one FAIL a line (main refuses the object form of sign_off outright)
+  const L = async (name, fn) => { try { const [cond, got] = await fn(); ok(name, cond, got); } catch (e) { ok(`${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 90)})`, false); } };
+  // 1. each section switch holds its own items that earn
+  await L('78: with his Practice switch on, a practice worth points ticked by hand asks a parent (one ask, nothing ticked, nothing paid; main: practice never waits, so it ticks and pays); with nothing set it ticks and pays at once', async () => {
+    const pr = await tryTick('&approve=1&so=0:practice', 'Clarinet practice', CLAR), prOff = await tryTick('&approve=1', 'Clarinet practice', CLAR);
+    return [pr.asked === 1 && pr.status === 'needs_action' && pr.pays === 0 && prOff.asked === 0 && prOff.status === 'completed' && prOff.pays === 1, { pr, prOff }]; });
+  await L('78: with his Routines switch on, a routine step worth points asks a parent; a routine step worth nothing ticks at once (nothing is minted, so the switch leaves it alone)', async () => {
+    const ro = await tryTick('&approve=1&so=0:routine', 'Homework', (p) => desc(p, 'Homework', '+5 @routine @after')), ro0 = await tryTick('&approve=1&so=0:routine', 'Feed the cat', (p) => add(p, 'Feed the cat', '@routine @after'));
+    return [ro.asked === 1 && ro.status === 'needs_action' && ro.pays === 0 && ro0.asked === 0 && ro0.status === 'completed', { ro, ro0 }]; });
+  await L('78: with his Family jobs switch on, a 10-point family job asks a parent (main reads only the older words)', async () => {
+    const jb = await tryTick('&approve=1&so=0:jobs,routine', 'Unpack the dishwasher'); return [jb.asked === 1 && jb.status === 'needs_action' && jb.pays === 0, jb]; });
+  // 2. the item's own choice wins
+  await L('78: “Always” (@ask) holds a 10-point job with nothing set: one ask with phones set up; with none, a parent’s pad and nothing ticked (main: under 15 points it ticks at once)', async () => {
+    const al = await tryTick('&approve=1', 'Unpack the dishwasher', (p) => desc(p, 'Unpack the dishwasher', '+10 @job @ask')), alPad = await tryTick('', 'Unpack the dishwasher', (p) => desc(p, 'Unpack the dishwasher', '+10 @job @ask'));
+    return [al.asked === 1 && al.status === 'needs_action' && al.pays === 0 && alPad.pad === 1 && alPad.status === 'needs_action' && alPad.pays === 0, { al, alPad }]; });
+  await L('78: “Never” (@noask) lets a 20-point job through, big as it is and with “jobs” set: ticked and paid at once, no ask (main: a big job always asks)', async () => {
+    const nv = await tryTick('&approve=1&so=0:jobs', 'Unpack the dishwasher', (p) => desc(p, 'Unpack the dishwasher', '+20 @job @noask')); return [nv.asked === 0 && nv.status === 'completed' && nv.pays === 1, nv]; });
+  // 3. the older words read as before (a guard: main reads them the same)
+  await L('78 (a guard: the older words): “jobs” holds a family job and not a routine step; “all” holds a routine step worth points and not a practice', async () => {
+    const oj = await tryTick('&approve=1&so=0:jobs', 'Set the table'), ojR = await tryTick('&approve=1&so=0:jobs', 'Homework', (p) => desc(p, 'Homework', '+5 @routine @after'));
+    const oa = await tryTick('&approve=1&so=0:all', 'Homework', (p) => desc(p, 'Homework', '+5 @routine @after')), oaP = await tryTick('&approve=1&so=0:all', 'Clarinet practice', CLAR);
+    return [oj.asked === 1 && ojR.asked === 0 && ojR.status === 'completed' && oa.asked === 1 && oaP.asked === 0 && oaP.status === 'completed', { oj, ojR, oa, oaP }]; });
+  // 4. a practice timer's end with Practice on asks instead of paying, and pays nothing until the yes
+  const seed = (p, uid, mins) => p.evaluate(([u, m]) => localStorage.setItem('fh-practice-riley', JSON.stringify({ uid: u, end: Date.now() + m * 60000, mins: m })), [uid, mins]);
+  const ends = async (qs) => { const page = await open(`look=glass&page=planner&shuffle=0&timer=0${qs}`); try { const uid = await CLAR(page); await page.waitForTimeout(500); await seed(page, uid, 2); await fresh(page);
+      await page.clock.runFor('02:20'); await page.waitForTimeout(600); const at = { asked: (await asksOpen(page)).filter((a) => a.uid === uid).length, status: await statusOf(page, 'Clarinet practice'), pays: await pays(page), dones: await page.evaluate(() => (window.__fhSounds ?? []).filter((l) => l.s === 'done').length), told: await page.evaluate(() => localStorage.getItem('fh-practice-told-riley') ?? ''), kept: await page.evaluate(() => localStorage.getItem('fh-practice-riley')) };
+      await page.clock.runFor('01:00'); await page.waitForTimeout(400); return { ...at, later: { asked: (await asksOpen(page)).filter((a) => a.uid === uid).length, pays: await pays(page) } }; }
+    finally { await page.context().close(); } };
+  await L('78: a practice timer that ends with his Practice switch on asks the phones instead of paying: one ask, the job unticked, nothing paid, the end’s sound, “Practice done – 2 minutes. Waiting for a parent to say yes.” kept for his page; a minute later still one ask and nothing paid (main: ticked and paid at the end)', async () => {
+    const t = await ends('&approve=1&so=0:practice');
+    return [t.asked === 1 && t.status === 'needs_action' && t.pays === 0 && t.dones === 1 && /Practice done – 2 minutes\. Waiting for a parent to say yes\./.test(t.told) && t.kept === 'null' && t.later.asked === 1 && t.later.pays === 0, t]; });
+  await L('78: with no phones set up, the end ticks and pays nothing and sends no ask: “Practice done – 2 minutes. A parent ticks this one.” is kept for his page', async () => {
+    const t = await ends('&so=0:practice'); return [t.asked === 0 && t.status === 'needs_action' && t.pays === 0 && /A parent ticks this one\./.test(t.told), t]; });
+  await L('78: his own page open at the end says “Practice done – 2 minutes. Waiting for a parent to say yes.” and his practice row shows it asked; nothing paid', async () => {
+    const page = await open(`${RQ}&approve=1&so=0:practice`); try { const uid = await CLAR(page); await page.waitForTimeout(600); await seed(page, uid, 2); await fresh(page);
+      await page.clock.runFor('02:02'); await page.waitForTimeout(900);
+      const r = { msg: (await msg(page)).replace(/\u00a0/g, ' '), asked: await K(page).locator('.job.row', { hasText: 'Clarinet practice' }).first().locator('[data-asked]').count(), pays: await pays(page) };
+      return [/^Practice done – 2 minutes\. Waiting for a parent to say yes\./.test(r.msg) && r.asked === 1 && r.pays === 0, r]; } finally { await page.context().close(); } });
+  // 5. the approvals automation pays a practice asked about: its +N and its growth mark, never a marble (it paid 0 since batch 70)
+  await L('78: Approve on a practice ask pays its +10 and one growth mark and no marble, through script.fh_tick and by the two steps alike (it paid 0 and no growth mark since practice began to pay)', async () => {
+    const prac = (name, states, said) => ({ ...sc(name, 'FH_OK_ajob111', [jline('ajob111', { name: 'Clarinet practice', cost: 10 })], states), responses: { asks: { [ASKS]: { items: [jline('ajob111', { name: 'Clarinet practice', cost: 10 })] } }, jobs: { 'todo.riley_chores': { items: [{ uid: 'c-9', summary: 'Clarinet practice 15 min', status: 'needs_action', description: '+10 @grow @after' }] } }, ...(said ? { said } : {}) } });
+    const on = { 'input_number.riley_points': st('300'), 'input_number.maxs_stars': st('40'), 'script.fh_spend': st('off'), 'script.fh_tick': st('off') };
+    const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: AU, scenarios: [prac('prac-script', on, { ok: true, reason: 'done' }), prac('prac-two', undefined)] }), encoding: 'utf8' });
+    let R = {}; try { R = Object.fromEntries(JSON.parse(py.stdout).map((r) => [r.name, r])); } catch { /* reported below */ }
+    const tk = (R['prac-script']?.asked ?? []).filter((x) => x.action === 'script.fh_tick')[0]?.data ?? {}, two = (R['prac-two']?.sent ?? []).filter((x) => x.to === 'script.fh_add_points')[0] ?? {};
+    return [Number(tk.points) === 10 && Number(tk.grow) === 1 && Number(tk.jar) === 0 && tk.item === 'c-9' && Number(two.points) === 10 && Number(two.grow) === 1 && Number(two.jar) === 0, { err: py.stderr?.slice(-200), tk, two }]; });
+  // 6. the card's configuration: the object form is accepted, a stray key or a word for a switch refused
+  await L('78: sign_off as { routine, practice, jobs } is accepted (and the older words still are); a stray key or a switch that is not true or false is refused in words', async () => {
+    const v = await open('look=glass&page=planner'); const cfg = await v.evaluate(() => [{ routine: true, practice: false }, { routine: true, extra: true }, { jobs: 'yes' }, 'jobs'].map((so) => { try { document.createElement('family-hub-card').setConfig({ type: 'x', kids: [{ name: 'Ada', colour: 1, sign_off: so }] }); return ''; } catch (e) { return String(e.message); } })); await v.context().close();
+    return [cfg[0] === '' && cfg[3] === '' && /sign_off should be/.test(cfg[1]) && /sign_off should be/.test(cfg[2]), cfg]; });
+}
+// ---- end batch 78 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

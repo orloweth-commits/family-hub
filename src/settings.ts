@@ -10,11 +10,11 @@ import { icon } from './icons';
 import { keyboard, keysCss, typeKey } from './keys';
 import { isWall, setWall } from './trust';
 import { ownDevice, setOwnDevice } from './pin';
-import { APPROVE_ID, JOBS_FROM, approveEntity, approveOn, askList, haApprove, syncApprove } from './approve';
+import { APPROVE_ID, JOBS_FROM, approveEntity, approveOn, askList, haApprove, jobsFrom, signOffSet, syncApprove } from './approve';
 import { TERM_ID, haTerm, syncTerm, termEnds, termEntity, termRate } from './term';
 import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers, sameCues, syncCues, warmCues } from './cues';
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
-import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig } from './types';
+import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig, type SignOffSet } from './types';
 import { byWeek, getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { backlightOk, isPin, isTime } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
@@ -856,6 +856,19 @@ export class FhSettings extends LitElement {
     const prev = order[to - 1]?.uid;
     await this._jobCall(entity, () => h.callWS({ type: 'todo/item/move', entity_id: entity, uid, ...(prev ? { previous_uid: prev } : {}) }), 'Moved.');
   }
+  /** (batch 78, the owner's ask) per child and per section, which ticks that earn wait for a parent's yes (`sign_off` as `{ routine,
+   *  practice, jobs }`, written only when a switch is changed; all off leaves none, the old `big`). Big jobs always wait. */
+  private _signOffCard(k: KidConfig, set: (fn: (k: KidConfig) => void) => void): TemplateResult {
+    const from = this._draft.approve?.jobs_from ?? JOBS_FROM, s = signOffSet(k.sign_off), all = s.routine && s.practice && s.jobs;
+    const put = (p: Partial<SignOffSet>): void => set((x) => { const n = { ...signOffSet(x.sign_off), ...p }; if (!n.routine && !n.practice && !n.jobs) delete x.sign_off; else x.sign_off = n; });
+    return html`<div class="scard" data-card="signoff"><h3>Ticks that wait for a parent <span class="muted">the tick and its points come with a yes</span></h3>
+      ${this._row('Everything that earns', 'Every routine step, practice and family job worth points.', this._sw('Everything that earns', all, () => put({ routine: !all, practice: !all, jobs: !all })))}
+      ${this._row('Routines', 'Routine steps worth points.', this._sw('Routines', s.routine, () => put({ routine: !s.routine })))}
+      ${this._row('Practice', 'Ticked by hand, or when its timer ends.', this._sw('Practice', s.practice, () => put({ practice: !s.practice })))}
+      ${this._row('Family jobs', 'Family jobs worth points.', this._sw('Family jobs', s.jobs, () => put({ jobs: !s.jobs })))}
+      <span class="shint" data-bigjobs>${from > 0 ? `Big jobs, worth ${from} points or more (set under Phones and alerts), always wait.` : 'Big jobs: none, as set under Phones and alerts.'} A tick that waits asks a parent’s phone. With no phone set up, the switches above wait for the PIN here and big jobs do not. A job’s own “Waits for a parent” choice wins over these.</span>
+    </div>`;
+  }
   /** The job list of the child being edited. `only` keeps it to the morning routine, exactly what the Out the door board shows (the Mornings pane). */
   private _jobs(k: KidConfig, only?: 'am'): TemplateResult {
     const entity = kidEntities(this.config.kids?.[this._kid] ?? k).chores, raw = this._lists[entity], st = this.hass?.states[entity];
@@ -884,6 +897,7 @@ export class FhSettings extends LitElement {
           ${f.rule === 'days' ? html`<div class="seg" role="group" aria-label="On these days" data-days>${WEEK.map(([n, w]) => html`<button class="tap" aria-pressed=${String(f.days.includes(n))} aria-label=${w} @click=${() => { const d = f.days.includes(n) ? f.days.filter((x) => x !== n) : [...f.days, n].sort(byWeek); if (d.length) set({ days: d }); }}>${w.slice(0, 3)}</button>`)}</div>` : nothing}
           ${f.rule === 'weekly' ? html`<div data-from>${this._seg('Once a week, from', f.from, WEEK.map(([n, w]) => [n, w.slice(0, 3)] as [number, string]), (v) => set({ from: v }))}</div>` : nothing}`)}
         ${only || f.lane === 'routine' ? nothing : this._row('Before the routine', 'On: it never waits for his routine, for a job at a set time, like setting the table. Off: it waits while “Routine first” is on.', this._sw('Before the routine', f.open, () => set({ open: !f.open })))}
+        ${this._row('Waits for a parent', f.ask === 'always' ? 'Every tick of it waits for a parent’s yes, worth points or not.' : f.ask === 'never' ? `${k.name} can tick it and earn without a yes${f.lane !== 'grow' && f.pts >= jobsFrom(this._draft.approve) ? ', though it is a big job' : ''}.` : `As ${k.name}’s “Ticks that wait for a parent”, and big jobs.`, this._seg('Waits for a parent', f.ask, [['auto', 'As his setting'], ['always', 'Always'], ['never', 'Never']], (v) => set({ ask: v })))}
         ${this._row('Points', only ? 'Optional: most morning steps have none.' : '', this._step('Points', f.pts, (v) => set({ pts: v }), { max: 500, step: 5 }))}
         ${this._row('Timer', 'A timed job shows a start button.', this._step('Timer minutes', f.minutes, (v) => set({ minutes: v, song: v ? f.song : false }), { max: 120, step: 5, say: (v) => (v ? `${v} min` : 'None') }))}
         ${f.minutes ? this._row('Music while the timer runs', 'The music stops when time is up.', this._sw('Music while the timer runs', f.song, () => set({ song: !f.song }))) : nothing}
@@ -895,10 +909,10 @@ export class FhSettings extends LitElement {
       if (this._job?.uid === c.uid && this._job.entity === entity) return form(this._job);
       return html`<div class="sitem" style="border:0;padding:0"><button class="sjob tap sgrow" ?disabled=${ro} aria-label=${`Change ${f.name}`} @click=${() => this._guardJob(() => { this._job = { entity, uid: c.uid, form: f, was: f }; })}>
         <span class="spic" aria-hidden="true">${f.pic || '•'}</span><span class="sname sgrow">${f.name}</span>
-        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}${only ? nothing : html`<span class="stag">${LANE[f.lane]}</span>`}${f.rule === 'every' ? nothing : html`<span class="stag" data-rule>${f.rule === 'school' ? 'School days' : f.rule === 'weekly' ? 'Weekly' : [...f.days].sort(byWeek).map((n) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][n]).join(' ')}</span>`}${f.open && f.lane !== 'routine' && !only ? html`<span class="stag" data-open>Any time</span>` : nothing}${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}${ro ? nothing : html`<span class="sgo" aria-hidden="true">${icon('right', 18)}</span>`}</button>
+        ${f.minutes ? html`<span class="stag">${f.minutes} min${f.song ? ' ♪' : ''}</span>` : nothing}${only ? nothing : html`<span class="stag">${LANE[f.lane]}</span>`}${f.rule === 'every' ? nothing : html`<span class="stag" data-rule>${f.rule === 'school' ? 'School days' : f.rule === 'weekly' ? 'Weekly' : [...f.days].sort(byWeek).map((n) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][n]).join(' ')}</span>`}${f.open && f.lane !== 'routine' && !only ? html`<span class="stag" data-open>Any time</span>` : nothing}${f.ask === 'always' ? html`<span class="stag" data-ask>Asks a parent</span>` : f.ask === 'never' ? html`<span class="stag" data-noask>Never asks</span>` : nothing}${f.pts ? html`<span class="stag">+${f.pts}</span>` : nothing}${ro ? nothing : html`<span class="sgo" aria-hidden="true">${icon('right', 18)}</span>`}</button>
         ${canMove && !ro && !phone ? this._move(f.name, at, g.length, (to) => moveTo(c.uid, to)) : nothing}</div>`; };
     const adding = this._job && this._job.uid === null && this._job.entity === entity ? form(this._job) : nothing;
-    const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rule: 'every', days: [], from: 6, open: false, rest: '' } }; this._focusSoon('job.name'); };
+    const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rule: 'every', days: [], from: 6, open: false, ask: 'auto', rest: '' } }; this._focusSoon('job.name'); };
     return html`<div class="sjobs">
       ${ro ? nothing : html`<span class="shint">${only ? 'These steps show on the Out the door board, in this order. ' : ''}${shown.length ? `Tap ${only ? 'one' : 'a job'} to change or remove it. ` : ''}Changes here are saved straight away: no need to press Save.</span>`}
       ${this._job?.entity === entity || ro ? nothing : html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${newJob}>${icon('plus', 18)}${only ? 'Add a morning step' : 'Add a job or routine'}</button>
@@ -934,11 +948,11 @@ export class FhSettings extends LitElement {
         ${this._row('Sounds', 'Timers and alarms always sound.', this._seg('Sounds', k.sound_level ?? 'full', [['off', 'Off'], ['soft', 'Soft'], ['full', 'On']], (v) => set((x) => { x.sound_level = v; })))}
         ${this._row('One job at a time', 'Shows Now and Next, with “Show all” one tap away. Off shows the whole day on one page.', this._sw('One job at a time', k.focus ?? k.mode === 'picture', () => set((x) => { x.focus = !(x.focus ?? x.mode === 'picture'); })))}
         ${this._row('Routine first', 'Practice and family jobs wait until this part of the day’s routine is done. A parent can open them for the day.', this._sw('Routine first', k.routine_first !== false, () => set((x) => { if (x.routine_first === false) delete x.routine_first; else x.routine_first = false; })))}
-        ${this._row('Ticks that wait for a parent', `${(d.approve?.jobs_from ?? JOBS_FROM) > 0 ? `Big jobs: worth ${d.approve?.jobs_from ?? JOBS_FROM} points or more (set under Phones and alerts).` : 'Big jobs: none, as set under Phones and alerts.'} The tick and its points wait for a parent’s yes on a phone. With no phone set up, Every job and Jobs and routine wait for the PIN here.`, this._seg('Ticks that wait for a parent', k.sign_off ?? 'big', [['big', 'Big jobs'], ['jobs', 'Every job'], ['all', 'Jobs and routine']], (v) => set((x) => { if (v === 'big') delete x.sign_off; else x.sign_off = v; })))}
         ${this._row('Older mode', 'Plainer words, his week open first, no ranks in his studio and no pictures on the morning board. His “Talk to a parent” never shows on the wall.', this._sw('Older mode', !!k.older, () => set((x) => { if (x.older) delete x.older; else x.older = true; })))}
         ${this._row('Time together', 'A promise shown on the page, never for sale. Leave empty for none.', this._txt(`kid.${i}.special`, 'Time together', k.special_time ?? '', (v) => set((x) => { if (v) x.special_time = v; else delete x.special_time; }), { ph: 'e.g. Sat 10:00 with Dad' }), true)}
         <span class="shint">${k.name} can still change his own character in the style studio, without the PIN. Saving here also resets these four choices on this screen.</span>
       </div>
+      ${this._signOffCard(k, set)}
       <div class="scard" data-card="ask"><h3>Ask <span class="muted">the AI helper</span></h3>
         ${this._row('What Ask is for ' + (k.name || 'this child'), 'Pictures only: six things to tap, no typing and no talking. Full: typing, talking and the pictures.', this._seg('Ask', askFor(k).mode, [['off', 'Off'], ['pictures', 'Pictures only'], ['full', 'Full']], (v) => set((x) => { x.ask = v; })))}
         ${askFor(k).mode === 'off' ? nothing : this._row('Ask time a day', 'Counted while Ask is open. When it runs out, Ask says so kindly until tomorrow.', this._step('Ask time a day', askFor(k).minutes, (v) => set((x) => { x.ask_minutes = v; }), { max: 120, step: 5, say: (v) => (v ? `${v} min` : 'No limit') }))}
