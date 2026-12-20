@@ -225,7 +225,7 @@ export class FhNotes extends LitElement {
     const ok = await watched(null, saveNote(this.hass, this.entity, n));
     this._busy = false;
     if (!ok) { sfx('error'); this._say(wasSlow() ? SLOW_SAY : 'That didn’t save. Try again'); return; }
-    sfx('done'); this._say(n.remind ? `Saved. A reminder goes to the phones ${whenWords(n.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, 'on $1')}` : 'Saved');
+    sfx('stick'); /* (batch 48b, R-126) a saved note is a note stuck on the board: the quiet class, not "done" */ this._say(n.remind ? `Saved. A reminder goes to the phones ${whenWords(n.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, 'on $1')}` : 'Saved');
     this._edit = null; this._field = '';
     void this._load();
   }

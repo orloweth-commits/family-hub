@@ -652,6 +652,19 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   await page.context().close(); }
 // ---- end batch 43 ----
 
+// ---- batch 48b (R-122 in part): the Medicine sheet's failure makes a sound ----
+{ let page; const L = '48b (R-122): a dose that could not be recorded (the read never answers) asks for the error sound as well as saying so';
+  try { const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'Australia/Perth', locale: 'en-AU', hasTouch: true }); page = await ctx.newPage(); page.on('pageerror', (e) => errs.push('48b: ' + String(e)));
+    await page.clock.install({ time: new Date('2026-11-10T08:10:00+08:00') }); await page.goto(`http://localhost:${PORT}/?look=glass&page=planner&timer=0`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
+    await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sheet = 'meds'; await c.updateComplete; }); await page.waitForTimeout(400);
+    await page.evaluate(() => { window.__calls = []; window.__stateHang = true; });
+    await C(page).locator('.sheet [data-act="given"]', { hasText: 'Given by Alex' }).first().click({ timeout: 3000 }); await page.waitForTimeout(300); await pin(page);
+    const e0 = await page.evaluate(() => (window.__fhSounds ?? []).filter((x) => x.s === 'error').length);
+    await page.clock.runFor(13_000); await page.waitForTimeout(400);
+    const e1 = await page.evaluate(() => (window.__fhSounds ?? []).filter((x) => x.s === 'error').length), t = await toast(page);
+    ok(L, e0 === 0 && e1 === 1 && /Nothing was recorded/.test(t), { before: e0, after: e1, toast: t });
+  } catch (e) { ok(L, false, String(e?.message ?? e).split('\n')[0].slice(0, 140)); } finally { await page?.context().close(); } }
+// ---- end batch 48b ----
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

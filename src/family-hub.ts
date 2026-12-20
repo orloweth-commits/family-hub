@@ -98,7 +98,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.111';
+const VERSION = '0.38.112';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -128,7 +128,7 @@ export class FamilyHubCard extends LitElement {
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
     _medLog: { state: true }, _medAsk: { state: true }, _medAlready: { state: true }, _mx: { state: true }, _theme: { state: true }, _dkMode: { state: true }, _dk: { state: true }, _dkFade: { state: true }, _look: { state: true }, _opts: { state: true }, _snd: { state: true }, _prefTick: { state: true }, _sheet: { state: true }, _evOpen: { state: true }, _evAsk: { state: true }, _evBusy: { state: true }, _editEv: { state: true }, _editScope: { state: true }, _now: { state: true }, _toast: { state: true }, _lost: { state: true }, _wx: { state: true },
     _reminders: { state: true }, _remTk: { state: true }, _bump: { state: true }, _wantsChat: { state: true }, _remJust: { state: true }, _nightManual: { state: true }, _page: { state: true }, _kid: { state: true },
-    _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _pinAsk: { state: true }, _rest: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
+    _waiting: { state: true }, _photo: { state: true }, _calError: { state: true }, _idle: { state: true }, _toastAct: { state: true }, _dinner: { state: true }, _off: { state: true }, _alarm: { state: true }, _timerDone: { state: true }, _pinAsk: { state: true }, _rest: { state: true }, _asker: { state: true }, _wifiUntil: { state: true }, _calTick: { state: true },
     _remState: { state: true }, _remShow: { state: true }, _mLines: { state: true }, _evKey: { state: true }, _compact: { state: true }, _top: { state: true }, _bot: { state: true }
   };
 
@@ -653,7 +653,7 @@ export class FamilyHubCard extends LitElement {
     this.removeEventListener('click', this._tapMark, true); this.removeEventListener('click', this._tapSfx);
     window.removeEventListener('resize', this._onResize); this._ro?.disconnect(); window.removeEventListener('keydown', this._keys);
     for (const un of this._lostSubs.values()) un(); this._lostSubs.clear();
-    clearInterval(this._tick); clearInterval(this._poll); clearInterval(this._photoTimer);
+    clearInterval(this._tick); clearInterval(this._poll); clearInterval(this._photoTimer); clearInterval(this._alarmRep); this._alarmRep = 0; // (batch 48b) a card that is gone asks for no further round
     clearTimeout(this._toastTimer); clearTimeout(this._dinner?.timer); clearTimeout(this._off?.timer);
     this._photoTimer = undefined; this._photos = [];
     this.removeEventListener('pointerdown', this._touched, { capture: true });
@@ -1609,7 +1609,7 @@ export class FamilyHubCard extends LitElement {
   private async _call(domain: string, service: string, data?: Record<string, unknown>, target?: Record<string, unknown>, el: Element | null = Date.now() - this._pressAt < 1200 ? this._pressEl : null): Promise<boolean> {
     // the control that asked shows it is waiting (data-busy) when the answer takes more than 250 ms
     const ok = await watched(el?.isConnected ? el : null, this.hass?.callService(domain, service, data, target));
-    if (!ok) this._say(wasSlow() ? SLOW_SAY : 'That did not work. Try again in a moment.');
+    if (!ok) { sfx('error'); this._say(wasSlow() ? SLOW_SAY : 'That did not work. Try again in a moment.'); } // (batch 48b, R-122) a failure is heard as well as read
     return ok;
   }
   protected firstUpdated(): void {
@@ -1622,8 +1622,9 @@ export class FamilyHubCard extends LitElement {
   /** children who tapped "Chat with a parent" this session and have not been answered yet */
   private _wantsChat: string[] = [];
   private _addTimer(min: number): void {
-    const was = this._timerLeft() !== null; sfx(was ? 'tap' : 'timer');
-    void this._call('script', 'fh_timer_add', { minutes: min }).then((ok) => { const t = this.renderRoot.querySelector('.timerrow'); if (ok && t) spark(was ? 'add' : 'rocket', t);
+    // (batch 48b, R-122) the press has the card's own tap; the timer's start sound waits for the answer, so a refused start is never heard as a start
+    const was = this._timerLeft() !== null;
+    void this._call('script', 'fh_timer_add', { minutes: min }).then((ok) => { const t = this.renderRoot.querySelector('.timerrow'); if (ok && !was) sfx('timer'); if (ok && t) spark(was ? 'add' : 'rocket', t);
       // the new time arrives with a small roll of the digits and a quick sweep of the ring
       if (ok) { const b = Date.now(); this._bump = b; window.setTimeout(() => { if (this._bump === b) this._bump = 0; }, 450); } });
   }
@@ -1641,12 +1642,23 @@ export class FamilyHubCard extends LitElement {
     sfx('untick');
     this._say('Timer cancelled', 8000, { label: 'Undo', run: () => { void this._call('timer', 'start', { entity_id: 'timer.kitchen', duration }).then((ok) => { if (ok) this._say('Timer back on'); }); } });
   }
+  /** (batch 48b, R-125) the alarm's repeat, kept hold of so that it can be ended: by a tap here, by the message being cleared on any
+   *  screen, by its last round, and when the card goes */
+  private _alarmRep = 0;
+  /** the kitchen timer whose alarm ran every round here with nobody stopping it (the message's own time, in ms): the timer card's quiet
+   *  line, "Kitchen timer finished at 5:42 pm", for the rest of that day or until a timer runs again */
+  private _timerDone = 0;
+  private _alarmEnd(): void { clearInterval(this._alarmRep); this._alarmRep = 0; this._alarm = 0; }
   private _checkAlarm(): void {
     const m = panelMsg(this.hass);
+    // the alarm sounding here was stopped on another screen (its message cleared or replaced): no further round is asked for on this one
+    if (this._alarm && (!m?.alarm || m.ts !== this._alarm)) this._alarmEnd();
+    if (this._timerDone && this._timerLeft() !== null) this._timerDone = 0; // a timer runs again: the quiet line goes
     if (m?.alarm && m.ts && m.ts !== this._alarmSeen && Date.now() / 1000 - m.ts < 120) {
+      this._alarmEnd(); this._timerDone = 0;
       this._alarmSeen = m.ts; this._alarm = m.ts; sfx('alarm');
-      let n = 0;
-      const rep = window.setInterval(() => { if (!this._alarm || ++n > 12) { clearInterval(rep); this._alarm = 0; return; } sfx('alarm'); }, 5000);
+      let n = 0; const ts = m.ts;
+      this._alarmRep = window.setInterval(() => { if (!this._alarm) { this._alarmEnd(); return; } if (++n > 12) { this._alarmEnd(); this._timerDone = ts * 1000; return; } sfx('alarm'); }, 5000);
     }
   }
   /**
@@ -1739,7 +1751,7 @@ export class FamilyHubCard extends LitElement {
         viaScript = true;
         const r = await inTime(h.callWS<{ response?: { ok?: boolean; reason?: string; by?: string; at?: number } }>({ type: 'call_service', domain: 'script', service: 'fh_med_record', service_data: { dose: id, by }, return_response: true }));
         const ans = r?.response;
-        if (!ans?.ok) { if (ans?.reason === 'already' && ans.at) this._medAlready = { id, at: new Date(ans.at * 1000), by: ans.by ?? '' }; else this._say('That was not recorded: Home Assistant did not say it was. Please try again.', 7000); return; }
+        if (!ans?.ok) { if (ans?.reason === 'already' && ans.at) this._medAlready = { id, at: new Date(ans.at * 1000), by: ans.by ?? '' }; else { sfx('error'); this._say('That was not recorded: Home Assistant did not say it was. Please try again.', 7000); } return; }
         step = 2;
       } else {
       tried = true;
@@ -1755,6 +1767,7 @@ export class FamilyHubCard extends LitElement {
       // half a record is no record: whatever was written is put back, so the row is not left ticked or under the wrong name
       if (tried) h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: oldBy }).catch(() => undefined); // (batch 24b) a read that failed wrote nothing, so nothing is put back
       if (step === 1) h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: was.ts ?? midnight }).catch(() => undefined);
+      sfx('error'); // (batch 48b, R-122) the medicine sheet's failure is heard as well as read
       // (batch 24b) the house's script runs queued: a call that timed out or failed may still have recorded, so the row is to be checked, not retried blind
       if (viaScript) this._say(e instanceof SlowError ? 'Home Assistant is slow: this may still be recorded. Check the row before trying again.' : 'Home Assistant did not say whether it was recorded. Check the row before trying again.', 9000);
       else this._say(e instanceof SlowError ? `${SLOW_SAY} Nothing was recorded.` : 'That was not recorded: Home Assistant did not answer. Please try again.', 7000);
@@ -2575,7 +2588,7 @@ export class FamilyHubCard extends LitElement {
         <div class="timerrow ${left !== null ? 'on' : ''}" ?data-bump=${!!this._bump}>${lookArt(this._lk, 'timer', { frac: this._timerFrac(left) })}<button class="tap display tread" data-act="timer" aria-label=${left !== null ? `Kitchen timer, ${mm} minutes ${ss} seconds left. Open the timer` : 'Kitchen timer, not running. Open the timer'} @click=${() => { this._sheet = 'timer'; }}>${this._roll(left !== null ? `${mm}:${String(ss).padStart(2, '0')}` : '0:00')}</button>
           ${left !== null ? html`<button class="tap tcancel" aria-label="Cancel the kitchen timer" @click=${() => { void this._cancelTimer(); }}>Cancel</button>` : nothing}</div>
         <div class="grid3">${[1, 5, 10].map((n) => html`<button class="tap quick" aria-label=${`Add ${n} minute${n > 1 ? 's' : ''}`} @click=${() => this._addTimer(n)}>+${n} min</button>`)}</div>
-        ${left === null ? html`<span class="muted hint" style="font-size:var(--fs-1);white-space:nowrap">Tap +1, +5 or +10 to start</span>` : nothing}`}
+        ${left !== null ? nothing : this._timerDoneLine() ?? html`<span class="muted hint" style="font-size:var(--fs-1);white-space:nowrap">Tap +1, +5 or +10 to start</span>`}`}
       </section>
 
       ${this.hass?.states[JAR] ? this._jarCard(jar, target) : nothing}
@@ -2701,8 +2714,13 @@ export class FamilyHubCard extends LitElement {
       <button class="pill tap" style="height:60px;padding:0 28px;font-size:var(--fs-3)" @click=${(e: Event) => { e.stopPropagation(); this._offCancel(); }}>Cancel</button><span class="muted" style="font-size:var(--fs-1)">Or tap anywhere</span></section></div>`;
   }
 
+  /** (batch 48b, R-125) After an alarm nobody stopped: one quiet line in the hint's place on the timer's card, today only. */
+  private _timerDoneLine(): TemplateResult | null {
+    const at = this._timerDone ? new Date(this._timerDone) : null; if (!at || !sameDay(at, this._now)) return null;
+    return html`<span class="muted hint" data-timerdone role="status" style="font-size:var(--fs-1)">Kitchen timer finished at ${fmtTime(at)}</span>`;
+  }
   private _alarmView(): TemplateResult {
-    return html`<button class="alarm" style=${LIVE} @click=${() => { this._alarm = 0; void this._call('input_text', 'set_value', { entity_id: 'input_text.fh_panel_message', value: '' }); }}>
+    return html`<button class="alarm" style=${LIVE} @click=${() => { this._alarmEnd(); void this._call('input_text', 'set_value', { entity_id: 'input_text.fh_panel_message', value: '' }); }}>
       <span style="line-height:0">${icon('timer', 96)}</span><span class="display" style="font-size:var(--fs-d3);font-weight:var(--w-heavy, 800);text-align:center;padding:0 40px">${panelMsg(this.hass)?.t || 'Timer’s done!'}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Tap to stop</span></button>`;
   }
 

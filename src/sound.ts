@@ -454,7 +454,7 @@ try { (globalThis as { __fhSounds?: SoundLine[] }).__fhSounds = heardLog; } catc
 const note = (l: SoundLine): SoundLine => { heardLog.push(l); if (heardLog.length > 200) heardLog.splice(0, heardLog.length - 200); return l; };
 const nowMs = (): number => { try { return performance.now(); } catch { return Date.now(); } };
 /** how soon the same sound may come again, so quick taps never machine-gun */
-const GAP: Record<SoundClass, number> = { key: 35, step: 35, tap: 45, mid: 90, sheet: 120, error: 250, reward: 150, done: 400, alarm: 1200, own: 300 };
+const GAP: Record<SoundClass, number> = { key: 35, step: 35, tap: 45, mid: 90, sheet: 120, error: 250, reward: 150, done: 400, alarm: 1200, own: 900 /* (batch 48b, R-126) longer than the longest own sound (0.85 s): it never plays over itself, however fast his picture is tapped */ };
 /** the preview's `&scene=sports` (or any palette id) plays that palette whatever the look is */
 const forced = (): string => { try { return String((globalThis as { __fhScene?: string }).__fhScene ?? ''); } catch { return ''; } };
 const isPalette = (x: string): x is PaletteId => (PALETTES as readonly string[]).includes(x);
