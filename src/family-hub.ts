@@ -26,7 +26,8 @@ import { AI_NOTE } from './chat';
 import './settings';
 import { configError } from './validate';
 import { forgetAllMedia, isTvSound, mediaUrl, setMediaHass } from './media';
-import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
+import { ArtMode, ART_IN_MS, artCss, artNight, artView, brightTarget } from './artmode';
+import { Stilled, type Stillness } from './stillness';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
 import { pinFresh, pinForget, resumeNow } from './settings-store';
@@ -103,7 +104,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.119';
+const VERSION = '0.38.120';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -276,6 +277,9 @@ export class FamilyHubCard extends LitElement {
   private _photoTimer?: number;
   private _lastTouch = Date.now();
   private _idle = false;
+  /** (batch 57, R-118) what the idle pause and the screensaver have paused in every component; `_under`: the screensaver is up and its fade-in has ended */
+  private _still = new Stilled();
+  private _under = false;
   private _calError = false;
   /** when the oldest calendar row on screen was read, when some are kept copies (Home Assistant was not answering); 0 when all are fresh */
   private _calKept = 0;
@@ -652,6 +656,7 @@ export class FamilyHubCard extends LitElement {
   private _viewWas: '' | 'week' = '';
   private _ro?: ResizeObserver;
   disconnectedCallback(): void {
+    this._still.release(); // (batch 57) nothing is left still when the card is taken off the page
     this.removeEventListener('contextmenu', this._noMenu);
     super.disconnectedCallback(); this._unlockOff?.();
     this.removeEventListener('click', this._swallow, true); window.removeEventListener('pointerup', this._wakeUp, true); window.removeEventListener('pointercancel', this._wakeUp, true); this._art.dispose();
@@ -960,6 +965,8 @@ export class FamilyHubCard extends LitElement {
   }
   private _held(col: 'home' | 'art' | 'reload'): boolean { return this._holds.some((h) => h[col] && h.on()); }
   private _midWay(): boolean { return this._held('home'); }
+  /** (batch 57, R-118) under the screensaver (its fade-in over) everything outside it is still; idle, every endless animation; else nothing */
+  private _stillMode(): Stillness { return this._art.on && this._under ? 'all' : this._idle ? 'endless' : ''; }
   private _onTick(): void {
     const now = new Date(), timerOn = this._timerLeft() !== null;
     this._wiggle(now.getTime());
@@ -973,6 +980,7 @@ export class FamilyHubCard extends LitElement {
       const night = this._isNight();
       this._art.tick(Date.now() - this._lastTouch, this._artBlocked(), this._eventsOn(now, this._soon).map((e) => e.title), night);
       if (this._art.on !== was) this._now = now;
+      { const under = this._art.on && Date.now() - this._art.since >= ART_IN_MS; if (under !== this._under) { this._under = under; this.requestUpdate(); } }
       // "Night" lasts until the panel is next woken
       if (!this._art.on && this._nightManual) this._nightManual = false;
       this._art.backlight(this._art.on ? (night ? 'night' : 'art') : 'hub', now.getTime());
@@ -984,6 +992,8 @@ export class FamilyHubCard extends LitElement {
     const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
     this._endTimers();
     this._goHome(idleFor, idle);
+    // (batch 57) still at rest: the roots are walked again at most every 5 s (STILL_LOOK_MS), whatever the 15 s below
+    this._still.apply(this.renderRoot as ShadowRoot, this._stillMode(), Date.now());
     if (now.getSeconds() % 15) return;
     { const hc = this._config?.health, t = Date.now();
       // the wall panel tells Home Assistant it is alive; other screens stay quiet, so a phone can't make a dead panel look well
@@ -1032,6 +1042,8 @@ export class FamilyHubCard extends LitElement {
   /** the voice in use has been copied to Home Assistant's side since the settings last changed (voice.ts, voiceSync) */
   private _voiceSynced = false; private _cuesWarmed = false;
   protected updated(ch: PropertyValues): void {
+    // (batch 57, R-118) still at rest, in every component; a touch plays it all again in this same render
+    this._still.apply(this.renderRoot as ShadowRoot, this._stillMode(), Date.now(), ['_page', '_kid', '_view', '_sheet', '_idle'].some((k) => ch.has(k)));
     // (batch 43) the record is read whenever the Medicine sheet opens, however it was opened; a question left from an earlier opening goes
     if (ch.has('_sheet') && this._sheet === 'meds' && ch.get('_sheet') !== 'meds') { this._medDup = null; void this._loadMedLog(); }
     watchdog.drawn();
@@ -2192,7 +2204,7 @@ export class FamilyHubCard extends LitElement {
     const [sheet, sheetOut] = linger(this, 'sheet', this._sheet), [toast, toastOut] = linger(this, 'toast', this._toast ? { msg: this._toast, act: this._toastAct } : ((l) => l ? { msg: `${l.kid}: ${l.m}`, act: null } : null)(this._lostShown())), [artUp, artOut] = linger(this, 'art', this._art.on, 250);
     return html`
       <div lang="en-AU" ?data-resting=${this._rest.on} class="fh ${this._idle ? 'idle' : ''} ${rainy ? 'rainy' : ''}" data-tod=${todKey} data-dow=${this._now.getDay()} ?data-calm=${calm} ?data-compact=${this._compact} ?data-dark=${dark} ?data-dkfade=${this._dkFade} style=${`${skin}--tod:${tod};--z:${this._z};--top:${this._top}px;--bot:${this._bot}px`}>
-        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
+        ${this._config.ambient === false || this._photo ? nothing : html`<fh-ambient .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold || (this._art.on && this._under)} .demo=${this._config.ambient_demo ?? ''} ?dark=${dark}></fh-ambient><fh-ambient front ?dark=${dark} .look=${this._lk} .theme=${theme.id} .tod=${todKey} .calm=${calm} .hold=${scenesHeld} .quiet=${amHold || (this._art.on && this._under)} .demo=${this._config.ambient_demo ?? ''}></fh-ambient>`}
         ${look.themed && hasDark(theme) ? html`<div class="dkdim" aria-hidden="true"></div>` : nothing}
         ${this._header()}
         <div class="body">${this._body()}</div>

@@ -106,6 +106,16 @@ for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,s
   ok('batch 53: with the mark set, the bell beside it and an iPhone’s notch or not, in six looks: the padlock is in the header, nothing scrolls sideways and no header control is clipped or covered', rows.every((r) => r.own === 'No PIN on this screen. Tap to change.' && r.bell && !r.sideways && !r.bad.length), rows.filter((r) => r.own !== 'No PIN on this screen. Tap to change.' || !r.bell || r.sideways || r.bad.length));
 }
 // ---- end batch 53 ----
+// ---- batch 57 (part of R-108): the wall's bigger timer digits never reach a phone. At 390 x 844 on a school morning (the leaving clock,
+//      the timer and a medicine that is due) the timer's digits and both chips' boxes measure as on 0.38.119 (17 px; 103 x 44 and 105 x 44 in Glass)
+{ const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+  const page = await c.newPage(); page.on('pageerror', (e) => errs.push(`57: ${e}`)); await page.clock.setFixedTime(new Date('2026-11-10T07:10:00+08:00'));
+  await page.goto(`http://localhost:${PORT}/?look=glass&page=groceries`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const root = document.querySelector('family-hub-card').shadowRoot, box = (k) => { const e = root.querySelector(`header .cap[data-kind="${k}"]`); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; };
+    const d = root.querySelector('header .cap[data-kind="timer"] b'); return { digits: d ? getComputedStyle(d).fontSize : '', timer: box('timer'), med: box('med') }; });
+  const near = (a, b) => !!a && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+  ok('batch 57 (a guard: true on main): on a phone the timer chip\'s digits and both chips\' boxes are as on main', r.digits === '17px' && near(r.timer, [103, 44]) && near(r.med, [105, 44]), r); await c.close(); }
+// ---- end batch 57 ----
 
 console.log(`${pass} passed, ${fails.length} failed`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');

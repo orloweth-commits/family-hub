@@ -1664,6 +1664,9 @@ const OBSIDIAN = `
   @B .clock .hm { font-family: 'Jost', 'Noto Emoji', 'Outfit', sans-serif; font-weight: 200; font-size: var(--fs-d2); letter-spacing: .06em; color: #fff4e2; text-shadow: 0 0 10px rgba(255,170,40,.45), 0 0 28px rgba(255,140,0,.25); }
   @B .cap { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); font-weight: 400; max-width: 100%; }
   @B .cap.hot { background: rgba(255,138,125,.12); color: var(--ink); border-color: var(--danger); box-shadow: inset 3px 0 0 var(--danger); animation: fhHot 1.6s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); }
+  /* (batch 57) the kitchen timer's digits in Outfit, the next face in Obsidian's own stack, kept light: Jost's line box at the wall's 44 px (64 px)
+     stands past the header's 52 px chip, and the header has no room to grow */
+  @B .cap[data-kind='timer'] b { font-family: 'Outfit', 'Avenir Next', sans-serif; font-weight: 300; }
   @B .cap[data-warm] { background: rgba(255,170,40,.12); color: var(--ink); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
   @B .badge { background: rgba(255,170,40,.16); color: var(--sel-ink); font-weight: 500; }
   @B .presence { background: transparent; border-color: transparent; box-shadow: none; gap: 2px; padding: 7px 0; }

@@ -160,6 +160,9 @@ export const styles = css`
   .capsule[data-one] .cap { flex-shrink: 1; overflow: hidden; }
   .capsule[data-one] .cap > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cap b { font-variant-numeric: tabular-nums; font-size: var(--fs-3); } /* the chip's words are a step under its number: the header is the tightest row on the panel */
+  /* (batch 57, R-108) the kitchen timer is read from across the kitchen: at the wall's full layout its digits take the first display step
+     (59 screen px at 1920 x 1080). Not on a phone, where the clock is that step and the row is narrow, nor in the compact layout */
+  :host(:not([data-phone])) .fh:not([data-compact]) .cap[data-kind='timer'] b { font-size: var(--fs-d1); line-height: 1; letter-spacing: -.01em; }
   /* urgent: the chip keeps its full colour (the words stay AA) and a soft ring breathes round it */
   .cap.hot { background: #c81e1e; color: #fff; border-color: #c81e1e; animation: hotring 1.4s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); }
   @keyframes hotring { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, #c81e1e 38%, transparent); } }
