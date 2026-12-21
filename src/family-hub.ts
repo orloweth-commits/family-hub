@@ -1425,7 +1425,7 @@ export class FamilyHubCard extends LitElement {
       this._evBusy = false; this._evAsk = ''; if (this._sheet === 'event') this._sheet = '';
       this._say(`Deleted: ${ev.title}${ev.repeats ? { all: ' (all of them)', one: ' (just this one)', future: ' (this and later ones)' }[scope] : ''}`);
       this._fetchedKey = ''; this._refresh(); void this._loadSoon();
-    } catch { this._evBusy = false; sfx('error'); this._say(SAVE_FAILED); }
+    } catch { this._evBusy = false; sfx('error'); this._say(`${ev.title} was not deleted. Try again.`); }
   }
   /** What a screen reader hears for an event: "Dentist, Tuesday 5:00 pm, Charlie". */
   private _evName(ev: CalEvent, day: Date): string {

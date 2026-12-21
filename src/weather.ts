@@ -523,7 +523,7 @@ export class FhWeather extends LitElement {
     const pts = hs.map((h, i) => `${x(i)} ${y(h.temperature ?? lo)}`);
     const step = (dir: number): void => { const el = this.renderRoot.querySelector<HTMLElement>('.hscroll'); if (el) el.scrollTo({ left: Math.round((el.scrollLeft + dir * el.clientWidth) / this._hw) * this._hw, behavior: motion(this).travel ? 'smooth' : 'auto' }); };
     return html`<section class="glass whours">
-      <div class="hhead"><h2>${this._titles()[1]}</h2><span class="hkey">Chance of rain, or the wind when it is dry</span>
+      <div class="hhead"><h2>${this._titles()[1]}</h2><span class="hkey">Chance of rain (%), or the wind when it is dry (km/h)</span>
         <button class="tap" data-act="earlier" aria-label="Earlier hours" ?disabled=${!this._moreL} @click=${() => step(-1)}>${icon('left', 20)}</button>
         <button class="tap" data-act="later" aria-label="Later hours" ?disabled=${!this._moreR} @click=${() => step(1)}>${icon('right', 20)}</button></div>
       <div class="hscroll" tabindex="0" role="img" @scroll=${this._hscrolled} aria-label=${`Next ${n} hours: ${hs.filter((_, i) => i % 3 === 0).map((h) => `${hourLabel(new Date(h.datetime))} ${Math.round(h.temperature ?? 0)} degrees`).join(', ')}`}>

@@ -160,7 +160,7 @@ A toast is a sentence and ends with a full stop. (Batch 55, the rest of R-135) T
 
 | Say | Not | Notes |
 |---|---|---|
-| Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip (batch 55). |
+| Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip (batch 55), with its units: "Chance of rain (%), or the wind when it is dry (km/h)" (the strip's numbers are bare). |
 | Hat and sunscreen today: the sun is strong. | | (Batch 42, R-061) What the morning board's "Hat" tile says when tapped (a UV day's one tile for a hat and sunscreen): under that child's job, spoken in a picture-mode column. The tile's name for a screen reader: "Hat: why?" |
 
 ## The house

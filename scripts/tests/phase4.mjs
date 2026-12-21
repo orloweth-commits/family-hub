@@ -227,7 +227,7 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
     await page.context().close(); }
   // 6. Weather's day strip
   { const page = await open('look=glass&page=weather&timer=0'); const t = await read(page, 'fh-weather >> .hkey');
-    row(6, '"Chance of rain, or the wind when it is dry": Weather\'s strip caption', t === 'Chance of rain, or the wind when it is dry' && none(await read(page, 'fh-weather'), /Rain chance/), t); await page.context().close(); }
+    row(6, '"Chance of rain, or the wind when it is dry": Weather\'s strip caption', t === 'Chance of rain (%), or the wind when it is dry (km/h)' && none(await read(page, 'fh-weather'), /Rain chance/), t); await page.context().close(); }
   // 7. times as "7:30 pm": Settings' example and its message for a time it cannot read
   { const s = await settings('children'); const ph = await read(s, 'fh-settings >> input[data-f="kid.0.special"]');
     await s.evaluate(() => { const c = document.querySelector('family-hub-card'), st = c.shadowRoot.querySelector('fh-settings'); st._draft.kids[0].bedtime = '7.30'; st._save(); });

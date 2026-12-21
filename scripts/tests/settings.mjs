@@ -352,7 +352,7 @@ ok('All of his jobs opens Children, Jobs and routines', await S(page).locator('.
 await page.close();
 page = await open('look=glass&sheet=settings&pane=children&stab=jobs&fail=1');
 await S(page).getByRole('button', { name: 'Change Unpack the dishwasher' }).click(); await S(page).getByRole('button', { name: 'Points: more' }).click(); await S(page).locator('[data-act="job-save"]').click(); await page.waitForTimeout(600);
-ok('a job change that fails says so and keeps the form', /did not save/.test(await toast(page)) && await S(page).locator('[data-act="job-save"]').count() === 1, await toast(page));
+ok('a job change that fails says so and keeps the form', /That didn.t save\. Try again\./.test(await toast(page)) && await S(page).locator('[data-act="job-save"]').count() === 1, await toast(page));
 await page.close();
 
 // 18. renaming a child keeps his helpers and follows him through the configuration

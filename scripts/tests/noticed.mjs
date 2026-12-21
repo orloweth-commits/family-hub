@@ -144,7 +144,7 @@ await step('the youngest', async () => { const page = await open('look=glass&pag
   ok('a line that is not a note, or says nothing, is passed by; a very long one is cut to 140 characters', await card(page).locator('[data-note]').getAttribute('data-note') === 'nlong01' && txt.length === 140 && !/more note/.test(await card(page).innerText()), txt.length);
   await page.evaluate(() => { window.__todoFail = 'todo.family_hub_asks'; });
   await settings(page); await C(page).locator('[data-act="note-open"]').click(); await page.waitForTimeout(300); await C(page).locator('[data-act="note-say"]').first().click(); await page.waitForTimeout(700);
-  ok('if Home Assistant will not keep the note the parent is told and the sheet stays', /was not kept/.test(await toast(page)) && await C(page).locator('.sheet[data-sheet="noticed"]').count() === 1, await toast(page));
+  ok('if Home Assistant will not keep the note the parent is told and the sheet stays', /That didn.t save\. Try again\./.test(await toast(page)) && await C(page).locator('.sheet[data-sheet="noticed"]').count() === 1, await toast(page));
   await page.context().close(); }
 
 // 3. what Home Assistant runs passes a note by (rendered by the stand-in)
