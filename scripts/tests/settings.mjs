@@ -592,10 +592,10 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   page = await openB('look=glass&unlock=5&sheet=settings&pane=pin');
   const row = async () => fold(await S(page).locator('.srow', { hasText: 'Stays unlocked after the PIN' }).innerText());
   const on = await row();
-  ok('the PIN section’s first row, medicine on: not "every parent control"; "Medicine, the settings on this page" and "ask every time, except on a parent\'s own"', !on.includes('every parent control') && on.includes('Medicine, the settings on this page') && on.includes("ask every time, except on a parent's own"), on);
+  ok('the PIN section’s first row, medicine on: not "every parent control"; "Medicine, locks and doors, the settings on this page" (since batch 53) and "ask every time, except on a parent\'s own"', !on.includes('every parent control') && on.includes('Medicine, locks and doors, the settings on this page') && on.includes("ask every time, except on a parent's own"), on);
   await sw(page, 'PIN for recording medicine').click(); await page.waitForTimeout(200);
   const offRow = await row();
-  ok('the PIN section’s first row, medicine off: "The settings on this page" and "ask every time", and no "Medicine"', offRow.includes('The settings on this page') && offRow.includes('ask every time') && !offRow.includes('Medicine'), offRow);
+  ok('the PIN section’s first row, medicine off: "Locks and doors, the settings on this page" (since batch 53) and "ask every time", and no "Medicine"', offRow.includes('Locks and doors, the settings on this page') && offRow.includes('ask every time') && !offRow.includes('Medicine'), offRow);
   const hint = fold(await S(page).locator('.scard', { hasText: 'What the PIN guards' }).locator('.shint').last().innerText()), medRow = fold(await S(page).locator('.srow', { hasText: 'Recording medicine' }).innerText());
   ok('the hint reads "Behind the PIN, and open for", not "Always behind"; "Recording medicine" says "even while unlocked"', !hint.includes('Always behind') && hint.includes('Behind the PIN, and open for') && medRow.includes('even while unlocked'), { hint, medRow });
   ok('each new pad has its own heading: "Change the PIN settings?" and "Change this screen?"', heads.settings === 'Change the PIN settings?' && heads.screen === 'Change this screen?', heads);

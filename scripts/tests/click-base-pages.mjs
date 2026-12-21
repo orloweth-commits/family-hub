@@ -145,21 +145,23 @@ await page.close(); page = await open('look=glass&page=music&mtab=call&slow=1000
 await page.close();
 });
 await section('R5. Home: one PIN does not open the front door; the window shows, coun', async () => {
-// R5. Home: one PIN does not open the front door; the window shows, counts down and can be closed
+// R5. Home: one PIN does not open the front door; the window shows, counts down and can be closed. (batch 53) A lock or a door opens no
+// window and asks every time, so the window is opened for the automations (Parents) and the doors are tried inside it
 page = await open('look=glass&page=home');
 { const H = page.locator('fh-home'), pad = () => H.locator('fh-pin').count(), type = async () => { for (const d of '1234') await H.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
-  await H.getByRole('button', { name: /Garage door/ }).click(); await page.waitForTimeout(300); await type();
-  console.log('R5 after the PIN for the garage: chip', JSON.stringify((await H.locator('.unl').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()));
+  const cancel = async () => { if (await pad()) { await H.locator('fh-pin [data-act="pin-cancel"]').click().catch(() => page.keyboard.press('Escape')); await page.waitForTimeout(400); } };
+  await H.getByRole('button', { name: /Parents/ }).click(); await page.waitForTimeout(300); await type();
+  console.log('R5 after the PIN for the automations: chip', JSON.stringify((await H.locator('.unl').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()), '| list open:', await H.getByRole('button', { name: 'Hide' }).count());
   await page.evaluate(() => { window.__calls = []; }); await H.getByRole('button', { name: /Front door/ }).click(); await page.waitForTimeout(300);
   console.log('R5 front door inside the window: PIN asked again', await pad(), '| lock called without it:', /lock\./.test(await calls(page)));
-  await H.locator('fh-pin').getByRole('button', { name: /Cancel|Close/ }).first().click().catch(() => page.keyboard.press('Escape')); await page.waitForTimeout(300);
+  await cancel();
   await H.getByRole('button', { name: /Garage door/ }).click(); await page.waitForTimeout(300);
-  console.log('R5 the same garage door again inside the window: PIN asked', await pad(), '| cover called:', /cover\./.test(await calls(page)));
-  await H.getByRole('button', { name: /Parents/ }).click(); await page.waitForTimeout(300); console.log('R5 automations inside the window: PIN asked', await pad(), '| list open:', await H.getByRole('button', { name: 'Hide' }).count());
+  console.log('R5 the garage door inside the window: PIN asked', await pad(), '| cover called:', /cover\./.test(await calls(page)));
+  await cancel();
   await page.clock.fastForward(20_000); await page.waitForTimeout(1200); const t1 = (await H.locator('.unl b').innerText()).trim();
   await H.locator('.unl').getByRole('button', { name: 'Lock now' }).click(); await page.waitForTimeout(300);
   console.log('R5 countdown after 20 s:', t1, '| Lock now: chip gone', await H.locator('.unl').count() === 0);
-  await H.getByRole('button', { name: /Garage door/ }).click(); await page.waitForTimeout(300); console.log('R5 after Lock now the garage asks again:', await pad()); }
+  await H.getByRole('button', { name: /Parents|Hide/ }).first().click(); await page.waitForTimeout(300); console.log('R5 after Lock now the automations ask again:', await pad()); }
 await page.close();
 });
 await section('R11. Music: Whole house shows that it is joined; a volume jump of more', async () => {
