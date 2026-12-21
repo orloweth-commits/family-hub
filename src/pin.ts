@@ -3,21 +3,67 @@ import { styles } from './styles';
 import { LookController } from './looks';
 import { icon } from './icons';
 import { sfx } from './sound';
-import { say } from './util';
+import { say, houseDay } from './util';
+import { fmtTime } from './dates';
 
 /** Parent PIN pad. Fires `ok` when the right PIN is entered, `cancel` when dismissed. */
-/** Wrong tries are counted across every pad on the panel. */
-const LOCK = { misses: 0, until: 0 };
-/** (batch 15, R-050) a pad opened for a picture-mode child (his Undo arrow's hold, a big reward, his cog, Ask's "For parents" pill):
- *  its wrong PINs stay out of the shared rest above, so his play never locks a parent out, and are counted here on their own. After
- *  three, the openers on his page open no pad for a minute. A right PIN on any pad clears the count. */
-const KID = { misses: 0, until: 0 };
+/** (batch 53, R-022) Wrong tries are counted across every pad on the panel, and kept in this browser's storage so that a reload clears
+ *  nothing. Three wrong PINs rest the pad, each rest longer than the last: 1 minute, then 2, then 5 at most (`REST_LADDER`). A right PIN,
+ *  and the house day's turn at 3 am, clear the count and the ladder. (batch 15, R-050) a pad opened for a picture-mode child (his Undo
+ *  arrow's hold, a big reward, his cog, Ask's "For parents" pill) keeps its wrong PINs out of the shared rest, so his play never locks a
+ *  parent out, and counts them on their own in the same entry, on the same ladder: after three, the openers on his page open no pad. */
+export const REST_KEY = 'fh-pin-rest';
+export const REST_LADDER = [60_000, 120_000, 300_000];
+const REST_MAX = REST_LADDER[REST_LADDER.length - 1];
+type Count = { misses: number; until: number; step: number };
+type Rests = { day: string; shared: Count; kid: Count };
+const zero = (): Count => ({ misses: 0, until: 0, step: 0 });
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+const countOf = (c: unknown): Count => { const o = (c ?? {}) as Partial<Count>; return { misses: Math.floor(num(o.misses)), until: num(o.until), step: Math.floor(num(o.step)) }; };
+/** where the count lives when this browser's storage cannot be used (it throws, or it is full and the last write failed: the panel's Doodle
+ *  keeps unsent drawings there): memory, as before batch 53, so a full storage never stops the count */
+let MEM: Rests = { day: '', shared: zero(), kid: zero() };
+let MEM_ONLY = false;
+const readRests = (): Rests => {
+  const day = houseDay();
+  let r: Partial<Rests> | null = MEM;
+  if (!MEM_ONLY) try { const raw = localStorage.getItem(REST_KEY); r = raw ? JSON.parse(raw) as Partial<Rests> : null; } catch { r = MEM; }
+  // the nightly fresh start: a count from an earlier house day is gone (a tablet whose date is moved loses its count too: accepted)
+  if (!r || r.day !== day) return { day, shared: zero(), kid: zero() };
+  const out = { day, shared: countOf(r.shared), kid: countOf(r.kid) }, cap = Date.now() + REST_MAX;
+  // a rest never ends more than five minutes from now, even after the clock steps back: the end is brought in and kept there
+  if (out.shared.until > cap || out.kid.until > cap) { out.shared.until = Math.min(out.shared.until, cap); out.kid.until = Math.min(out.kid.until, cap); keepRests(out); }
+  return out;
+};
+const keepRests = (r: Rests): void => {
+  MEM = r;
+  const none = (c: Count): boolean => !c.misses && !c.until && !c.step;
+  try { if (none(r.shared) && none(r.kid)) localStorage.removeItem(REST_KEY); else localStorage.setItem(REST_KEY, JSON.stringify(r)); MEM_ONLY = false; } catch { MEM_ONLY = true; /* full or unavailable: memory keeps it */ }
+};
+/** One wrong PIN on a shared pad or on his: the end of the rest it starts, or 0 when it starts none. */
+const miss = (who: 'shared' | 'kid'): number => {
+  const r = readRests(), c = r[who]; c.misses += 1; let until = 0;
+  if (c.misses >= 3) { until = Date.now() + REST_LADDER[Math.min(c.step, REST_LADDER.length - 1)]; c.misses = 0; c.until = until; c.step += 1; }
+  keepRests(r); return until;
+};
+/** A right PIN on any pad: both counts and the ladder start again. */
+const allClear = (): void => keepRests({ day: houseDay(), shared: zero(), kid: zero() });
+/** When a rest ends (0: not resting). Never more than five minutes from now, whatever is stored (readRests brings a later end in). */
+export const restEnds = (who: 'shared' | 'kid' = 'shared'): number => { const u = readRests()[who].until; return u > Date.now() ? u : 0; };
 /** What a pad opened for a picture-mode child says (once, when the tap that opened it said nothing), and what an opener says while resting. */
 export const KID_SAY = 'This one is for a parent.';
 /** A pad opened for a picture-mode child closes this long after it opens, unless the PIN is right, whatever keys are pressed meanwhile. */
 export const KID_PAD_MS = 10_000;
-/** The openers on a picture-mode child's page are resting: three wrong PINs were typed on his pads, and a minute has not passed. */
-export const kidRest = (): boolean => Date.now() < KID.until;
+/** The openers on a picture-mode child's page are resting: three wrong PINs were typed on his pads, and his rest has not ended. */
+export const kidRest = (): boolean => restEnds('kid') > 0;
+/** A PIN typed somewhere other than a pad (Settings' "Current PIN", batch 53): counted as a pad's would be. A wrong one returns the end of
+ *  the rest it starts (0 when it starts none); a right one clears the count. */
+export const pinTyped = (right: boolean): number => { if (right) { allClear(); return 0; } return miss('shared'); };
+/** What a resting pad says: when it opens again, as a clock time and as the minutes and seconds left (batch 53). */
+export const restLine = (until: number, now = Date.now(), help = true): string => {
+  const s = Math.max(0, Math.ceil((until - now) / 1000));
+  return `Too many tries.${help ? ' Ask a parent to help.' : ''} It opens again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}, at ${fmtTime(new Date(until))}.`;
+};
 /** A press outside a pad is not heard by whatever it landed on: the click that follows it is swallowed here (one listener, set once). */
 let SWALLOW = false;
 if (typeof window !== 'undefined' && !(window as unknown as { __fhPadSwallow?: boolean }).__fhPadSwallow) {
@@ -56,6 +102,8 @@ export const unlockNow = (): void => { if (UNLOCK.minutes > 0) { UNLOCK.until = 
 /** Ends the window at once (the header's padlock, the screensaver). */
 export const lockNow = (): void => { if (UNLOCK.until) { UNLOCK.until = 0; told(); } };
 export const onUnlock = (f: () => void): (() => void) => { unlockSubs.add(f); return () => unlockSubs.delete(f); };
+/** (batch 53, R-022) the row of dots shows only the digits typed so far: never the PIN's length before a digit is typed */
+const typedSay = (n: number): string => (n ? `${n} digit${n === 1 ? '' : 's'} entered` : 'No digits entered');
 const ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 /** The ten digits for one opening of the pad: shuffled, and never left in the usual order. */
 const deal = (): string[] => {
@@ -73,8 +121,9 @@ export class FhPin extends LitElement {
     .pad { border-radius: 32px; padding: 20px 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 340px; max-width: 100%; max-height: 100%; overflow: visible; animation: sheet var(--m-3, 240ms) var(--e-spring, ease) backwards; }
     :host { animation: scrimin var(--m-2, 160ms) var(--e-out, ease) backwards; }
     :host([data-closing]) { animation: fhout var(--m-2, 160ms) var(--e-in, ease-in) forwards; pointer-events: none; }
-    .dots { display: flex; gap: 14px; height: 20px; }
-    .dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink2); transition: background var(--m-2, 160ms); }
+    .dots { display: flex; gap: 14px; height: 20px; min-width: 16px; }
+    /* (batch 53, R-022) a dot is drawn at the frame after its key, with no fade */
+    .dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink2); }
     .dots span.on { background: var(--ink); border-color: var(--ink); }
     .grid { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
     .grid button { height: 76px; border-radius: 50%; background: var(--chip-strong); font-size: var(--fs-5); font-weight: var(--w-semi, 600); display: flex; align-items: center; justify-content: center; }
@@ -94,6 +143,12 @@ export class FhPin extends LitElement {
     .bad { animation: shake var(--m-4, 400ms); }
     .note { min-height: 20px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--danger, #c62a22); text-align: center; }
     .grid button[disabled] { opacity: .4; }
+    /* (batch 53, R-022) a pressed key shows nothing: no dimming, no shift, no glow and no bloom (the card draws none inside .pad[data-nofx]),
+       so whoever watches cannot learn the PIN from which key moved. Each look's own press rules are answered here */
+    .grid button, .back { transition: none !important; }
+    .grid button:active, .back:active { opacity: 1 !important; transform: none !important; }
+    :host(:not([data-look="sports"])) .grid button:active, :host(:not([data-look="sports"])) .back:active { box-shadow: none !important; }
+    :host([data-look="sports"]) .grid button:active { background: var(--panel2) !important; box-shadow: inset 0 0 0 1.5px var(--line), inset 0 -3.5px 0 var(--ink3) !important; }
     @keyframes shake { 20%, 60% { transform: translateX(calc(-10px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(10px * var(--m-d, 1))); } }
   `];
   static properties = { pin: {}, reason: {}, strict: { type: Boolean }, kid: { type: Boolean }, quiet: { type: Boolean }, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
@@ -115,6 +170,8 @@ export class FhPin extends LitElement {
   private _bad = false;
   private _note = '';
   private _wait = 0;
+  /** when the shared rest ends (0: not resting) */
+  private _restTo = 0;
   private _from: HTMLElement | null = null;
   private _tick = 0;
   private _digits: string[] = ORDER;
@@ -127,7 +184,7 @@ export class FhPin extends LitElement {
     let a: Element | null = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
     this._from = a as HTMLElement | null;
     this._digits = deal();
-    this._wait = Math.max(0, Math.ceil((LOCK.until - Date.now()) / 1000));
+    this._restTo = restEnds(); this._wait = this._restTo ? Math.ceil((this._restTo - Date.now()) / 1000) : 0;
     this._opened = Date.now();
     { let n: Node | null = this; while (n && (n as Element).localName !== 'family-hub-card') n = (n.getRootNode() as ShadowRoot).host ?? null; this._card = (n as Element | null) ?? null; }
     window.addEventListener('pointerdown', this._outside, true);
@@ -136,7 +193,8 @@ export class FhPin extends LitElement {
       // a silent tap opened it: one line says whose it is (a hold, or a tap that already spoke, says nothing more)
       if (!this.quiet) say(KID_SAY);
     }
-    this._tick = window.setInterval(() => { this._wait = Math.max(0, Math.ceil((LOCK.until - Date.now()) / 1000)); if (!this._wait && this._note.startsWith('Too many')) this._note = ''; }, 1000);
+    // the rest is read from the stored count each second: a rest started on this screen's other pads, or ended by a right PIN on one, shows here too
+    this._tick = window.setInterval(() => { this._restTo = restEnds(); this._wait = this._restTo ? Math.ceil((this._restTo - Date.now()) / 1000) : 0; if (!this._wait && this._note.startsWith('Too many')) this._note = ''; }, 1000);
     // typed digits, Backspace and Escape work wherever focus happens to be while the pad is open
     window.addEventListener('keydown', this._keys, true);
   }
@@ -150,16 +208,16 @@ export class FhPin extends LitElement {
     // every digit sounds the same, so the PIN cannot be learnt by ear
     this._typed += k; this._note = ''; if (this._typed.length < this.pin.length) sfx('pin');
     if (this._typed.length >= this.pin.length) {
-      if (this._typed === this.pin) { LOCK.misses = 0; KID.misses = 0; KID.until = 0; clearTimeout(this._kidT); sfx('pinok'); if (!this.strict) unlockNow(); this._leave('ok'); }
+      if (this._typed === this.pin) { allClear(); clearTimeout(this._kidT); sfx('pinok'); if (!this.strict) unlockNow(); this._leave('ok'); }
       else if (this.kid) {
         // (batch 15) his pad: counted on its own, never in the shared rest; it closes at the first wrong PIN
-        KID.misses += 1; this._bad = true; sfx('pinno'); this._note = 'Not that one.';
-        if (KID.misses >= 3) { KID.misses = 0; KID.until = Date.now() + 60_000; }
+        miss('kid'); this._bad = true; sfx('pinno'); this._note = 'Not that one.';
         setTimeout(() => { this._bad = false; this._typed = ''; this._leave('cancel'); }, 420);
       } else {
-        LOCK.misses += 1; this._bad = true; sfx('pinno');
-        // three wrong tries: the pad rests for a minute, so it cannot be guessed by mashing
-        if (LOCK.misses >= 3) { LOCK.misses = 0; LOCK.until = Date.now() + 60_000; this._wait = 60; this._note = 'Too many tries. Ask a parent to help.'; } else this._note = 'Not that one. Try again.';
+        this._bad = true; sfx('pinno');
+        // three wrong tries: the pad rests, each rest longer than the last (1, 2, then 5 minutes), so it cannot be guessed by mashing or by reloading
+        const until = miss('shared');
+        if (until) { this._restTo = until; this._wait = Math.ceil((until - Date.now()) / 1000); this._note = 'Too many tries. Ask a parent to help.'; } else this._note = 'Not that one. Try again.';
         setTimeout(() => { this._bad = false; this._typed = ''; }, 420);
       }
     }
@@ -198,11 +256,11 @@ export class FhPin extends LitElement {
   };
   render() {
     if (this._pass) return html``;
-    return html`<div class="glass sheet pad ${this._bad ? 'bad' : ''}" role="dialog" aria-modal="true" aria-label=${`${this.reason} Enter the parent PIN.`} @click=${(e: Event) => e.stopPropagation()}>
+    return html`<div class="glass sheet pad ${this._bad ? 'bad' : ''}" data-nofx role="dialog" aria-modal="true" aria-label=${`${this.reason} Enter the parent PIN.`} @click=${(e: Event) => e.stopPropagation()}>
       <div style="display:flex;width:100%;align-items:center;gap:10px"><span style="line-height:0;color:var(--accent)">${icon('lock', 24)}</span><h2 class="t-sub" style="flex:1">${this.reason}</h2></div>
       <span class="what">Enter the parent PIN to go on.</span>
-      <div class="dots" role="img" aria-label="${this._typed.length} of ${this.pin.length} digits entered">${Array.from({ length: this.pin.length }, (_, i) => html`<span class=${i < this._typed.length ? 'on' : ''}></span>`)}</div>
-      <div class="note" role="alert">${this._wait ? `Too many tries. Ask a parent to help. (${this._wait} s)` : this._note}</div>
+      <div class="dots" role="img" aria-label=${typedSay(this._typed.length)}>${Array.from({ length: this._typed.length }, () => html`<span class="on"></span>`)}</div>
+      <div class="note" role="alert">${this._wait ? restLine(this._restTo) : this._note}</div>
       <div class="grid">
         ${[...this._digits.slice(0, 9), '', this._digits[9], 'del'].map((k) => k ? html`<button class="tap" ?disabled=${!!this._wait} aria-label=${k === 'del' ? 'Delete' : k} @click=${() => this._key(k)}>${k === 'del' ? icon('backspace', 28) : k}</button>` : html`<span></span>`)}
       </div>

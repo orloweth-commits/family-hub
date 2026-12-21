@@ -88,6 +88,25 @@ for (const look of (process.env.REVIEW_LOOKS || 'glass,glass-dark,fridge,orbit,s
       r.push(await C(p, (c) => c._page + '/' + (c._sheet || '-'))); await p.context().close(); }
     ok('batch 18: an open Medicine sheet is closed at 36 seconds, on a phone and on a parent’s own screen, and the page stays', r.every((x) => x === 'weather/-'), r); } }
 
+// ---- batch 53 (R-014): a phone marked a parent's own shows its small padlock in the header; with the bell beside it (asks=reward,job,chat),
+//      and again under an iPhone's notch, in the six looks, the header does not scroll sideways and no header control is clipped or covered
+{ const rows = [];
+  for (const look of ['glass', 'glass-dark', 'fridge', 'orbit', 'sports', 'obsidian']) for (const notch of [false, true]) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Australia/Perth', locale: 'en-AU' });
+    await c.addInitScript(() => { localStorage.setItem('fh-parent-device', '1'); });
+    const page = await c.newPage(); page.on('pageerror', (e) => errs.push(`53 ${look}: ${e}`)); await page.clock.setFixedTime(new Date('2026-11-10T16:20:00+08:00'));
+    await page.goto(`http://localhost:${PORT}/?look=${look === 'glass-dark' ? 'glass&dark=1' : look}&page=planner&asks=reward,job,chat${notch ? '&notch=1' : ''}`); await page.waitForFunction('window.__ready === true').catch(() => {}); await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => { const root = document.querySelector('family-hub-card').shadowRoot, h = root.querySelector('header'), hb = h.getBoundingClientRect();
+      const ctl = [...h.querySelectorAll('button')].filter((b) => b.offsetParent && !b.hidden && getComputedStyle(b).visibility !== 'hidden');
+      const bad = ctl.filter((b) => { const x = b.getBoundingClientRect(), mid = { x: x.left + x.width / 2, y: x.top + x.height / 2 }, at = root.elementFromPoint(mid.x, mid.y);
+        return x.left < hb.left - 1 || x.right > hb.right + 1 || x.right > innerWidth + 1 || x.left < -1 || !(at === b || b.contains(at)); }).map((b) => b.getAttribute('data-act') || b.getAttribute('aria-label'));
+      const own = h.querySelector('[data-act="own-pin"]');
+      return { own: own?.getAttribute('aria-label') ?? '', sideways: document.documentElement.scrollWidth > innerWidth + 1 || (['auto', 'scroll'].includes(getComputedStyle(h).overflowX) && h.scrollWidth > h.clientWidth + 1), bell: !!h.querySelector('[data-act="bell"]'), bad }; });
+    rows.push({ look, notch, ...r }); await c.close(); }
+  ok('batch 53: with the mark set, the bell beside it and an iPhone’s notch or not, in six looks: the padlock is in the header, nothing scrolls sideways and no header control is clipped or covered', rows.every((r) => r.own === 'No PIN on this screen. Tap to change.' && r.bell && !r.sideways && !r.bad.length), rows.filter((r) => r.own !== 'No PIN on this screen. Tap to change.' || !r.bell || r.sideways || r.bad.length));
+}
+// ---- end batch 53 ----
+
 console.log(`${pass} passed, ${fails.length} failed`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 await browser.close(); srv.close();

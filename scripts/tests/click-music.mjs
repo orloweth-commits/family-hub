@@ -274,7 +274,8 @@ await page.screenshot({ path: path.join(PREV, 'shots', 'c-shelf-fridge.png') });
   await M(k).locator('.mz[data-zone="media_player.charlies_homepod"]').click(); await M(k).locator('.bubble').first().click(); await M(k).locator('.sayit').click(); await k.waitForTimeout(300);
   console.log('call to a sleeping room before quiet time asks first:', await M(k).locator('fh-pin').getAttribute('reason'), '| nothing said:', !(await calls(k, /play_announcement|tts/)));
   for (let n = 0; n < 3; n++) { for (const x of '9999') await M(k).locator('fh-pin').getByRole('button', { name: x, exact: true }).click(); await k.waitForTimeout(600); }
-  console.log('three wrong PINs:', (await M(k).locator('fh-pin .note').textContent()).trim(), '| keys off:', await M(k).locator('fh-pin .grid button[disabled]').count()); await k.close();
+  console.log('three wrong PINs:', (await M(k).locator('fh-pin .note').textContent()).trim(), '| keys off:', await M(k).locator('fh-pin .grid button[disabled]').count());
+  await k.evaluate(() => localStorage.removeItem('fh-pin-rest')); await k.close(); // (batch 53) the rest is kept in this browser: the pages after this one start without it
   const j = await open('page=music&look=glass&mtab=juke&juke=1');
   await M(j).locator('.coin', { hasText: 'Max' }).click(); await j.waitForTimeout(500);
   const pics = await M(j).locator('.jcovers .st').count(); await M(j).locator('.jcovers .st').first().click(); await j.waitForTimeout(400);
@@ -488,7 +489,7 @@ const EXPECT = [
   ['Undo lets the rooms go', 'undo lets the rooms go:', /true \| Put back as it was$/],
   ['a second tap on the sleep fade cancels it', 'sleep fade, second tap cancels:', /Sleep fade cancelled in Kitchen \| script\.turn_off script\.fh_music_sleep/],
   ['Call a room to a sleeping room before quiet time asks first', 'call to a sleeping room before quiet time asks first:', /Charlie’s room is asleep\. \| nothing said: true$/],
-  ['three wrong PINs lock the keys', 'three wrong PINs:', /Too many tries\. Ask a parent to help\. \(\d+ s\) \| keys off: (1[0-9])$/],
+  ['three wrong PINs lock the keys', 'three wrong PINs:', /Too many tries\. Ask a parent to help\. It opens again in \d:\d\d, at \d{1,2}:\d\d\s?[ap]m\. \| keys off: (1[0-9])$/ /* (batch 53) the rest says when it opens again */],
   ['the jukebox: a turn by pictures', 'jukebox turn by pictures:', /: 6 \| Max added Bluey the Album \| tallies shown: 0$/],
   ['the jukebox: clear, then Undo', 'clear then undo:', /0 → 5$/],
   ['calm mode: nothing on the Music page moves', 'calm mode, animations still running:', /: 0$/],

@@ -9,21 +9,21 @@ import { THEMES } from './themes';
 import { icon } from './icons';
 import { keyboard, keysCss, typeKey } from './keys';
 import { isWall, setWall } from './trust';
-import { ownDevice, setOwnDevice } from './pin';
+import { ownDevice, pinTyped, restEnds, restLine, setOwnDevice } from './pin';
 import { APPROVE_ID, JOBS_FROM, approveEntity, approveOn, askList, haApprove, jobsFrom, signOffSet, syncApprove } from './approve';
 import { TERM_ID, haTerm, syncTerm, termEnds, termEntity, termRate } from './term';
 import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers, sameCues, syncCues, warmCues } from './cues';
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig, type SignOffSet } from './types';
 import { byWeek, getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
-import { backlightOk, isPin, isTime } from './validate';
+import { backlightOk, isPin, isTime, weakPin, WEAK_PIN } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
 import { MORE_MAX, nextRunDay, nightlyAutomation, nightlyEntity, nightlyMissing, NIGHTLY_ID, paintMore, pinsOf, syncNightly, type NightStatus } from './nightly';
 import { AUTOS, sameAuto, stamped, syncNotes, type AutoKey } from './autos';
 import { CameraWatch, cameraFault, threshold, type CamFault } from './presence';
 import { decodeLook } from './avatar';
-import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNote, history, medId, noPin, onePic, paneWanted, pinMark, resumeSoon, same, saveCard, setNote, StaleError, wantPane,
+import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNote, history, medId, noPin, onePic, paneWanted, pinForget, pinMark, resumeSoon, same, saveCard, setNote, StaleError, wantPane,
   hm, type Access, type Blocked, type Cfg, type ChoreForm, type Version } from './settings-store';
 
 /* ------------------------------------------------------------------ *
@@ -342,6 +342,8 @@ export class FhSettings extends LitElement {
   private _fields = new Map<string, Field>();
   private _spin: Record<string, number> = {};
   private _closed = false;
+  /** (batch 53) Count frames was pressed: a parent's own close, though the card does the closing */
+  private _frames = false;
   private _noteT = 0;
   private _from: Cfg | null = null;
 
@@ -358,8 +360,12 @@ export class FhSettings extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this._keys, true); clearInterval(this._noteT); this._camStop();
-    // closed by a parent: the PIN window starts now. Taken away by the dashboard drawing itself again: Settings comes back on the same pane.
-    pinMark(); wantPane(this._closed ? '' : this._pane); if (!this._closed) resumeSoon();
+    // closed by a parent (its own close, or Count frames): Settings' own minute starts now. Taken away by the dashboard drawing itself
+    // again (the card left the page with Settings still inside it): Settings comes back on the same pane. (batch 53, N15) closed by the
+    // panel itself (going home, the screensaver: the card dropped Settings and stayed): its minute ends, so the cog asks again
+    const redrawn = !this._closed && this.getRootNode() instanceof ShadowRoot;
+    if (this._closed || this._frames || redrawn) pinMark(); else pinForget();
+    wantPane(this._closed ? '' : this._pane); if (redrawn) resumeSoon();
   }
   protected willUpdate(ch: PropertyValues): void {
     if (ch.has('config') && this.config) {
@@ -427,8 +433,14 @@ export class FhSettings extends LitElement {
     if (next.bins) for (const k of ['always', 'alternate'] as const) if (next.bins[k]) next.bins[k] = next.bins[k]!.filter(isBin);
     const  has = this.config.parent_pin !== undefined && this.config.parent_pin !== null && String(this.config.parent_pin) !== '';
     if (this._pinDirty) {
-      if (has && p.cur !== String(this.config.parent_pin)) return 'That is not the current PIN.';
+      // (batch 53) the current PIN typed here counts as a pad's would: wrong ones join the shared count, and the pad's rest holds here too
+      // an empty box is not a try; a wrong one is cleared, so a second press of Save is not a second try of the same typo
+      if (has) { const r = restEnds(); if (r) return restLine(r, Date.now(), false);
+        if (!p.cur) return 'Type the current PIN first.';
+        if (p.cur !== String(this.config.parent_pin)) { const until = pinTyped(false); this._pin = { ...p, cur: '' }; return until ? restLine(until, Date.now(), false) : 'That is not the current PIN.'; }
+        pinTyped(true); }
       if (!isPin(p.next)) return 'A PIN is 4 to 8 digits.';
+      if (weakPin(p.next)) return WEAK_PIN; // (batch 53, R-022) refused as a new PIN only: one already saved is never refused
       if (p.next !== p.again) return 'The two new PINs are not the same.';
       next.parent_pin = p.next;
     }
@@ -1100,16 +1112,17 @@ export class FhSettings extends LitElement {
       ${has ? html`<p class="sintro">The parent PIN opens Settings and guards the parents’ jobs on the panel.</p>` : html`<div class="snote" role="note"><span><b>First, set a parent PIN.</b> Settings is for parents, and the PIN is what keeps it that way. Choose 4 to 8 digits, then press Set the PIN. The other sections open once it is set.</span></div>`}
       <div class="scard"><h3>${has ? 'Change the PIN' : 'Set a parent PIN'}</h3>
         ${has ? this._row('Current PIN', '', this._txt('pin.cur', 'Current PIN', p.cur, set('cur'), o)) : nothing}
-        ${this._row('New PIN', '4 to 8 digits.', this._txt('pin.next', 'New PIN', p.next, set('next'), { ...o, bad: !!p.next && !isPin(p.next) }))}
+        ${this._row('New PIN', '4 to 8 digits: not a run, a repeat or a year.', this._txt('pin.next', 'New PIN', p.next, set('next'), { ...o, bad: !!p.next && (!isPin(p.next) || weakPin(p.next)) }))}
         ${this._row('New PIN again', '', this._txt('pin.again', 'New PIN again', p.again, set('again'), { ...o, bad: !!p.again && p.again !== p.next }))}
         <span class="shint">Kept in the card’s configuration: anyone who can edit the dashboard can read it.</span>
+        ${has && weakPin(this.config.parent_pin) ? html`<span class="shint" data-weakpin>The PIN in use is easy to guess (a run, a repeat or a year). It still works; choose another here when you can.</span>` : nothing}
       </div>
       ${has ? html`<div class="scard"><h3>What the PIN guards</h3>
-        ${this._row('Stays unlocked after the PIN', (d.pin_minutes ?? 5) ? `One right PIN unlocks the parent controls on that screen for ${d.pin_minutes ?? 5} minute${(d.pin_minutes ?? 5) === 1 ? '' : 's'}. ${d.meds_pin !== false ? 'Medicine, the settings on this page' : 'The settings on this page'} and the “This screen only” switches in Settings, Screen ask every time, except on a parent’s own phone or tablet. An open padlock in the header shows the minutes left; a tap on it locks again, and so does the screensaver.` : 'Off: the PIN is asked for every time.', this._step('Minutes the panel stays unlocked after the PIN', d.pin_minutes ?? 5, (v) => this._edit((x) => { if (v === 5) delete x.pin_minutes; else x.pin_minutes = v; }), { min: 0, max: 15, step: 1, unit: 'min', say: (v) => (v ? `${v} min` : 'Every time') }))}
+        ${this._row('Stays unlocked after the PIN', (d.pin_minutes ?? 5) ? `One right PIN unlocks the parent controls on that screen for ${d.pin_minutes ?? 5} minute${(d.pin_minutes ?? 5) === 1 ? '' : 's'}. ${d.meds_pin !== false ? 'Medicine, locks and doors, the settings on this page' : 'Locks and doors, the settings on this page'} and the “This screen only” switches in Settings, Screen ask every time, except on a parent’s own phone or tablet. An open padlock in the header shows the minutes left; a tap on it locks again, and so does the screensaver.` : 'Off: the PIN is asked for every time.', this._step('Minutes the panel stays unlocked after the PIN', d.pin_minutes ?? 5, (v) => this._edit((x) => { if (v === 5) delete x.pin_minutes; else x.pin_minutes = v; }), { min: 0, max: 15, step: 1, unit: 'min', say: (v) => (v ? `${v} min` : 'Every time') }))}
         ${this._row('Numbers move on the PIN pad', 'A new order each time, so nobody can learn the PIN by watching.', this._sw('Numbers move on the PIN pad', d.pin_shuffle !== false, () => this._edit((x) => { if (x.pin_shuffle === false) delete x.pin_shuffle; else x.pin_shuffle = false; })))}
         ${this._row('Recording medicine', 'Ask for the PIN before a medicine is recorded or a record is removed, even while unlocked.', this._sw('PIN for recording medicine', d.meds_pin !== false, () => this._edit((x) => { if (x.meds_pin === false) delete x.meds_pin; else x.meds_pin = false; })))}
         ${d.chat?.agent ? this._row(`${d.chat.name || 'Ask'} after bedtime`, 'After any child’s bedtime and in quiet hours, the helper opens only with the PIN.', this._sw('PIN for Ask after bedtime', d.chat.pin_after_bedtime !== false, () => this._edit((x) => { if (x.chat!.pin_after_bedtime === false) delete x.chat!.pin_after_bedtime; else x.chat!.pin_after_bedtime = false; }))) : nothing}
-        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, doors and garage, unticking an old job, and rewards marked “Needs PIN”.</span>
+        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, unticking an old job, and rewards marked “Needs PIN”. The PIN is asked every time for locks and doors, except on a parent’s own phone or tablet.</span>
       </div>` : nothing}`;
   }
 
@@ -1445,7 +1458,7 @@ export class FhSettings extends LitElement {
     const when = this._hreads ? fmtTime(new Date(this._hreads.at)) : '';
     return html`<div class="hsum" data-mark=${sum.mark} role="status">${mark(sum.mark, 28)}<span class="sgrow"><b>${sum.words}</b>${sum.which ? html`<span class="hwhich">${sum.which}</span>` : nothing}<span class="shint">${this._hbusy ? 'Checking now…' : when ? `Checked at ${when}. Everything else is as this screen sees it now.` : 'Checking now…'}</span></span>
         <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button>
-        ${isWall() && logList(this.config) ? html`<button class="pill tap" data-act="frames" @click=${() => { sfx('tap'); this.dispatchEvent(new CustomEvent('fh-frames')); }}>Count frames</button>` : nothing}</div>
+        ${isWall() && logList(this.config) ? html`<button class="pill tap" data-act="frames" @click=${() => { sfx('tap'); this._frames = true; this.dispatchEvent(new CustomEvent('fh-frames')); }}>Count frames</button>` : nothing}</div>
       ${groups.map((g) => html`<div class="scard" data-group=${g.id}><h3>${HEALTH_GROUP_IC[g.id] ? icon(HEALTH_GROUP_IC[g.id], 20) : nothing}${g.title}</h3>
         <div class="hrows">${g.rows.map((r) => html`<div class="hrow" data-row=${r.id} data-mark=${r.mark}>${mark(r.mark)}<b>${r.name}</b><span>${this._hwords(r)}</span></div>`)}</div></div>`)}
       <span class="shint">Read only. A screen that has stopped altogether can’t report itself: the wall’s restart and Home Assistant’s notices cover that.</span>`;

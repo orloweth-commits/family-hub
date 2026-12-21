@@ -4,8 +4,8 @@ import { LookController } from './looks';
 import { icon } from './icons';
 import { art } from './art';
 import type { Hass, HassEntity } from './types';
-import { FitController, bedtimeFor, getNarrow, getShape, hm, inTime, minsNow, SlowError, SLOW_SAY } from './util';
-import './pin';
+import { FitController, bedtimeFor, getNarrow, getShape, hm, inTime, minsNow, say, SlowError, SLOW_SAY } from './util';
+import { KID_SAY, kidRest } from './pin';
 
 const CONTROL = ['light', 'switch', 'fan', 'cover', 'lock', 'climate', 'media_player', 'input_boolean'];
 const ON = new Set(['on', 'open', 'playing', 'unlocked', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only', 'paused', 'idle']);
@@ -187,6 +187,10 @@ export class FhHome extends LitElement {
     clearInterval(this._tickT);
     this._tickT = window.setInterval(() => { this._tick++; if (Date.now() >= this._unlocked) this._lockNow(); }, 1000);
   }
+  /** what House's own minute was opened for: the automations, or (since batch 53, a lock or a door never opens it) a sleeping child's room */
+  private _forWhat(): string { const f = this._unlockedFor; return !f ? 'automations' : (this._rooms().find((r) => `room:${r.id}` === f)?.name ?? 'this room'); }
+  /** (batch 53) House opened from a picture-mode child's page: its pads are his (batch 15's rules), so a garage tapped in play never rests a parent's pads */
+  private _picMe(): boolean { return !!this.me && this.kids.some((k) => k.name === this.me && (k as { mode?: string }).mode === 'picture'); }
   private _lockNow(): void { clearInterval(this._tickT); this._tickT = undefined; this._unlocked = 0; this._unlockedFor = ''; this._all = false; }
   disconnectedCallback(): void { super.disconnectedCallback(); this._lockNow(); }
   private _askPin: (() => void) | null = null;
@@ -245,9 +249,10 @@ export class FhHome extends LitElement {
     const d = dom(e), id = e.entity_id, name = this._name(e, room);
     if (gone(e)) { this._tell(`${name} is not responding`); return; }
     if (d === 'media_player') this.dispatchEvent(new CustomEvent('music', { detail: id }));
-    // doors are a parent's job: the lock and the garage (any cover) both ask for the PIN
-    else if (d === 'lock') { const un = e.state === 'locked'; this._guard(() => { void this._call(id, name, () => this.hass!.callService('lock', un ? 'unlock' : 'lock', { entity_id: id }), `${name} ${un ? 'unlocked' : 'locked'}`); }, id, `${un ? 'Unlock' : 'Lock'} ${name}?`); }
-    else if (d === 'cover') { const shut = e.state === 'closed' || e.state === 'closing'; this._guard(() => { void this._call(id, name, () => this.hass!.callService('cover', shut ? 'open_cover' : 'close_cover', { entity_id: id }), `${name} ${shut ? 'opening' : 'closing'}`); }, id, `${shut ? 'Open' : 'Close'} ${name}?`); }
+    // locks and doors are a parent's job: a lock and the garage (any cover) ask for the PIN on every tap, on the strict pad (batch 53, R-014's
+    // door half): neither the panel's unlock window nor House's own minute lets one through, and the PIN given for one opens nothing else
+    else if (d === 'lock') { const un = e.state === 'locked'; this._guard(() => { void this._call(id, name, () => this.hass!.callService('lock', un ? 'unlock' : 'lock', { entity_id: id }), `${name} ${un ? 'unlocked' : 'locked'}`); }, id, `${un ? 'Unlock' : 'Lock'} ${name}?`, true); }
+    else if (d === 'cover') { const shut = e.state === 'closed' || e.state === 'closing'; this._guard(() => { void this._call(id, name, () => this.hass!.callService('cover', shut ? 'open_cover' : 'close_cover', { entity_id: id }), `${name} ${shut ? 'opening' : 'closing'}`); }, id, `${shut ? 'Open' : 'Close'} ${name}?`, true); }
     else { const to = !this._on(e); void this._call(id, name, () => this.hass!.callService('homeassistant', 'toggle', { entity_id: id }), undefined, SWITCHED.includes(d) ? { [id]: to } : undefined); }
   }
   private _room(r: Room, on: boolean): void {
@@ -259,12 +264,15 @@ export class FhHome extends LitElement {
     this._went = ''; requestAnimationFrame(() => { this._went = s.entity_id; });
     void this._call(s.entity_id, name, () => this.hass!.callService('script', 'turn_on', { entity_id: s.entity_id }), `${name} started`);
   }
-  /** Parents only. One PIN opens a short window for the quiet things (automations); a door or a cover always asks again unless the window was opened for that same one. */
+  /** Parents only. One PIN opens a short window for the quiet things (automations; a sleeping child's room asks again unless the window was
+   *  opened for that same room). A lock or a door (`strict`) asks every time, on the strict pad, and its PIN opens no window (batch 53). */
   private _askWhy = '';
-  private _guard(fn: () => void, device = '', why = ''): void {
+  private _askStrict = false;
+  private _guard(fn: () => void, device = '', why = '', strict = false): void {
     if (!this.pin) { this._tell('Set a parent PIN to change this from the panel.'); return; }
-    if (Date.now() < this._unlocked && (!device || this._unlockedFor === device)) { fn(); return; }
-    this._askFor = device; this._askWhy = why; this._askPin = fn;
+    if (this._picMe() && kidRest()) { say(KID_SAY); return; } // his pads rest: no pad, the line said
+    if (!strict && Date.now() < this._unlocked && (!device || this._unlockedFor === device)) { fn(); return; }
+    this._askFor = strict ? '' : device; this._askWhy = why; this._askStrict = strict; this._askPin = fn;
   }
 
   private _name(e: HassEntity, room: string): string {
@@ -319,7 +327,7 @@ export class FhHome extends LitElement {
       <section class="glass rooms" aria-label="Rooms">
         <div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><h1 class="t-title">Home</h1>
           ${rooms.length ? html`<span class="muted" style="font-size:var(--fs-2)">${litCount ? `${litCount} light${litCount > 1 ? 's' : ''} on` : 'All lights off'} · ${rooms.length} room${rooms.length === 1 ? '' : 's'}${lost ? ` · ${lost} not responding` : ''}</span>` : nothing}</div>
-          ${left > 0 ? html`<div class="unl" role="group" aria-label="Unlocked for parents: ${this._unlockedFor ? (this.hass?.states[this._unlockedFor]?.attributes.friendly_name ?? 'this door') : 'automations'}"><span class="ut">${DRAWN.unlocked}<span>Unlocked for parents: ${this._unlockedFor ? (this.hass?.states[this._unlockedFor]?.attributes.friendly_name ?? 'this door') : 'automations'} · <b aria-hidden="true">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b></span></span><button class="pill tap" @click=${() => this._lockNow()}>Lock now</button></div>` : nothing}</div>
+          ${left > 0 ? html`<div class="unl" role="group" aria-label="Unlocked for parents: ${this._forWhat()}"><span class="ut">${DRAWN.unlocked}<span>Unlocked for parents: ${this._forWhat()} · <b aria-hidden="true">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b></span></span><button class="pill tap" @click=${() => this._lockNow()}>Lock now</button></div>` : nothing}</div>
         ${rooms.length ? html`<div class="rgrid" data-fits>
           ${cols.map((col) => html`<div class="rcol">${col.map((r) => {
             const lights = r.ents.filter((e) => e.entity_id.startsWith('light.') && !gone(e)), lit = lights.some((e) => this._on(e)), g = this._guardOf(r);
@@ -355,7 +363,7 @@ export class FhHome extends LitElement {
           </div>
         </section>
       </div>
-      ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} reason=${this._askWhy || 'Parents only'} @ok=${() => { const f = this._askPin!; this._askPin = null; this._open(this._askFor); f(); }} @cancel=${() => { this._askPin = null; }}></fh-pin>` : nothing}`;
+      ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} reason=${this._askWhy || 'Parents only'} .strict=${this._askStrict} .kid=${this._picMe()} @ok=${() => { const f = this._askPin!, strict = this._askStrict; this._askPin = null; if (!strict) this._open(this._askFor); f(); }} @cancel=${() => { this._askPin = null; }}></fh-pin>` : nothing}`;
   }
 }
 if (!customElements.get('fh-home')) customElements.define('fh-home', FhHome);

@@ -18,7 +18,7 @@ import { AUTOS, autoWant, setStampVersion } from './autos';
 import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './morning';
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
-import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
+import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, setOwnDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
 import { REST_FOR, keepLock, keptLock, newest, openTime, readLock, restNow, restUntil, timeNow, writeLock, type Rest, type RestLock } from './rest';
 import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
@@ -29,7 +29,7 @@ import { forgetAllMedia, isTvSound, mediaUrl, setMediaHass } from './media';
 import { ArtMode, artCss, artNight, artView, brightTarget } from './artmode';
 import { artListOf, artOf } from './artlib';
 import { syncNightly } from './nightly';
-import { pinFresh, resumeNow } from './settings-store';
+import { pinFresh, pinForget, resumeNow } from './settings-store';
 import { houseDay, say, setWeekendExtra } from './util';
 import { picsParse, setPics } from './pics';
 import { picsDue, picsOn, runPics, type PicsRun } from './picsnight';
@@ -97,8 +97,8 @@ const PLATE = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
-type Sheet = 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.117';
+type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
+const VERSION = '0.38.118';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -2447,7 +2447,8 @@ export class FamilyHubCard extends LitElement {
               ${(wx.uv ?? 0) >= 3 ? html`<span class="badge" title="UV ${wx.uv}">${art('uv', 17)}UV ${Math.round(wx.uv!)}</span>` : nothing}
               ${(wx.max ?? 0) >= 35 ? html`<span class="badge hot">${icon('thermo', 14)}Hot</span>` : nothing}
             </button>`}` : nothing}
-          ${c.parent_pin && this._lockMins > 0 ? html`<button class="glass tap round hb" data-act="lock" aria-label=${`Unlocked for parents, ${this._lockMins} minute${this._lockMins === 1 ? '' : 's'} left. Lock now`} @click=${() => { lockNow(); this._say('Locked. The PIN is needed again.'); }}>${art('unlock', 26)}<span class="rl" aria-hidden="true">${this._lockMins} min</span></button>` : nothing /* a parent's unlock, 0.38.32: a tap locks again */}
+          ${c.parent_pin && this._lockMins > 0 && !ownDevice() ? html`<button class="glass tap round hb" data-act="lock" aria-label=${`Unlocked for parents, ${this._lockMins} minute${this._lockMins === 1 ? '' : 's'} left. Lock now`} @click=${() => { lockNow(); pinForget(); this._say('Locked. The PIN is needed again.'); }}>${art('unlock', 26)}<span class="rl" aria-hidden="true">${this._lockMins} min</span></button>` : nothing /* a parent's unlock, 0.38.32: a tap locks again, and (batch 53, N15) ends Settings' own minute too */}
+          ${c.parent_pin && ownDevice() ? html`<button class="glass tap round hb own" data-act="own-pin" aria-label="No PIN on this screen. Tap to change." aria-haspopup="dialog" @click=${(e: Event) => { (e.currentTarget as HTMLElement).focus({ preventScroll: true }); this._sheet = 'own'; }}>${art('unlock', 22)}</button>` : nothing /* (batch 53, R-014) a screen marked a parent's own says so: the only sign of a setting that switches the PIN off. The window's padlock never shows here */}
           ${this._waiting.length && !this._kidOn ? html`<button class="glass tap round hb" data-act="bell" aria-haspopup="dialog" aria-label=${`${this._waiting.length} waiting for a parent`} @click=${() => this._openWaiting()}>${art('bell', 26)}<span class="rl" aria-hidden="true">${this._waiting.length} waiting</span></button>` : nothing}
           ${c.chat?.agent && !this._morningHold(this._now) && !(this._kidOn && askByChild(c.kids) && askFor(this._kidOn).mode === 'off') ? html`<button class="glass tap round hb" data-act="ask" aria-label="Ask a question" @click=${() => this._openChat()}>${art('ask', 24)}<span class="rl" aria-hidden="true">Ask</span></button>` : nothing}
           ${kid ? html`<button class="glass tap round hb" data-act="looks" aria-label=${`${kid.name}’s settings`} @click=${() => this._openLooks()}>${icon('cog')}<span class="rl" aria-hidden="true">Settings</span></button>`
@@ -2807,10 +2808,10 @@ export class FamilyHubCard extends LitElement {
           ${who === null ? pick : keyed(who, html`<fh-chat .hass=${this.hass} ?low=${pics || (this._page === 'kid' && this._kidOn?.mode === 'picture')} .agent=${ch.agent} .pipeline=${ch.pipeline ?? ''} .tts=${ch.tts ?? hv?.tts ?? ''} .ttsVoice=${ch.tts ? ch.tts_voice ?? '' : hv?.voice ?? ''} .ttsLanguage=${ch.tts ? ch.tts_language ?? '' : hv?.language ?? ''} .helper=${name} .pin=${!!this._config.parent_pin}
             .mode=${pics ? 'pictures' : 'full'} .who=${kid ? kidEntities(kid).slug : ''} .minutes=${rule?.minutes ?? 0} @close=${close} @pin=${(e: CustomEvent<{ reason: string; run: () => void }>) => { const kp = pics || this._picKid; if (kp && kidRest()) { say(KID_SAY); return; } this._pinAsk = { ...e.detail, sheet: 'chat', kid: kp }; }}></fh-chat>`)}</section></div>`; }
     if (s === 'holiday') return this._holSheet(out, close);
-    const body = s === 'rest' ? this._restBody() : s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
+    const body = s === 'own' ? this._ownBody() : s === 'rest' ? this._restBody() : s === 'dinner' ? this._dinnerBody() : s === 'noticed' ? this._noticedBody() : s === 'waiting' ? this._waitingBody() : s === 'more' ? this._moreBody() : s === 'wall' ? this._wallBody() : s === 'event' ? this._eventBody() : s === 'themes' ? this._themeBody() : s === 'kidprefs' ? this._kidPrefsBody() : s === 'meds' ? this._medsBody() : s === 'timer' ? this._timerBody() : this._sitterBody();
     return html`<div class="scrim" ?data-closing=${out} @click=${(e: Event) => { if (e.target === e.currentTarget) this._closeOutside(s, close); }}>
-      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ rest: 'Lock the screen', dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
-        data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
+      <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ own: 'No PIN on this screen', rest: 'Lock the screen', dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
+        data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' || s === 'own' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
   }
   /* (29 Nov, Oliver: "a hidden way for me to shut down the app and revert to windows") on the wall panel only: hold the clock for 5 s, then the PIN.
      Nothing shows while it is held, so a child cannot find it by watching; a press shorter than 5 s, or one that moves, does nothing. */
@@ -2824,7 +2825,19 @@ export class FamilyHubCard extends LitElement {
   private _wallUp(): void { clearTimeout(this._wallHoldT); this._wallHoldT = undefined; this._wallAt = undefined; }
   private _wallOpen(): void {
     const open = (): void => { this._sheet = 'wall'; };
-    if (this._config.parent_pin) this._pinAsk = { reason: 'The wall panel', run: open }; else open();
+    // (batch 53, R-014) the strict pad: the way out of the panel to Windows is never a tap away for whoever holds the open window
+    if (this._config.parent_pin) this._pinAsk = { reason: 'The wall panel', strict: true, run: open }; else open();
+  }
+  /** (batch 53, R-014) the question behind the padlock on a screen marked a parent's own. "Ask for the PIN again" takes the mark off; "Leave it",
+   *  the X, Escape and a tap outside all leave it as it is. The switch itself stays in Settings, Screen, and only there. */
+  private _ownBody(): TemplateResult {
+    const off = (): void => { setOwnDevice(false); this._sheet = ''; sfx('set'); this._say('This screen asks for the PIN again.'); };
+    return html`${this._sheetHead('No PIN on this screen', 'A parent’s own phone or tablet', 'lock')}
+      <p class="ownq" data-own style="margin:4px 0 16px;font-size:var(--fs-3);font-weight:var(--w-semi, 600)">This screen will ask for the PIN again. You can turn this back on in Settings, Screen.</p>
+      <div class="moregrid">
+        <button class="morebtn tap" data-act="own-off" @click=${off}>${art('lock', 36)}<span><b>Ask for the PIN again</b></span></button>
+        <button class="morebtn tap" data-act="own-keep" @click=${() => { this._sheet = ''; }}>${art('unlock', 36)}<span><b>Leave it</b></span></button>
+      </div>`;
   }
   /** What a parent can do to the wall panel itself: leave it for Windows (through Home Assistant, `wall_exit`), or reload it. */
   private _wallBody(): TemplateResult {

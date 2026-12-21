@@ -13,6 +13,19 @@ export const TIME_RE = /^\d{1,2}:\d{2}(:\d{2})?$/;
 /** A real time of day ("24:10" and "7:75" are not). */
 export const isTime = (t: unknown): boolean => { if (!TIME_RE.test(String(t ?? ''))) return false; const [h, m] = String(t).split(':').map(Number); return h < 24 && m < 60; };
 export const isPin = (p: unknown): boolean => /^\d{4,8}$/.test(String(p ?? ''));
+/** (batch 53, R-022) a PIN a family would guess first: one digit over and over (0000), a run up or down (1234, 9876, 7890), a pair or a
+ *  half said twice (1212, 123123), or a year (1900 to 2099 as four digits). Settings refuses one as a new PIN; one already saved is never
+ *  refused (the card still opens with it, and Settings says once that it is easy to guess). */
+export const weakPin = (p: unknown): boolean => {
+  const s = String(p ?? '');
+  if (!/^\d{4,8}$/.test(s)) return false;
+  const d = [...s].map(Number), steps = d.slice(1).map((x, i) => (x - d[i] + 10) % 10);
+  if (steps.every((x) => x === steps[0]) && [0, 1, 9].includes(steps[0])) return true;
+  if (s.slice(0, 2).repeat(s.length / 2) === s || (s.length % 2 === 0 && s.slice(0, s.length / 2).repeat(2) === s)) return true;
+  return s.length === 4 && /^(19|20)\d\d$/.test(s);
+};
+/** What Settings says when a new PIN is one of those. */
+export const WEAK_PIN = 'That PIN is easy to guess: a run, a repeat or a year. Please choose another.';
 
 const hmOf = (t: string): number => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
