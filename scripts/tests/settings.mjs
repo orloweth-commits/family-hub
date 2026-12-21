@@ -135,7 +135,7 @@ await page.keyboard.type('Ice cream'); await S(page).getByRole('button', { name:
 await S(page).getByLabel('Picture for Ice cream (an emoji)').fill('🍦 yum');
 await save(page);
 ok('reward added', await cfg(page, '(c) => JSON.stringify(c.kids[0].rewards[3])') === '{"name":"Ice cream","cost":60,"icon":"🍦"}', await cfg(page, '(c) => JSON.stringify(c.kids[0].rewards[3])'));
-await S(page).getByLabel('Reward 1 name').fill('More screen time'); await S(page).getByRole('button', { name: 'More screen time needs a parent’s PIN' }).click();
+await S(page).getByLabel('Reward 1 name').fill('More screen time'); await S(page).getByRole('button', { name: 'More screen time needs a parent' }).click();
 await save(page);
 ok('reward edited (name and PIN flag)', await cfg(page, '(c) => c.kids[0].rewards[0].name + c.kids[0].rewards[0].approve') === 'More screen timetrue');
 await S(page).getByRole('button', { name: 'Remove Pick the family movie' }).click(); await S(page).getByRole('button', { name: 'Move Ice cream up' }).click(); await page.waitForTimeout(150);
@@ -325,7 +325,7 @@ ok('the first job of a part of the day cannot move up into the part before it', 
 ok('adding sits at the top of the list', await S(page).locator('.sjobs > *').nth(1).locator('[data-act="job-add"]').count() === 1);
 await S(page).locator('[data-act="job-add"]').click(); await page.waitForTimeout(200); await page.keyboard.type('Feed the dog');
 await S(page).getByRole('group', { name: 'When' }).getByRole('button', { name: 'Morning' }).click();
-ok('a morning job says it is not on the Out the door board', /not on the Out the door board/.test(await S(page).locator('.sform').innerText()));
+ok('a morning job says it is not on the morning board', /not on the morning board/.test(await S(page).locator('.sform').innerText()));
 ok('the footer says the job is not added yet', /Not added yet/.test(await S(page).locator('.sft').innerText()));
 await S(page).getByRole('button', { name: /Charlie/ }).first().click(); await page.waitForTimeout(200);
 ok('switching child with a half-filled job asks first', await S(page).locator('[data-act="job-finish"]').count() === 1 && /Riley/.test(await S(page).locator('.scard h3').first().innerText()));

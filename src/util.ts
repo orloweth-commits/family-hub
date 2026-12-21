@@ -326,6 +326,8 @@ export const FAIL_SAY = {
 export const sayFailed = (kind: keyof typeof FAIL_SAY, picMode: boolean): void => { if (picMode) say((kind === 'save' || kind === 'send') && !houseUp() ? FAIL_SAY.away : FAIL_SAY[kind]); };
 /** (batch 31, R-135) The card's reading time for a line of words, on every page: 450 ms a word, never under 4.5 seconds. */
 export const READ_FLOOR_MS = 4500;
+/** (batch 55; the plan's rule "a way back lasts") a line that offers an Undo stays at least this long */
+export const UNDO_SHOW_MS = 8000;
 export const READ_WORD_MS = 450;
 export const readMs = (m: string): number => Math.max(READ_FLOOR_MS, m.trim().split(/\s+/).length * READ_WORD_MS);
 const lineTimers = new WeakMap<object, number>();

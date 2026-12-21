@@ -3,7 +3,7 @@ import { styles } from './styles';
 import { LookController } from './looks';
 import { icon } from './icons';
 import { keyboard, keysCss, typeKey } from './keys';
-import { FitController, getShape, linger, sfx, watched, wasSlow, SLOW_SAY } from './util';
+import { FAIL_SHOW, FitController, getShape, linger, readMs, sfx, watched, wasSlow, SLOW_SAY } from './util';
 import { slotVar, type CalEvent, type ColourSlot, type FamilyHubConfig, type Hass } from './types';
 import './pin';
 import { nudge } from './nudge';
@@ -175,7 +175,7 @@ export class FhNotes extends LitElement {
   private _t?: number;
   private _draftSeen: NoteDraft | null = null;
 
-  private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, 3200); }
+  private _say(m: string): void { this._msg = m; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; }, readMs(m)); }
   private get _phone(): boolean { return getShape() === 'phone'; }
 
   /** (0.38.55) the field being typed in stays in view, ring and all, inside the paper's scrolling box */
@@ -224,7 +224,7 @@ export class FhNotes extends LitElement {
     this._busy = true;
     const ok = await watched(null, saveNote(this.hass, this.entity, n));
     this._busy = false;
-    if (!ok) { sfx('error'); this._say(wasSlow() ? SLOW_SAY : 'That didn’t save. Try again'); return; }
+    if (!ok) { sfx('error'); this._say(wasSlow() ? SLOW_SAY : FAIL_SHOW.save); return; }
     sfx('stick'); /* (batch 48b, R-126) a saved note is a note stuck on the board: the quiet class, not "done" */ this._say(n.remind ? `Saved. A reminder goes to the phones ${whenWords(n.remind).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/i, 'on $1')}` : 'Saved');
     this._edit = null; this._field = '';
     void this._load();
@@ -239,7 +239,7 @@ export class FhNotes extends LitElement {
       const next = structuredClone(n); next.items[i].d = !next.items[i].d; sfx(next.items[i].d ? 'tick' : 'untick');
       this._notes = (this._notes ?? []).map((x) => (x.uid === n.uid ? next : x));
       const ok = await watched(null, saveNote(this.hass!, this.entity, next));
-      if (!ok) { sfx('error'); this._say('That tick didn’t save'); void this._load(); return; }
+      if (!ok) { sfx('error'); this._say(FAIL_SHOW.tick); void this._load(); return; }
       if (next.items.length && next.items.every((x) => x.d)) this._say(`All packed: ${summaryOf(next)}`);
     });
   }
@@ -248,7 +248,7 @@ export class FhNotes extends LitElement {
     const next = { ...structuredClone(n), done };
     this._notes = (this._notes ?? []).map((x) => (x.uid === n.uid ? next : x));
     const ok = await watched(null, saveNote(this.hass, this.entity, next));
-    if (!ok) { sfx('error'); this._say('That didn’t save'); void this._load(); return; }
+    if (!ok) { sfx('error'); this._say(FAIL_SHOW.save); void this._load(); return; }
     sfx(done ? 'done' : 'undo'); this._say(done ? `Done: ${summaryOf(n)}` : `Back on the board: ${summaryOf(n)}`); this._edit = null;
   }
   /** deleting is a parent's: the PIN first */

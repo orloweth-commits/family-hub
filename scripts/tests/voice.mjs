@@ -75,7 +75,7 @@ const past = (page) => page.clock.runFor(6000);
 // 3. Call a room
 const room = async (page, msg, typed = false) => { await M(page).getByRole('tab', { name: 'Call a room' }).click(); await M(page).getByRole('button', { name: 'Office' }).click();
   if (typed) await M(page).evaluate((m, t) => { m._callMsg = t; }, msg); else await M(page).getByRole('button', { name: msg }).click();
-  await page.evaluate(() => { window.__calls = []; }); await M(page).getByRole('button', { name: /Say it/ }).click(); await page.waitForTimeout(600); };
+  await page.evaluate(() => { window.__calls = []; }); await M(page).getByRole('button', { name: 'Call', exact: true }).click(); await page.waitForTimeout(600); };
 { const page = await open('look=glass&page=music&voice=1'); await room(page, 'Time to leave – shoes on!');
   const pm = await calls(page, /media_player\.play_media|play_announcement/), sp = await calls(page, /tts\.speak|tts_get_url/);
   ok('a ready message is played from its recording, as an announcement', pm.length === 1 && /line-leave\.mp3/.test(pm[0]) && /"announce":true/.test(pm[0]), pm);

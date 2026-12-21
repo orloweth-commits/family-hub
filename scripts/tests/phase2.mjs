@@ -33,7 +33,7 @@ const tab = async (page, id) => { await K(page).locator(`.tab[data-tab="${id}"]`
 const parentOpen = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
   await pin(page); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
   return /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? ''); };
-const NOTE = 'Answers come from an AI helper on the internet. It can be wrong. Ask a parent about anything important.';
+const NOTE = 'Answers come from an AI on the internet. It can be wrong. Ask a parent about anything important.';
 
 // 1. two measures on the page: today's ring and the family jar. Nothing else is counted there
 for (const look of ['glass', 'fridge', 'orbit', 'sports']) for (const kid of [0, 1, 2]) {

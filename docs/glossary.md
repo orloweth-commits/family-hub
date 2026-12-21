@@ -12,30 +12,31 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 |---|---|---|
 | parent | grown-up | "Ask a parent." is how a child is told to fetch one. |
 | Ask a parent. | Get a grown-up. | A sentence, with its full stop. It may stand on the same page as the helper's "Ask" button. |
-| Needs a parent | Needs PIN, Parents only (as a row's label) | The pad's own heading names what it is for ("Change this screen?"). |
-| Also on the parents' phones | Sent to phones, Notify | |
+| Needs a parent | Needs PIN, Parents only (as a row's label) | The pad's own heading names what it is for ("Change this screen?"). (Batch 55) A reward's switch in Settings, Rewards, and Settings, PIN's sentence about it: a reward that needs a parent can be said yes to at the wall or from a phone. |
+| Also on the parents' phones | Sent to phones, Notify, Also live in the Home Assistant app | (Batch 55) Groceries' foot line: "Also on the parents’ phones – tick things off in the shop." |
 | Talk to a parent | Ask for a chat, Chat request | (Batch 75, R-064) A child's one name for asking for a parent: on every reading child's own card (over the Studio button), and wind-down's pill (on the youngest's page too), with the same speech-bubble picture. It is not the helper's "Ask". An older child's never shows on the wall. |
 
 ## The helper
 
 | Say | Not | Notes |
 |---|---|---|
-| Ask | Helper | The button and the sheet. "Helper" is Home Assistant's own word for its number and text entities, so the panel does not use it for Ask. |
+| Ask | Helper | The button and the sheet. "Helper" is Home Assistant's own word for its number and text entities, so the panel does not use it for Ask. (Batch 55) Settings' Ask card reads "Ask: questions answered by an AI"; its name row "Ask’s name"; Health says "Ask’s AI"; Ask's own note "Answers come from an AI on the internet." |
 
 ## Places and pages
 
 | Say | Not | Notes |
 |---|---|---|
-| Planner | Everyone (as a child's dock's name) | On a child's dock too. While the morning window is open the same place reads "Morning" and opens the morning board. |
-| the morning board | the morning page, Morning screen | "Morning" is its short name in the dock. |
-| House info | Visitors, Babysitter page | One subtitle for it. |
+| Planner | Everyone (as a child's dock's name) | On a child's dock too (since batch 55, built by the main dock's own rule, in the same slot). While the morning window is open the same place reads "Morning", with the sun, and opens the morning board. |
+| the morning board | the morning page, Morning screen, Out the door | "Morning" is its short name in the dock. (Batch 55) The board's own heading reads "Morning board"; Settings, Mornings says "the morning board". |
+| House info | Visitors, Babysitter page, the house-info page | One subtitle for it, everywhere: "For babysitters and visitors" (its sheet, More's button, Settings' list and card; batch 55). |
+| The screen’s camera only notices movement, to wake the screen. It keeps no pictures and sends none anywhere. | | (Batch 55) House info's one line about the camera, under "The camera", shown only where the wall's camera wakes the screen (`art.presence: camera`). True to `presence.ts`: a tiny picture compared with the one before and thrown away. |
 
 ## Time
 
 | Say | Not | Notes |
 |---|---|---|
 | (Event) · day 2 of 3 | | (Batch 42, R-063) An all-day event of several days on a child's week, while it runs ("Today"). His own events come first, through to Sunday, then the family's. |
-| 7:50 am, 4:00 pm | 07:50, 19:30, 7:50 AM, 7:50pm, 7.50 pm, 4 pm | Always the card's own formatter (`fmtTime` in `src/dates.ts`), with a no-break space before am or pm. A running timer's "6:12" is a length, not a clock time. |
+| 7:50 am, 4:00 pm | 07:50, 19:30, 7:50 AM, 7:50pm, 7.50 pm, 4 pm | Always the card's own formatter (`fmtTime` in `src/dates.ts`), with a no-break space before am or pm. A running timer's "6:12" is a length, not a clock time. (Batch 55) Settings' examples too: "Choose one, such as 7:30 pm."; the configuration's own "19:30" stays in YAML and its messages. |
 | Kitchen timer | timer (alone, on a child's page) | A child's own timer is named by his job ("Piano practice"). |
 
 ## Medicine
@@ -57,7 +58,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | stars | points | On a picture-mode child's page, shown and spoken. |
 | the family jar | our jar | "marbles" for what goes in it. |
 | Morning jobs done | Morning done | For a finished morning, on the board and on a child's page alike. |
-| Practice and reading | Growing | The heading of practice jobs. |
+| Practice and reading | Growing | The heading of practice jobs, for every reading child since batch 55 (the day board's column is "Practice"). |
 | Every day · School days · On these days · Once a week, from … | Daily, Weekdays, Rota, Recurring | (Batch 70) The job editor's day rules (Settings, Children). "School days" means the card's own term days: not weekends, holidays or public holidays. A weekly job shows from its day until it is done, then again from Monday. |
 | Not offered (a job kept with `@off`) | Disabled, Archived | (Batch 70) A job a parent has stopped but not deleted: it stays on his list in Home Assistant and shows on no day. |
 | Practice: its points, never a marble | Growing mark only, practice pays nothing | (Batch 70) Practice pays its points to the child; the jar's marbles stay for family jobs. |
@@ -114,7 +115,7 @@ A guard in `scripts/tests/phase4.mjs` (section 7) walks the fit check's pages an
 | Undone. Not asked any more: (thing). | | After that Undo. One a parent has already answered: "That can't be undone now. Ask a parent." |
 | That didn't undo. Ask a parent. · That can't be undone now. Ask a parent. | | An Undo that did not go through; one whose line is no longer open (handed over, or undone on another screen). Spoken the same on a picture-mode page. |
 
-A toast is a sentence and ends with a full stop.
+A toast is a sentence and ends with a full stop. (Batch 55, the rest of R-135) The failed save, tick and send on the shared pages (the planner's sheets, Groceries, Notes, Settings) say the same sentences, on the card's reading time (450 ms a word, never under 4.5 s; an Undo at least 8 s). The Medicine sheet's own lines keep their words: they say whether a dose is on the record.
 
 ## A picture-mode child's jobs
 
@@ -147,8 +148,8 @@ A toast is a sentence and ends with a full stop.
 
 | Say | Not | Notes |
 |---|---|---|
-| Tap to talk | Say it, Speak | Where the panel listens. |
-| Call | Say it, Announce | Where the panel speaks into a room. |
+| Tap to talk | Say it, Speak | Where the panel listens: Ask, and Groceries' microphone (batch 55). |
+| Call | Say it, Announce | Where the panel speaks into a room: Call a room's button (batch 55). |
 | Started elsewhere | Outside music | (Batch 77) The mark on a Music room's tile, the player and the planner's rail when the music was started on the speaker itself (the Sonos app, Siri, a phone by AirPlay), not from the panel. Its Pause and volume go to the speaker's own player. |
 | Playing from a phone | | (Batch 77) A room's title while music sent to it by AirPlay has not yet named itself. |
 | Music started elsewhere can’t be moved (shared with another room, pinned to a shelf) from here. | | (Batch 77) Said when that music is carried to another room, spread to the whole house or pinned: it is the speaker's, not Music Assistant's. |
@@ -159,7 +160,7 @@ A toast is a sentence and ends with a full stop.
 
 | Say | Not | Notes |
 |---|---|---|
-| Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip. |
+| Chance of rain, or the wind when it is dry | Rain chance %, else wind km/h | The caption of the day strip (batch 55). |
 | Hat and sunscreen today: the sun is strong. | | (Batch 42, R-061) What the morning board's "Hat" tile says when tapped (a UV day's one tile for a hat and sunscreen): under that child's job, spoken in a picture-mode column. The tile's name for a screen reader: "Hat: why?" |
 
 ## The house
@@ -167,4 +168,4 @@ A toast is a sentence and ends with a full stop.
 | Say | Not | Notes |
 |---|---|---|
 | locks and doors | | What the strict PIN pad guards on Home. |
-| Home Assistant | (on a child's page) | A child's page says it only in the one plain line that says Home Assistant cannot be reached, in the same words a parent sees. |
+| Home Assistant | (on a page a child uses) | A page a child uses says it only in the one plain line that says Home Assistant cannot be reached, in the same words a parent sees (a standing rule). Since batch 55 Groceries, Home's set-up lines, Music's set-up lines, Weather and Ask say it no more ("A parent gives the lights and switches an area…", "Settings, Health names what it needs."). |

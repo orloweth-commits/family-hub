@@ -102,7 +102,7 @@ export const nextLeave = (kids: KidConfig[], events: CalEvent[], now: Date, leav
 /** (batch 26) Names in a list a child reads: "Riley and Charlie", "A, B and C". */
 export const andNames = (names: string[]): string => names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 /**
- * "Out the door": the school-morning board, the one screen the morning can be run from.
+ * The morning board (batch 55: it was headed "Out the door"): the school-morning board, the one screen the morning can be run from.
  * Each child's card carries his current morning job as one big button he can tick from here (the next one follows), what is on
  * today and what to bring. The jobs still to do are shown once, for the family, as small faces: one face a child, with how many when more than one (batch 5: a face for each job read as a child twice). No card
  * has a bar, a score or a count of jobs. Time is shown once: one clock that empties towards the next time anyone leaves. A card
@@ -531,7 +531,7 @@ export class FhMorning extends LitElement {
       .map((ev, i) => ({ ev, i, k: whenOn(ev, today).sort })).sort((x, y) => x.k - y.k || x.i - y.i).map((x) => x.ev);
     return html`
       <section class="glass board">
-        <div style="flex:1"><h1 class="t-title">Out the door</h1>
+        <div style="flex:1"><h1 class="t-title">Morning board</h1>
           <span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${this.termLabel}${this.warning ? html` · <b class="mwarn" data-part="warn">${icon('alert', 18)}${this.warning}</b>` : this.uv >= 3 ? ` · UV ${Math.round(this.uv)} – hats and sunscreen` : ''}${this.dinner ? html` · <span data-part="dinner">Dinner tonight: ${this.dinner}</span>` : nothing}</span></div>
         ${here.length && team.total ? html`<div class="team" data-part="team" role="img" aria-label=${ready ? 'Morning jobs: all done' : `Morning jobs to go: ${togo.map((g) => `${g.k.name} ${g.n}`).join(', ')}`}>
           ${ready ? nothing : html`<div class="faces" aria-hidden="true">${togo.map((g) => g.n > 1

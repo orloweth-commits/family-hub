@@ -211,7 +211,7 @@ await M(page).getByRole('tab', { name: 'Shelves' }).click(); await M(page).getBy
 console.log('Max shelf items:', await M(page).locator('.st').count());
 await M(page).locator('.st').first().click(); await page.waitForTimeout(300); console.log('shelf play:', await calls(page, /music_assistant\.play_media/));
 // call a room
-await M(page).getByRole('tab', { name: 'Call a room' }).click(); await M(page).getByRole('button', { name: 'Office' }).click(); await M(page).getByRole('button', { name: 'Dinner’s ready!' }).click(); await M(page).getByRole('button', { name: /Say it/ }).click(); await page.waitForTimeout(300);
+await M(page).getByRole('tab', { name: 'Call a room' }).click(); await M(page).getByRole('button', { name: 'Office' }).click(); await M(page).getByRole('button', { name: 'Dinner’s ready!' }).click(); await M(page).getByRole('button', { name: 'Call', exact: true }).click(); await page.waitForTimeout(300);
 console.log('call:', await calls(page, /tts_get_url|play_announcement|tts\.speak/));
 // heart, sleep, keep going
 // (0.38.1: the full player comes over the page from the small one)

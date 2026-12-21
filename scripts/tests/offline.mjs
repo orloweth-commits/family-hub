@@ -77,7 +77,7 @@ for (const [look, families] of [['glass', ['Inter']], ['obsidian', ['Jost', 'Cor
 
 // 4. Call a room when no voice can be made at all (the house voice and the built-in voice both need the internet)
 const room = async (page, msg) => { await M(page).getByRole('tab', { name: 'Call a room' }).click(); await M(page).getByRole('button', { name: 'Office' }).click(); await M(page).getByRole('button', { name: msg }).click();
-  await page.evaluate(() => { window.__calls = []; }); await M(page).getByRole('button', { name: /Say it/ }).click(); await page.waitForTimeout(900); };
+  await page.evaluate(() => { window.__calls = []; }); await M(page).getByRole('button', { name: 'Call', exact: true }).click(); await page.waitForTimeout(900); };
 { const { page } = await open('look=glass&page=music&voice=1&vfiles=none'); await page.evaluate(() => { window.__ttsFail = 'all'; }); await room(page, 'I love you!');
   const sent = await page.evaluate(() => (window.__calls ?? []).filter((c) => /tts\.speak|play_announcement|play_media/.test(c)));
   const msg = await M(page).evaluate((m) => m._msg);
