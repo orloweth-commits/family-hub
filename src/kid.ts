@@ -1932,7 +1932,7 @@ export class FhKid extends LitElement {
             ${am != null ? (after.length ? html`<div class="sec" data-latertoday><h2>Later today</h2></div>${after.map((c) => this._row(c))}` : nothing) : html`
             ${[...jobs, ...grow].some((c) => this._locked(c)) ? this._firstLine(this._firstLeft()) : nothing}
             ${jobs.length ? html`<div class="sec"><h2>Family jobs</h2><span data-act="jar-rule">each one adds a marble to the jar</span></div>${jobs.map((c) => this._row(c))}` : nothing}
-            ${grow.length ? html`<div class="sec"><h2>${plain ? 'Practice and reading' : 'Growing'}</h2>${plain ? nothing : html`<span>for you – surprises along the way</span>`}</div>${grow.map((c) => this._row(c))}` : nothing}`}`}
+            ${grow.length ? html`<div class="sec"><h2>Practice and reading</h2>${plain ? nothing : html`<span>for you – surprises along the way</span>`}</div>${grow.map((c) => this._row(c))}` : nothing}`}`}
         ${later.length && !this._wind && am == null ? html`<div class="later"><span>Later: ${SLOT_NAME[later[0].slot]} (${later.length})</span><span>${later.map((c) => this._picMode ? picFor(c) : '').join(' ')}</span></div>` : nothing}
         ${!visible.length && !(am != null && after.length) ? html`<div class="wind"><span style="font-size:var(--fs-d1)">${this._night ? '🌙' : '🌤️'}</span><span>${this._night ? `Sleep time. ${this.kid.older ? 'Sleep well.' : 'See you in the morning.'}` : 'Nothing right now. Enjoy!'}</span></div>` : nothing}
       </div>`}

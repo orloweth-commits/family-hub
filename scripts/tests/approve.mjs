@@ -39,7 +39,7 @@ const words = async (page) => (await K(page).locator('[data-answered] [data-word
 const gotIt = async (page) => { await K(page).locator('[data-answered] [data-act="answer-ok"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); };
 const dockTo = async (page, re) => { await page.locator('family-hub-card nav.dock .item').filter({ hasText: re }).first().click(); await page.waitForTimeout(600); };
 // one card a visit: a second answer is seen on the next visit (home, then his page again)
-const revisit = async (page, re = /Riley$/) => { await dockTo(page, /(Everyone|Home)$/); await dockTo(page, re); };
+const revisit = async (page, re = /Riley$/) => { await dockTo(page, /(Planner|Morning|Home)$/); await dockTo(page, re); };
 // 1. the child's page
 { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await rich(page); await page.waitForTimeout(300);
   const big = row(page, 'Pick the family movie'), small = row(page, 'Extra screen time');
@@ -195,7 +195,7 @@ else {
   await small.locator('.hit').click(); await page.waitForTimeout(500);
   ok('a job with no points is ticked at once, as before', await small.locator('.hit').getAttribute('aria-pressed') === 'true' && (await list(page, ASKS)).length === 1);
   // the bell, on the shared pages
-  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Everyone|Home)$/ }).first().click(); await page.waitForTimeout(600);
+  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Planner|Morning|Home)$/ }).first().click(); await page.waitForTimeout(600);
   const C = page.locator('family-hub-card'), bell = C.locator('header [data-act="bell"]');
   await bell.waitFor({ timeout: 5000 }).catch(() => {}); // (the waiting list is read when the shared pages open: wait for it, not a fixed time, backlog 67)
   ok('the header has a bell that says how many are waiting', await bell.count() === 1 && /1 waiting for a parent/.test(await bell.getAttribute('aria-label') ?? ''), await bell.getAttribute('aria-label').catch(() => ''));
@@ -237,7 +237,7 @@ else {
   await K(page).locator('.feelcard .feel button').first().click(); await page.waitForTimeout(300);
   await K(page).locator('.feelcard button').filter({ hasText: /Chat later|Leave a note/i }).first().click(); await page.waitForTimeout(600);
   ok('asking again while one waits sends nothing more', (await list(page, ASKS)).length === 1 && (await calls(page, /^notify\./)).length === 1);
-  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Everyone|Home)$/ }).first().click(); await page.waitForTimeout(600);
+  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Planner|Morning|Home)$/ }).first().click(); await page.waitForTimeout(600);
   const bell = C.locator('header [data-act="bell"]');
   ok('the bell counts it', await bell.count() === 1 && /1 waiting for a parent/.test(await bell.getAttribute('aria-label') ?? ''));
   ok('the header shows the count only: no name', !/Charlie/.test(await C.locator('header').innerText()), await C.locator('header').innerText());
@@ -263,7 +263,7 @@ else {
   await K(page).locator('[data-act="talk"]').click(); await page.waitForTimeout(700); // (batch 75) his “Talk to a parent” (older mode's own card is gone)
   ok('older mode: the note goes to the phone and the list, and the page says nothing shows on the wall', (await list(page, ASKS)).length === 1 && (await calls(page, /^notify\.mobile_app_alex/)).length === 1 && /Nothing shows on the wall/.test(await msg(page)), await msg(page));
   ok('his own page shows nothing waiting', await K(page).locator('[data-asks]').count() === 0 && await K(page).locator('[data-asked]').count() === 0);
-  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Everyone|Home)$/ }).first().click(); await page.waitForTimeout(600);
+  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Planner|Morning|Home)$/ }).first().click(); await page.waitForTimeout(600);
   const shown = await page.evaluate(() => { const out = []; const walk = (r) => { for (const n of r.querySelectorAll('*')) { if (n.shadowRoot) walk(n.shadowRoot); } out.push(r.textContent ?? ''); }; walk(document.querySelector('family-hub-card').shadowRoot); return out.join(' '); });
   ok('on the shared pages only the bell’s count shows: the word chat is nowhere', await C.locator('header [data-act="bell"]').count() === 1 && !/would like a chat/i.test(shown));
   await page.context().close(); }
@@ -318,10 +318,10 @@ else {
 
   // 1 and 2: it stays until his own press, then folds to a quiet line
   { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await R0(page);
-    await dockTo(page, /(Everyone|Home)$/); await putAnswer(page, rec('ayes001', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await page.waitForTimeout(400);
+    await dockTo(page, /(Planner|Morning|Home)$/); await putAnswer(page, rec('ayes001', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await page.waitForTimeout(400);
     await dockTo(page, /Riley$/); await shown(page);
     const first = await words(page);
-    await dockTo(page, /(Everyone|Home)$/); await page.clock.runFor(60_000); await page.mouse.click(5, 1075); await page.waitForTimeout(300); await dockTo(page, /Riley$/); await shown(page);
+    await dockTo(page, /(Planner|Morning|Home)$/); await page.clock.runFor(60_000); await page.mouse.click(5, 1075); await page.waitForTimeout(300); await dockTo(page, /Riley$/); await shown(page);
     const l = await list(page, ASKS);
     ok('33 (R-029): answered, his page opened, left, and opened again 60 s later: the answer is still on his page and the asks list still holds its line',
       first === 'A parent said yes: Pick the family movie.' && await words(page) === 'A parent said yes: Pick the family movie.' && l.length === 1 && /^ok \{/.test(l[0].description), { first, now: await words(page), l });
@@ -334,13 +334,13 @@ else {
   // 3: a second screen, open on his page while he presses Got it on the first
   { const A = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'), B = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0');
     const r = rec('atwo001', 'riley', 'Riley', 'Pick the family movie');
-    for (const p of [A, B]) { await dockTo(p, /(Everyone|Home)$/); await putAnswer(p, r, 'ok'); await dockTo(p, /Riley$/); await shown(p); }
+    for (const p of [A, B]) { await dockTo(p, /(Planner|Morning|Home)$/); await putAnswer(p, r, 'ok'); await dockTo(p, /Riley$/); await shown(p); }
     const before = await card(B).count();
     await gotIt(A); const line = await lineOf(A, 'atwo001');
     await setLine(B, 'atwo001', line?.description ?? ''); // (Home Assistant passes the line's new text to every screen)
     await card(B).waitFor({ state: 'detached', timeout: 4000 }).catch(() => {}); await B.waitForTimeout(300);
     const live = { card: await card(B).count(), fold: await fold(B) };
-    await dockTo(B, /(Everyone|Home)$/); await B.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await dockTo(B, /Riley$/); await B.waitForTimeout(600);
+    await dockTo(B, /(Planner|Morning|Home)$/); await B.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await dockTo(B, /Riley$/); await B.waitForTimeout(600);
     const fresh = { card: await card(B).count(), fold: await fold(B) };
     ok('33 (R-029): a second screen showing the card while he presses Got it on the first drops it at once and shows the quiet line; with its storage cleared, still no card',
       before === 1 && /"seen":\d+/.test(line?.description ?? '') && live.card === 0 && live.fold === 'A parent said yes: Pick the family movie.' && fresh.card === 0 && fresh.fold === live.fold, { before, line: line?.description, live, fresh });
@@ -357,7 +357,7 @@ else {
 
   // 5 and 6: the youngest's own card: its buttons in his reach; spoken once on this screen (a revisit, a reload), and again on his read-again button
   { const page = await open('look=glass&page=kid&kid=2&approve=1&shuffle=0'); const r = rec('ayoung1', 'max', 'Max', 'Pick a story', 'reward', 20);
-    await dockTo(page, /(Everyone|Home)$/); await putAnswer(page, r, 'ok'); await page.waitForTimeout(400);
+    await dockTo(page, /(Planner|Morning|Home)$/); await putAnswer(page, r, 'ok'); await page.waitForTimeout(400);
     await dockTo(page, /Max$/); await shown(page);
     const b = await card(page).locator('button').evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(); return { act: x.dataset.act, w: Math.round(r.width), h: Math.round(r.height), cy: Math.round(r.top + r.height / 2) }; }));
     ok('33 (R-029): on the youngest’s page at 1920 × 1080 the card’s buttons (read again, Later, Got it) are at least 72 px, their centres below the reach line (y 540)',
@@ -369,7 +369,7 @@ else {
     const again = await yesSaid(page, 'A parent said yes: Pick a story.');
     // a reload: the preview's lists start afresh, so the same answer is put back; this screen has told it already
     await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700);
-    await dockTo(page, /(Everyone|Home)$/); await putAnswer(page, r, 'ok'); await dockTo(page, /Max$/); await shown(page); await page.waitForTimeout(400);
+    await dockTo(page, /(Planner|Morning|Home)$/); await putAnswer(page, r, 'ok'); await dockTo(page, /Max$/); await shown(page); await page.waitForTimeout(400);
     const said3 = { yes: await yesSaid(page, 'Yes! Pick a story!'), card: await card(page).count() };
     ok('33 (R-029): “Yes! <reward>!” is spoken once on this screen (not on his next visit, nor after a reload); his read-again button reads the card', said1 === 1 && said2 === 1 && again >= 1 && said3.card === 1 && said3.yes === 0, { said1, said2, again, said3 });
     await page.context().close(); }
@@ -439,11 +439,11 @@ else {
 
   // the morning window, a note and an answer in one visit, a Got it that did not save, an answer given at this screen's bell
   { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await page.clock.setSystemTime(new Date('2026-11-10T07:10:00+08:00')); await page.clock.runFor(1000);
-    await dockTo(page, /(Everyone|Home)$/); await putAnswer(page, rec('amorn02', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await dockTo(page, /Riley$/); await page.waitForTimeout(800);
+    await dockTo(page, /(Planner|Morning|Home)$/); await putAnswer(page, rec('amorn02', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await dockTo(page, /Riley$/); await page.waitForTimeout(800);
     const morning = await K(page).evaluate((k) => k.morning);
     ok('33 (R-029): in the school morning’s window no card opens: a yes waits as the quiet line', morning === true && await card(page).count() === 0 && await fold(page) === 'A parent said yes: Pick the family movie.', { morning, card: await card(page).count(), fold: await fold(page) });
     await page.context().close(); }
-  { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await dockTo(page, /(Everyone|Home)$/);
+  { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await dockTo(page, /(Planner|Morning|Home)$/);
     await page.evaluate(() => document.querySelector('family-hub-card').hass.callService('todo', 'add_item', { item: 'Riley: a note from a parent', description: 'note ' + JSON.stringify({ v: 1, id: 'nboth01', kid: 'riley', who: 'Riley', text: 'I noticed you helped.', t: 1 }) }, { entity_id: 'todo.family_hub_asks' }));
     await putAnswer(page, rec('aboth01', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await dockTo(page, /Riley$/); await page.waitForTimeout(900);
     const first = { note: await K(page).locator('[data-noticed]').count(), ans: await card(page).count() };
@@ -451,7 +451,7 @@ else {
     const after = await card(page).count(); await revisit(page); await shown(page);
     ok('33 (R-029): a note and an answer waiting: the note’s card first, no answer card on that visit (one card a visit), the answer on the next', first.note === 1 && first.ans === 0 && after === 0 && await words(page) === 'A parent said yes: Pick the family movie.', { first, after, next: await words(page) });
     await page.context().close(); }
-  { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await dockTo(page, /(Everyone|Home)$/); await putAnswer(page, rec('afail01', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await dockTo(page, /Riley$/); await shown(page);
+  { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0'); await dockTo(page, /(Planner|Morning|Home)$/); await putAnswer(page, rec('afail01', 'riley', 'Riley', 'Pick the family movie'), 'ok'); await dockTo(page, /Riley$/); await shown(page);
     await page.evaluate(() => { window.__todoUpdateFail = 'todo.family_hub_asks'; }); await gotIt(page); await page.waitForTimeout(400);
     const m = fold1(await msg(page)), l = await list(page, ASKS);
     await page.evaluate(() => { window.__todoUpdateFail = ''; }); await K(page).locator('.toast').click().catch(() => {}); await page.waitForTimeout(500); await revisit(page); await shown(page);
@@ -462,7 +462,7 @@ else {
     await bell.click(); await page.waitForTimeout(300); for (const d of '1234') await C.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(600);
     await C.locator('[data-act="wait-ok"]').click(); await page.waitForTimeout(900);
     await dockTo(page, /Riley$/); await page.waitForTimeout(800); const there = { card: await card(page).count(), line: (await list(page, ASKS))[0]?.description?.slice(0, 3) ?? '' };
-    await dockTo(page, /(Everyone|Home)$/); await page.clock.runFor(31_000); await page.waitForTimeout(500); await dockTo(page, /Riley$/); await shown(page);
+    await dockTo(page, /(Planner|Morning|Home)$/); await page.clock.runFor(31_000); await page.waitForTimeout(500); await dockTo(page, /Riley$/); await shown(page);
     ok('33 (R-029, batch 16’s rule): an answer given at this screen’s bell does not open on his page while that parent may still be here; once the screen has gone home it does', there.card === 0 && there.line === 'ok ' && await words(page) === 'A parent said yes: Pick the family movie.', { there, later: await words(page) });
     await page.context().close(); }
 

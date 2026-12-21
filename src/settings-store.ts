@@ -142,15 +142,15 @@ export const draftErrors = (c: Cfg, states?: Record<string, unknown>, was?: Cfg 
     const n = (k.name ?? '').trim();
     if (!n) add('children', `Child ${i + 1} needs a name.`); else if (names.has(n.toLowerCase())) add('children', `Two children are called ${n}. Each needs a different name.`);
     names.add(n.toLowerCase());
-    if (k.bedtime !== undefined && !isTime(k.bedtime)) add('children', `${n || 'A child'}’s bedtime is not a time. Use one like 19:30.`);
-    if (k.leave_by !== undefined && !isTime(k.leave_by)) add('morning', `${n || 'A child'}’s leaving time is not a time. Use one like 07:50.`);
+    if (k.bedtime !== undefined && !isTime(k.bedtime)) add('children', `${n || 'A child'}’s bedtime is not a time. Choose one, such as 7:30 pm.`);
+    if (k.leave_by !== undefined && !isTime(k.leave_by)) add('morning', `${n || 'A child'}’s leaving time is not a time. Choose one, such as 7:50 am.`);
     (k.rewards ?? []).forEach((r) => { if (!(r.name ?? '').trim()) add('rewards', `One of ${n}’s rewards has no name.`); if (!Number.isFinite(r.cost) || r.cost < 0) add('rewards', `“${r.name}” needs a cost of 0 or more.`); });
     (k.rewards_draft ?? []).forEach((r) => { if (!(r.name ?? '').trim()) add('rewards', `One of ${n}’s drafted rewards has no name.`); if (!Number.isFinite(r.cost) || r.cost < 0) add('rewards', `“${r.name}” needs a cost of 0 or more.`); });
   });
   const art = (c as { art?: import('./artlib').ArtConfig }).art;
   if (art?.presence === 'sensor' && !art.presence_entity) add('screen', 'Choose the sensor that tells the panel someone is there, or go back to touch only.');
     const m = c.morning ?? {};
-  for (const [label, t] of [['start', m.start], ['end', m.end], ['leaving time', m.leave_by]] as const) if (t !== undefined && !isTime(t)) add('morning', `The morning board’s ${label} is not a time. Use one like 06:30.`);
+  for (const [label, t] of [['start', m.start], ['end', m.end], ['leaving time', m.leave_by]] as const) if (t !== undefined && !isTime(t)) add('morning', `The morning board’s ${label} is not a time. Choose one, such as 6:30 am.`);
   if (isTime(m.start ?? '06:30') && isTime(m.end ?? '08:45') && hm(m.end ?? '08:45') <= hm(m.start ?? '06:30')) add('morning', 'The morning board has to end after it starts.');
   for (const [a, b] of c.school_terms ?? []) if (!a || !b || a > b) add('morning', 'A school term needs a first day and a later last day.');
   const ids = new Set<string>();

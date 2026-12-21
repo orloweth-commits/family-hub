@@ -523,7 +523,7 @@ export class FhWeather extends LitElement {
     const pts = hs.map((h, i) => `${x(i)} ${y(h.temperature ?? lo)}`);
     const step = (dir: number): void => { const el = this.renderRoot.querySelector<HTMLElement>('.hscroll'); if (el) el.scrollTo({ left: Math.round((el.scrollLeft + dir * el.clientWidth) / this._hw) * this._hw, behavior: motion(this).travel ? 'smooth' : 'auto' }); };
     return html`<section class="glass whours">
-      <div class="hhead"><h2>${this._titles()[1]}</h2><span class="hkey">Rain chance %, else wind km/h</span>
+      <div class="hhead"><h2>${this._titles()[1]}</h2><span class="hkey">Chance of rain (%), or the wind when it is dry (km/h)</span>
         <button class="tap" data-act="earlier" aria-label="Earlier hours" ?disabled=${!this._moreL} @click=${() => step(-1)}>${icon('left', 20)}</button>
         <button class="tap" data-act="later" aria-label="Later hours" ?disabled=${!this._moreR} @click=${() => step(1)}>${icon('right', 20)}</button></div>
       <div class="hscroll" tabindex="0" role="img" @scroll=${this._hscrolled} aria-label=${`Next ${n} hours: ${hs.filter((_, i) => i % 3 === 0).map((h) => `${hourLabel(new Date(h.datetime))} ${Math.round(h.temperature ?? 0)} degrees`).join(', ')}`}>
@@ -610,7 +610,7 @@ export class FhWeather extends LitElement {
       ${large ? nothing : html`<span class="muted dryline" data-dryline>No rain about for the next few hours.</span>`}
       <div class="mbox">
         ${tab === 'radar'
-          ? lat !== undefined && lon !== undefined ? html`<fh-radar .lat=${lat} .lon=${lon} .zoom=${this.page.zoom ?? 6} ?dark=${this._dark}></fh-radar>` : html`<p class="none">The radar needs to know where home is. Set the location in Home Assistant’s settings.</p>`
+          ? lat !== undefined && lon !== undefined ? html`<fh-radar .lat=${lat} .lon=${lon} .zoom=${this.page.zoom ?? 6} ?dark=${this._dark}></fh-radar>` : html`<p class="none">The radar needs to know where home is: a parent sets the house’s location.</p>`
           : this._wind()}
       </div>
       <span class="credit">${tab === 'radar' ? 'Radar: RainViewer · Map: Esri and its data providers' : 'Wind: Windy.com'}</span>
@@ -622,7 +622,7 @@ export class FhWeather extends LitElement {
     // a weather entity that is set up but missing or not answering is a passing fault, not a set-up job
     const st = this.hass?.states[this.entity];
     if (!st || st.state === 'unavailable' || st.state === 'unknown') return html`<section class="glass off" role="status">${sky('cloudy', 72)}<h2>Weather is not available right now</h2>
-      <p class="muted">Home Assistant cannot reach the forecast at the moment. It will come back here by itself.</p>
+      <p class="muted">The forecast can’t be reached at the moment. It will come back here by itself.</p>
       <button class="retry tap" @click=${() => { this._loadedFor = ''; this.requestUpdate(); }}>Try again</button></section>`;
     return html`${this._now()}${this._maps()}${this._week()}${this._hoursChart()}`;
   }

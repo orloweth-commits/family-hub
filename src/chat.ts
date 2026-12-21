@@ -27,7 +27,7 @@ const STARTERS: [string, string][] = [
   ['🚀', 'Tell me a space fact'], ['🎲', 'Play a guessing game'], ['🌤️', 'Why is the sky blue?']
 ];
 /** What every child is told about the helper: shown on the sheet, and read aloud the first time it is used each day. */
-export const AI_NOTE = 'Answers come from an AI helper on the internet. It can be wrong. Ask a parent about anything important.';
+export const AI_NOTE = 'Answers come from an AI on the internet. It can be wrong. Ask a parent about anything important.';
 const TIME_UP = 'That is all the Ask time for today. There is more tomorrow!';
 
 /* ---------------- a child's Ask time for the day, and whether he has heard the note today: kept on this screen ---------------- */

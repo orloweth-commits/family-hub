@@ -4,7 +4,7 @@ import { LookController } from './looks';
 import { icon } from './icons';
 import { slotVar, type GroceryRecipient, type Hass } from './types';
 import { keyboard, keysCss, typeKey } from './keys';
-import { flip, getShape, FitController, linger, places, scrollCue, sfx, watched, wasSlow, inTime, SlowError, SLOW_SAY } from './util';
+import { FAIL_SHOW, flip, getShape, FitController, linger, places, readMs, scrollCue, sfx, UNDO_SHOW_MS, watched, wasSlow, inTime, SlowError, SLOW_SAY } from './util';
 import { followList, houseUp } from './house';
 /** a row that has just been touched: what it shows, where it sat, whether Home Assistant has answered yet (out), whether its four seconds are up (due) */
 interface Held { to: string; was: string; t: number; n: number; out: boolean; due: boolean; busy: boolean }
@@ -292,7 +292,7 @@ export class FhGroceries extends LitElement {
 
   /** A message. One marked `stay` (something was not saved) remains until it is dismissed. */
   private _sticky = false;
-  private _say(m: string, undo?: () => void, stay = false): void { this._toast = m; this._undo = undo; this._sticky = stay; clearTimeout(this._toastTimer); if (!stay) this._toastTimer = window.setTimeout(() => { this._toast = ''; this._undo = undefined; }, undo ? 6000 : 2600); }
+  private _say(m: string, undo?: () => void, stay = false): void { this._toast = m; this._undo = undo; this._sticky = stay; clearTimeout(this._toastTimer); if (!stay) this._toastTimer = window.setTimeout(() => { this._toast = ''; this._undo = undefined; }, undo ? Math.max(UNDO_SHOW_MS, readMs(m)) : readMs(m)); }
   /** Items on their way to the list: each shows as a waiting row until Home Assistant has it, so a slow link never looks like a missed tap. */
   private _adding: string[] = [];
 
@@ -310,7 +310,7 @@ export class FhGroceries extends LitElement {
     this._adding = [...this._adding, nice]; sfx('send'); this._addedAt = Date.now();
     // (batch 46, R-094) an add is answered: the ordinary toast names the item and its aisle (what was heard is named in one line by "Say it")
     if (!heard) this._say(`Added ${nice} · ${aisleOf(nice)[0]}`);
-    void watched(el, Promise.resolve(this.hass.callService('todo', 'add_item', { item: nice }, { entity_id: this.entity }))).then((ok) => { this._adding = this._adding.filter((x) => x !== nice); if (ok) return; sfx('error'); this._say(wasSlow() ? SLOW_SAY : `Couldn’t add ${nice}. Try again`); if (typed && !this._typed) { this._typed = nice; this._caps = false; } });
+    void watched(el, Promise.resolve(this.hass.callService('todo', 'add_item', { item: nice }, { entity_id: this.entity }))).then((ok) => { this._adding = this._adding.filter((x) => x !== nice); if (ok) return; sfx('error'); this._say(wasSlow() ? SLOW_SAY : FAIL_SHOW.save); if (typed && !this._typed) { this._typed = nice; this._caps = false; } });
     if (typed) { this._typed = ''; this._caps = true; }
   }
   private _toggle(i: TodoItem): void {
@@ -334,7 +334,7 @@ export class FhGroceries extends LitElement {
     this._just = i.uid; window.setTimeout(() => { if (this._just === i.uid) this._just = ''; }, 700);
     inTime(this.hass?.callService('todo', 'update_item', { item: i.uid, status: to }, { entity_id: this.entity })).then(() => '', (err: unknown) => (err instanceof SlowError ? 'slow' : 'no')).then((bad) => {
       clearTimeout(slow); const e = this._tk[i.uid]; if (!e || e.n !== n) return;
-      if (bad) { clearTimeout(e.t); drop(); sfx('error'); this._say(bad === 'slow' ? SLOW_SAY : `Couldn’t ${to === 'completed' ? 'tick' : 'untick'} ${i.summary}. Try again`); return; }
+      if (bad) { clearTimeout(e.t); drop(); sfx('error'); this._say(bad === 'slow' ? SLOW_SAY : to === 'completed' ? FAIL_SHOW.tick : FAIL_SHOW.save); return; }
       if (e.due) drop(); else patch({ out: false, busy: false });
     });
   }
@@ -373,7 +373,7 @@ export class FhGroceries extends LitElement {
     const left = this._items.filter((i) => i.status === 'needs_action');
     if (!left.length) { this._say('The list is empty'); return; }
     const svc = r.notify?.replace(/^notify\./, '');
-    if (!svc || !this.hass?.services?.notify?.[svc]) { this._say(`Set up the Home Assistant app on ${r.name}’s phone first`); return; }
+    if (!svc || !this.hass?.services?.notify?.[svc]) { this._say(`${r.name}’s phone is not set up for messages yet.`); return; }
     const grouped = new Map<string, string[]>();
     for (const i of left) { const a = aisleOf(i.summary)[0]; grouped.set(a, [...(grouped.get(a) ?? []), i.summary]); }
     const message = [...grouped].map(([a, xs]) => `${a}: ${xs.join(', ')}`).join('\n');
@@ -382,7 +382,7 @@ export class FhGroceries extends LitElement {
     let ok = false;
     try { await this.hass.callService('notify', svc, { title: `Groceries (${left.length})`, message, data: { url: '/todo?entity_id=' + this.entity } }); ok = true; } catch { /* told below */ }
     this._sending = '';
-    if (this.isConnected) this._say(ok ? `List sent to ${r.name}’s phone` : `The list didn’t reach ${r.name}’s phone. Try again`);
+    if (this.isConnected) this._say(ok ? `List sent to ${r.name}’s phone` : FAIL_SHOW.send);
   }
 
   render(): TemplateResult {
@@ -401,7 +401,7 @@ export class FhGroceries extends LitElement {
             @input=${(e: InputEvent) => { this._typed = (e.target as HTMLInputElement).value; }}
             @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this._add(); }} />
           <button class="tap lead" @click=${() => this._add()}>Add</button>
-          ${canSay ? html`<button class="tap sayit" data-act="say" aria-pressed=${String(!!this._hearing)} aria-label=${this._hearing ? 'Listening. Tap to stop' : 'Say what to add'} @click=${() => this._sayIt()}>${this._hearing ? 'Listening…' : '🎤 Say it'}</button>` : nothing}
+          ${canSay ? html`<button class="tap sayit" data-act="say" aria-pressed=${String(!!this._hearing)} aria-label=${this._hearing ? 'Listening. Tap to stop' : 'Tap to talk: say what to add'} @click=${() => this._sayIt()}>${this._hearing ? 'Listening…' : '🎤 Tap to talk'}</button>` : nothing}
           ${up ? html`<button class="pill tap hidekeys" data-act="hide-keys" @click=${() => { this._keys = false; }}>Hide the keys</button>` : nothing}
         </div>`;
     return html`
@@ -424,7 +424,7 @@ export class FhGroceries extends LitElement {
             <div class="items done">${done.map((i) => this._row(i))}</div>` : nothing}
           ${!open.length && !done.length && !adding.length ? html`<div class="empty" data-empty style="padding:clamp(24px, 10vh, 120px) 0"><span style="color:var(--ink2)">${icon('cart', 64)}</span><span style="font-size:var(--fs-4);font-weight:var(--w-semi, 600)">Nothing on the list yet</span><span style="font-size:var(--fs-3)">Type an item, or tap one of the usuals.</span></div>` : nothing}
         </div>`}
-        <span class="muted note">Also live in the Home Assistant app – tick things off in the shop.</span>
+        <span class="muted note">Also on the parents’ phones – tick things off in the shop.</span>
       </section>
 
       <section class="glass add" aria-label="Add an item">

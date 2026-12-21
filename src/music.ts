@@ -4,7 +4,7 @@ import { styles } from './styles';
 import { LookController, getLook, lookArt, plainLook } from './looks';
 import { icon, solid } from './icons';
 import { kidEntities, slotVar, type ColourSlot, type Hass, type HassEntity, type KidConfig, type MapFloorConfig, type MomentConfig, type StationConfig } from './types';
-import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, readMs, sfx, shortNames, windDown, inTime, SlowError, SLOW_SAY } from './util';
+import { afterBedtime, bedtimeFor, getNarrow, getShape, FitController, hm, isQuiet, minsNow, scrollCue, linger, motion, readMs, sfx, shortNames, UNDO_SHOW_MS, windDown, inTime, SlowError, SLOW_SAY } from './util';
 import { spark } from './sparks';
 import { keyboard, keysCss, typeKey } from './keys';
 import { F_NEXT, F_PREV, F_REPEAT, F_SEEK, F_SHUFFLE, OUTSIDE, PHONE_SAYS, can, fromPhone, roomNow, findOne, findRoom, hasMa, kidSpeaker, loadShelf, pinToShelf, play, queue, rooms, sameSong, search, shelfEntity, sibling, sleepIn, sleepOff, sourceOf, tracksOf, type MediaHit, type QueueInfo, type ShelfItem } from './ma';
@@ -761,7 +761,7 @@ export class FhMusic extends LitElement {
     return p;
   }
   private _undoLabel = 'Undo';
-  private _say(m: string, undo?: () => void, label = 'Undo'): void { this._msg = m; this._undo = undo ?? null; this._undoLabel = label; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; this._undo = null; }, undo ? 8000 : Math.max(4000, m.split(/\s+/).length * 450)); }
+  private _say(m: string, undo?: () => void, label = 'Undo'): void { this._msg = m; this._undo = undo ?? null; this._undoLabel = label; clearTimeout(this._t); this._t = window.setTimeout(() => { this._msg = ''; this._undo = null; }, undo ? Math.max(UNDO_SHOW_MS, readMs(m)) : readMs(m)); }
   /** Something did not work: say so plainly and calmly, and keep the detail for the console. */
   private _oops(what: string, e?: unknown): void { if (e) console.warn('Family Hub:', what, e); sfx('error'); this._say(e instanceof SlowError ? SLOW_SAY : `${what}. Try again in a moment.`); }
   private _undo: (() => void) | null = null;
@@ -972,7 +972,7 @@ export class FhMusic extends LitElement {
     if (this._sleepBusy.has(id)) return;
     if (this._sleepLeft(p) !== null) { this._sleepCancel(p); return; }
     const mins = this.sleepMinutes, to = this._outside(p) || id, go = sleepIn(this._h, to, mins);
-    if (!go) { this._say('The sleep timer needs the Family Hub sleep script in Home Assistant'); return; }
+    if (!go) { this._say('The sleep fade is not set up yet. Settings, Health names what it needs.'); return; }
     this._sleepBusy.add(id);
     go.then(() => { this._fadeOn(id, mins); this._sleepTo[id] = to; this._say(`${this._name(p)} will fade out in ${mins} minutes`, () => this._sleepCancel(p)); },
       (e: unknown) => this._oops('The sleep fade didn’t start', e)).finally(() => this._sleepBusy.delete(id));
@@ -1439,7 +1439,7 @@ export class FhMusic extends LitElement {
   /** Pin something to a shelf. The toast offers Undo, which takes it off again. */
   private _pinNow(to: string, m: MediaHit, calm: boolean): void {
     const e = shelfEntity(to), whose = to === 'Family' ? 'the family shelf' : `${to}’s shelf`;
-    if (!this.hass!.states[e]) { this._say(`Create the to-do list ${e} in Home Assistant first`); return; }
+    if (!this.hass!.states[e]) { this._say(`This shelf needs its to-do list first (${e}).`); return; }
     pinToShelf(this._h, e, m, calm).then(async () => {
       await this._loadShelves();
       const put = [...(this._items[to] ?? [])].reverse().find((x) => x.uri === m.uri);
@@ -1545,7 +1545,7 @@ export class FhMusic extends LitElement {
     const hv = houseVoice(), line = CALLS.indexOf(msg);
     if (!to.length) { this._say('Choose a room first'); return; }
     if (!msg) { this._say('Choose or type a message first'); return; }
-    if (!tts && !hv) { this._say('Home Assistant has no voice set up for speaking'); return; }
+    if (!tts && !hv) { this._say('No voice is set up for calls yet.'); return; }
     if (Date.now() - this._lastCall < 15_000) { this._say('Give it a moment before calling again'); return; }
     // each room's own bedtime comes first; the household's quiet time covers the rest
     // by day anyone may call any room (the parents' room too) with a ready message. After bedtime a call wakes people, so it asks a parent. A message typed in is always a parent's.
@@ -1809,7 +1809,7 @@ export class FhMusic extends LitElement {
           ${this._edit ? html`<span class="x tap" role="button" tabindex="0" aria-label="Remove ${m.name}" @click=${(e: Event) => { e.stopPropagation(); this._unpin(m); }} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this._unpin(m); } }}>✕</span>
             <span class="x pinx tap" role="button" tabindex="0" aria-label="Pin ${m.name} to another shelf" @click=${(e: Event) => { e.stopPropagation(); this._pinTo = m; }} @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this._pinTo = m; } }}>📌</span>` : nothing}</button>`)}</div>`
         : html`<div class="empty"><span style="font-size:var(--fs-d1)">📚</span><h2 class="t-sub">${wind ? 'Nothing calm pinned yet' : 'Nothing pinned yet'}</h2>
-          <span>${this.hass!.states[shelfEntity(this._shelf)] ? 'Search for an album, a playlist or a story, then tap Pin.' : `This shelf needs the to-do list ${shelfEntity(this._shelf)} in Home Assistant.`}</span></div>`}</div></div>
+          <span>${this.hass!.states[shelfEntity(this._shelf)] ? 'Search for an album, a playlist or a story, then tap Pin.' : `This shelf needs its to-do list first (${shelfEntity(this._shelf)}).`}</span></div>`}</div></div>
       ${this._roomPop((id) => id === room?.entity_id, (id) => { this._shelfTo = id; }, 'right', low && shp() !== 'phone')}`;
   }
 
@@ -1932,7 +1932,7 @@ export class FhMusic extends LitElement {
         <div class="bubbles">${CALLS.map((m, i) => html`<button class="bubble tap" aria-pressed=${String(this._callMsg === m)} @click=${() => pick(m)}><span class="bpic" aria-hidden="true">${CALL_PIC[i]}</span>${m}</button>`)}</div></div>`}
       <div class="sayrow">${this._ckeys ? html`<span class="qpics" role="group" aria-label="Ready messages">${CALLS.map((m, i) => html`<button class="qpic tap" aria-pressed=${String(this._callMsg === m)} aria-label=${m} @click=${() => pick(m)}>${CALL_PIC[i]}</button>`)}</span>` : nothing}
         <input class="field" inputmode=${shp() === 'phone' ? 'text' : 'none'} aria-label="Message to say" placeholder="Or type what to say…" .value=${this._callMsg} @focus=${() => { this._ckeys = true; }} @input=${(e: Event) => { this._callMsg = (e.target as HTMLInputElement).value; this._called = ''; }}>
-        <button class="pill tap primary sayit" ?disabled=${this._calling} ?data-busy=${this._calling} aria-busy=${this._calling ? 'true' : nothing} @click=${() => void this._call()}>${icon('megaphone', 22)} Say it</button>
+        <button class="pill tap primary sayit" ?disabled=${this._calling} ?data-busy=${this._calling} aria-busy=${this._calling ? 'true' : nothing} @click=${() => void this._call()}>${icon('megaphone', 22)} Call</button>
         ${this._ckeys ? html`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" aria-label="Hide the keyboard" @click=${() => { this._ckeys = false; }}>${icon('close', 22)}</button>` : nothing}</div>
       ${this._ckeys ? html`<div style="margin:auto 0 0">${keyboard((k) => { [this._callMsg, this._caps] = typeKey(this._callMsg, k, this._caps); this._called = ''; }, this._caps, () => { this._caps = !this._caps; }, true)}</div>`
         : html`<span class="soft" style="font-size:var(--fs-2)">It is spoken over the music in that room, then the music carries on.</span>`}`;

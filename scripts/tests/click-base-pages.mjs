@@ -136,10 +136,10 @@ await page.locator('fh-groceries .who', { hasText: 'Sam' }).click(); await page.
 console.log('R1 send list, slow: both buttons off while sending', await page.locator('fh-groceries .who:disabled').count(), '| toast yet:', JSON.stringify(await toastOf(page, 'fh-groceries')));
 await page.waitForTimeout(1200); console.log('R1 send list, answered:', await toastOf(page, 'fh-groceries'), '| buttons back:', await page.locator('fh-groceries .who:disabled').count() === 0);
 await page.close(); page = await open('look=glass&page=music&mtab=call&fail=1');
-{ const M = page.locator('fh-music'); await M.getByRole('button', { name: 'Office' }).click(); await M.getByRole('button', { name: 'Dinner’s ready!' }).click(); await M.getByRole('button', { name: /Say it/ }).click(); await page.waitForTimeout(1600);
+{ const M = page.locator('fh-music'); await M.getByRole('button', { name: 'Office' }).click(); await M.getByRole('button', { name: 'Dinner’s ready!' }).click(); await M.getByRole('button', { name: 'Call', exact: true }).click(); await page.waitForTimeout(1600);
   const t = await toastOf(page, 'fh-music'); console.log('R1 call a room, call fails: says', JSON.stringify(t), '| claims calling:', /^Calling/.test(t)); }
 await page.close(); page = await open('look=glass&page=music&mtab=call&slow=1000');
-{ const M = page.locator('fh-music'); await M.getByRole('button', { name: 'Office' }).click(); await M.getByRole('button', { name: 'Dinner’s ready!' }).click(); await M.getByRole('button', { name: /Say it/ }).click(); await page.waitForTimeout(400);
+{ const M = page.locator('fh-music'); await M.getByRole('button', { name: 'Office' }).click(); await M.getByRole('button', { name: 'Dinner’s ready!' }).click(); await M.getByRole('button', { name: 'Call', exact: true }).click(); await page.waitForTimeout(400);
   console.log('R1 call a room, slow: Say it off while calling', await M.locator('.sayit:disabled').count(), '| toast yet:', JSON.stringify(await toastOf(page, 'fh-music')));
   await page.waitForTimeout(2600); console.log('R1 call a room, answered:', await toastOf(page, 'fh-music')); }
 await page.close();

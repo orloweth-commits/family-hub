@@ -104,7 +104,7 @@ meds: [{ id: riley_am, who: Riley, label: Morning dose, time: "07:00" }]   # inp
 parents: [Alex, Sam]
 school_terms: [["2026-10-12", "2026-12-17"]]
 public_holidays: ["2026-12-25"]
-morning: { start: "06:30", end: "08:45", leave_by: "08:15" }   # "Out the door" on school days
+morning: { start: "06:30", end: "08:45", leave_by: "08:15" }   # the morning board on school days
 bring_rules: [{ match: swim, item: Swim bag }]
 jar: { target: 120, reward: pizza night }   # input_number.family_jar
 all_on: [light.lounge]
@@ -234,7 +234,7 @@ Most of the configuration can be changed on the panel itself. Open the house-inf
 
 - **Children** (one at a time): name, colour, reading mode, bedtime, what the child's page starts with (look, calm mode, sounds), and the child's jobs and routines. Jobs live in Home Assistant to-do lists, so they are changed there straight away, with form fields in place of the tags below.
 - **Rewards**: each child's rewards (name, picture, cost, whether it needs the PIN) and the family jar.
-- **Morning**: when the "Out the door" board shows, leaving times, travel time, the morning routine, things to bring by day, school terms and holidays.
+- **Morning**: when the morning board shows, leaving times, travel time, the morning routine, things to bring by day, school terms and holidays.
 - **Medicines**: each medicine's name, who it is for and its time, and the names offered under "something else given". A medicine is only a name and a time: there is nowhere to write an amount. A new medicine needs two helpers in Home Assistant (`input_datetime.fh_med_<id>` and `input_text.fh_med_<id>_by`); Settings lists them and can make them for an administrator.
 - **PIN**: change the PIN, choose whether recording medicine and Ask after bedtime need it, and whether the numbers on the PIN pad move each time it opens (`pin_shuffle`, on unless set to false).
 - **House**: night screen and quiet hours, bin night, what "All off" leaves on (`keep_on`; All off waits three seconds with a Cancel button, `all_off_wait: 0` turns the wait off), the look, background and sounds a screen starts with, calm mode.
@@ -276,7 +276,7 @@ All personal details live in your Home Assistant configuration, never in this re
 ## Trust guards
 
 - **Calendars.** The planner's legend says when the calendars were last fetched, and warns in plain words when one stops answering or is unavailable. Not at night.
-- **The jar.** Every ticked family job adds one marble; routines and "growing" add none. The child's page says so on each family job ("+1") and on the jar card, with one family total for today.
+- **The jar.** Every ticked family job adds one marble; routines and practice add none. The child's page says so on each family job ("+1") and on the jar card, with one family total for today.
 - **Snapshots, the panel watch and use counts** live in Home Assistant, so they do not depend on a screen being on. With `health` set, `document.querySelector(…'family-hub-card').trustSetup()` returns the helpers to create, the nightly snapshot automation (2:15 am; old snapshots and counts are cleared by it), the script `fh_restore_points` (optional `date`) and the panel-watch automation, all built from your own configuration. Restore drill: run the snapshot automation, change a number, run the script, check the number is back.
 
 ## Develop

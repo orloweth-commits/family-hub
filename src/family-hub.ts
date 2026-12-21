@@ -55,7 +55,7 @@ import {
   addDays, fmtClock, fmtDow, fmtLongDate, fmtRange, fmtShortDate, fmtTime, greeting, inWindow,
   sameDay, startOfDay, startOfMonthGrid, startOfWeek, fmtSpan, whenOn } from './dates';
 import { nudge, type HoldsWords } from './nudge';
-import { dueToday, setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
+import { FAIL_SHOW, dueToday, setSchoolCal, afterBedtime, bedtimeFor, changed, FitController, readMs, toastShut, hm, isQuiet, parseChore, windDown, isSchoolDay, kidPrefs, minsNow, panelMsg, saveKidPrefs, scrollCue, getNarrow, getShape, linger, watched, wasSlow, inTime, SlowError, SLOW_SAY, setMuted, setNarrow, setShape, setSampleSource, setSounds, setSoundTheme, setVolume, sfx, sfxAsked, shortNames, ymd, type Chore, type KidPrefs, type ParsedChore, type Shape } from './util';
 import { LATE_MS, SOFT, SOUND_LEVEL, ending, endTries, keepTimer, keptTimer, markTicked, paying, practiceDoneLine, practiceWaitLine, retryAt, tell, tickAndPay, TickRefused, type Practice } from './practice';
 
 /** The picture for a day with nothing on: a kite in the sun. */
@@ -84,6 +84,11 @@ const medToday = (ts: number, rawBy: string): { at: Date; by: string } | null =>
   if (!at || (!by && at.getHours() === 0 && at.getMinutes() === 0 && at.getSeconds() === 0)) return null;
   return sameDay(at, new Date()) ? { at, by } : null;
 };
+/** (batch 55, R-137; the rest of R-135) a failed save, tick or send on the shared pages says batch 31's sentence, on the shared reading time */
+const SAVE_FAILED = FAIL_SHOW.save, TICK_FAILED = FAIL_SHOW.tick;
+/** (batch 55, R-137) House info's one line about the camera, shown only where the wall's camera wakes the screen. True to presence.ts:
+ *  a tiny picture compared with the last and thrown away; nothing is kept, uploaded or sent. */
+export const CAMERA_LINE = 'The screen’s camera only notices movement, to wake the screen. It keeps no pictures and sends none anywhere.';
 const medPart = (t: number): string => (t < 720 ? 'Morning' : t < 1020 ? 'Afternoon' : 'Evening');
 /** the bell's three kinds of row, in the order they are shown, each with what its buttons do */
 const WAIT_KINDS: { k: 'reward' | 'job' | 'chat'; ic: string; title: string; say: string }[] = [
@@ -98,7 +103,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.118';
+const VERSION = '0.38.119';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -408,7 +413,7 @@ export class FamilyHubCard extends LitElement {
       }
       this._dn = { ...this._dn, day: '', text: '', buy: '', busy: false };
       this._say(!dinnerClean(d.text) ? 'Dinner cleared.' : added ? `Dinner set. ${added} thing${added === 1 ? '' : 's'} added to the shopping list.` : 'Dinner set.');
-    } catch (err) { this._dn = { ...this._dn, busy: false }; this._say(err instanceof SlowError ? SLOW_SAY : 'That dinner was not kept. Try again.'); }
+    } catch (err) { this._dn = { ...this._dn, busy: false }; this._say(err instanceof SlowError ? SLOW_SAY : SAVE_FAILED); }
     this.requestUpdate();
   }
   private _dinnerBody(): TemplateResult {
@@ -434,7 +439,7 @@ export class FamilyHubCard extends LitElement {
     if (!k || !this.hass || this._nt.busy || !noteClean(text)) return;
     this._nt = { ...this._nt, busy: true }; this.requestUpdate();
     try { await inTime(leaveNote(this.hass, list, { slug: kidEntities(k).slug, name: k.name }, text)); this._nt = { text: '', caps: true, busy: false }; this._sheet = ''; this._say(`Left on ${k.name}’s page. It opens on his next visit, once this screen has been left.`); }
-    catch (err) { this._nt = { ...this._nt, busy: false }; this._say(err instanceof SlowError ? SLOW_SAY : 'That note was not kept. Try again.'); }
+    catch (err) { this._nt = { ...this._nt, busy: false }; this._say(err instanceof SlowError ? SLOW_SAY : SAVE_FAILED); }
     this.requestUpdate();
   }
   private _noticedBody(): TemplateResult {
@@ -1365,7 +1370,7 @@ export class FamilyHubCard extends LitElement {
       clearTimeout(this._remTk[r.uid]); this._remDue.delete(r.uid);
       if (undo) void this._loadReminders(); else drop();
       sfx('error');
-      this._say(wasSlow() ? SLOW_SAY : undo ? 'That did not save. It is still ticked off.' : 'That did not save. Try again in a moment.');
+      this._say(wasSlow() ? SLOW_SAY : undo ? SAVE_FAILED : TICK_FAILED);
     });
     // the toast carries Undo for eight seconds, longer than the row stays
     if (!undo) this._say(`Done: ${r.summary}`, 8000, { label: 'Undo', run: () => this._untickReminder(r) });
@@ -1375,7 +1380,7 @@ export class FamilyHubCard extends LitElement {
     const t = this._config.reminders; if (!t || !this.hass) return;
     if (this._remOut.has(r.uid)) { window.setTimeout(() => this._untickReminder(r), 300); return; } // the tick is still on its way: Undo follows it
     if (r.uid in this._remTk) { this._tickReminder(r); return; }
-    void watched(null, this.hass.callService('todo', 'update_item', { item: r.uid, status: 'needs_action' }, { entity_id: t })).then((ok) => { void this._loadReminders(); this._say(ok ? `Back on the list: ${r.summary}` : 'That did not save. It is still ticked off.'); });
+    void watched(null, this.hass.callService('todo', 'update_item', { item: r.uid, status: 'needs_action' }, { entity_id: t })).then((ok) => { void this._loadReminders(); this._say(ok ? `Back on the list: ${r.summary}` : SAVE_FAILED); });
   }
   private async _loadReminders(): Promise<void> {
     const t = this._config.reminders;
@@ -1420,7 +1425,7 @@ export class FamilyHubCard extends LitElement {
       this._evBusy = false; this._evAsk = ''; if (this._sheet === 'event') this._sheet = '';
       this._say(`Deleted: ${ev.title}${ev.repeats ? { all: ' (all of them)', one: ' (just this one)', future: ' (this and later ones)' }[scope] : ''}`);
       this._fetchedKey = ''; this._refresh(); void this._loadSoon();
-    } catch { this._evBusy = false; sfx('error'); this._say(`${ev.title} was not deleted: Home Assistant did not answer. Please try again.`, 8000); }
+    } catch { this._evBusy = false; sfx('error'); this._say(`${ev.title} was not deleted. Try again.`); }
   }
   /** What a screen reader hears for an event: "Dentist, Tuesday 5:00 pm, Charlie". */
   private _evName(ev: CalEvent, day: Date): string {
@@ -1517,7 +1522,7 @@ export class FamilyHubCard extends LitElement {
       if (!this.hass || this._holBusy) return; this._holBusy = true;
       const h: Holiday = { title: ev.title.replace(/\s*\((family )?holiday\)\s*$/i, '').slice(0, 60), start, end: ymd(last < ev.start ? ev.start : last), theme: this._holPick || 'beach', event: { title: ev.title, day: start } };
       try { await inTime(saveHoliday(this.hass, this._notesList, h), 15_000); sfx('done'); this._holPick = ''; this._holKey = ''; const x = await loadHolidays(this.hass, this._notesList); if (x) this._holidays = x; this._say(`${themeOf(h.theme).emoji} ${h.title} is a family holiday!`); }
-      catch { sfx('error'); this._say('That didn’t save: Home Assistant did not answer. Please try again.', 8000); }
+      catch { sfx('error'); this._say(SAVE_FAILED); }
       this._holBusy = false;
     };
     return html`<div class="holpick" role="radiogroup" aria-label="The holiday's look"><span class="label">Its look</span>
@@ -1847,7 +1852,7 @@ export class FamilyHubCard extends LitElement {
       await this._loadMedLog(); this.requestUpdate(); await this.updateComplete;
       // the new line is brought into view (the record can be longer than the sheet)
       { const iso = at.toISOString(), row = [...this.renderRoot.querySelectorAll<HTMLElement>('.sheet .irow[data-at]')].find((x) => x.dataset.at === iso); row?.scrollIntoView({ block: 'nearest', behavior: this.renderRoot.querySelector('.fh[data-calm]') ? 'auto' : 'smooth' }); }
-    } catch (e) { this._say(e instanceof SlowError ? SLOW_SAY : 'That could not be saved. Try again.'); }
+    } catch (e) { this._say(e instanceof SlowError ? SLOW_SAY : SAVE_FAILED); }
   }
   private async _unlogMed(r: { at: Date; who: string; what: string; by: string; uid?: string }): Promise<void> {
     const id = this._config.med_log;
@@ -2159,7 +2164,7 @@ export class FamilyHubCard extends LitElement {
     if (c.chat.pin_after_bedtime === false || !this._chatLate()) open();
     // (batch 41) from a picture-mode child's page the pad is his, as every pad opened there is (batch 15): it says so, once
     else if (c.parent_pin) { if (kid && this._picKid && kidRest()) { say(KID_SAY); return; } this._pinAsk = { reason: 'Chat after bedtime?', run: open, kid: !!kid && this._picKid }; }
-    else this._say('The helper is asleep now. Come back in the morning.');
+    else this._say(`${c.chat.name || 'Ask'} is asleep now. Come back in the morning.`);
   }
   private _openKid(name: string): void {
     const i = (this._config.kids ?? []).findIndex((k) => k.name === name);
@@ -2693,7 +2698,7 @@ export class FamilyHubCard extends LitElement {
       return html`<nav class="glass dock" data-kid aria-label="Main" @click=${this._btnJust}>
         <button class="item kidbtn tap" style="--kidc:${slotVar(k.colour)}" aria-current="page"><span class="avatar" style="width:44px;height:44px;background:${slotVar(k.colour)}">${look ? renderAvatar(look, { size: 44, crop: 'head', still: true, label: k.name, age: k.age, ring: slotVar(k.colour) }) : k.name[0]}</span><span class="lb kn" data-t=${k.name}>${k.name}</span></button>
         <span class="sep" aria-hidden="true"></span>
-        ${item('calendar', 'Everyone', () => { this._page = this._morningWindow() ? 'morning' : 'planner'; }, false, 'home')}
+        ${/* (batch 55, R-137) the main dock's own rule in the same slot: "Morning" with the sun while the window is open, else "Planner" */ this._morningWindow() ? item('sun', 'Morning', () => { this._page = 'morning'; }, false, 'home') : item('calendar', 'Planner', () => { this._page = 'planner'; }, false, 'home')}
       </nav>`; }
     return html`<nav class="glass dock" aria-label="Main" @click=${this._btnJust} @scroll=${(e: Event) => { const d = e.currentTarget as HTMLElement; d.toggleAttribute('data-more', d.scrollWidth - d.scrollLeft - d.clientWidth > 6); }}>
       ${kids.map((k, i) => {
@@ -2788,7 +2793,7 @@ export class FamilyHubCard extends LitElement {
       @pin=${(e: CustomEvent<{ reason: string; run: () => void; cancel?: () => void; strict?: boolean; sheet?: string }>) => { this._pinAsk = { ...e.detail }; }}></fh-settings>`;
     if (s === 'add') return html`<fh-add-event .hass=${this.hass} .calendars=${this._config.calendars ?? []} .defaultCal=${this._config.add_calendar ?? ''} .edit=${this._editEv} .scope=${this._editEv ? this._editScope : ''} .places=${this._config.address_search !== false}
       ?data-closing=${out} @click=${() => this._closeOutside('add', close)} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
-      @failed=${(e: CustomEvent<string>) => this._say(`${e.detail} was not ${this._editEv ? 'changed' : 'added'}: Home Assistant did not answer`, 8000)}></fh-add-event>`;
+      @failed=${() => this._say(SAVE_FAILED)}></fh-add-event>`;
     if (s === 'chat') { const ch = this._config.chat, hv = houseVoice(), name = ch?.name || 'Ask', kids = this._config.kids ?? [];
       if (!ch?.agent) return nothing;
       const who = this._asker, kid = who ? kids.find((k) => k.name === who) : undefined, rule = kid ? askFor(kid) : undefined, pics = rule?.mode === 'pictures';
@@ -3134,8 +3139,10 @@ export class FamilyHubCard extends LitElement {
     if (b.wifi) secs.push(html`${h3('Wi-Fi')}<div class="irow"><span>Network</span><b>${b.wifi.name}</b></div>${b.wifi.password ? html`<div class="irow" data-act="wifi-pw" style="align-items:center"><span>Password</span>${!c.parent_pin || Date.now() < this._wifiUntil ? html`<b>${b.wifi.password}</b>` : html`<span style="display:inline-flex;align-items:center;gap:12px;min-width:0"><b data-wifiask>ask a parent</b><button class="pill tap" data-act="wifi-show" aria-label="Show the Wi-Fi password. Needs the parents’ PIN" @click=${() => this._wifiAsk()}>${icon('lock', 16)}Show</button></span>`}</div>` : nothing}`);
     if (tracked) secs.push(html`${h3('Who is home')}<div class="iline">${this._whoHome()}</div>`);
     if (notes.length) secs.push(html`${h3('Good to know')}${notes.map((l) => html`<div class="iline">${l}</div>`)}`);
+    // (batch 55, R-137) one line about the camera, where the screen's camera wakes it: what it does, in a visitor's words (presence.ts)
+    if (c.art?.presence === 'camera') secs.push(html`${h3('The camera')}<div class="iline" data-camline>${CAMERA_LINE}</div>`);
     const cog = html`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" data-act="settings" aria-label="Settings, for parents" @click=${() => this._openSettings()}>${icon('cog', 22)}</button>`;
-    return html`${this._sheetHead(b.title ?? 'House info', 'For babysitters, grandparents and visitors', 'info', cog)}
+    return html`${this._sheetHead(b.title ?? 'House info', 'For babysitters and visitors', 'info', cog)}
       <div class="sos">
         <div class="sos000"><b>In an emergency call 000</b><span>Ambulance, fire or police. Poisons Information: 13 11 26.</span>
           ${b.address ? html`<span class="sosaddr">You are at <b>${b.address}</b></span>` : nothing}</div>

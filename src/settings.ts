@@ -15,7 +15,7 @@ import { TERM_ID, haTerm, syncTerm, termEnds, termEntity, termRate } from './ter
 import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers, sameCues, syncCues, warmCues } from './cues';
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig, type SignOffSet } from './types';
-import { byWeek, getShape, inTime, sfx, SlowError, SLOW_SAY, type Chore } from './util';
+import { byWeek, FAIL_SHOW, getShape, inTime, readMs, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { backlightOk, isPin, isTime, weakPin, WEAK_PIN } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
@@ -47,7 +47,7 @@ const PANES: { id: PaneId; name: string; sub: string; ic: string; group: string 
   { id: 'music', name: 'Sound and music', sub: 'The house voice, music moments, views and calls', ic: 'music', group: 'Home' },
   { id: 'pictures', name: 'Artwork', sub: 'The painter, the children’s characters and every picture', ic: 'palette', group: 'Home' },
   { id: 'people', name: 'Phones and alerts', sub: 'The alert button, the evening digest and approvals', ic: 'bell', group: 'Safety' },
-  { id: 'info', name: 'House info', sub: 'The page for babysitters and visitors', ic: 'info', group: 'Safety' },
+  { id: 'info', name: 'House info', sub: 'For babysitters and visitors', ic: 'info', group: 'Safety' },
   { id: 'pin', name: 'PIN', sub: 'The parent PIN and what it guards', ic: 'lock', group: 'Safety' },
   { id: 'health', name: 'Health', sub: 'Whether everything the panel needs is answering', ic: 'health', group: 'System' },
   { id: 'advanced', name: 'Advanced', sub: 'What is wired up, and earlier versions', ic: 'cog', group: 'System' }
@@ -75,7 +75,7 @@ const cut = (s: string, n = 80): string => (s.length > n ? `${s.slice(0, n - 1)}
 const WIRING: [string, string][] = [['weather', 'Weather'], ['weather_page', 'Weather page'], ['calendars', 'Calendars'], ['add_calendar', 'Calendar for new events'], ['people', 'People and who is home'], ['reminders', 'Reminders list'], ['groceries', 'Shopping list'],
   ['grocery_recipients', 'Who the shopping list is sent to'], ['music_player', 'Main speaker'], ['music_players', 'Speakers'], ['music_map', 'Music house map'], ['music_hide', 'Speakers left out'], ['music_lock', 'Only speakers on the map'], ['music_views', 'Music views'], ['music_home', 'Speakers that bring the panel to Music'], ['music_home_seconds', 'Back to Music after'], ['radio', 'Radio stations'],
   ['radio_source', 'Radio source'], ['announce_script', 'Dinner announcement script'], ['med_log', 'Record of other medicines'], ['photos', 'Photo frame'], ['photo_minutes', 'Minutes per photo'], ['idle_seconds', 'Seconds until the panel goes home'],
-  ['chat', 'Ask: helper and voice'], ['voice', 'The house voice'], ['bring_rules', 'What to bring, by calendar'], ['home_hide', 'Hidden on the Home page'], ['call_language', 'Call language'], ['call_voice', 'Call voice'], ['scale', 'Screen scale']];
+  ['chat', 'Ask and its voice'], ['voice', 'The house voice'], ['bring_rules', 'What to bring, by calendar'], ['home_hide', 'Hidden on the Home page'], ['call_language', 'Call language'], ['call_voice', 'Call voice'], ['scale', 'Screen scale']];
 const BLOCKED: Record<Blocked, [string, string]> = {
   admin: ['You can look, but not change anything here', 'Changing settings needs a Home Assistant administrator. This screen is signed in as someone who is not one. Open the panel on a phone or computer signed in as an administrator, or change the card in the dashboard editor.'],
   yaml: ['This dashboard is kept in a YAML file', 'Home Assistant will not let a card save into a YAML dashboard, so these settings can only be read here. Change them in the YAML file, under the Family Hub card.'],
@@ -410,7 +410,7 @@ export class FhSettings extends LitElement {
   private _edit(fn: (d: Cfg) => void): void { const d = clone(this._draft); fn(d); this._draft = d; this._err = ''; this._awake(); }
   /** Typing on a real keyboard counts as using the panel (the card watches for touches to know it is not idle). */
   private _awake(): void { this.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })); }
-  private _say(msg: string, o: { bad?: boolean; undo?: { back: Cfg; from: Cfg } | null; ms?: number } = {}): void { setNote({ msg, bad: o.bad, undo: o.undo ?? null, until: Date.now() + (o.ms ?? (o.undo ? 12_000 : Math.max(4500, msg.split(/\s+/).length * 450))) }); if (o.bad) sfx('error'); this._tick++; }
+  private _say(msg: string, o: { bad?: boolean; undo?: { back: Cfg; from: Cfg } | null; ms?: number } = {}): void { setNote({ msg, bad: o.bad, undo: o.undo ?? null, until: Date.now() + (o.ms ?? (o.undo ? 12_000 : readMs(msg))) }); if (o.bad) sfx('error'); this._tick++; }
 
   /* ---------------- leaving, saving, undoing ---------------- */
 
@@ -848,7 +848,7 @@ export class FhSettings extends LitElement {
     if (this._busy) return false;
     this._busy = 'job';
     try { await inTime(run()); await this._loadList(id); this._busy = ''; setNote(null); this._say(ok); if (undo) { this._jobUndo = undo; this._jobUndoId = id; } else this._jobUndo = null; return true; }
-    catch (e) { this._busy = ''; this._say(e instanceof SlowError ? `${SLOW_SAY} The list was not changed.` : 'That did not save: Home Assistant did not answer. The list was not changed.', { bad: true }); return false; }
+    catch (e) { this._busy = ''; this._say(e instanceof SlowError ? `${SLOW_SAY} The list was not changed.` : FAIL_SHOW.save, { bad: true }); return false; }
   }
   private _jobUndo: (() => Promise<unknown>) | null = null; private _jobUndoId = '';
   private async _saveJob(): Promise<void> {
@@ -899,7 +899,7 @@ export class FhSettings extends LitElement {
       // (batch 70) the day rule, said plainly
       const WEEK: [number, string][] = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
       const ruleSay = f.rule === 'school' ? 'Only on school days: not at weekends, in the holidays or on public holidays.' : f.rule === 'days' ? `Only on ${WEEK.filter(([n]) => f.days.includes(n)).map(([, w]) => w).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : f.rule === 'weekly' ? `Once a week: shows from ${WEEK.find(([n]) => n === f.from)?.[1]} until it is done, then again from the next Monday.${f.pts ? '' : ' Give it points: the week counts it done only once it has paid.'}` : '';
-      const whenSay = f.slot !== 'am' ? '' : onBoard(f) ? 'Also shows on the Out the door board.' : 'Shows on his page, not on the Out the door board: only routines go there.';
+      const whenSay = f.slot !== 'am' ? '' : onBoard(f) ? 'Also shows on the morning board.' : 'Shows on his page, not on the morning board: only routines go there.';
       const place = j.uid ? placeOf(j.uid) : null;
       return html`<div class="sform" role="group" aria-label=${j.uid ? `Change ${f.name}` : 'New job'}>
         ${this._row('Name', '', html`${this._txt('job.pic', 'Picture (an emoji)', f.pic, (v) => set({ pic: v }), { cls: 'pic', ph: '🙂', pic: true, max: 16 })}${this._txt('job.name', 'Job name', f.name, (v) => set({ name: v }), { ph: only ? 'e.g. Shoes on' : 'e.g. Feed the fish' })}`, true)}
@@ -926,7 +926,7 @@ export class FhSettings extends LitElement {
     const adding = this._job && this._job.uid === null && this._job.entity === entity ? form(this._job) : nothing;
     const newJob = (): void => { this._job = { entity, uid: null, form: { name: '', lane: only ? 'routine' : 'job', slot: only ?? 'any', pts: only ? 0 : 10, minutes: 0, pic: '', song: false, rule: 'every', days: [], from: 6, open: false, ask: 'auto', rest: '' } }; this._focusSoon('job.name'); };
     return html`<div class="sjobs">
-      ${ro ? nothing : html`<span class="shint">${only ? 'These steps show on the Out the door board, in this order. ' : ''}${shown.length ? `Tap ${only ? 'one' : 'a job'} to change or remove it. ` : ''}Changes here are saved straight away: no need to press Save.</span>`}
+      ${ro ? nothing : html`<span class="shint">${only ? 'These steps show on the morning board, in this order. ' : ''}${shown.length ? `Tap ${only ? 'one' : 'a job'} to change or remove it. ` : ''}Changes here are saved straight away: no need to press Save.</span>`}
       ${this._job?.entity === entity || ro ? nothing : html`<div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="job-add" @click=${newJob}>${icon('plus', 18)}${only ? 'Add a morning step' : 'Add a job or routine'}</button>
         ${this._jobUndo && this._jobUndoId === entity ? html`<button class="pill tap" data-act="job-undo" @click=${() => { const u = this._jobUndo!; this._jobUndo = null; sfx('undo'); void this._jobCall(entity, u, 'Put back.'); }}>Put the removed job back</button>` : nothing}</div>`}
       ${adding}
@@ -961,11 +961,11 @@ export class FhSettings extends LitElement {
         ${this._row('One job at a time', 'Shows Now and Next, with “Show all” one tap away. Off shows the whole day on one page.', this._sw('One job at a time', k.focus ?? k.mode === 'picture', () => set((x) => { x.focus = !(x.focus ?? x.mode === 'picture'); })))}
         ${this._row('Routine first', 'Practice and family jobs wait until this part of the day’s routine is done. A parent can open them for the day.', this._sw('Routine first', k.routine_first !== false, () => set((x) => { if (x.routine_first === false) delete x.routine_first; else x.routine_first = false; })))}
         ${this._row('Older mode', 'Plainer words, his week open first, no ranks in his studio and no pictures on the morning board. His “Talk to a parent” never shows on the wall.', this._sw('Older mode', !!k.older, () => set((x) => { if (x.older) delete x.older; else x.older = true; })))}
-        ${this._row('Time together', 'A promise shown on the page, never for sale. Leave empty for none.', this._txt(`kid.${i}.special`, 'Time together', k.special_time ?? '', (v) => set((x) => { if (v) x.special_time = v; else delete x.special_time; }), { ph: 'e.g. Sat 10:00 with Dad' }), true)}
+        ${this._row('Time together', 'A promise shown on the page, never for sale. Leave empty for none.', this._txt(`kid.${i}.special`, 'Time together', k.special_time ?? '', (v) => set((x) => { if (v) x.special_time = v; else delete x.special_time; }), { ph: 'e.g. Saturday 10:00 am with Dad' }), true)}
         <span class="shint">${k.name} can still change his own character in the style studio, without the PIN. Saving here also resets these four choices on this screen.</span>
       </div>
       ${this._signOffCard(k, set)}
-      <div class="scard" data-card="ask"><h3>Ask <span class="muted">the AI helper</span></h3>
+      <div class="scard" data-card="ask"><h3>Ask <span class="muted">questions answered by an AI</span></h3>
         ${this._row('What Ask is for ' + (k.name || 'this child'), 'Pictures only: six things to tap, no typing and no talking. Full: typing, talking and the pictures.', this._seg('Ask', askFor(k).mode, [['off', 'Off'], ['pictures', 'Pictures only'], ['full', 'Full']], (v) => set((x) => { x.ask = v; })))}
         ${askFor(k).mode === 'off' ? nothing : this._row('Ask time a day', 'Counted while Ask is open. When it runs out, Ask says so kindly until tomorrow.', this._step('Ask time a day', askFor(k).minutes, (v) => set((x) => { x.ask_minutes = v; }), { max: 120, step: 5, say: (v) => (v ? `${v} min` : 'No limit') }))}
         <span class="shint">${askByChild(d.kids) ? 'Ask is set by child: opened from a shared page, it first asks who is asking. A parent gets in with the PIN.' : 'Until you set this for one child, Ask opens the same way for everyone. Once it is set, a shared page first asks who is asking, and a parent gets in with the PIN.'}</span>
@@ -1012,7 +1012,7 @@ export class FhSettings extends LitElement {
           ${this._txt(`rw.${i}.${n}.icon`, `Picture for ${r.name || 'this reward'} (an emoji)`, r.icon ?? '', (v) => set((l) => { if (v) l[n].icon = v; else delete l[n].icon; }), { cls: 'pic', ph: '🎁', pic: true, max: 16 })}
           ${this._txt(`rw.${i}.${n}.name`, `Reward ${n + 1} name`, r.name, (v) => set((l) => { l[n].name = v; }), { cls: 'sgrow sfull2', ph: 'Name of the reward', bad: !r.name.trim() })}
           ${this._step(`Cost of ${r.name || 'this reward'}`, r.cost, (v) => set((l) => { l[n].cost = v; }), { max: 5000, step: 5, unit: 'pts' })}
-          <span class="schips"><button class="tap" aria-pressed=${String(r.approve ?? r.cost >= 60)} aria-label=${`${r.name || 'This reward'} needs a parent’s PIN`} @click=${() => set((l) => { l[n].approve = !(l[n].approve ?? l[n].cost >= 60); })}><span class="sbox2" aria-hidden="true">${(r.approve ?? r.cost >= 60) ? icon('check', 16) : nothing}</span>Needs PIN</button>
+          <span class="schips"><button class="tap" aria-pressed=${String(r.approve ?? r.cost >= 60)} aria-label=${`${r.name || 'This reward'} needs a parent`} @click=${() => set((l) => { l[n].approve = !(l[n].approve ?? l[n].cost >= 60); })}><span class="sbox2" aria-hidden="true">${(r.approve ?? r.cost >= 60) ? icon('check', 16) : nothing}</span>Needs a parent</button>
             <button class="tap" data-act="weekly" aria-pressed=${String(!!r.weekly)} aria-label=${`${r.name || 'This reward'} can be had once a week`} @click=${() => set((l) => { if (l[n].weekly) delete l[n].weekly; else l[n].weekly = 1; })}><span class="sbox2" aria-hidden="true">${r.weekly ? icon('check', 16) : nothing}</span>${r.weekly && r.weekly > 1 ? `${r.weekly} a week` : 'Once a week'}</button></span>
           ${this._move(r.name || 'reward', n, all.length, (to) => set((l) => { const [x] = l.splice(n, 1); l.splice(to, 0, x); }))}
           ${this._del(`Remove ${r.name || 'this reward'}`, (e?: Event) => { const h = Math.round((e?.currentTarget as HTMLElement | null)?.closest('.sitem')?.getBoundingClientRect().height ?? 52); set((l) => { l.splice(n, 1); }); this._rwGone = { kid: i, key, n, r: clone(r), until: Date.now() + 8000, h }; window.setTimeout(() => this.requestUpdate(), 8050); })}</div>`)}
@@ -1036,7 +1036,7 @@ export class FhSettings extends LitElement {
     const setM = (fn: (m: NonNullable<Cfg['morning']>) => void): void => this._edit((x) => { x.morning = x.morning ?? {}; fn(x.morning); });
     const terms = d.school_terms ?? [], hols = d.public_holidays ?? [];
     const date = (id: string, label: string, v: string, set: (v: string) => void): TemplateResult => html`<input class="sin" type="date" data-f=${id} aria-label=${label} .value=${v} @input=${(e: Event) => set((e.target as HTMLInputElement).value)}>`;
-    return html`<p class="sintro">The “Out the door” board takes over the panel on school mornings.</p>
+    return html`<p class="sintro">The morning board takes over the panel on school mornings.</p>
       <div class="scard"><h3>School mornings</h3>
         ${this._row('The board shows from', '', html`${this._tm('Morning board starts', () => this._draft.morning?.start, (v) => setM((x) => { x.start = v; }), '06:30')}<span class="muted">to</span>${this._tm('Morning board ends', () => this._draft.morning?.end, (v) => setM((x) => { x.end = v; }), '08:45')}`)}
         ${this._row('Everyone leaves at', 'Unless a child has his own time below.', this._tm('Leaving time', () => this._draft.morning?.leave_by, (v) => setM((x) => { x.leave_by = v; }), '08:15'))}
@@ -1121,8 +1121,8 @@ export class FhSettings extends LitElement {
         ${this._row('Stays unlocked after the PIN', (d.pin_minutes ?? 5) ? `One right PIN unlocks the parent controls on that screen for ${d.pin_minutes ?? 5} minute${(d.pin_minutes ?? 5) === 1 ? '' : 's'}. ${d.meds_pin !== false ? 'Medicine, locks and doors, the settings on this page' : 'Locks and doors, the settings on this page'} and the “This screen only” switches in Settings, Screen ask every time, except on a parent’s own phone or tablet. An open padlock in the header shows the minutes left; a tap on it locks again, and so does the screensaver.` : 'Off: the PIN is asked for every time.', this._step('Minutes the panel stays unlocked after the PIN', d.pin_minutes ?? 5, (v) => this._edit((x) => { if (v === 5) delete x.pin_minutes; else x.pin_minutes = v; }), { min: 0, max: 15, step: 1, unit: 'min', say: (v) => (v ? `${v} min` : 'Every time') }))}
         ${this._row('Numbers move on the PIN pad', 'A new order each time, so nobody can learn the PIN by watching.', this._sw('Numbers move on the PIN pad', d.pin_shuffle !== false, () => this._edit((x) => { if (x.pin_shuffle === false) delete x.pin_shuffle; else x.pin_shuffle = false; })))}
         ${this._row('Recording medicine', 'Ask for the PIN before a medicine is recorded or a record is removed, even while unlocked.', this._sw('PIN for recording medicine', d.meds_pin !== false, () => this._edit((x) => { if (x.meds_pin === false) delete x.meds_pin; else x.meds_pin = false; })))}
-        ${d.chat?.agent ? this._row(`${d.chat.name || 'Ask'} after bedtime`, 'After any child’s bedtime and in quiet hours, the helper opens only with the PIN.', this._sw('PIN for Ask after bedtime', d.chat.pin_after_bedtime !== false, () => this._edit((x) => { if (x.chat!.pin_after_bedtime === false) delete x.chat!.pin_after_bedtime; else x.chat!.pin_after_bedtime = false; }))) : nothing}
-        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, unticking an old job, and rewards marked “Needs PIN”. The PIN is asked every time for locks and doors, except on a parent’s own phone or tablet.</span>
+        ${d.chat?.agent ? this._row(`${d.chat.name || 'Ask'} after bedtime`, `After any child’s bedtime and in quiet hours, ${d.chat.name || 'Ask'} opens only with the PIN.`, this._sw('PIN for Ask after bedtime', d.chat.pin_after_bedtime !== false, () => this._edit((x) => { if (x.chat!.pin_after_bedtime === false) delete x.chat!.pin_after_bedtime; else x.chat!.pin_after_bedtime = false; }))) : nothing}
+        <span class="shint">Behind the PIN, and open for those minutes after one right PIN: Settings, the look, a child’s settings, unticking an old job, and rewards marked “Needs a parent”. The PIN is asked every time for locks and doors, except on a parent’s own phone or tablet.</span>
       </div>` : nothing}`;
   }
 
@@ -1210,7 +1210,7 @@ export class FhSettings extends LitElement {
   private async _paintMore(n: number): Promise<void> {
     this._libBusy = 'more';
     try { const r = await paintMore(this.hass, this.config, n); if (r) this._night = r; this._say(n > 3 ? `${n} pictures will be painted at 2 am from the children’s likes.` : 'Back to three pictures tonight.'); }
-    catch { this._say('That did not save. Try again.', { bad: true }); }
+    catch { this._say(FAIL_SHOW.save, { bad: true }); }
     finally { this._libBusy = ''; }
   }
   private async _loadLib(): Promise<void> { this._lib = await loadArt(this.hass, artListOf(this._draft)); this._night = await syncNightly(this.hass, this.config); }
@@ -1410,21 +1410,21 @@ export class FhSettings extends LitElement {
         ${this._strs('parent', 'parent', d.parents ?? [], (l) => this._edit((x) => { x.parents = l; }))}
       </div>`;
     if (part === 'info') return html`
-      <div class="scard"><h3>${icon('info', 20)}The house-info page <span class="muted">for babysitters and visitors</span></h3>
-        ${this._row('Title', '', this._txt('sit.title', 'Title of the house-info page', b.title ?? '', (v) => setB((x) => { if (v) x.title = v; else delete x.title; }), { ph: 'House info' }), true)}
+      <div class="scard"><h3>${icon('info', 20)}House info <span class="muted">for babysitters and visitors</span></h3>
+        ${this._row('Title', '', this._txt('sit.title', 'Title of House info', b.title ?? '', (v) => setB((x) => { if (v) x.title = v; else delete x.title; }), { ph: 'House info' }), true)}
         ${this._row('Address', 'Read out to emergency services: “You are at …”.', this._txt('sit.addr', 'Address', b.address ?? '', (v) => setB((x) => { if (v) x.address = v; else delete x.address; }), { ph: 'Street address' }), true)}
         <span class="label">Who to ring</span>
         ${s.contacts.map((c, n) => html`<div class="sitem">${this._txt(`sit.c.${n}.name`, `Contact ${n + 1} name`, c.name, (v) => this._setSitter((x) => { x.contacts[n].name = v; }), { cls: 'sgrow', ph: 'Name' })}${this._txt(`sit.c.${n}.phone`, `Contact ${n + 1} number`, c.phone, (v) => this._setSitter((x) => { x.contacts[n].phone = v; }), { cls: 'sgrow', ph: 'Phone number' })}${this._del(`Remove ${c.name || 'this contact'}`, () => this._setSitter((x) => { x.contacts.splice(n, 1); }))}</div>`)}
         <div><button class="pill tap" @click=${() => { this._setSitter((x) => { x.contacts.push({ name: '', phone: '' }); }); this._focusSoon(`sit.c.${s.contacts.length}.name`); }}>${icon('plus', 18)}Add a contact</button></div>
         <span class="label">Wi-Fi for visitors</span>
         ${this._row('Network', '', this._txt('sit.wifi', 'Wi-Fi network', b.wifi?.name ?? '', (v) => setB((x) => { if (v) x.wifi = { ...(x.wifi ?? {}), name: v }; else delete x.wifi; })), true)}
-        ${b.wifi ? this._row('Password', 'Hidden behind the PIN on the house-info page.', this._txt('sit.wifipw', 'Wi-Fi password', b.wifi.password ?? '', (v) => setB((x) => { if (v) x.wifi!.password = v; else delete x.wifi!.password; })), true) : nothing}
+        ${b.wifi ? this._row('Password', 'Hidden behind the PIN on House info.', this._txt('sit.wifipw', 'Wi-Fi password', b.wifi.password ?? '', (v) => setB((x) => { if (v) x.wifi!.password = v; else delete x.wifi!.password; })), true) : nothing}
         <span class="label">Good to know</span>
         ${this._strs('sit.note', 'note', s.notes, (l) => this._setSitter((x) => { x.notes = l; }))}
       </div>`;
     if (part === 'phones') return html`
       <div class="scard"><h3>${icon('alert', 20)}The alert button</h3>
-        <span class="shint">The red hold-to-send button on the house-info page. It sounds even on silent.</span>
+        <span class="shint">The red hold-to-send button on House info. It sounds even on silent.</span>
         ${this._row('It says “Alert …”', '', this._txt('sos.who', 'Who the alert button names', e?.who ?? '', (v) => setE((x) => { if (v) x.who = v; else delete x.who; }), { ph: 'the parents' }), true)}
         <span class="label">Phones to alert</span>
         <div class="spick" role="group" aria-label="Phones to alert">${[...new Set([...svcs, ...to])].map((id) => html`<button class="tap" aria-pressed=${String(to.includes(id))} @click=${() => setE((x) => { x.notify = x.notify.includes(id) ? x.notify.filter((n) => n !== id) : [...x.notify, id]; })}><span class="sbox2" aria-hidden="true">${to.includes(id) ? icon('check', 16) : nothing}</span><span><b>${id.replace(/^notify\.(mobile_app_)?/, '').replace(/_/g, ' ')}</b><small>${svcs.includes(id) ? id : 'Not found in Home Assistant'}</small></span></button>`)}</div>
@@ -1437,7 +1437,7 @@ export class FhSettings extends LitElement {
       ${this._approveCard(svcs)}`;
     return html`
       <div class="scard"><h3>${icon('ask', 20)}Ask and the internet</h3>
-        ${d.chat?.agent ? this._row('The helper is called', 'The name on the speech-bubble button.', this._txt('chat.name', 'What the helper is called', d.chat.name ?? '', (v) => this._edit((x) => { if (v) x.chat!.name = v; else delete x.chat!.name; }), { ph: 'Ask' }), true) : html`<span class="shint">Ask (the children’s AI helper) is not set up. It is added in YAML, with a conversation agent from Home Assistant.</span>`}
+        ${d.chat?.agent ? this._row('Ask’s name', 'The name on the speech-bubble button.', this._txt('chat.name', 'What Ask is called', d.chat.name ?? '', (v) => this._edit((x) => { if (v) x.chat!.name = v; else delete x.chat!.name; }), { ph: 'Ask' }), true) : html`<span class="shint">Ask (the children’s AI helper) is not set up. It is added in YAML, with a conversation agent from Home Assistant.</span>`}
         ${d.chat?.agent ? html`<span class="shint">What it may talk about is set on its agent in Home Assistant; after-bedtime PIN is under PIN.</span>` : nothing}
         ${this._row('Look up places', 'Suggest addresses from the internet while adding an event.', this._sw('Look up places on the internet', d.address_search !== false, () => this._edit((x) => { if (x.address_search === false) delete x.address_search; else x.address_search = false; })))}
       </div>`;

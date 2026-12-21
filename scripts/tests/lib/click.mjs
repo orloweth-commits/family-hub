@@ -20,7 +20,7 @@ export const settle = (p) => p.evaluate(() => Promise.race([
     const fin = () => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
     await Promise.all(fin().map((a) => a.finished.catch(() => {}))); })(),
   new Promise((r) => setTimeout(r, 2000))]));
-// since 0.33.0 (Phase 4): a child's page has only his face and Everyone in the dock, and Looks, Medicine, House info, Night and who-is-home are in the More sheet
+// since 0.33.0 (Phase 4): a child's page has only his face and Planner in the dock ("Everyone" until batch 55), and Looks, Medicine, House info, Night and who-is-home are in the More sheet
 export const HOME = async (p) => { if (await p.locator('family-hub-card nav.dock[data-kid]').count()) { await p.locator('family-hub-card nav.dock [data-nav="home"]').click();
   await p.waitForFunction(`!${card}.shadowRoot.querySelector('nav.dock[data-kid]')`, null, { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(400); } };
 export const MORE = async (p) => { await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; });

@@ -398,9 +398,9 @@ const countOnce = async (page) => { await health(page); await page.locator('fami
   await line('Ask and the house', async () => {
     const a = await once('', {}, ['ask']), b = await once('&control=typed', {}, ['ask']), c = await once('&control=spoken', {}, ['ask']);
     ok('49 (R-023): “Ask and the house”: a helper that cannot control the house, typed or spoken, is a tick; a stand-in helper that can is worth a look and named, and so is another helper answering the spoken questions (main: no such row)',
-      a.ask?.mark === 'ok' && a.ask.words === 'Ask’s helper cannot control the house, typed or spoken.'
-      && b.ask?.mark === 'warn' && b.ask.words.startsWith('Ask’s helper (conversation.demo_chat) can control the house:') && /In Home Assistant: open that helper’s own settings/.test(b.ask.words)
-      && c.ask?.mark === 'warn' && c.ask.words.startsWith('A spoken question is answered by another helper (conversation.demo), which can control the house; a typed one is not.'), { a: a.ask, b: b.ask, c: c.ask });
+      a.ask?.mark === 'ok' && a.ask.words === 'Ask’s AI cannot control the house, typed or spoken.'
+      && b.ask?.mark === 'warn' && b.ask.words.startsWith('Ask’s AI (conversation.demo_chat) can control the house:') && /In Home Assistant: open that AI’s own settings/.test(b.ask.words)
+      && c.ask?.mark === 'warn' && c.ask.words.startsWith('A spoken question is answered by another AI (conversation.demo), which can control the house; a typed one is not.'), { a: a.ask, b: b.ask, c: c.ask });
   });
   await line('Its sign-in', async () => {
     const a = await once('', {}, ['admin']), b = await once('&admin=0', {}, ['admin']), c = await once('&admin=0&wall=1', {}, ['admin']);

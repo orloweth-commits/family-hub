@@ -463,18 +463,18 @@ export function askRow(hass: Hass | undefined, cfg: FamilyHubConfig, pipe: Healt
   if (!agent) return null;
   if (!ha || !hass) return { id, name, mark: 'wait', words: 'Can’t be checked while Home Assistant isn’t answering.' };
   const st = hass.states[agent];
-  if (!st || st.state === 'unavailable') return { id, name, mark: 'bad', words: `Ask’s helper (${agent}) is ${st ? 'not answering' : 'not in Home Assistant'}, so Ask cannot answer.` };
+  if (!st || st.state === 'unavailable') return { id, name, mark: 'bad', words: `Ask’s AI (${agent}) is ${st ? 'not answering' : 'not in Home Assistant'}, so Ask cannot answer.` };
   const controls = (e: string): boolean | null => (BUILT_IN.test(e) ? true : hass.states[e] ? (Number(hass.states[e].attributes.supported_features ?? 0) & CONTROL) === CONTROL : null);
-  const fix = ' In Home Assistant: open that helper’s own settings and take away its control of Home Assistant.';
-  if (controls(agent)) return { id, name, mark: 'warn', words: `Ask’s helper (${agent}) can control the house: a child’s question could switch things on or change the lists.${fix}` };
-  if (!cfg.chat?.pipeline) return { id, name, mark: 'ok', words: 'Ask’s helper cannot control the house.' };
+  const fix = ' In Home Assistant: open that AI’s own settings and take away its control of Home Assistant.';
+  if (controls(agent)) return { id, name, mark: 'warn', words: `Ask’s AI (${agent}) can control the house: a child’s question could switch things on or change the lists.${fix}` };
+  if (!cfg.chat?.pipeline) return { id, name, mark: 'ok', words: 'Ask’s AI cannot control the house.' };
   if (pipe === undefined) return { id, name, mark: 'wait', words: 'Checking…' };
-  if (pipe === 'error') return { id, name, mark: 'wait', words: 'Ask’s helper cannot control the house when a question is typed. Who answers a spoken one couldn’t be read just now.' };
-  if (pipe === null) return { id, name, mark: 'warn', words: 'Ask’s helper cannot control the house when a question is typed. Its voice pipeline is not in Home Assistant, so a spoken question gets no answer.' };
+  if (pipe === 'error') return { id, name, mark: 'wait', words: 'Ask’s AI cannot control the house when a question is typed. Who answers a spoken one couldn’t be read just now.' };
+  if (pipe === null) return { id, name, mark: 'warn', words: 'Ask’s AI cannot control the house when a question is typed. Its voice pipeline is not in Home Assistant, so a spoken question gets no answer.' };
   const spoken = pipe.engine === agent ? false : controls(pipe.engine);
-  if (spoken) return { id, name, mark: 'warn', words: `A spoken question is answered by another helper (${pipe.engine}), which can control the house; a typed one is not. In Home Assistant: give Ask’s voice pipeline the helper that cannot.` };
-  if (spoken === null) return { id, name, mark: 'warn', words: `Ask’s helper cannot control the house when a question is typed. A spoken one is answered by ${pipe.engine || 'a helper with no name'}, which could not be checked.` };
-  return { id, name, mark: 'ok', words: 'Ask’s helper cannot control the house, typed or spoken.' };
+  if (spoken) return { id, name, mark: 'warn', words: `A spoken question is answered by another AI (${pipe.engine}), which can control the house; a typed one is not. In Home Assistant: give Ask’s voice pipeline the AI that cannot.` };
+  if (spoken === null) return { id, name, mark: 'warn', words: `Ask’s AI cannot control the house when a question is typed. A spoken one is answered by ${pipe.engine || 'an AI with no name'}, which could not be checked.` };
+  return { id, name, mark: 'ok', words: 'Ask’s AI cannot control the house, typed or spoken.' };
 }
 
 /** (batch 49, R-011; the row of 0.38.28, moved here from the voice group) This screen's two voices: the browser's first choice (which may

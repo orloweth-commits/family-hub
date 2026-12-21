@@ -341,7 +341,7 @@ export class FhHome extends LitElement {
               ${r.ents.map((e) => this._dev(e, r.name, r, g))}
             </div>`; })}</div>`)}
         </div>` : html`<div class="none"><span style="color:var(--accent)">${icon('home', 44)}</span><b>No rooms to show yet</b>
-          <span>In Home Assistant: give your lights, switches and other devices an area (Settings, Areas). Each area with a device in it appears here as a room.</span></div>`}
+          <span>A parent gives the lights and switches an area, and each area appears here as a room.</span></div>`}
       </section>
       <div class="side">
         <section class="glass card" aria-label="Scenes">
@@ -351,7 +351,7 @@ export class FhHome extends LitElement {
             ${scripts.map((s) => html`<button class="scene tap ${this._went === s.entity_id ? 'go' : ''}" ?data-busy=${this._busy.includes(s.entity_id)} @click=${() => this._scene(s)}>
               ${/movie|tv/i.test(s.entity_id) ? DRAWN.tv : /bed|night/i.test(s.entity_id) ? icon('moon', 20) : icon('star', 20)}${s.attributes.friendly_name ?? s.entity_id}</button>`)}
           </div>
-          ${scripts.length ? nothing : html`<span class="muted tipline">Give a script the label “family_hub” in Home Assistant and it appears here as a scene.</span>`}
+          ${scripts.length ? nothing : html`<span class="muted tipline">A script a parent labels “family_hub” appears here as a scene.</span>`}
         </section>
         <section class="glass card" style="flex:1;min-height:0" aria-label="Automations">
           <div style="display:flex;align-items:center"><span class="label" style="flex:1">Automations</span>

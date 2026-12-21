@@ -51,7 +51,7 @@ const dock = async (page, re) => { await page.locator('family-hub-card nav.dock 
   // ---- batch 16 (R-033): a note waits for its reader ----
   await page.clock.runFor(5000); await page.waitForTimeout(300);
   ok('16 (R-033): left from his settings, the note does not open on the visit that wrote it: five seconds on, no card, and the list holds the line', await card(page).count() === 0 && (await list(page)).length === 1, { cards: await card(page).count(), lines: (await list(page)).length });
-  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/);
+  await dock(page, /(Planner|Morning|Home)$/); await dock(page, /Charlie$/);
   ok('16 (R-033): to the planner and straight back on the writing screen: still no card', await card(page).count() === 0);
   await page.context().close(); }
 await step('a parent’s own words', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0');
@@ -75,10 +75,10 @@ await step('gone home', async () => { const page = await open('look=glass&page=k
   // passed by: a tap beside it, then Later; neither writes anything, and it is back on the next visit
   const before = JSON.stringify(await list(page)); const sb = await card(page).boundingBox();
   await page.mouse.click(sb.x + 30, sb.y + sb.height - 30); await page.waitForTimeout(400); const outside = await card(page).count();
-  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page); const back = await card(page).count();
+  await dock(page, /(Planner|Morning|Home)$/); await dock(page, /Charlie$/); await shown(page); const back = await card(page).count();
   await card(page).locator('[data-act="note-later"]').click(); await page.waitForTimeout(400); const later = await card(page).count();
   ok('16 (R-033): a tap beside the card, or Later, closes it for this visit and changes nothing on the list; it is back on the next visit', outside === 0 && back === 1 && later === 0 && JSON.stringify(await list(page)) === before, { outside, back, later });
-  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page);
+  await dock(page, /(Planner|Morning|Home)$/); await dock(page, /Charlie$/); await shown(page);
   await card(page).locator('[data-act="note-thanks"]').click(); await gone(page); await page.waitForTimeout(400);
   const items = await list(page), rec = JSON.parse((items[0]?.description ?? 'note {}').slice(5)), fold = async () => (await K(page).locator('[data-noteline]').innerText().catch(() => '')).trim();
   ok('16 (R-033): Thanks marks the list’s line seen in its own text (the line stays), and the card folds to the quiet line', items.length === 1 && rec.v === 1 && typeof rec.seen === 'number' && await card(page).count() === 0 && await fold() === 'A parent noticed: I noticed how hard you tried today.', { items, fold: await fold() });
@@ -89,7 +89,7 @@ await step('one a visit', async () => { const page = await open('look=glass&page
   await add(page, 'charlie', 'Charlie', 'First note.', 'nfirst1', 1); await add(page, 'charlie', 'Charlie', 'Second note.', 'nsecnd1', 2); await shown(page);
   const first = /First note\./.test(await card(page).innerText().catch(() => ''));
   await card(page).locator('[data-act="note-thanks"]').click(); await gone(page); await page.waitForTimeout(400); const after = await card(page).count();
-  await dock(page, /(Everyone|Home)$/); await dock(page, /Charlie$/); await shown(page);
+  await dock(page, /(Planner|Morning|Home)$/); await dock(page, /Charlie$/); await shown(page);
   ok('16 (R-033): one card a visit: the oldest first, none after Thanks on that visit, the next one on the next visit', first && after === 0 && /Second note\./.test(await card(page).innerText().catch(() => '')), { first, after });
   await page.context().close(); });
 await step('a parent’s own', async () => { const page = await open('look=glass&page=kid&kid=1&approve=1&shuffle=0', { own: true }); await add(page, 'charlie', 'Charlie', 'For later.', 'nown001'); await page.waitForTimeout(800);
@@ -110,7 +110,7 @@ await step('the youngest', async () => { const page = await open('look=glass&pag
   const t = await m('[data-act="note-thanks"]'), r = await m('[aria-label="Read the note"]'), low = (b) => !!b && b.width >= 72 && b.height >= 72 && b.y + b.height / 2 > reach;
   ok('16 (R-033): on the youngest’s page at 1920 x 1080 his card’s Thanks and read-again are at least 72 px, centres below the reach line', low(t) && low(r), { t, r, reach });
   await page.clock.runFor(8000); await card(page).locator('[data-note]').click(); await page.waitForTimeout(300);
-  await dock(page, /(Everyone|Home)$/); await dock(page, /Max$/); await shown(page); const s = await page.evaluate(() => window.__said ?? []);
+  await dock(page, /(Planner|Morning|Home)$/); await dock(page, /Max$/); await shown(page); const s = await page.evaluate(() => window.__said ?? []);
   ok('16 (R-033): his note is spoken once on this screen when it comes up, and a tap on its words reads it again', s.filter((x) => x === 'I noticed you packed your bag.').length === 2, s);
   await page.context().close(); });
 // ---- end batch 16 ----
@@ -119,7 +119,7 @@ await step('the youngest', async () => { const page = await open('look=glass&pag
 { const page = await open('look=glass&page=kid&kid=0&approve=1&shuffle=0');
   await add(page, 'charlie', 'Charlie', 'For Charlie only.', 'ncharl1'); await page.waitForTimeout(600);
   ok('a note for one child is not shown on, or cleared by, his brother’s page', await card(page).count() === 0 && (await list(page)).length === 1);
-  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Everyone|Home)$/ }).first().click(); await page.waitForTimeout(600);
+  await page.locator('family-hub-card nav.dock[data-kid] .item, family-hub-card nav.dock .item').filter({ hasText: /(Planner|Morning|Home)$/ }).first().click(); await page.waitForTimeout(600);
   ok('the bell does not count a note', await C(page).locator('header [data-act="bell"]').count() === 0);
   const words = await page.evaluate(() => { const out = []; const walk = (r) => { for (const n of r.querySelectorAll('*')) if (n.shadowRoot) walk(n.shadowRoot); out.push(r.textContent ?? ''); }; walk(document.querySelector('family-hub-card').shadowRoot); return out.join(' '); });
   ok('nothing about it shows on the shared pages', !/For Charlie only/.test(words));
@@ -144,7 +144,7 @@ await step('the youngest', async () => { const page = await open('look=glass&pag
   ok('a line that is not a note, or says nothing, is passed by; a very long one is cut to 140 characters', await card(page).locator('[data-note]').getAttribute('data-note') === 'nlong01' && txt.length === 140 && !/more note/.test(await card(page).innerText()), txt.length);
   await page.evaluate(() => { window.__todoFail = 'todo.family_hub_asks'; });
   await settings(page); await C(page).locator('[data-act="note-open"]').click(); await page.waitForTimeout(300); await C(page).locator('[data-act="note-say"]').first().click(); await page.waitForTimeout(700);
-  ok('if Home Assistant will not keep the note the parent is told and the sheet stays', /was not kept/.test(await toast(page)) && await C(page).locator('.sheet[data-sheet="noticed"]').count() === 1, await toast(page));
+  ok('if Home Assistant will not keep the note the parent is told and the sheet stays', /That didn.t save\. Try again\./.test(await toast(page)) && await C(page).locator('.sheet[data-sheet="noticed"]').count() === 1, await toast(page));
   await page.context().close(); }
 
 // 3. what Home Assistant runs passes a note by (rendered by the stand-in)

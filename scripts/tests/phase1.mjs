@@ -567,7 +567,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await C(page).locator('fh-kid .tab[data-tab="rewards"]').click().catch(() => {}); await page.waitForTimeout(250);
     await C(page).getByRole('button', { name: /Pick the family movie/ }).click(); await page.waitForTimeout(300);
     const up = await pads(page); await page.clock.runFor(600);
-    const dock = C(page).locator('nav.dock button', { hasText: 'Everyone' }); await dock.click({ force: true }); await page.waitForTimeout(500);
+    const dock = C(page).locator('nav.dock button', { hasText: 'Planner' }); await dock.click({ force: true }); await page.waitForTimeout(500);
     const after = await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return { page: c._page, kid: !!c.shadowRoot.querySelector('fh-kid') }; }), cl = await calls(page, '.');
     ok('batch 15: with the pad open over a child’s page, a press on a dock button after 400 ms removes the pad, sends no call and leaves the page unchanged', up === 1 && (await pads(page)) === 0 && after.page === 'kid' && after.kid && cl.length === 0, { up, after, calls: cl });
     await page.context().close(); }); }
