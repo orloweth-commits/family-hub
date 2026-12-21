@@ -299,6 +299,20 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
     ok('55 (R-135): every _say in src/ (the shell\'s, Settings\', Groceries\', Music\'s, Notes\', a child\'s page\'s, Doodle\'s, the Studio\'s) runs on the reading time and none holds or is handed a time under 4,500 ms; the floor is 4,500 or more', bad.length === 0 && floor >= 4500 && pages.every((p) => seen.includes(p)), { bad, floor, seen }); }
 }
 // ---- end batch 55 ----
+// ---- batch 57 (part of R-108): the kitchen timer's digits read from across the kitchen. At the wall's full layout (1920 x 1080, the
+//      house-like sample: on a school morning at 7:10 the leaving clock, the timer and a medicine that is due) the digits take the first
+//      display step; the chips stay whole and the header keeps its height ----
+{ const chip = (page) => page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, fh = r.querySelector('.fh'), z = Number(getComputedStyle(fh).zoom) || 1;
+    const t = r.querySelector('header .cap[data-kind="timer"]'), b = t?.querySelector('b');
+    return { z, digits: b ? Math.round(parseFloat(getComputedStyle(b).fontSize) * z * 10) / 10 : 0, glyph: b ? Math.round(b.getBoundingClientRect().height) : 0,
+      header: Math.round(r.querySelector('.fh > header').getBoundingClientRect().height),
+      chips: [...r.querySelectorAll('header .capsule > .cap:not([hidden])')].map((c) => ({ k: c.dataset.kind, whole: c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= r.querySelector('header .capsule').getBoundingClientRect().right + 1 })) }; });
+  const rows = {};
+  for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const page = await open(`look=${look}&page=groceries`, '07:10'); rows[look] = await chip(page); await page.context().close(); }
+  ok('batch 57 (fails on main): at 1920 x 1080 the kitchen timer\'s digits are at least 59 screen px, in five looks', Object.values(rows).every((v) => v.digits >= 59), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.digits])));
+  ok('batch 57 (a guard: true on main): with the timer running and a medicine due, the timer chip and the medicine chip are both drawn whole beside the leaving clock', Object.values(rows).every((v) => ['timer', 'med'].every((k) => v.chips.find((c) => c.k === k)?.whole)), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.chips.map((c) => `${c.k}${c.whole ? '' : '(cut)'}`).join(',')])));
+  ok('batch 57 (a guard: true on main): the header keeps its height (110 screen px in Glass)', rows.glass.header === 110, Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.header]))); }
+// ---- end batch 57 ----
 ok('the bundle carries its version', /0\.3\d\.\d/.test(fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.js'), 'utf8')));
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);

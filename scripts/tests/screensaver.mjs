@@ -447,6 +447,52 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   ok('batch 50: once Home Assistant is back, a picture already looked up is looked up again before it is shown', !!other && (before[other] ?? 0) >= 1 && (after[other] ?? 0) === (before[other] ?? 0) + 1, { cur, other, before: before[other], after: after[other] });
   await shut(page); }
 // ---- end batch 50 ----
+// ---- batch 57 (R-118): still at rest in every component, paused not hidden; nothing moves under the screensaver; a touch wakes it all ----
+{ const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, String(e).slice(0, 200)); } };
+  const rest = async (page, t = '01:20') => { await ahead(page, t); await page.clock.runFor(6_000); await page.waitForFunction(() => document.querySelector('family-hub-card')._idle === true, null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300); };
+  // every animation in the page, shadow roots inside shadow roots included (neither getAnimations({ subtree }) nor the document's crosses one);
+  // `art`: inside the screensaver's own layer. Endless means an infinite iteration count, as computed
+  const anims = (page) => page.evaluate(() => { const out = [], roots = [[document.querySelector('family-hub-card').shadowRoot, false]];
+    for (let x = roots.pop(); x; x = roots.pop()) { const [r, inArt] = x;
+      for (const a of r.getAnimations()) { const el = a.effect?.target; const art = inArt || !!el?.closest?.('.artm'); let it = 1; try { it = a.effect.getComputedTiming().iterations; } catch { /* */ }
+        out.push({ state: a.playState, endless: it === Infinity, art, what: `${el?.localName ?? '?'}.${[...(el?.classList ?? [])].slice(0, 2).join('.')} ${a.animationName ?? ''}`, host: r.host?.localName }); }
+      for (const e of r.querySelectorAll('*')) if (e.shadowRoot) roots.push([e.shadowRoot, inArt || !!e.closest('.artm')]); }
+    return out; });
+  const sum = (list) => { const e = list.filter((a) => a.endless && !a.art); return { endless: e.length, running: e.filter((a) => a.state === 'running').length, comps: [...new Set(e.map((a) => a.host).filter((h) => h !== 'family-hub-card'))].length, runningNow: e.filter((a) => a.state === 'running').slice(0, 3).map((a) => `${a.host} ${a.what}`) }; };
+  const T1 = 'batch 57, R-118 (fails on main): on Music and on the board at 7:10 am, 80 s after the last touch every endless animation in every component reads paused, and a finite one that starts then runs to its end';
+  await step(T1, async () => { const seen = {};
+    for (const [qs, time] of [['page=music&timer=0', '16:20'], ['page=planner&timer=0', '07:10']]) { const page = await open(qs, { time });
+      const at = await sum(await anims(page)); await rest(page); const s = sum(await anims(page));
+      // a finite animation that begins while the panel is idle, inside a component: it is let run, and ends
+      const fin = await page.evaluate(async () => { const q = [document.querySelector('family-hub-card').shadowRoot]; let host = null;
+        for (let r = q.shift(); r && !host; r = q.shift()) for (const e of r.querySelectorAll('*')) { if (e.shadowRoot && e.localName !== 'fh-ambient') { host = e.shadowRoot; break; } }
+        const d = document.createElement('div'); (host ?? document.body).append(d); const a = d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200 });
+        const c = document.querySelector('family-hub-card'); c._now = new Date(); c.requestUpdate(); await c.updateComplete; await new Promise((y) => setTimeout(y, 50));
+        const mid = a.playState; await new Promise((y) => requestAnimationFrame(() => setTimeout(y, 1600))); const end = a.playState; d.remove(); return { mid, end }; });
+      seen[`${qs.split('&')[0]}@${time}`] = { before: at.running, ...s, fin }; await shut(page); }
+    ok(T1, Object.values(seen).every((v) => v.before > 0 && v.comps > 0 && v.running === 0 && v.fin.mid === 'running' && v.fin.end === 'finished'), seen); });
+  const T2 = 'batch 57, R-118 (fails on main): under the screensaver, its fade-in over, no animation runs outside the screensaver itself, and the scenery plans no visitor';
+  const T3 = 'batch 57, R-118 (a guard: true on main, where nothing in a component was paused): a waking touch: 300 ms after it every endless animation runs again and the page reads opacity 1, the leaving layer still there';
+  await step(T2, async () => { const page = await open('page=planner&timer=0&idle=3&artn=3'); const at = sum(await anims(page));
+    await ahead(page, '03:10'); await page.clock.runFor(4_000); await page.waitForTimeout(500);
+    const all = await anims(page), outside = all.filter((a) => !a.art && a.state === 'running'), insideArt = all.filter((a) => a.art).length;
+    const plan = await card(page, (c) => [...c.shadowRoot.querySelectorAll('fh-ambient')].filter((a) => !a.closest('.artm')).map((a) => ({ t: a._t, quiet: a.quiet })));
+    ok(T2, (await up(page)) === 1 && outside.length === 0 && plan.length > 0 && plan.every((p) => !p.t), { up: await up(page), running: outside.length, eg: outside.slice(0, 3).map((a) => `${a.host} ${a.what}`), insideArt, plan });
+    await step(T3, async () => { const box = await page.locator('family-hub-card').boundingBox();
+      // (the leaving layer lingers 250 ms: read at once, then again at 300 ms)
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      const [leaving, op, early] = await page.evaluate(() => { const r = document.querySelector('family-hub-card').shadowRoot, n = r.querySelectorAll('.artm[data-closing]').length, o = Number(getComputedStyle(r.querySelector('.fh > .body')).opacity);
+        let run = 0; const roots = [r]; for (let x = roots.pop(); x; x = roots.pop()) { for (const a of x.getAnimations()) { let it = 1; try { it = a.effect.getComputedTiming().iterations; } catch { /* */ } if (it === Infinity && a.playState === 'running' && !a.effect?.target?.closest?.('.artm')) run++; }
+          for (const e of x.querySelectorAll('*')) if (e.shadowRoot && !e.closest('.artm')) roots.push(e.shadowRoot); } return [n, o, { running: run }]; });
+      await page.waitForTimeout(240); const s = sum(await anims(page));
+      ok(T3, at.running > 0 && early.running >= at.running && s.running >= at.running && op === 1 && leaving === 1, { before: at.running, leaving: early.running, at300: s.running, opacity: op, leavingLayer: leaving }); });
+    await shut(page); });
+  const T4 = 'batch 57, R-118 (fails on main): while a toast shows on Music, every endless animation on the page still reads paused';
+  await step(T4, async () => { const page = await open('page=music&timer=0'); await rest(page);
+    await card(page, (c) => c._say('A line for the test')); await page.waitForTimeout(600);
+    const toast = await card(page, (c) => !!c.shadowRoot.querySelector('.toast')), s = sum(await anims(page));
+    ok(T4, toast && s.endless > 0 && s.running === 0, { toast, ...s }); await shut(page); }); }
+// ---- end batch 57 ----
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

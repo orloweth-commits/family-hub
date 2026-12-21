@@ -39,6 +39,8 @@ export interface ArtHost { hass?: Hass; requestUpdate(): void }
 
 /** how long the panel waits at night when the screensaver has been switched off by day: the night level still needs it */
 const NIGHT_IDLE_MS = 3 * 60_000;
+/** (batch 57) the screensaver's slow fade-in (`afade`, 2.5 s in artCss), with a frame to spare: after it, what lies under the layer is still */
+export const ART_IN_MS = 2_600;
 /** the screen's brightness follows the light no faster than this, and by no more than this many points at a time */
 export const BRIGHT_EVERY_MS = 60_000, BRIGHT_STEP = 6;
 export interface BrightIn { /** the sun's height above the horizon, degrees (below it is negative); undefined when Home Assistant has no sun */ elevation?: number; /** the room's light in lux, when there is a reading */ lux?: number; floor?: number; ceiling?: number }
