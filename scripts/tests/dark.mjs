@@ -182,6 +182,32 @@ for (const theme of ['sea', 'sunset', 'reef', 'bush']) { const page = await open
   ok('light: the month view’s today is as it was (a fill, no ring)', l === 'none', l);
   await shut(lt); }
 
+// ---- batch 58: the record on a dark dock (R-116), and a finished event drawn as the light week draws it (R-112) ----
+{ const { png, cr, strip, lettersOf, lin } = await import(new URL('./lib/measure.mjs', import.meta.url));
+  /** The record's rim against the dock 7 px outside it: the strongest line in its first 4 px. */
+  const record = async (page) => { const b = await page.evaluate(() => { const c = document.querySelector('family-hub-card').shadowRoot.querySelector("nav.dock [data-ic='music'] .p-disc circle"); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2 }; }); if (!b) return 0;
+    const P = png(await page.screenshot()), at = (x) => strip(P, Math.round(x), Math.round(b.y) - 2, Math.round(x) + 1, Math.round(b.y) + 3), out = at(b.x - 7); return Math.max(...[0, 1, 2, 3].map((k) => cr(at(b.x + k), out))); };
+  const rims = {}; for (const [n, q] of [['sea', 'theme=sea&dark=1'], ['sunset', 'theme=sunset&dark=1'], ['reef', 'theme=reef&dark=1'], ['bush', 'theme=bush&dark=1'], ['space', 'theme=space']]) { const p = await open(`calm=1&timer=0&page=weather&${q}`); rims[n] = Number((await record(p)).toFixed(2)); await shut(p); }
+  ok('58: the dock\'s record has a rim that reads 3 to 1 on every dark dock of Glass', Object.values(rims).every((r) => r >= 3), rims);
+  const more = {}; for (const [n, q] of [['orbit', 'look=orbit'], ['light', 'theme=sea']]) { const p = await open(`calm=1&timer=0&page=weather&${q}`); if (n === 'orbit') { await p.goto(`http://localhost:${PORT}/?look=orbit&calm=1&timer=0&page=weather`); await p.waitForFunction('window.__ready === true'); await p.waitForTimeout(900); } more[n] = Number((await record(p)).toFixed(2)); await shut(p); }
+  ok('58: and on Orbit\'s; on a pale dock the record is as it was, black', more.orbit >= 3 && more.light >= 3, more);
+  // red-green colour blindness as Machado 2009 has it, on linear light
+  const CVD = [[[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]];
+  const seen = (c, m) => { const l = c.map(lin); return m.map((r) => { const v = Math.min(1, Math.max(0, r[0] * l[0] + r[1] * l[1] + r[2] * l[2])); return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); }); };
+  const got = {}; let good = true;
+  for (const th of ['sea', 'sunset', 'reef', 'bush']) { const p = await open(`calm=1&page=planner&theme=${th}&dark=1`);
+    // the two older children's colours on finished events (the sample week's finished events are mostly the parents')
+    await p.evaluate(() => { [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .ev.past')].slice(0, 4).forEach((e, i) => e.style.setProperty('--c', `var(--p-${3 + (i % 2)})`)); }); await p.waitForTimeout(700);
+    const evs = await p.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('.week .col .ev:not(.priv)')].filter((e) => e.offsetHeight).map((e, i) => { const b = e.getBoundingClientRect(), c = e.closest('.col').getBoundingClientRect(); return { past: e.classList.contains('past'), c: e.style.getPropertyValue('--c'), x: b.x, y: b.y, w: b.width, h: b.height, cx: c.x }; }));
+    const P = png(await p.screenshot()); for (const e of evs) { const col = strip(P, Math.round(e.cx + 5), Math.round(e.y + 6), Math.round(e.cx + 8), Math.round(e.y + e.h - 6)); e.bar = strip(P, Math.round(e.x + 1), Math.round(e.y + e.h / 2) - 3, Math.round(e.x + 4), Math.round(e.y + e.h / 2) + 3); e.edge = cr(e.bar, col); e.tile = cr(strip(P, Math.round(e.x + e.w - 14), Math.round(e.y + 5), Math.round(e.x + e.w - 8), Math.round(e.y + e.h - 5)), col); }
+    const words = async (cls, what) => (await lettersOf(p, `(r) => [...r.querySelectorAll('.week .ev${cls}:not(.priv) ${what}')].filter((e) => e.offsetHeight)`, { times: [3000] })).map((x) => x.ratio);
+    const pt = await words('.past', '.n'), ps = [...await words('.past', '.t'), ...await words('.past', '.w')], ct = await words(':not(.past)', '.n'), past = evs.filter((e) => e.past), next = evs.filter((e) => !e.past), min = (a) => Math.min(...a), max = (a) => Math.max(...a);
+    const a = past.find((e) => e.c.includes('--p-3')), b = past.find((e) => e.c.includes('--p-4')), pair = a && b ? [cr(a.bar, b.bar), ...CVD.map((m) => cr(seen(a.bar, m), seen(b.bar, m)))] : [0];
+    got[th] = { title: [min(pt), max(pt), min(ct)], small: min(ps), tile: [max(past.map((e) => e.tile)), min(next.map((e) => e.tile))].map((v) => +v.toFixed(2)), edge: +min(past.map((e) => e.edge)).toFixed(2), pair: pair.map((v) => +v.toFixed(2)) };
+    good &&= past.length >= 4 && next.length >= 6 && min(pt) >= 4.5 && max(pt) < min(ct) && min(ps) >= 4.5 && got[th].tile[0] < got[th].tile[1] && got[th].edge >= 3 && min(pair) >= 1.5; await shut(p); }
+  ok('58: in the dark a finished event steps back as it does in the light: its title reads (4.5) and is quieter than any coming one\'s, its tile is nearer the column\'s colour than any coming one\'s, its coloured edge stays (3 to 1), and two children\'s edges differ for eyes that do not see red from green', good, got); }
+// ---- end batch 58 ----
+
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed`);
 console.log(errs.length ? `page errors:\n${[...new Set(errs)].map((e) => ' - ' + e.slice(0, 300)).join('\n')}` : 'page errors: none');

@@ -13,10 +13,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 const errs = []; let pass = 0; const fails = [];
 const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
 // The clock is fixed, not installed: an installed clock freezes animations, and this suite is about them.
-const open = async (qs, { store = {}, look = 'obsidian', reduce = false, w = 1920, h = 1080 } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: reduce ? 'reduce' : 'no-preference' });
+const open = async (qs, { store = {}, look = 'obsidian', reduce = false, w = 1920, h = 1080, time = '16:20' } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, store);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(`${qs}: ${String(e)}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(`${qs}: ${m.text()}`); });
-  await page.clock.setFixedTime(new Date('2026-11-10T16:20:00+08:00')); await page.goto(`http://localhost:${PORT}/?look=${look}&${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(900); return page; };
+  await page.clock.setFixedTime(new Date(`2026-11-10T${time}:00+08:00`)); await page.goto(`http://localhost:${PORT}/?look=${look}&${qs}`); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(900); return page; };
 /** Run `f` in the page with every element of every shadow root. */
 const deep = (page, f, arg) => page.evaluate(`((arg) => { const all = []; const walk = (r) => { for (const e of r.querySelectorAll('*')) { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); } }; walk(document); return (${f})(all, arg); })(${JSON.stringify(arg ?? null)})`);
 /** Every animation on the page: its name, its length, how often it repeats and whether it is running. */
@@ -161,6 +161,19 @@ const WANT = { obSweepX: 14000, obFlow: 9000, obEdge: 12000, obGlint: 7000, obPu
   const s = await deep(page, (all) => { const st = all.find((e) => e.localName === 'fh-studio'); const r = st?.shadowRoot; return r ? { tiles: r.querySelectorAll('.tile, .cell').length, drawn: r.querySelectorAll('.tile svg, .tile img, .cell svg, .cell img, .tile .avwrap, .cell .avwrap').length } : null; });
   ok('and its Style Studio draws the choices, not an empty grid (batch 5)', !!s && s.tiles > 0 && s.drawn > 0, s);
   await shut(page); }
+
+// ---- batch 58 (R-116): words on a colour, and words that are done with, read at 4.5 to 1 in every look ----
+{ const { png, cr, strip, lettersOf, short } = await import(new URL('./lib/measure.mjs', import.meta.url));
+  const LK = ['glass', 'fridge', 'orbit', 'sports', 'obsidian']; const find = (sel) => `(r) => { const o = []; const w = (x) => { for (const e of x.querySelectorAll('*')) { if (e.shadowRoot) w(e.shadowRoot); if (e.matches(${JSON.stringify(sel)}) && e.getBoundingClientRect().width) o.push(e); } }; w(r); return o.slice(0, 5); }`;
+  const read = async (look, qs, sel, time) => { const page = await open(`${time ? '' : 'calm=1&'}${qs}`, { look, time }); const r = await lettersOf(page, find(sel), { times: [3000] });
+    // the letters helper reads a text at its full strength: a text drawn part see-through is weaker than it says
+    const thin = await page.evaluate(`(${find(sel)})(document.querySelector('family-hub-card').shadowRoot).filter((e) => { for (let x = e; x; x = x.parentElement) if (Number(getComputedStyle(x).opacity) < .99) return true; return false; }).length`); await shut(page);
+    return { n: r.length, low: [short(r), thin ? `${thin} see-through` : ''].flat().filter((x) => x && String(x).length).map((x) => `${look}: ${x}`), least: Math.min(...r.map((x) => x.ratio)) }; };
+  const every = async (looks, qs, sel, time) => { const out = []; for (const l of looks) out.push([l, await read(l, qs, sel, time)]); return { ok: out.every(([, r]) => r.n > 0 && !r.low.length), got: out.map(([l, r]) => `${l} ${r.n ? r.least : 'none found'}${r.low.length ? ` (${r.low.join('; ')})` : ''}`) }; };
+  { const a = await every(LK, 'page=kid&kid=1&studio=1', '.rankline .rank'), b = await every(LK, 'page=notes', '.nface'); ok('58: a rank chip and the faces on the notes: the letters read on the person\'s own colour, in every look', a.ok && b.ok, [a.got, b.got]); }
+  { const a = await every(LK, 'page=notes', ".ntick[aria-checked='true'] .nt"); ok('58: a ticked line on a note is struck out in a solid ink, not a see-through one', a.ok, a.got); }
+  { const a = await every(['sports'], 'page=notes&timer=0', '.leavecap .muted', '07:10'), b = await every(LK, 'page=music&mtab=search&find=blu', '.kind'); ok('58: Home Ground\'s leaving chip: the time to leave reads on the board; and the kind of each thing found in Music is drawn at full strength, not as one being carried', a.ok && b.ok, [a.got, b.got]); } }
+// ---- end batch 58 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ': ' + fails.join(' | ') : ''}`);
 console.log('errors:', errs.length ? errs.join('\n') : 'none');

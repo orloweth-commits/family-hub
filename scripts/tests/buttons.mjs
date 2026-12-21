@@ -179,5 +179,32 @@ console.log('errors:', errs.length ? errs.join('\n') : 'none');
     ok('61 (a guard): a mouse is never held back: a second click 220 ms later is heard (More opens, then closes)', one === 'more' && (await S(page)) === '', [one, await S(page)]); await page.context().close(); });
 }
 
+// ---- batch 58 (R-110): a quiet button, a box to type in and a switch that is off each have an edge, read from the pixels ----
+{ const { png, cr, strip } = await import(new URL('./lib/measure.mjs', import.meta.url));
+  const BTN = '.pill, .round, .quick, .scene', BOX = '.field, .sin', OFF = '.toggle, .sw';
+  /** Each control on the page: the strongest line in the first 5 px inside its top and its foot, and its fill, against the card 12 px outside it. */
+  const edges = async (page, sel) => { const els = await page.evaluate((sel) => { const out = [], seen = {}; const walk = (r) => { for (const e of r.querySelectorAll('*')) { if (e.shadowRoot) walk(e.shadowRoot);
+      if (!e.matches(sel) || e.matches('.primary, .lead, .sm, .seg *, [aria-pressed="true"], [aria-current], .ghost, [disabled]')) continue; const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 30 || b.height < 26 || b.top < 14 || b.bottom > innerHeight - 14 || cs.visibility !== 'visible') continue;
+      if (e.matches('.sw') && !(b.width < 80 && !e.querySelector('.toggle'))) continue;
+      const x = b.x + b.width / 2, y = b.y + b.height / 2; let h = document.elementFromPoint(x, y); while (h?.shadowRoot) { const k = h.shadowRoot.elementFromPoint(x, y); if (!k || k === h) break; h = k; } if (!h || !(h === e || e.contains(h) || h.contains(e))) continue;
+      const w = e.closest('[aria-checked]'), on = w ? w.getAttribute('aria-checked') === 'true' : null, key = `${r.host?.localName} ${e.className} ${on}`; if ((seen[key] = (seen[key] ?? 0) + 1) > 2) continue;
+      out.push({ n: `${(e.getAttribute('aria-label') || e.textContent || e.className).trim().replace(/\s+/g, ' ').slice(0, 18)}`, on, knob: Math.round(new DOMMatrix(getComputedStyle(e, '::after').transform).e || 0), x, t: b.top, b: b.bottom }); } }; walk(document.querySelector('family-hub-card').shadowRoot); return out; }, sel);
+    const P = png(await page.screenshot()), at = (x, y) => strip(P, Math.round(x) - 5, Math.round(y), Math.round(x) + 6, Math.round(y) + 1);
+    const side = (x, y, d) => { const o = at(x, y - 12 * d); return { line: Math.max(...[0, 1, 2, 3, 4].map((k) => cr(at(x, y + k * d), o))), own: Math.max(...[0, 1, 2, 3].map((k) => cr(at(x, y + k * d), at(x, y + 6 * d)))) }; };
+    return els.map((e) => { const a = side(e.x, e.t, 1), z = side(e.x, e.b - 1, -1); return { ...e, r: Math.max(a.line, z.line), lo: Math.min(a.line, z.line), own: Math.max(a.own, z.own) }; }); };
+  const say = (l) => l.map((e) => `${e.n} ${e.r.toFixed(2)}`).join(', ');
+  const PG = ['planner', 'home', 'groceries', 'notes', 'music&mview=list'];
+  for (const [nm, q] of [['Glass light', ['theme=sea', 'theme=sunset', 'theme=reef', 'theme=bush'].map((t) => `look=glass&${t}`)], ['Fridge door', ['look=fridge']], ['Home Ground', ['look=sports']]]) {
+    const btn = [], box = [], off = [], on = [];
+    for (const [i, base] of q.entries()) { const tag = (l) => l.map((e) => ({ ...e, n: `${q.length > 1 ? base.split('=').pop() + ' ' : ''}${e.n}` }));
+      for (const pg of i ? PG.slice(0, 2) : PG) { const p = await open(`${base}&calm=1&page=${pg}`); btn.push(...tag(await edges(p, BTN))); if (pg === 'groceries') box.push(...tag(await edges(p, BOX))); if (pg === 'home') { const s = await edges(p, OFF); off.push(...tag(s.filter((e) => e.on === false))); on.push(...tag(s.filter((e) => e.on === true))); } await p.context().close(); }
+      for (const sh of ['sheet=add', 'sheet=settings&pane=screen']) { const p = await open(`${base}&calm=1&page=planner&${sh}`); box.push(...tag(await edges(p, BOX))); await p.context().close(); } }
+    const b1 = btn.filter((e) => e.r < 1.15), b2 = box.filter((e) => e.r < 3), b3 = off.filter((e) => e.lo < 3);
+    ok(`58 ${nm}: each quiet button's edge or fill differs from its card by 1.15 to 1; a box to type in and a switch that is off by 3 to 1; an off switch's knob rests elsewhere than an on one's`, btn.length >= 12 && box.length >= 4 && off.length >= 1 && on.length >= 1 && !b1.length && !b2.length && !b3.length && Math.min(...on.map((e) => e.knob)) - Math.max(...off.map((e) => e.knob)) >= 18,
+      { buttons: btn.length, boxes: box.length, off: off.length, faint: say([...b1, ...b2, ...b3]) || 'none', least: [btn, box, off].map((l) => Math.min(...l.map((e) => e.r)).toFixed(2)) }); }
+  const lined = []; let n = 0; for (const q of ['theme=sea&dark=1', 'theme=sunset&dark=1', 'theme=reef&dark=1', 'theme=bush&dark=1', 'theme=space']) for (const pg of PG.slice(0, 2)) { const p = await open(`look=glass&${q}&calm=1&page=${pg}`); const l = (await edges(p, '.quick, .scene, .pill')); n += l.length; lined.push(...l.filter((e) => e.own > 1.08).map((e) => ({ ...e, n: `${q} ${e.n}`, r: e.own }))); await p.context().close(); }
+  ok('58 (a guard): in Glass dark and in Space the same buttons are drawn as they were: a fill, and no line round it', n >= 20 && !lined.length, say(lined) || n); }
+// ---- end batch 58 ----
+
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);
