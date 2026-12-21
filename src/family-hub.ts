@@ -656,6 +656,7 @@ export class FamilyHubCard extends LitElement {
   private _viewWas: '' | 'week' = '';
   private _ro?: ResizeObserver;
   disconnectedCallback(): void {
+    this._still.release(); // (batch 57) nothing is left still when the card is taken off the page
     this.removeEventListener('contextmenu', this._noMenu);
     super.disconnectedCallback(); this._unlockOff?.();
     this.removeEventListener('click', this._swallow, true); window.removeEventListener('pointerup', this._wakeUp, true); window.removeEventListener('pointercancel', this._wakeUp, true); this._art.dispose();
@@ -991,6 +992,8 @@ export class FamilyHubCard extends LitElement {
     const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
     this._endTimers();
     this._goHome(idleFor, idle);
+    // (batch 57) still at rest: the roots are walked again at most every 5 s (STILL_LOOK_MS), whatever the 15 s below
+    this._still.apply(this.renderRoot as ShadowRoot, this._stillMode(), Date.now());
     if (now.getSeconds() % 15) return;
     { const hc = this._config?.health, t = Date.now();
       // the wall panel tells Home Assistant it is alive; other screens stay quiet, so a phone can't make a dead panel look well
@@ -999,7 +1002,6 @@ export class FamilyHubCard extends LitElement {
       if (now.getSeconds() === 0) this._calTick++; }
     setMuted(this._config?.quiet?.mute === true && isQuiet(now, this._config?.quiet?.start ?? '20:00', this._config?.quiet?.end ?? '06:30'));
     if (!this._idle && idleFor > 60_000) this._idle = true;
-    this._still.apply(this.renderRoot as ShadowRoot, this._stillMode(), Date.now());
     const d = ymd(now);
     if (d !== this._dayKey) { this._dayKey = d; if (idleFor > idle) this._anchor = new Date(); this._fetchedKey = ''; this._refresh(); this._loadSoon(); }
   }

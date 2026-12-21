@@ -469,15 +469,17 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
         const d = document.createElement('div'); (host ?? document.body).append(d); const a = d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200 });
         const c = document.querySelector('family-hub-card'); c._now = new Date(); c.requestUpdate(); await c.updateComplete; await new Promise((y) => setTimeout(y, 50));
         const mid = a.playState; await new Promise((y) => requestAnimationFrame(() => setTimeout(y, 1600))); const end = a.playState; d.remove(); return { mid, end }; });
-      seen[`${qs.split('&')[0]}@${time}`] = { before: at.running, ...s, fin }; await shut(page); }
-    ok(T1, Object.values(seen).every((v) => v.before > 0 && v.comps > 0 && v.running === 0 && v.fin.mid === 'running' && v.fin.end === 'finished'), seen); });
+      const board = await card(page, (c) => !!c.shadowRoot.querySelector('fh-morning'));
+      seen[`${qs.split('&')[0]}@${time}`] = { before: at.running, ...s, fin, board }; await shut(page); }
+    ok(T1, Object.values(seen).every((v) => v.before > 0 && v.comps > 0 && v.running === 0 && v.fin.mid === 'running' && v.fin.end === 'finished') && seen['page=planner@07:10'].board, seen); });
   const T2 = 'batch 57, R-118 (fails on main): under the screensaver, its fade-in over, no animation runs outside the screensaver itself, and the scenery plans no visitor';
   const T3 = 'batch 57, R-118 (a guard: true on main, where nothing in a component was paused): a waking touch: 300 ms after it every endless animation runs again and the page reads opacity 1, the leaving layer still there';
-  await step(T2, async () => { const page = await open('page=planner&timer=0&idle=3&artn=3'); const at = sum(await anims(page));
+  await step(`${T2} (and ${T3})`, async () => { const page = await open('page=planner&timer=0&idle=3&artn=3'); const at = sum(await anims(page));
     await ahead(page, '03:10'); await page.clock.runFor(4_000); await page.waitForTimeout(500);
     const all = await anims(page), outside = all.filter((a) => !a.art && a.state === 'running'), insideArt = all.filter((a) => a.art).length;
     const plan = await card(page, (c) => [...c.shadowRoot.querySelectorAll('fh-ambient')].filter((a) => !a.closest('.artm')).map((a) => ({ t: a._t, quiet: a.quiet })));
-    ok(T2, (await up(page)) === 1 && outside.length === 0 && plan.length > 0 && plan.every((p) => !p.t), { up: await up(page), running: outside.length, eg: outside.slice(0, 3).map((a) => `${a.host} ${a.what}`), insideArt, plan });
+    const artMoves = all.filter((a) => a.art && a.state === 'running').length;
+    ok(T2, (await up(page)) === 1 && outside.length === 0 && artMoves > 0 && plan.length > 0 && plan.every((p) => !p.t), { up: await up(page), running: outside.length, eg: outside.slice(0, 3).map((a) => `${a.host} ${a.what}`), insideArt, artMoves, plan });
     await step(T3, async () => { const box = await page.locator('family-hub-card').boundingBox();
       // (the leaving layer lingers 250 ms: read at once, then again at 300 ms)
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -489,9 +491,21 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
     await shut(page); });
   const T4 = 'batch 57, R-118 (fails on main): while a toast shows on Music, every endless animation on the page still reads paused';
   await step(T4, async () => { const page = await open('page=music&timer=0'); await rest(page);
-    await card(page, (c) => c._say('A line for the test')); await page.waitForTimeout(600);
+    // a toast that stays longer than the 5 s between walks of the roots, so a walk happens while it shows
+    await card(page, (c) => c._say('A longer line for the test, so that it stays on the screen for a good while yet')); await page.waitForTimeout(300); await page.clock.runFor(5_500); await page.waitForTimeout(400);
     const toast = await card(page, (c) => !!c.shadowRoot.querySelector('.toast')), s = sum(await anims(page));
-    ok(T4, toast && s.endless > 0 && s.running === 0, { toast, ...s }); await shut(page); }); }
+    ok(T4, toast && s.endless > 0 && s.running === 0, { toast, ...s }); await shut(page); });
+  const T5 = 'batch 57, the break-it review (a guard: true on main; it failed on the first build, which paused and played the animations by script): after the panel has been still and touched again, a page\'s own animation-play-state rule still reaches its animations (calm mode, reduced motion, Music\'s "only while playing")';
+  await step(T5, async () => { const page = await open('page=music&timer=0'); await rest(page);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(400); const woke = await card(page, (c) => !c._idle);
+    const r = await page.evaluate(async () => { const roots = [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('*')].filter((e) => e.shadowRoot && e.localName !== 'fh-ambient').map((e) => e.shadowRoot);
+      for (const root of roots) for (const a of root.getAnimations()) { let it = 1; try { it = a.effect.getComputedTiming().iterations; } catch { /* */ }
+        if (it !== Infinity || a.playState !== 'running' || !(a instanceof CSSAnimation)) continue;
+        const el = a.effect.target, st = document.createElement('style'); st.textContent = '[data-t57] { animation-play-state: paused !important; }'; root.append(st); el.setAttribute('data-t57', '');
+        await new Promise((y) => requestAnimationFrame(() => requestAnimationFrame(y))); const ruled = a.playState; el.removeAttribute('data-t57'); st.remove();
+        await new Promise((y) => requestAnimationFrame(() => requestAnimationFrame(y))); return { host: root.host.localName, what: a.animationName, ruled, after: a.playState }; }
+      return null; });
+    ok(T5, woke && !!r && r.ruled === 'paused' && r.after === 'running', { woke, ...r }); await shut(page); }); }
 // ---- end batch 57 ----
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);

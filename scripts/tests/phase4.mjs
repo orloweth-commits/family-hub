@@ -308,10 +308,16 @@ for (const [w, h] of [[1920, 1080], [1180, 820]]) { const page = await open('loo
       header: Math.round(r.querySelector('.fh > header').getBoundingClientRect().height),
       chips: [...r.querySelectorAll('header .capsule > .cap:not([hidden])')].map((c) => ({ k: c.dataset.kind, whole: c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= r.querySelector('header .capsule').getBoundingClientRect().right + 1 })) }; });
   const rows = {};
-  for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const page = await open(`look=${look}&page=groceries`, '07:10'); rows[look] = await chip(page); await page.context().close(); }
-  ok('batch 57 (fails on main): at 1920 x 1080 the kitchen timer\'s digits are at least 59 screen px, in five looks', Object.values(rows).every((v) => v.digits >= 59), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.digits])));
-  ok('batch 57 (a guard: true on main): with the timer running and a medicine due, the timer chip and the medicine chip are both drawn whole beside the leaving clock', Object.values(rows).every((v) => ['timer', 'med'].every((k) => v.chips.find((c) => c.k === k)?.whole)), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.chips.map((c) => `${c.k}${c.whole ? '' : '(cut)'}`).join(',')])));
-  ok('batch 57 (a guard: true on main): the header keeps its height (110 screen px in Glass)', rows.glass.header === 110, Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.header]))); }
+  const lk = (l) => l === 'glass-dark' ? 'glass&dark=1' : l, LOOKS6 = ['glass', 'glass-dark', 'fridge', 'orbit', 'sports', 'obsidian'];
+  for (const look of LOOKS6) { const page = await open(`look=${lk(look)}&page=groceries`, '07:10'); rows[look] = await chip(page); await page.context().close(); }
+  // (an evening with the timer running: the next event and bin night are the chips a wider timer could push out; main's, measured on 0.38.119)
+  const eve = {}; for (const look of LOOKS6) { const page = await open(`look=${lk(look)}&page=groceries`, '17:30'); eve[look] = (await chip(page)).chips.map((c) => `${c.k}${c.whole ? '' : '(cut)'}`).join(','); await page.context().close(); }
+  console.log('batch 57 measures', JSON.stringify({ header: Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.header])), eve }));
+  ok('batch 57 (fails on main): at 1920 x 1080 the kitchen timer\'s digits are at least 59 screen px, set and drawn, in six looks', Object.values(rows).every((v) => v.digits >= 59 && v.glyph >= 59), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, `${v.digits}/${v.glyph}`])));
+  ok('batch 57 (a guard: true on main): with the timer running and a medicine due, the leaving clock, the timer chip and the medicine chip are all drawn whole', Object.values(rows).every((v) => ['leave', 'timer', 'med'].every((k) => v.chips.find((c) => c.k === k)?.whole)), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.chips.map((c) => `${c.k}${c.whole ? '' : '(cut)'}`).join(',')])));
+  const MAIN_HEAD = { glass: 110, 'glass-dark': 110, fridge: 95, orbit: 103, sports: 86, obsidian: 103 }, MAIN_EVE = Object.fromEntries(LOOKS6.map((l) => [l, 'timer,music']));
+  ok('batch 57 (a guard: true on main): the header keeps its height in every look (110 screen px in Glass)', LOOKS6.every((l) => rows[l].header === MAIN_HEAD[l]), Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.header])));
+  ok('batch 57 (a guard: true on main): at 5:30 pm with the timer running the header shows the same chips, whole, as on main', LOOKS6.every((l) => eve[l] === MAIN_EVE[l]), eve); }
 // ---- end batch 57 ----
 ok('the bundle carries its version', /0\.3\d\.\d/.test(fs.readFileSync(path.join(ROOT, 'dist', 'family-hub.js'), 'utf8')));
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
