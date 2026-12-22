@@ -20,7 +20,6 @@ import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, setOwnDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
 import { REST_FOR, keepLock, keptLock, newest, openTime, readLock, restNow, restUntil, timeNow, writeLock, type Rest, type RestLock } from './rest';
-import { countFrames, writeFrames, FRAME_MS, FRAME_WAIT_MS, type FrameReading } from './health';
 import './chat';
 import { AI_NOTE } from './chat';
 import './settings';
@@ -104,7 +103,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.38.121';
+const VERSION = '0.39.0';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -874,17 +873,6 @@ export class FamilyHubCard extends LitElement {
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
   private _musicHeld = 0;
-  /** (batch 18) the wall's frame count, asked for from the health sheet: Settings closes, 3 s pass, frames are counted for 5 s on whatever page
-   *  shows, and one line goes to the health log (health.ts). Removed at the release candidate. */
-  private async _countFrames(): Promise<void> {
-    this._sheet = '';
-    await new Promise((r) => window.setTimeout(r, FRAME_WAIT_MS));
-    const { n, gap } = await countFrames();
-    const fh = this.renderRoot.querySelector<HTMLElement>('.fh');
-    const r: FrameReading = { n, gap, page: this._page === 'planner' ? `planner (${this._view})` : this._page, look: this._lk, dark: !!fh?.hasAttribute('data-dark'), calm: !!fh?.hasAttribute('data-calm'), reduce: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, at: Date.now() };
-    let kept = false; try { kept = !!this.hass && await writeFrames(this.hass, this._config, r); } catch { /* said below */ }
-    this._say(`${Math.round(n / (FRAME_MS / 1000))} frames a second, longest gap ${gap} ms.${kept ? ' Written to the health log.' : ' It couldn’t be written to the health log.'}`, 8000);
-  }
   /** Something is playing on one of the speakers that bring the panel to Music (`music_home`; without it, any of the Music page's own speakers: its room list, the configured players, the main player), the TV's sound aside. */
   private _musicPlaying(): boolean {
     const h = this.hass; if (!h) return false;
@@ -2801,7 +2789,7 @@ export class FamilyHubCard extends LitElement {
   private _sheetView(s: Sheet, out: boolean): TemplateResult | typeof nothing {
     if (!s) return nothing;
     const close = () => { this._sheet = ''; };
-    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-frames=${() => void this._countFrames()} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
+    if (s === 'settings') return html`<fh-settings .hass=${this.hass} .config=${this._config} .cals=${this._calsFor()} .version=${VERSION} ?data-closing=${out} @close=${close} @fh-config=${(e: CustomEvent<FamilyHubConfig>) => this.setConfig(e.detail)}
       @pin=${(e: CustomEvent<{ reason: string; run: () => void; cancel?: () => void; strict?: boolean; sheet?: string }>) => { this._pinAsk = { ...e.detail }; }}></fh-settings>`;
     if (s === 'add') return html`<fh-add-event .hass=${this.hass} .calendars=${this._config.calendars ?? []} .defaultCal=${this._config.add_calendar ?? ''} .edit=${this._editEv} .scope=${this._editEv ? this._editScope : ''} .places=${this._config.address_search !== false}
       ?data-closing=${out} @click=${() => this._closeOutside('add', close)} @close=${close} @saved=${(e: CustomEvent<string>) => { const was = this._editEv; if (this._sheet === 'add') close(); this._say(was ? (e.detail.startsWith('!') ? `The new one was added, but the old “${was.title}” could not be removed. Please delete it by hand.` : `Changed: ${e.detail}`) : `Added: ${e.detail}`, was && e.detail.startsWith('!') ? 10000 : undefined); this._fetchedKey = ''; this._refresh(); void this._loadSoon(); }}
