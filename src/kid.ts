@@ -142,7 +142,7 @@ export class FhKid extends LitElement {
     @media (max-height: 700px) { :host([data-shape='wide']:not([data-n3])) .hero { gap: 6px; padding-top: 10px; padding-bottom: 10px; } }
     .hero::before { content: ''; position: absolute; inset: -40% -20% auto; height: 70%; background: radial-gradient(closest-side, color-mix(in srgb, var(--kid) 45%, transparent), transparent); pointer-events: none; }
     .name { font-size: var(--fs-6); font-weight: var(--w-heavy, 800); line-height: 1; min-width: 0; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
-    .rank { padding: 6px 12px; border-radius: 999px; background: var(--kid); color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: .02em; }
+    .rank { padding: 6px 12px; border-radius: 999px; background: var(--kid); color: var(--on-person, #fff); font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: .02em; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
     .stat { border-radius: 18px; background: var(--chip); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; position: relative; }
     .stat b { font-family: 'Bricolage Grotesque', sans-serif; font-size: var(--fs-5); font-weight: var(--w-heavy, 800); line-height: 1; font-variant-numeric: tabular-nums; }

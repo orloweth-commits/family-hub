@@ -116,7 +116,7 @@ export class FhStudio extends LitElement {
     .swmore { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); white-space: nowrap; }
     /* his rank lives here, where it pays off, under the studio's title */
     .rankline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); }
-    .rankline .rank { padding: 4px 10px; border-radius: 999px; background: var(--kid); color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: .02em; }
+    .rankline .rank { padding: 4px 10px; border-radius: 999px; background: var(--kid); color: var(--on-person, #fff); font-size: var(--fs-2); font-weight: var(--w-heavy, 800); letter-spacing: .02em; }
     .new { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 999px; background: #14141a; color: #fff; font-size: var(--fs-2); font-weight: var(--w-heavy, 800); }
     /* a painted character: his picture, and what he has chosen that is not painted yet */
     :host([data-dark]) .tile .emo { filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #fff); }

@@ -109,6 +109,8 @@ export const styles = css`
   .label { font-size: var(--fs-2); font-weight: var(--w-semi, 600); color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
   .pill { height: 44px; padding: 0 14px; border-radius: 999px; background: var(--chip); font-size: var(--fs-2); font-weight: var(--w-semi, 600); display: inline-flex; align-items: center; gap: 6px; }
   .round { width: 44px; height: 44px; border-radius: 50%; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }
+  /* a quiet button keeps an edge where its fill is the card's own white (R-110). No weight at all, so every ring, outline and look that says something else about the button still wins */
+  :where(.pill, .round, .quick, .scene):where(:not(.primary, .lead, .sm, [aria-pressed='true'], .stage *)) { box-shadow: var(--quiet-edge, none); }
   .primary { background: var(--primary); color: var(--on-primary); }
   .avatar { border-radius: 50%; color: var(--on-person); font-weight: var(--w-bold, 700); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   svg.i { width: var(--s, 22px); height: var(--s, 22px); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
@@ -499,7 +501,7 @@ export const styles = css`
   .nown .field { flex: 1; }
   .nown .pill { height: 48px; padding: 0 22px; }
   /* a text field on the card's own sheets (a note, a dinner): the same shape as Ask's and Add event's; a look with an underline keeps it */
-  :host(family-hub-card) .field { min-width: 0; height: 48px; border-radius: 14px; background: var(--chip-strong); border: 0; padding: 0 16px; font: inherit; font-size: var(--fs-3); font-weight: var(--w-semi, 600); color: var(--ink); outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink2) 48%, transparent); }
+  :host(family-hub-card) .field { min-width: 0; height: 48px; border-radius: 14px; background: var(--chip-strong); border: 0; padding: 0 16px; font: inherit; font-size: var(--fs-3); font-weight: var(--w-semi, 600); color: var(--ink); outline: none; box-shadow: var(--field-edge, inset 0 0 0 2px color-mix(in srgb, var(--ink2) 48%, transparent)); }
   :host(family-hub-card) .field::placeholder { font-weight: var(--w-semi, 600); }
   :host(family-hub-card) .field:focus-visible { box-shadow: inset 0 0 0 2.5px var(--primary); }
   .morebtn { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 16px; border-radius: 20px; background: var(--chip); text-align: left; }
@@ -558,17 +560,17 @@ export const styles = css`
   .tcard[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--primary); background: var(--sel-bg); color: var(--sel-ink); }
   /* ---- dark mode (Glass): what the theme's variables cannot reach by themselves ---- */
   /* a person's colour on an event: the colour itself, lifted a little and then taken down to a mid-deep tone, not mixed into the panel's tint. Teal stays teal on a plum panel and on a teal one,
-     Family stays a neutral slate, and every event still to come is lighter than its day's column (only a past one sits below it). A past event keeps its hue at a third of the strength, its bar still the person's colour, its words in the second ink. */
+     Family stays a neutral slate, and every event still to come is lighter than its day's column (only a past one sits level with it). */
   :host([data-dark]) .fh .ev { background: color-mix(in oklab, color-mix(in srgb, var(--c) 78%, #fff) 62%, var(--ring-halo)); border-left-color: color-mix(in srgb, var(--c) 72%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--c) 55%, #fff) 46%, transparent); }
-  /* a past event sinks below its column and keeps its hue, its bar and a hairline of the person's colour */
-  /* (4e, backlog 117) the person's own hue taken down in lightness and a little in chroma, not mixed towards the panel, so a past pink and a past orange stay two colours on Sunset's plum (the mix is the fallback) */
-  :host([data-dark]) .fh .ev.past { background: color-mix(in oklab, var(--c) 34%, var(--ring-halo)); background: oklch(from var(--c) calc(l * .5) calc(c * .5) h); border-left-color: color-mix(in srgb, var(--c) 80%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--c) 55%, #fff) 34%, transparent); }
+  /* a finished event is drawn as the light week draws it (R-112): its tile falls back to the column's own colour with a breath of the person's, its words step down, and the coloured edge stays to say whose it was.
+     The edge's lightness goes by the hue: the cool colours (teal, blue) a step lighter than the warm ones (orange, pink), so two people's edges differ by more than their hue, for anyone who does not see red from green */
+  :host([data-dark]) .fh .ev.past { background: color-mix(in srgb, var(--c) 10%, var(--chip-soft)); border-left-color: color-mix(in srgb, var(--c) 72%, #fff); box-shadow: none; }
   /* the next event keeps its ring (the theme's own colour), as the chip in the top bar names it */
   :host([data-dark]) .fh .ev.next { box-shadow: inset 0 0 0 2.5px var(--primary); }
-  :host([data-dark]) .fh .ev.past :is(.t, .w, .n, .content, span, b) { color: var(--ink2); }
+  :host([data-dark]) .fh .ev.past :is(.t, .w, .n, .content, span, b), :host([data-dark]) .fh .dayrow.past :is(.content, .muted) { color: color-mix(in srgb, var(--ink2) 87%, var(--ring-halo)); }
   :host([data-dark]) .fh .dayrow { background: color-mix(in oklab, color-mix(in srgb, var(--c, transparent) 78%, #fff) 56%, var(--ring-halo)); border-left-color: color-mix(in srgb, var(--c, transparent) 72%, #fff); }
-  :host([data-dark]) .fh .dayrow.past { background: color-mix(in oklab, var(--c, transparent) 32%, var(--ring-halo)); border-left-color: color-mix(in srgb, var(--c, transparent) 80%, #fff); }
-  :host([data-dark]) .fh .dayrow.past :is(.content, .muted) { color: var(--ink2); }
+  :host([data-dark]) .fh .dayrow.past { background: color-mix(in srgb, var(--c, transparent) 10%, transparent); border-left-color: color-mix(in srgb, var(--c, transparent) 72%, #fff); }
+  @supports (color: oklch(from red calc(l + .08 * cos((h - 215) * 1deg)) c h)) { :host([data-dark]) .fh :is(.ev, .dayrow).past { border-left-color: oklch(from color-mix(in srgb, var(--c, transparent) 72%, #fff) calc(.74 + .09 * cos((h - 215) * 1deg)) c h); } }
   /* today's column is marked by its ring and its date, not by a lift: every event still to come on it stays lighter than the column, as on the other days */
   :host([data-dark]) .fh .col.today { background: var(--chip-soft); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 62%, transparent); }
   /* in the dark a ring means "chosen" and nothing else: a chip that is not chosen, and an outlined button, keep only a hairline */
@@ -620,7 +622,7 @@ export const styles = css`
   :host([data-shape='tall']) .setpair, :host([data-n2]) .setpair { grid-template-columns: 1fr; }
   .setlabel { display: flex; flex-direction: column; line-height: 1.25; font-size: var(--fs-3); }
   .setlabel .muted { font-size: var(--fs-2); font-weight: 500; }
-  .opt .sw { width: 46px; height: 28px; border-radius: 14px; background: var(--track); position: relative; flex-shrink: 0; transition: background-color var(--m-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink2) 50%, transparent); }
+  .opt .sw { width: 46px; height: 28px; border-radius: 14px; background: var(--track); position: relative; flex-shrink: 0; transition: background-color var(--m-2); box-shadow: var(--field-edge, inset 0 0 0 1.5px color-mix(in srgb, var(--ink2) 50%, transparent)); }
   .opt[aria-checked='true'] .sw { box-shadow: none; }
   .opt .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform var(--mt-2); }
   .opt[aria-checked='true'] .sw { background: var(--ok); }

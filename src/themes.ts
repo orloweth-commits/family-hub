@@ -22,6 +22,16 @@ export const THEMES: ThemeDef[] = [
 /** Person colours stay the same in every theme so each child is always recognisable. Each theme keeps its own `--p-family`, dark enough for the white initial on it. */
 const PEOPLE: Record<string, string> = { '--p-1': '#2563eb', '--p-2': '#db2777', '--p-3': '#0f766e', '--p-4': '#c2410c', '--p-5': '#7c3aed', '--on-person': '#ffffff' };
 for (const t of THEMES) Object.assign(t.vars, PEOPLE);
+/**
+ * Edges (batch 58, R-110). `--quiet-edge` is the line round a button that is not the page's one action; `--field-edge` is the stronger line, in the muted ink, round a box to type in and a switch that is off.
+ * Both are whole shadows, and both are given in every set: the pale sets need them (their buttons and their cards are the same white), the dark sets and Space draw their edges with their fills.
+ * `initial` leaves `--field-edge` with no value, so each box keeps the line it had. Dark sets are laid over the light ones, so what the light ones say is unsaid here.
+ */
+const EDGES = { '--quiet-edge': 'inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 18%, transparent)', '--field-edge': 'inset 0 0 0 1.5px var(--ink3)' };
+const NO_EDGES = { '--quiet-edge': 'none', '--field-edge': 'initial' };
+/** The dock's record is a black disc: on a dark dock it wears a rim (R-116). */
+const REC_RIM = '#94a1bd';
+for (const t of THEMES) Object.assign(t.vars, t.id === 'space' ? { ...NO_EDGES, '--rec-rim': REC_RIM } : { ...EDGES, '--rec-rim': 'none' });
 
 /**
  * Dark mode: each light theme after dark (Space needs none). The same keys as Space, so every page that reads the theme's variables follows.
@@ -39,7 +49,7 @@ const DARK: Partial<Record<ThemeId, { vars: Record<string, string>; dim: string 
   // Gum trees against a night sky: eucalypt greens sink to charcoal, the red dirt holds a low campfire warmth.
   bush: { dim: 'radial-gradient(circle at 50% 96%, rgba(255,150,60,0.16) 0%, rgba(255,150,60,0) 38%), linear-gradient(to bottom, rgba(10,20,24,0.72) 0%, rgba(12,24,18,0.67) 44%, rgba(24,16,10,0.70) 62%, rgba(18,10,6,0.74) 100%)', vars: { '--ring-halo': '#0c130e', '--ink': '#f3f4e8', '--ink2': '#e0e4d3', '--ink3': '#bac1ad', '--glass': 'rgba(17,25,20,0.62)', '--glass-line': 'rgba(226,236,200,0.15)', '--shadow': '0 12px 32px rgba(4,8,4,0.45)', '--chip': 'rgba(88,110,82,0.54)', '--chip-strong': 'rgba(104,126,94,0.64)', '--chip-soft': 'rgba(88,110,82,0.32)', '--chip-faint': 'rgba(88,110,82,0.16)', '--track': 'rgba(230,238,205,0.20)', '--primary': '#b7dc84', '--on-primary': '#16260a', '--accent': '#e8a07a', '--ok': '#62d2a2', '--p-family': '#5c675b', '--danger': '#ff9080', '--ink-done': '#c4cab4', '--wet': '#a6cdf0', '--on-ok': '#10260c', '--on-danger': '#300a05', '--sel-bg': '#576b42', '--sel-ink': '#f3f4e8', '--sel-ring': 'inset 0 0 0 2px #b7dc84', '--mat': '#26321f', '--mat-lip': '#43523a', '--mat-ink': '#e6e8da' } },
 };
-for (const t of THEMES) { const d = DARK[t.id]; if (d) { t.dark = d.vars; t.dim = d.dim; } }
+for (const t of THEMES) { const d = DARK[t.id]; if (d) { t.dark = { ...d.vars, ...NO_EDGES, '--rec-rim': REC_RIM }; t.dim = d.dim; } }
 
 const DIM = 'linear-gradient(rgba(8,12,22,.66), rgba(8,12,22,.74))';
 export const themeById = (id: string): ThemeDef => THEMES.find((t) => t.id === id) ?? THEMES[0];

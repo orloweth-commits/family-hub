@@ -372,7 +372,7 @@ export const LOOKS: LookDef[] = [
     options: [{ id: 'hand', label: 'Writing on notes and lists', off: 'Print', on: 'Handwriting', onStyle: "font-family:'Caveat','Fredoka',sans-serif;font-size:var(--fs-4);font-weight:700", hint: 'Print is easier to read from across the room.' }],
     vars: {
       ...PEOPLE,
-      '--ink': '#26272b', '--ink2': '#4c4a45', '--ink3': '#66625b', '--ground': '#e4eaec', '--paper': '#ffffff', '--note': '#fff6c4', '--note-today': '#ffe45c',
+      '--ink': '#26272b', '--field-edge': 'inset 0 0 0 2px var(--ink)', '--ink2': '#4c4a45', '--ink3': '#66625b', '--ground': '#e4eaec', '--paper': '#ffffff', '--note': '#fff6c4', '--note-today': '#ffe45c',
       '--rule': '#b9d0e6', '--margin': '#f2a7a7', '--magnet': '#fbf8f0', '--danger': '#b8261f', '--ink-done': '#5c5852', '--wet': '#1f5f99',
       '--glass': 'var(--paper)', '--glass-line': 'transparent', '--shadow': '0 5px 8px rgba(0,0,0,.16)',
       '--chip': 'rgba(38,39,43,.07)', '--chip-strong': 'var(--paper)', '--chip-soft': 'rgba(38,39,43,.045)', '--chip-faint': 'rgba(38,39,43,.02)', '--track': 'rgba(38,39,43,.16)',
@@ -400,7 +400,7 @@ export const LOOKS: LookDef[] = [
     vars: {
       // same hue per person as every other look, lifted for a dark ground
       '--p-1': '#7cb7ff', '--p-2': '#ff8fb1', '--p-3': '#6ee7c0', '--p-4': '#ff9f6b', '--p-5': '#c9a7ff', '--p-family': '#cbd5e1', '--on-person': '#0a0f1e',
-      '--ink': '#e8ecf7', '--ink2': '#b4bcd6', '--ink3': '#98a2c2', '--ground': '#0a0f1e', '--danger': '#ff8a7a', '--ink-done': '#b9c1da', '--wet': '#8fcbff', '--on-danger': '#0a0f1e',
+      '--rec-rim': '#94a1bd', '--ink': '#e8ecf7', '--ink2': '#b4bcd6', '--ink3': '#98a2c2', '--ground': '#0a0f1e', '--danger': '#ff8a7a', '--ink-done': '#b9c1da', '--wet': '#8fcbff', '--on-danger': '#0a0f1e',
       '--glass': '#121a31', '--glass-line': 'rgba(255,255,255,.12)', '--shadow': 'none', '--ctl-line': 'rgba(255,255,255,.44)',
       '--chip': 'rgba(255,255,255,.09)', '--chip-strong': 'rgba(255,255,255,.17)', '--chip-soft': 'rgba(255,255,255,.05)', '--chip-faint': 'rgba(255,255,255,.025)', '--track': 'rgba(255,255,255,.28)', '--on-ok': '#0a0f1e',
       // ink-filled = an action; yellow = now / current; mint = done
@@ -422,7 +422,7 @@ export const LOOKS: LookDef[] = [
       ...PEOPLE, '--p-family': '#3f4b45',
       // match day: a pale clubhouse wall, white boards, charcoal ink. Hi-vis yellow is filled in for ACTION only (the one hero button on a page or sheet);
       // anything that is merely current or chosen (today, the room that is playing, the next job, a picked chip, this page in the dock) is marked in ink: a dark fill or a dark outline
-      '--ink': '#14201a', '--ink2': '#44524a', '--ink3': '#5c6961', '--ink-done': '#44524a', '--ground': '#ecefe6', '--panel': '#ffffff', '--panel2': '#f2f5ec', '--line': '#c3cdbf', '--track': '#d3dbce',
+      '--ink': '#14201a', '--field-edge': 'inset 0 0 0 2px var(--ink)', '--ink2': '#44524a', '--ink3': '#5c6961', '--ink-done': '#44524a', '--ground': '#ecefe6', '--panel': '#ffffff', '--panel2': '#f2f5ec', '--line': '#c3cdbf', '--track': '#d3dbce',
       '--hi': '#ffd60a', '--wash': '#fff6c4', '--edge': '#14201a', '--sel': '#14201a', '--on-sel': '#ffffff',
       '--ok': '#17703a', '--ok-wash': '#ddf0e2', '--on-ok': '#ffffff', '--danger': '#b42318', '--danger-wash': '#fbe4e1', '--on-danger': '#ffffff', '--wet': '#1f5f99',
       '--turf': '#2a7541', '--turf2': '#25693a', '--mow1': '#e1ecd8', '--mow2': '#ebf2e4', '--chalk': '#ffffff', '--board': '#17211c', '--tile': '#0a100d', '--board-ink': '#f4f6ee', '--board-ink2': '#b9c4bb', '--board-line': 'transparent',
@@ -545,6 +545,7 @@ const GLASS = `
   @G[data-shape='wide'] .cap:not(.hot):not(.ok):not([data-warm]) { background: var(--chip); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
   @G[data-shape='wide'] .right::before { content: ''; order: 3; flex: none; align-self: stretch; width: 1.5px; margin: 8px 0; border-radius: 1px; background: var(--track); }
   @G[data-shape='wide'] .right > .glass { background: var(--chip); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
+  @G[data-shape='wide'] .right > button.glass.round { box-shadow: var(--quiet-edge, none); }
   @G[data-shape='wide'] .right > .weather { background: transparent; padding: 0 12px 0 4px; }
   /* the page sits inside the frame: one panel of the bars' own material runs from the top bar to the bottom bar, and the page's cards are set into it, their outer edges in line with the bars' (the page loses no room to the frame: the bars and the panel take only what the old gaps did) */
   /* (4e, backlog 7) the page's cards are set into the panel with the same 8 px of it showing all round, so a card's rounded corner never leaves a wedge of the panel against the frame's straight side;
@@ -844,7 +845,7 @@ const FRIDGE = `
   @F .dev.on .dicon { background: #ffd23f; color: #5b3a00; box-shadow: 0 2px 3px rgba(0,0,0,.25), inset 0 -2px 0 rgba(0,0,0,.14), 0 0 0 4px rgba(255,210,63,.4); }
   @F .toggle { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); }
   @F .toggle[aria-checked='true'], @F [aria-checked='true'] > .toggle { background: var(--ok); }
-  @F .scene { background: var(--magnet); border-radius: 10px; box-shadow: 0 4px 0 #b9b2a2, 0 6px 6px rgba(0,0,0,.18); font-weight: 600; }
+  @F .scene { background: var(--magnet); border-radius: 10px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent), 0 4px 0 #b9b2a2, 0 6px 6px rgba(0,0,0,.18); font-weight: 600; }
 
   /* doodle: paint-pot magnets, and finished pictures taped up as polaroids */
   @F .pad { border-radius: 2px; }
@@ -1269,6 +1270,9 @@ const SPORTS = `
   @S .cap.hot { background: var(--danger); color: var(--on-danger); }
   @S .cap[data-warm] { background: #f5b301; color: #2a1a00; box-shadow: none; }
   @S .cap.ok { background: var(--ok-wash); color: var(--ok); }
+  /* the quieter words on a chip are the board's quieter ink; on a coloured chip, the chip's own */
+  @S .cap .muted { color: var(--board-ink2); }
+  @S .cap.hot .muted, @S .cap.ok .muted, @S .cap[data-warm] .muted { color: inherit; }
   /* the weather chip is the pitch report */
   @S .weather { border-radius: 12px; height: 56px; padding: 0 12px; gap: 10px; background: var(--panel); }
   @S .badge { border-radius: 6px; background: var(--panel2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); font-family: 'Outfit', sans-serif; font-weight: 700; font-size: var(--fs-2); }

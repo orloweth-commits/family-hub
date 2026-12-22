@@ -418,7 +418,7 @@ export class FhNotes extends LitElement {
     .nwho { display: flex; align-items: center; gap: 6px; font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: #4a4436; flex-wrap: wrap; }
     .nto { opacity: .7; }
     .npinned { margin-left: auto; }
-    .nface { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c); color: #fff; font-weight: var(--w-heavy, 800); font-size: var(--fs-1); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+    .nface { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c); color: var(--on-person, #fff); font-weight: var(--w-heavy, 800); font-size: var(--fs-1); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
     .ntitle { margin: 0; font-size: var(--fs-4); line-height: 1.15; overflow-wrap: anywhere; }
     .ntext { margin: 0; font-size: var(--fs-3); line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
     .nitems, .eitems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -429,7 +429,7 @@ export class FhNotes extends LitElement {
     .ntick:hover { background: rgba(0,0,0,.05); }
     .nbox { width: 26px; height: 26px; border-radius: 7px; box-shadow: inset 0 0 0 2.5px #5f5642; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255,255,255,.5); }
     .ntick[aria-checked='true'] .nbox { background: #2f8a4a; box-shadow: none; color: #fff; }
-    .ntick[aria-checked='true'] .nt { text-decoration: line-through; opacity: .55; }
+    .ntick[aria-checked='true'] .nt { text-decoration: line-through; color: #5f5642; }
     .nt { overflow-wrap: anywhere; }
     .nmore { font-size: var(--fs-1); color: #6a624e; padding-left: 42px; }
     .ncount { font-size: var(--fs-1); font-weight: var(--w-bold, 700); color: #4a4436; }
@@ -456,7 +456,7 @@ export class FhNotes extends LitElement {
     .round.sm { width: 44px; height: 44px; background: transparent; }
     .nbody { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
     .npaper { background: var(--paper); color: #26221a; border-radius: 8px 8px 20px 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 24px -16px rgba(0,0,0,.5); }
-    .nfield { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; background: rgba(255,255,255,.65); color: #26221a; padding: 12px 14px; font: inherit; font-size: var(--fs-3); min-height: 52px; outline: none; }
+    .nfield { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; background: rgba(255,255,255,.65); color: #26221a; padding: 12px 14px; font: inherit; font-size: var(--fs-3); min-height: 52px; outline: none; box-shadow: inset 0 0 0 1.5px #6a624e; }
     .nfield.multi { min-height: 150px; resize: none; line-height: 1.35; }
     .nfield[data-on] { box-shadow: 0 0 0 3px #26221a; }
     .eitems li { display: flex; align-items: center; gap: 4px; }
@@ -502,7 +502,8 @@ export class FhNotes extends LitElement {
     :host([data-look='obsidian']) .nwho, :host([data-look='obsidian']) .ncount, :host([data-look='obsidian']) .nmore, :host([data-look='obsidian']) .etpl .label { color: #b9b2a3; }
     :host([data-look='obsidian']) .nbox { box-shadow: inset 0 0 0 2px #8b8577; background: transparent; }
     :host([data-look='obsidian']) .nchip { background: rgba(255,255,255,.08); color: #ece8df; }
-    :host([data-look='obsidian']) .nfield { background: rgba(255,255,255,.06); color: #ece8df; }
+    :host([data-look='obsidian']) .nfield { background: rgba(255,255,255,.06); color: #ece8df; box-shadow: none; }
+    :host([data-look='obsidian']) .ntick[aria-checked='true'] .nt { color: #aaa394; }
     :host([data-look='obsidian']) .nfield[data-on] { box-shadow: 0 0 0 2px var(--accent); }
     :host([data-look='obsidian']) .etpl .pill { background: rgba(255,255,255,.08); color: #ece8df; }
     :host([data-dark]:not([data-look='obsidian'])) .note { box-shadow: 0 14px 24px -14px rgba(0,0,0,.8); }
