@@ -20,7 +20,10 @@ const ahead = async (page, t) => { await page.clock.fastForward(t); await page.w
 const calls = (page, re) => page.evaluate((src) => (window.__calls ?? []).filter((c) => new RegExp(src).test(c)), re);
 const shut = (page) => page.context().close();
 const D = (page, f) => page.evaluate(`(${f})(document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'))`);
-const pad = (page) => D(page, (d) => { const r = d.shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+const padNow = (page) => D(page, (d) => { const r = d.shadowRoot.querySelector('canvas.paint').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+// (0.39.0) the page rises in, so a paper measured straight after opening moves 19 to 30 px afterwards: a page's first measure waits for it to stop
+const rested = new WeakSet();
+const pad = async (page) => { if (!rested.has(page)) { rested.add(page); await page.waitForTimeout(1500); let a = JSON.stringify(await padNow(page)); for (let i = 0; i < 20; i++) { await page.waitForTimeout(150); const b = JSON.stringify(await padNow(page)); if (a === b) break; a = b; } } return padNow(page); };
 const px = (page, x, y) => page.evaluate(([x, y]) => { const d = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-doodle'), c = d.shadowRoot.querySelector('canvas.paint'), r = c.getBoundingClientRect(); const v = c.getContext('2d').getImageData(Math.round((x - r.x) * c.width / r.width), Math.round((y - r.y) * c.height / r.height), 1, 1).data; return [...v]; }, [x, y]);
 const line = async (page, x0, y0, x1, y1) => { await page.mouse.move(x0, y0); await page.mouse.down(); for (let i = 1; i <= 12; i++) await page.mouse.move(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12); await page.mouse.up(); };
 

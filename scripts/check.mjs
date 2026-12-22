@@ -114,7 +114,7 @@ const RULES = [
   { suite: 'health', when: src(`health|watchdog|house|settings|trust|voice|online|types`) },
   { suite: 'obsidian', when: src(`${LOOKS}|art|avatar|music|musicviews|scenes/obsidian|${SHELL}`) },
   // the advisory audit (Dec 2026): its core, about three minutes, on any change to the card; the full matrix (about an hour) under --full.
-  // It reports and compares with its last run and fails nothing
+  // It reports and compares with its last run; only what its GATES names fails (0.39.0: a control under 72 px on the youngest's page)
   { suite: 'a11y', when: /^(src\/|scripts\/tests\/lib\/(measure|states)\.mjs$)/, fullEnv: { A11Y: 'full' } },
 ];
 // the fit check walks pages, so it is narrowed to the pages the changed files draw; the shared styles and looks mean every page
@@ -126,7 +126,8 @@ const PAGES = [
   [src('music|musicviews|ma'), ['music', 'music&mview=scene', 'music&mview=dial', 'music&mview=desk', 'music&mview=cables', 'music&mview=list', 'music&mtab=shelves', 'music&mtab=juke&juke=1', 'music&mtab=radio', 'music&mtab=call', 'music&mtab=next']],
   [src('settings'), ['planner&sheet=settings&pane=children', 'planner&sheet=settings&pane=rewards', 'planner&sheet=settings&pane=house', 'planner&sheet=settings&pane=screen', 'planner&sheet=settings&pane=music', 'planner&sheet=settings&pane=pictures&artn=3', 'planner&sheet=settings&pane=people', 'planner&sheet=settings&pane=info', 'planner&sheet=settings&pane=health&trust=1&digest=two&approve=1&voice=1&health=1', 'planner&sheet=settings&pane=pin', 'planner&sheet=settings&pane=morning', 'planner&sheet=settings&pane=medicines', 'planner&sheet=settings&pane=advanced']],
   [src('groceries'), ['groceries', 'groceries&long=1']], [src('doodle'), ['doodle']], [src('weather|radar'), ['weather']], [src('home'), ['home']],
-  [src('morning'), ['morning@07:10']], [src(`notes|${SHELL}`), ['notes']], [src(`holiday|notes|${SHELL}`), ['planner&house=1&trip=1@2026-11-14T16:20']], // (the dock and the holiday card on the rail are drawn by the shell) [src('chat'), ['planner&sheet=chat']], [src('addevent|repeat'), ['planner&sheet=add']], [src('artmode|artlib'), ['planner&art=1&artn=3']],
+  [src('morning'), ['morning@07:10']], [src(`notes|${SHELL}`), ['notes']], [src(`holiday|notes|${SHELL}`), ['planner&house=1&trip=1@2026-11-14T16:20']], /* (the dock and the holiday card on the rail are drawn by the shell) */
+  [src('chat'), ['planner&sheet=chat']], [src('addevent|repeat'), ['planner&sheet=add']], [src('artmode|artlib'), ['planner&art=1&artn=3']],
 ];
 // every test file is a suite in RULES or one of the tools that are not suites; a suite named in RULES has its file
 const TOOLS = ['clearance', 'audit', 'deep', 'inventory'], files = fs.readdirSync(T).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));

@@ -106,7 +106,7 @@ const again = async (page) => { await S(page, (s) => s.shadowRoot.querySelector(
   ok('last night’s snapshot', /^Points and the jar copied last night \(2026-11-10\)\.$/.test((await row(page, 'snap')).words), await row(page, 'snap'));
   const scr = await row(page, 'screen');
   ok('this screen: its own name and when its page loaded', /^Called [a-z0-9]{4}\. This page loaded at 4:20\s?pm/.test(scr.words), scr);
-  ok('this build: its version, loaded from Home Assistant', /^0\.38\.\d+ \(\/dist\/family-hub\.js\), loaded from Home Assistant\.$/.test((await row(page, 'build')).words), await row(page, 'build'));
+  ok('this build: its version, loaded from Home Assistant', /^0\.\d+\.\d+ \(\/dist\/family-hub\.js\), loaded from Home Assistant\.$/.test((await row(page, 'build')).words), await row(page, 'build'));
   ok('no newer build waiting', (await row(page, 'next')).words === 'None waiting: this is the build the dashboard names.');
   ok('no reload yet, and the watchdog has nothing to do', (await row(page, 'reload')).words === 'It has not needed to reload itself.' && (await row(page, 'watch')).words === 'Watching: nothing to do.');
   const log = r.filter((x) => x.id.startsWith('log:'));
@@ -261,27 +261,10 @@ for (const [label, qs, w, h] of [['glass, wall', 'look=glass', 1920, 1080], ['gl
   await page.context().close();
 }
 
-// (batch 18, from R-119) the wall's frame count: a press on the health sheet closes Settings, waits 3 s, counts frames for 5 s, and writes one line
-const frameLines = (page) => page.evaluate(async () => { const c = document.querySelector('family-hub-card'), l = c._config.health?.log ?? c._config.health?.use_log;
-  return ((await c.hass.callWS({ type: 'todo/item/list', entity_id: l })).items ?? []).filter((i) => /^\d{4}-\d{2}-\d{2} [a-z0-9]{4} frames at /.test(i.summary)).map((i) => ({ s: i.summary, d: i.description })); });
-const countOnce = async (page) => { await health(page); await page.locator('family-hub-card fh-settings [data-act="frames"]').click({ timeout: 3000 }).catch(() => {}); await run(page, 9500); };
-{ const page = await open(`${WIRED}&wall=1&page=planner`);
-  await countOnce(page);
-  const L = await frameLines(page), d = (() => { try { return JSON.parse(L[0]?.d ?? '{}'); } catch { return {}; } })();
-  const closed = await page.evaluate(() => document.querySelector('family-hub-card')._sheet === '');
-  ok('batch 18: on the wall one press closes Settings and writes one reading: the count, the longest gap, the page, the look, light or dark, calm and reduced motion',
-    closed && L.length === 1 && /frames at \d\d:\d\d: \d+ in 5 s \(\d+ a second\), longest gap \d+ ms, on planner \(week\) \([a-z-]+, (light|dark)/.test(L[0].s) && d.k === 'frames' && typeof d.calm === 'boolean' && typeof d.reduce === 'boolean' && d.n > 0, { closed, L });
-  await page.context().close(); }
-{ const page = await open(`${WIRED}&page=planner`);
-  await health(page); await settled(page);
-  const none = await page.locator('family-hub-card fh-settings [data-act="frames"]').count() === 0 && await page.locator('family-hub-card fh-settings .hrow[data-row="frames"]').count() === 0;
-  await page.context().close();
-  const wall = await open(`${WIRED}&wall=1&page=planner`);
-  for (let i = 0; i < 10; i++) await countOnce(wall);
-  await health(wall); await settled(wall);
-  const words = await wall.locator('family-hub-card fh-settings .hrow[data-row="frames"]').innerText().catch(() => '');
-  ok('batch 18: without the wall’s mark there is no frame count; on the wall, after ten presses, its row shows nine readings', none && (words.match(/ a second\)/g) ?? []).length === 9, { none, n: (words.match(/ a second\)/g) ?? []).length });
-  await wall.context().close(); }
+// (batch 60) the wall's frame count (batch 18) was a tool for the December review, and has gone with the release candidate
+{ const page = await open(`${WIRED}&wall=1&page=planner`); await health(page); await settled(page);
+  const n = await page.locator('family-hub-card fh-settings [data-act="frames"], family-hub-card fh-settings .hrow[data-row="frames"]').count(), rows = await page.locator('family-hub-card fh-settings .hrow').count();
+  ok('60: on the wall the health sheet has its rows and no frame count', n === 0 && rows > 20, { n, rows }); await page.context().close(); }
 
 // ---- batch 25: "Scripts and automations": one row names each automation the card writes that is no longer what it would write now (R-040) ----
 { const STAMPED = (b, v) => ({ ...b, description: `${String(b.description ?? '').replace(/ \(written by Family Hub [\d.]+\)$/, '')} (written by Family Hub ${v})` });

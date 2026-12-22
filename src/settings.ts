@@ -1,6 +1,6 @@
 import { DARK_MODES, getDarkMode, setDarkMode, type DarkMode } from './dark';
 import { fmtTime } from './dates';
-import { healthGroups, healthSummary, healthText, logList, readHealth, type CalSeen, type HealthReads, type HealthRow, type Mark } from './health';
+import { healthGroups, healthSummary, healthText, readHealth, type CalSeen, type HealthReads, type HealthRow, type Mark } from './health';
 import { voiceInUse, voiceList } from './voice';
 import { LitElement, html, css, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
 import { styles } from './styles';
@@ -342,8 +342,6 @@ export class FhSettings extends LitElement {
   private _fields = new Map<string, Field>();
   private _spin: Record<string, number> = {};
   private _closed = false;
-  /** (batch 53) Count frames was pressed: a parent's own close, though the card does the closing */
-  private _frames = false;
   private _noteT = 0;
   private _from: Cfg | null = null;
 
@@ -360,11 +358,11 @@ export class FhSettings extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this._keys, true); clearInterval(this._noteT); this._camStop();
-    // closed by a parent (its own close, or Count frames): Settings' own minute starts now. Taken away by the dashboard drawing itself
+    // closed by a parent (its own close): Settings' own minute starts now. Taken away by the dashboard drawing itself
     // again (the card left the page with Settings still inside it): Settings comes back on the same pane. (batch 53, N15) closed by the
     // panel itself (going home, the screensaver: the card dropped Settings and stayed): its minute ends, so the cog asks again
     const redrawn = !this._closed && this.getRootNode() instanceof ShadowRoot;
-    if (this._closed || this._frames || redrawn) pinMark(); else pinForget();
+    if (this._closed || redrawn) pinMark(); else pinForget();
     wantPane(this._closed ? '' : this._pane); if (redrawn) resumeSoon();
   }
   protected willUpdate(ch: PropertyValues): void {
@@ -1457,8 +1455,7 @@ export class FhSettings extends LitElement {
     const mark = (m: Mark, size = 22): TemplateResult => html`<span class="hmark" data-mark=${m} role="img" aria-label=${MARK_SAY[m]}>${icon(MARK_IC[m], size)}</span>`;
     const when = this._hreads ? fmtTime(new Date(this._hreads.at)) : '';
     return html`<div class="hsum" data-mark=${sum.mark} role="status">${mark(sum.mark, 28)}<span class="sgrow"><b>${sum.words}</b>${sum.which ? html`<span class="hwhich">${sum.which}</span>` : nothing}<span class="shint">${this._hbusy ? 'Checking now…' : when ? `Checked at ${when}. Everything else is as this screen sees it now.` : 'Checking now…'}</span></span>
-        <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button>
-        ${isWall() && logList(this.config) ? html`<button class="pill tap" data-act="frames" @click=${() => { sfx('tap'); this._frames = true; this.dispatchEvent(new CustomEvent('fh-frames')); }}>Count frames</button>` : nothing}</div>
+        <button class="pill tap" data-act="health-again" ?disabled=${this._hbusy} @click=${() => { sfx('tap'); void this._healthRead(); }}>Check again</button></div>
       ${groups.map((g) => html`<div class="scard" data-group=${g.id}><h3>${HEALTH_GROUP_IC[g.id] ? icon(HEALTH_GROUP_IC[g.id], 20) : nothing}${g.title}</h3>
         <div class="hrows">${g.rows.map((r) => html`<div class="hrow" data-row=${r.id} data-mark=${r.mark}>${mark(r.mark)}<b>${r.name}</b><span>${this._hwords(r)}</span></div>`)}</div></div>`)}
       <span class="shint">Read only. A screen that has stopped altogether can’t report itself: the wall’s restart and Home Assistant’s notices cover that.</span>`;

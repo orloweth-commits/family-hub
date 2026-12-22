@@ -1,6 +1,9 @@
 // An advisory audit of the panel as drawn: twelve checks in every cell (a state of the preview, in a look, at a screen size, in an engine).
-// Advisory: it reports what it finds and what changed since its last run, and fails nothing. (Batch 60 decides which checks, once clean on
-// main, may gate a build.) It complements the source checks: check-type reads the source and cannot see a computed size (a clamp(), a calc()).
+// Advisory, but for one line: it reports what it finds and what changed since its last run, and fails nothing except what GATES names below.
+// A check may gate only if it finds nothing on the build it starts from AND has been shown to fail on 0.38.57 for the fault it guards. At the
+// release candidate (0.39.0) one did: a control under 72 px on the youngest's page (22 on 0.38.57 in the core, none in the core or in the full
+// matrix's 94 cells of that page). The rest still find something, or found nothing on 0.38.57 either, so nothing shows that they would catch it.
+// It complements the source checks: check-type reads the source and cannot see a computed size (a clamp(), a calc()).
 //
 //   node scripts/tests/a11y.mjs                the core: about 46 cells, about three minutes (run by `npm run check` when src/ changes)
 //   node scripts/tests/a11y.mjs --full         the full matrix: every state at the wall in six looks, the newer pages at the other screens,
@@ -39,7 +42,9 @@ const byId = Object.fromEntries(STATES.map((s) => [s.id, s]));
 const KNOWN = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/tests/known.json'), 'utf8')).filter((k) => k.audit)
   .map((k) => ({ name: k.name, re: Object.fromEntries(['check', 'sig', 'state', 'look', 'size', 'engine', 'text'].filter((f) => k.audit[f]).map((f) => [f, new RegExp(k.audit[f])])) }));
 const knownOf = (f) => KNOWN.find((k) => Object.entries(k.re).every(([field, re]) => re.test(String(f[field] ?? ''))));
-// (the check reads a line that says FAIL, or a block after "errors:", as a failure: this suite prints neither, because it fails nothing)
+/** What gates a build: a finding of this check and kind, not set aside by known.json, fails the run (see the top of this file). */
+const GATES = [{ check: '7-touch-target', kind: /^below 72 \(the youngest\)/, name: 'a control under 72 px on the youngest’s page' }];
+// (the check reads a line that says FAIL, or a block after "errors:", as a failure: only a gate prints one, at the end)
 const say = (s) => console.log(String(s).replace(/\bFAIL\b/g, 'fail').replace(/^(errors|page errors):/gm, '$1 -'));
 
 /* ---------------- which cells ---------------- */
@@ -236,5 +241,9 @@ if (last) {
 if (!NARROW) fs.writeFileSync(LAST, JSON.stringify({ at: new Date().toISOString().slice(0, 16), cells: cells.length, sigs: Object.fromEntries(Object.entries(sigs).map(([k, s]) => [k, { check: s.check, kind: s.kind, cells: s.cells }])) }, null, 1));
 const secs = Math.round((Date.now() - tAll) / 1000);
 say(`\nFindings: ${path.relative(ROOT, OUT)}/findings.jsonl (one line per signature and cell), pictures in ${path.relative(ROOT, SHOTS)}/`);
-say(`\n${cells.length} passed (cells measured; advisory: nothing here fails a check) in ${Math.floor(secs / 60)} min ${secs % 60} s`);
-srv.close(); process.exit(0);
+// the gates: one line for each signature, with where it was found
+const gated = Object.entries(sigs).map(([k, s]) => ({ k, s, g: GATES.find((g) => g.check === s.check && g.kind.test(s.kind)) })).filter((x) => x.g);
+for (const { k, s, g } of gated) console.log(`FAIL ${g.name}: ${k.split('|').pop()} "${s.text.replace(/\s+/g, ' ')}" (${s.cells} cell${s.cells > 1 ? 's' : ''}; ${[...s.states].slice(0, 3).join(' ')}; ${[...s.looks].join(' ')}; ${[...s.sizes].join(' ')})`);
+if (!gated.length) say(`\nGates: ${GATES.map((g) => g.name).join('; ')}: none found`);
+say(`\n${cells.length} passed (cells measured; advisory but for the gates) in ${Math.floor(secs / 60)} min ${secs % 60} s`);
+srv.close(); process.exit(gated.length ? 1 : 0);
