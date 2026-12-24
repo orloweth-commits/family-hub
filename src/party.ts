@@ -8,6 +8,7 @@ import { ACTS as PAGE_ACTS } from './acts/pages';
 import { ACTS as PLAY_ACTS } from './acts/play';
 import { ACTS as SAVER_ACTS } from './acts/saver';
 import { ACTS as FINALE_ACTS } from './acts/finale';
+import { ACTS as BETWEEN_ACTS } from './acts/between';
 import { TRACKER, santaAt } from './acts/tracker';
 
 /* ------------------------------------------------------------------ *
@@ -135,7 +136,7 @@ const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyAct = Act<any>;
 interface Playing { act: AnyAct; st: unknown; t0: number }
-const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS];
+const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS];
 /** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
 const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false, tap: undefined,
   draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } };
@@ -327,7 +328,7 @@ export class FhParty extends LitElement {
     const fl = o ? flake('#bfe6ff', 'rgba(56,189,248,.35)') : flake('#ffffff', 'rgba(38,98,170,.75)'), st = o ? goldStar('#ffb02e', 'rgba(0,0,0,.3)') : goldStar('#ffd23f', '#c98a00'), c = this._colours;
     const bits = [...c.map((x) => mk(paper(x), 0.8)), ...c.slice(0, 3).map((x) => mk(curl(x)))];
     this._sprites = { bits: this._ny || this._summer ? [...bits, mk(st, 0.8)] : [mk(fl, 0.8), mk(st, 0.8), ...bits], gifts: [mk(present('#e63946', '#ffd23f'), 2.6), mk(present('#1f9d57', '#fff'), 2.2), mk(present('#3a86ff', '#ffd23f'), 2.4), mk(present('#ffd23f', '#e63946'), 2)],
-      fall: this._ny ? [mk(st), mk(st, 0.7), ...bits] : this._summer && !o ? [mk(st, 0.9), mk(st, 0.6), mk(bauble('#e63946')), mk(bauble('#1f9d57')), mk(bauble('#3a86ff')), ...bits.slice(0, 3)] : o ? [mk(fl), mk(fl, 0.7), mk(fl, 0.5), mk(st, 0.7)] : [mk(fl, 1.1), mk(fl, 0.8), mk(fl, 0.6), mk(fl, 0.8), mk(st, 0.9), mk(bauble('#e63946')), mk(bauble('#1f9d57')), mk(cane, 1.1)] };
+      fall: this._ny ? [mk(st), mk(st, 0.7), ...bits] : this._summer ? (o ? [mk(st), mk(st, 0.7), mk(st, 0.5)] /* no snow on a summer day in the dark look either */ : [mk(st, 0.9), mk(st, 0.6), mk(bauble('#e63946')), mk(bauble('#1f9d57')), mk(bauble('#3a86ff')), ...bits.slice(0, 3)]) : o ? [mk(fl), mk(fl, 0.7), mk(fl, 0.5), mk(st, 0.7)] : [mk(fl, 1.1), mk(fl, 0.8), mk(fl, 0.6), mk(fl, 0.8), mk(st, 0.9), mk(bauble('#e63946')), mk(bauble('#1f9d57')), mk(cane, 1.1)] };
     if (!o && !this._img.lead) this._img = { sleigh: picture(sleigh, 214, 162), lead: picture(roo('red', '#2f9e62'), 134, 122), roo: picture(roo('antlers'), 134, 122), party: picture(roo('party', '#ffd23f'), 134, 122), quokka: picture(quokka, 168, 146), possum: picture(possum, 118, 190) };
     return true;
   }
@@ -380,7 +381,7 @@ export class FhParty extends LitElement {
     const s = this._stg ?? (this._stg = {
       pic: (id: string, svg: string, w: number, h: number, x = 0, y = 0) => this._pic(id, svg, w, h, x, y),
       dust: (x: number, y: number, n = 3) => { if (this._dots.length > 560) return; for (let i = 0; i < n; i++) this._dots.push({ x, y, vx: rnd(-48, 48), vy: rnd(-52, 40), age: 0, life: rnd(0.6, 1.2), c: i % 3 ? '#ffd23f' : pick(this._colours), w: rnd(3, 5.5) * this._k, g: 60 }); },
-      sound: (id: 'found' | 'jingle' | 'pop') => { const n = performance.now(); if (n - this._soundAt < 700) return; this._soundAt = n; this.dispatchEvent(new CustomEvent('party-sound', { detail: id })); }
+      sound: (id: 'found' | 'jingle' | 'pop') => { const n = performance.now(); if (this.auto || n - this._soundAt < 700) return; /* a number that started by itself over the screensaver is silent */ this._soundAt = n; this.dispatchEvent(new CustomEvent('party-sound', { detail: id })); }
     } as Stage);
     return Object.assign(s, { g: this._g!, w: this._w, h: this._h, k: this._k, t, dt, mode, look: this.look, fest: this.fest, phone: this.phone, dpr: this._dpr, home: this.home ?? undefined });
   }
