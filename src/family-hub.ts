@@ -6,7 +6,7 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
-import { FhParty, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, santaNight, type Fest } from './party';
+import { FhParty, crackerAt, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, santaNight, type Fest } from './party';
 import { santaAt } from './acts/tracker';
 import { playTune } from './sound';
 import { TUNE_GAIN, tune } from './partyart';
@@ -23,7 +23,7 @@ import { andNames, bringFor, leaveOf, namesKid, nextLeave, ownEvents } from './m
 import { art, moonAge, type ArtData } from './art';
 import './addevent';
 import { setPinShuffle, setUnlockMinutes, unlockLeft, lockNow, onUnlock, ownDevice, setOwnDevice, kidRest, KID_SAY, parentUnlocked } from './pin';
-import { REST_FOR, keepLock, keptLock, newest, openTime, readLock, restNow, restUntil, timeNow, writeLock, type Rest, type RestLock } from './rest';
+import { REST_ART_IDLE_MS, REST_FOR, keepLock, keepShow, keptLock, newest, openTime, readLock, restNow, restShow, restUntil, timeNow, writeLock, type Rest, type RestLock } from './rest';
 import './chat';
 import { AI_NOTE } from './chat';
 import './settings';
@@ -107,7 +107,9 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.12';
+const VERSION = '0.39.13';
+/** locked to the screensaver: how long "Tap here to open it" shows after a touch */
+const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -472,6 +474,10 @@ export class FamilyHubCard extends LitElement {
   /** kid: (batch 15) opened for a picture-mode child, from his cog or his Ask's "For parents" pill */
   /* ---------- (batch 74) the screen rests: a parent's lock, now or at set times ---------- */
   private _rest: Rest = { on: false, until: 0, name: '', key: '' };
+  /** (0.39.13) the lock sheet's choice: a lock made here shows the screensaver, not the resting screen (kept on this screen) */
+  private _restArt = restShow();
+  /** locked to the screensaver now */
+  private _restPics(): boolean { return this._rest.on && this._rest.art === true; }
   /** the newest lock line on the asks list (null: none, or not read yet) and when it was last read */
   private _restLine: RestLock | null = null; private _restRead = 0; private _restSeen = ''; private _restMin = -1;
   private _restList(): string | null { const l = askList(this._config); return this.hass?.states[l] ? l : null; }
@@ -488,7 +494,10 @@ export class FamilyHubCard extends LitElement {
     const r = ownDevice() || !this._config?.parent_pin ? { on: false, until: 0, name: '', key: '' } : restNow(this._restLock(), this._config?.screen_lock?.times, now);
     if (r.on && !this._rest.on) { // it starts: a question being asked ends and the parent's window closes; an open sheet is hidden underneath, not lost (typed words are kept)
       const a = this._pinAsk; this._pinAsk = null; a?.cancel?.(); lockNow(); (this.shadowRoot?.activeElement as HTMLElement | null)?.blur?.(); }
-    if (r.on !== this._rest.on || r.key !== this._rest.key || r.until !== this._rest.until || r.name !== this._rest.name) this._rest = r;
+    const pics = r.on && r.art === true && !(this._rest.on && this._rest.art === true && this._rest.key === r.key); // a lock to the screensaver begins here
+    if (r.on !== this._rest.on || r.key !== this._rest.key || r.until !== this._rest.until || r.name !== this._rest.name || !!r.art !== !!this._rest.art) this._rest = r;
+    // (0.39.13) locked to the screensaver: the pictures come up at once (the person who locked it is given 15 s to walk off, as More › Night gives)
+    if (pics && !this._art.on && !this._artBlocked()) { this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(now, this._soon).map((e) => e.title)); }
     else if (r.on && now.getMinutes() !== this._restMin) this.requestUpdate(); // its clock
     this._restMin = now.getMinutes();
   }
@@ -499,7 +508,7 @@ export class FamilyHubCard extends LitElement {
   }
   /** A parent locks the shared screens now, for `m` minutes (0: until a parent opens it). On a shared screen the PIN is asked first. */
   private _restStart(m: number): void {
-    const go = (): void => { const l: RestLock = { until: m ? Date.now() + m * 60_000 : 0, at: Date.now() }; this._restShare(l);
+    const go = (): void => { const l: RestLock = { until: m ? Date.now() + m * 60_000 : 0, at: Date.now(), ...(this._restArt ? { art: true } : {}) }; this._restShare(l);
       this._sheet = ''; sfx('tap'); this._restEval(new Date()); if (ownDevice()) this._say(`The panel is locked ${restUntil(l.until)}.`); };
     if (!parentUnlocked()) this._pinAsk = { reason: 'Lock the screen?', sheet: 'rest', run: go }; else go();
   }
@@ -531,6 +540,8 @@ export class FamilyHubCard extends LitElement {
     if (own && !this._restList()) return html`${this._sheetHead('Lock the panel', '', 'lock')}<span class="muted" data-rest-none>Locking the panel from a phone needs approving from a phone set up. Set it up in Settings, Phones and alerts.</span>`;
     const say = (m: number): string => (m ? (m < 60 ? `${m} minutes` : '1 hour') : 'Until a parent opens it');
     return html`${this._sheetHead(own ? 'Lock the panel' : 'Lock the screen', own ? 'The shared screens rest. The alert button still works.' : 'The children can’t use it. The alert button still works.', 'lock')}
+      <div class="setrow" data-rest-show><span class="setlabel"><b>While it is locked</b><span class="muted">${this._restArt ? (this._fest ? 'The pictures stay up, and the decorations can be played with. A touch shows where to open it.' : 'The pictures stay up. A touch shows where to open it.') : 'The clock and “The screen is resting”.'}</span></span>
+        <div class="seg" role="group" aria-label="While it is locked">${([[false, 'Resting screen'], [true, 'Screensaver']] as const).map(([v, l]) => html`<button class="tap" data-rest-show-set=${v ? 'art' : 'rest'} aria-pressed=${String(this._restArt === v)} @click=${() => { this._restArt = v; keepShow(v); this.requestUpdate(); }}>${l}</button>`)}</div></div>
       <div class="moregrid" role="group" aria-label="How long">${REST_FOR.map((m) => html`<button class="morebtn tap" data-rest-for=${m} @click=${() => this._restStart(m)}>${art('lock', 36)}<span><b>${say(m)}</b><span class="muted">${m ? `Opens by itself at ${fmtTime(new Date(Date.now() + m * 60_000))}` : 'A parent opens it with the PIN'}</span></span></button>`)}</div>
       ${own && on ? html`<button class="pill tap" data-act="rest-lift" @click=${() => this._restOpen()}>Open the panel now</button>` : nothing}
       <span class="muted">Set times, such as meals, are in Settings, Screen.</span>`;
@@ -737,6 +748,18 @@ export class FamilyHubCard extends LitElement {
     const quiet = isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30');
     return !auto ? (quiet ? 'soft' : 'full') : quiet || new Date().getHours() < PARTY_UP_H || getShape() === 'phone' || ownDevice() || this._musicPlaying() ? '' : 'full';
   }
+  /** (0.39.13) a touch given to the celebration alone, over a screen locked to the screensaver: what it lands on answers, with its own small sound */
+  private _partyPlay(x: number, y: number): void {
+    const pt = this._party; if (!pt || pt.showing) return; const found = pt.burst(x, y, 10);
+    if (!pt.claimed && found) playTune('found', tune('found'), TUNE_GAIN * PARTY_FX, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1);
+  }
+  /** locked to the screensaver: after a touch, where to open it shows for a few seconds */
+  private _lockPeekAt = 0; private _lockPeekT = 0;
+  private _lockPeek(): void { this._lockPeekAt = Date.now(); this.requestUpdate(); clearTimeout(this._lockPeekT); this._lockPeekT = window.setTimeout(() => this.requestUpdate(), LOCK_PEEK_MS + 60); }
+  private _lockPill(): TemplateResult | typeof nothing {
+    if (!this._restPics() || !this._art.on || Date.now() - this._lockPeekAt >= LOCK_PEEK_MS) return nothing;
+    return html`<button class="lockpill tap" data-act="lock-show" style=${LIVE} @click=${() => { this._lockPeekAt = 0; this._lastTouch = Date.now(); this._art.wake(); }}>${icon('lock', 22)}<span>Locked. Tap here to open it</span></button>`;
+  }
   /** something is up that the show must not cover, or somebody is in the middle of something */
   private _partyBusy(): boolean { return !!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold() || document.visibilityState !== 'visible' || !!this._focused()?.matches('input, textarea, select'); }
   /** The first touch of each of the four days, and a touch that wakes the screensaver three hours or more after the last show, starts it. The
@@ -774,7 +797,7 @@ export class FamilyHubCard extends LitElement {
   private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
     return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)} .hush=${santaNight(this._now)}
-      .hold=${!!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} .home=${this._homeAt()} @midnight=${this._partyMidnight} @party-sound=${this._partyAct}></fh-party>`;
+      .hold=${!!(this._pinAsk || this._alarm || this._dinner || this._off) || (this._restPics() && this._art.on ? false : !!this._sheet || this._rest.on) /* (0.39.13) over a screen locked to the screensaver the celebration plays on */ || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} .home=${this._homeAt()} @midnight=${this._partyMidnight} @party-sound=${this._partyAct}></fh-party>`;
   }
   /** across the top of the planner, on the day itself: a tap plays the show again */
   private _festBan(): TemplateResult | typeof nothing {
@@ -800,12 +823,21 @@ export class FamilyHubCard extends LitElement {
     if (this._page === 'music') this._musicAt = Date.now();
     // the touch that wakes the panel from its artwork does only that: whatever lies under the finger is not pressed
     if (this._fest) this._partyWake(this._art.on);
-    if (this._art.on) { this._wakeDown = true; this._art.wake(); return; }
+    if (this._art.on) {
+      // (0.39.13) locked to the screensaver: a touch plays with the celebration's decorations and shows where the lock is; it never wakes the page.
+      // A touch on the show is the show's own (it ends it, or spins the globe); a press on the pill is the pill's
+      if (this._restPics()) { const p = ev as PointerEvent | undefined, pill = !!p?.composedPath().some((n) => n instanceof Element && n.matches('.lockpill'));
+        if (pill) { this._dropped = false; return; }
+        if (p && !this._party?.showing) { p.stopPropagation(); if (p.isPrimary !== false) this._dropped = true; this._partyPlay(p.clientX, p.clientY); }
+        this._lockPeek(); return; }
+      this._wakeDown = true; this._art.wake(); return; }
     // (batch 61, R-098) a touch that goes down while what is under it has only just arrived is dropped whole, however late it lifts:
     // nothing under it hears it go down, its click is swallowed (`_swallow`), it draws the soft bloom and asks for no sound
     const pe = ev as PointerEvent | undefined;
     // (a second finger never changes what the first finger's press is)
-    const drop = !!pe && this._settling(pe); if (!pe || pe.isPrimary) { this._dropped = drop; this._byFinger = pe?.pointerType === 'touch' || pe?.pointerType === 'pen'; } this._handAt = Date.now();
+    // (0.39.13) a touch on the hide-and-seek elf is his alone: he is found, and whatever lies under him is not pressed
+    const grab = !!pe && pe.isPrimary !== false && !this._sheet && !this._pinAsk && !!this._party?.grabs(pe.clientX, pe.clientY); if (grab) this._party!.burst(pe!.clientX, pe!.clientY, 10);
+    const drop = !!pe && (grab || this._settling(pe)); if (!pe || pe.isPrimary) { this._dropped = drop; this._byFinger = pe?.pointerType === 'touch' || pe?.pointerType === 'pen'; } this._handAt = Date.now();
     if (drop) pe!.stopPropagation();
     this._touchFx(ev);
   };
@@ -851,7 +883,8 @@ export class FamilyHubCard extends LitElement {
     if (drop || this._wakeDown || Date.now() < this._swallowUntil) { e.stopImmediatePropagation(); e.preventDefault(); }
   };
   /** True while the artwork must not come up (or must give way): the `art` column of `_holds` (batch 21). */
-  private _artBlocked(): boolean { return this._held('art'); }
+  /** (0.39.13) locked to the screensaver, only what must be seen keeps the pictures down (a timer, a call, the alarm, the PIN pad, a school morning): a sheet waiting underneath does not */
+  private _artBlocked(): boolean { return this._restPics() ? this._morningHold() || this._timerLeft() !== null || !!this._dinner || !!this._off || !!this._alarm || !!this._pinAsk : this._held('art'); }
   /** A line or two for the artwork's clock: when to leave, what is next, the bins, the weather. Never the whole planner. */
   private _artLines(): string[] {
     const c = this._config, now = this._now, t = now.getTime(), out: string[] = [];
@@ -861,8 +894,10 @@ export class FamilyHubCard extends LitElement {
     }
     // (0.39.4) Christmas Eve, once he has set off: where Santa is, first
     if (this._fest?.id === 'xeve') { const sa = santaAt(now); if (sa.phase === 'away') out.push(`🎅 ${sa.line}`); }
+    // (0.39.13) Christmas Day and Boxing Day: a cracker joke, its question for a minute and then its answer; the sleeps to a holiday wait those two days, so the next event keeps the second line
+    const joke = this._fest?.id === 'xmas' || this._fest?.id === 'box'; if (joke) out.push(`🎉 ${crackerAt(now)}`);
     // (0.38.56) a family holiday from three weeks out: the sleeps to it, or the day of it
-    { const h = holSoon(this._hols, now, 21); if (h) out.push(`${themeOf(h.theme).emoji} ${holWords(h, holNow(h, now))}`); }
+    if (!joke) { const h = holSoon(this._hols, now, 21); if (h) out.push(`${themeOf(h.theme).emoji} ${holWords(h, holNow(h, now))}`); }
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > t && e.start.getTime() - t < 18 * 3_600_000 && !this._private(e));
     if (next) { const mins = Math.round((next.start.getTime() - t) / 60000); out.push(mins <= 45 ? `${next.title} in ${mins} min` : `${sameDay(next.start, now) ? '' : 'Tomorrow: '}${next.title} at ${fmtTime(next.start)}`); }
     const bn = this._bins(now);
@@ -1047,7 +1082,7 @@ export class FamilyHubCard extends LitElement {
     if (this._config) {
       const was = this._art.on;
       const night = this._isNight();
-      this._art.tick(Date.now() - this._lastTouch, this._artBlocked(), this._eventsOn(now, this._soon).map((e) => e.title), night);
+      this._art.tick(Date.now() - this._lastTouch, this._artBlocked(), this._eventsOn(now, this._soon).map((e) => e.title), night, this._restPics() ? REST_ART_IDLE_MS : 0);
       if (this._art.on !== was) this._now = now;
       { const under = this._art.on && Date.now() - this._art.since >= ART_IN_MS; if (under !== this._under) { this._under = under; this.requestUpdate(); } }
       // "Night" lasts until the panel is next woken
@@ -2290,6 +2325,7 @@ export class FamilyHubCard extends LitElement {
         ${this._rest.on ? this._restView() : nothing}
         ${this._partyLayer(calm)}
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
+        ${this._lockPill()}
         ${this._alarm ? this._alarmView() : nothing}
         ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
       </div>`;
