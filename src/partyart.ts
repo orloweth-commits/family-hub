@@ -27,6 +27,26 @@ export const roo = (hat: 'antlers' | 'red' | 'party', scarf = '#e63946'): string
   ${hat === 'party' ? '<path d="M83 10 L85 -14 L99 7 Z" fill="#7c3aed"/><path d="M84 1 l9 -4 M83.500 8 l13 -5" stroke="#ffd23f" stroke-width="2.600"/><circle cx="85" cy="-14" r="4" fill="#ff5d8f"/>'
     : '<g stroke="#7a4a22" stroke-width="3" stroke-linecap="round" fill="none"><path d="M85 9 q-3 -12 -12 -17 M80 -3 q-6 1 -10 -1 M77 -6 q1 -5 -1 -9"/><path d="M96 9 q3 -12 11 -16 M101 -3 q6 0 9 -2 M104 -6 q-1 -5 1 -9"/></g><path d="M82 11 q8 -5 16 -1" stroke="#e63946" stroke-width="3.500" fill="none" stroke-linecap="round"/>'}`;
 
+/** a quokka in a Santa hat, looking over the edge of the screen, 140 x 120 */
+export const quokka = `
+  <ellipse cx="38" cy="50" rx="15" ry="16" fill="#8a5a36"/><ellipse cx="38" cy="52" rx="8" ry="9" fill="#e9b7a0"/><ellipse cx="102" cy="50" rx="15" ry="16" fill="#8a5a36"/><ellipse cx="102" cy="52" rx="8" ry="9" fill="#e9b7a0"/>
+  <path d="M26 84 C26 52 46 40 70 40 C94 40 114 52 114 84 C114 110 98 122 70 122 C42 122 26 110 26 84Z" fill="#a8713f"/><ellipse cx="70" cy="98" rx="30" ry="22" fill="#d9b083"/>
+  <circle cx="51" cy="76" r="7.500" fill="#20130b"/><circle cx="89" cy="76" r="7.500" fill="#20130b"/><circle cx="53.500" cy="73" r="2.600" fill="#fff"/><circle cx="91.500" cy="73" r="2.600" fill="#fff"/>
+  <path d="M61 88 h18 l-9 9z" fill="#20130b" stroke="#20130b" stroke-width="3" stroke-linejoin="round"/><path d="M52 98 q18 18 36 0" stroke="#20130b" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M63 104 h14 v5 q-7 5 -14 0z" fill="#fff"/>
+  <circle cx="40" cy="92" r="6" fill="#ff8f7a" opacity=".55"/><circle cx="100" cy="92" r="6" fill="#ff8f7a" opacity=".55"/>
+  <path d="M40 42 C44 8 78 -4 108 16 C98 18 98 30 100 42Z" fill="#d7263d"/><rect x="34" y="36" width="72" height="13" rx="6.500" fill="#fff"/><circle cx="110" cy="18" r="8.500" fill="#fff"/>
+  <ellipse cx="30" cy="116" rx="12" ry="9" fill="#8a5a36"/><ellipse cx="110" cy="116" rx="12" ry="9" fill="#8a5a36"/>`;
+/** a ringtail possum hanging by its tail from the lights, 90 x 170 */
+export const possum = `
+  <path d="M46 -20 C62 8 34 26 44 60" stroke="#6d6670" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M46 -20 C52 -8 50 0 47 10" stroke="#f3eef2" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <ellipse cx="45" cy="84" rx="22" ry="30" fill="#837a86"/><ellipse cx="45" cy="88" rx="13" ry="21" fill="#efe6ea"/>
+  <path d="M27 92 q-15 12 -9 26 M63 92 q15 12 9 26" stroke="#837a86" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <circle cx="20" cy="112" r="9" fill="#837a86"/><circle cx="70" cy="112" r="9" fill="#837a86"/><circle cx="20" cy="112" r="5" fill="#f0b8b0"/><circle cx="70" cy="112" r="5" fill="#f0b8b0"/>
+  <path d="M20 122 C20 104 32 98 45 98 C58 98 70 104 70 122 C70 138 58 146 45 146 C32 146 20 138 20 122Z" fill="#918794"/><ellipse cx="45" cy="134" rx="13" ry="10" fill="#efe6ea"/>
+  <circle cx="34" cy="120" r="7" fill="#1c1418"/><circle cx="56" cy="120" r="7" fill="#1c1418"/><circle cx="36" cy="118" r="2.400" fill="#fff"/><circle cx="58" cy="118" r="2.400" fill="#fff"/>
+  <ellipse cx="45" cy="130" rx="4.500" ry="3.500" fill="#e58b86"/><path d="M38 137 q7 6 14 0" stroke="#1c1418" stroke-width="2.200" fill="none" stroke-linecap="round"/>
+  <path d="M24 108 h42 l-3 -7 h-36z" fill="#2f9e62"/><path d="M41 104 l-12 -8 v14z M49 104 l12 -8 v14z" fill="#e63946"/><circle cx="45" cy="104" r="4.500" fill="#e63946"/>`;
+
 const gift = (x: number, y: number, w: number, h: number, c: string, r: string): string => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.500" fill="${c}"/><rect x="${x + w / 2 - w * 0.09}" y="${y}" width="${w * 0.18}" height="${h}" fill="${r}"/><rect x="${x}" y="${y + h * 0.36}" width="${w}" height="${h * 0.16}" fill="${r}"/><path d="M${x + w / 2} ${y} c-${w * 0.34} -${h * 0.36} -${w * 0.36} 0 0 0 c${w * 0.34} -${h * 0.36} ${w * 0.36} 0 0 0" fill="none" stroke="${r}" stroke-width="${Math.max(1.6, w * 0.08)}"/></g>`;
 
 /** the sleigh: Santa in his sunglasses, the sack behind him, 200 x 140, facing right */
@@ -107,7 +127,7 @@ const play = (tune: N[], beat: number, o: { bells?: boolean; bass?: string; bar?
   (o.bass ?? '').split(/\s+/).filter(Boolean).forEach((n, i) => { const at = 0.02 + ((o.up ?? 0) + i * bar) * beat; if ((o.up ?? 0) + i * bar < beats) out.push({ w: 'triangle', f: Math.max(270, hz(n)), t: at, d: bar * beat * 0.9, g: 0.2, a: 0.01 }); });
   return out;
 };
-export type TuneId = FestId | 'midnight' | 'jingle' | 'pop';
+export type TuneId = FestId | 'midnight' | 'found' | 'jingle' | 'pop';
 const TUNES: Record<TuneId, () => Voice[]> = {
   // "Jingle Bells" (J. Pierpont, 1857): the chorus, its first six bars and its last two
   xeve: () => play(seq('E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4'), 0.24, { bells: true, bass: 'C4 C4 C4 C4 F4 C4 G4 C4' }),
@@ -119,6 +139,8 @@ const TUNES: Record<TuneId, () => Voice[]> = {
   nyd: () => [...play(seq('G4 C5:1.5 C5:.5 C5 E5 D5:1.5 C5:.5 D5 E5 C5:1.5 C5:.5 E5 G5 A5:3 A5 G5:1.5 E5:.5 E5 C5 D5:1.5 C5:.5 D5 E5 C5:1.5 A4:.5 A4 G4 C5:3'), 0.29, { bass: 'C4 G4 C4 F4 C4 G4 F4 C4', up: 1 }), ...boom(0.1, 0.4), ...boom(4.4, 0.3), ...boom(9.0, 0.4)],
   midnight: () => [...rise(0, 0.4), ...boom(0.55, 0.6), ...boom(0.95, 0.5), ...boom(1.35, 0.5), ...TUNES.nyd().map((v) => ({ ...v, t: v.t + 1.6 }))],
   // a touch: three sleigh bells; a page change or a tap at New Year: a popper
+  /** a visitor found: a run of little bells going up */
+  found: () => [...[1319, 1568, 1976, 2349, 2637].flatMap((f, i) => bell(f, i * 0.075, 0.12, 0.3)), ...shake(0, 0.35), ...shake(0.18, 0.3), ...shake(0.38, 0.4)],
   jingle: () => [...shake(0, 0.5), ...shake(0.07, 0.4), ...shake(0.15, 0.5), ...bell(2093, 0.02, 0.12, 0.12)],
   pop: () => [{ w: 'noise', f: 0, ft: 'bandpass', ff: 1400, q: 1, t: 0, d: 0.03, g: 0.7, a: 0.002 }, ...[1047, 1319, 1568].flatMap((f, i) => bell(f, 0.03 + i * 0.05, 0.08, 0.16))]
 };

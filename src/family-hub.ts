@@ -6,7 +6,7 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
-import { FhParty, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, type Fest } from './party';
+import { FhParty, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, santaNight, type Fest } from './party';
 import { playTune } from './sound';
 import { TUNE_GAIN, tune } from './partyart';
 import { OnePress } from './onepress';
@@ -106,7 +106,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.1';
+const VERSION = '0.39.2';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -128,7 +128,7 @@ const CHILD_TAGS = 'fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh
 
 
 /** (Christmas and New Year) when the show last played on this screen; how long after a touch it starts; how soon a waking touch may start it again; how often a touch may ring the bells */
-const PARTY_KEY = 'fh-party', PARTY_WAIT_MS = 900, PARTY_AGAIN_MS = 3 * 3_600_000, JINGLE_MS = 5_000;
+const PARTY_KEY = 'fh-party', PARTY_WAIT_MS = 900, PARTY_AGAIN_MS = 3 * 3_600_000, JINGLE_MS = 5_000, PARTY_UP_H = 7 /* no tune by itself before 7 am, however early the quiet hours end */;
 
 export class FamilyHubCard extends LitElement {
   readonly fitCtl = new FitController(this as never);
@@ -609,7 +609,7 @@ export class FamilyHubCard extends LitElement {
     { const r = Watchdog.resume(); if (r?.art) { this._lastTouch = Date.now() - QUIET_MS; if (r.manual) this._nightManual = true; this._art.enter([]); } }
     // (batch 3) reloaded because Settings was asked for on another build: it is asked for again, PIN and all, on this one
     try { const at = Number(sessionStorage.getItem(SETTINGS_AFTER)); sessionStorage.removeItem(SETTINGS_AFTER); if (at && Date.now() - at < 60_000) window.setTimeout(() => this._openSettings(), 0); } catch { /* no storage */ }
-    this.addEventListener('pointerdown', this._touched, { capture: true });
+    this.addEventListener('pointerdown', this._touched, { capture: true }); this.addEventListener('pointermove', this._dust, { passive: true });
     this._offDkMode = onDarkMode(() => { this._dkMode = getDarkMode(); this._dkByHand = true; this._dkEval(); });
     document.addEventListener('visibilitychange', this._vis);
     window.addEventListener('keydown', this._keys);
@@ -671,7 +671,7 @@ export class FamilyHubCard extends LitElement {
     clearInterval(this._tick); clearInterval(this._poll); clearInterval(this._photoTimer); clearInterval(this._alarmRep); this._alarmRep = 0; // (batch 48b) a card that is gone asks for no further round
     clearTimeout(this._partyT); clearTimeout(this._toastTimer); clearTimeout(this._dinner?.timer); clearTimeout(this._off?.timer);
     this._photoTimer = undefined; this._photos = [];
-    this.removeEventListener('pointerdown', this._touched, { capture: true });
+    this.removeEventListener('pointerdown', this._touched, { capture: true }); this.removeEventListener('pointermove', this._dust);
     document.removeEventListener('visibilitychange', this._vis);
     this._offDkMode?.(); clearTimeout(this._dkFadeTimer);
     clearInterval(this._pinger); this._offHouse?.(); this._offHouse = undefined; this._houseT.forEach((t) => clearTimeout(t)); this._houseT = [];
@@ -727,12 +727,14 @@ export class FamilyHubCard extends LitElement {
   /** today's celebration, or null: another day, or `party: false` in the card's settings */
   private get _fest(): Fest | null { return this._config?.party === false ? null : festOn(this._now); }
   private get _party(): FhParty | null { return this._fest ? this.renderRoot?.querySelector('fh-party') as FhParty | null : null; }
+  /** (0.39.2) fairy dust behind a sliding finger: not where a finger draws, types or turns something */
+  private _dust = (pe: PointerEvent): void => { if (!this._fest || !this._fingerDown || pe.pointerType === 'mouse' || pe.composedPath().some((n) => n instanceof Element && n.matches('canvas, input, textarea, .keys, .kb, .tray, .drum, .artm, fh-pin'))) return; this._party?.dust(pe.clientX, pe.clientY); };
   private _jingleAt = 0; private _partyT = 0; private _playedAt = 0;
   /** What a tune may do now. By itself (`auto`) only on a shared screen, by day, with no music on: never from a phone in a pocket, nor before
    *  the house is up on Christmas morning. A press on the banner always plays, softly in quiet hours. */
   private _partySound(auto: boolean): '' | 'soft' | 'full' {
     const quiet = isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30');
-    return !auto ? (quiet ? 'soft' : 'full') : quiet || getShape() === 'phone' || ownDevice() || this._musicPlaying() ? '' : 'full';
+    return !auto ? (quiet ? 'soft' : 'full') : quiet || new Date().getHours() < PARTY_UP_H || getShape() === 'phone' || ownDevice() || this._musicPlaying() ? '' : 'full';
   }
   /** something is up that the show must not cover, or somebody is in the middle of something */
   private _partyBusy(): boolean { return !!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold() || document.visibilityState !== 'visible' || !!this._focused()?.matches('input, textarea, select'); }
@@ -757,7 +759,7 @@ export class FamilyHubCard extends LitElement {
   };
   private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
-    return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)}
+    return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)} .hush=${santaNight(this._now)}
       .hold=${!!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} @midnight=${this._partyMidnight}></fh-party>`;
   }
   /** across the top of the planner, on the day itself: a tap plays the show again */
@@ -817,7 +819,7 @@ export class FamilyHubCard extends LitElement {
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
     spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ || !!hit('[data-wait]') /* (batch 48a) a control whose request is still out: the press is dropped */ });
     // (Christmas and New Year) and a few flakes or bits of confetti with it; three sleigh bells (or a popper) now and then, on a shared screen
-    const pt = this._party; if (pt && !this._dropped && !pt.showing) { pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
+    const pt = this._party; if (pt && !this._dropped && !pt.showing) { const found = pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (found) playTune('found', tune('found'), TUNE_GAIN, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1); else if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
@@ -2312,7 +2314,7 @@ export class FamilyHubCard extends LitElement {
   private _artView(closing: boolean, calm: boolean, theme: string, tod: string): TemplateResult {
     const now = this._now, clk = fmtClock(now), night = this._isNight();
     const arcs = this._arcs(this._eventsOn(now, this._soon)).map((x) => (night ? { ...x, colour: 'rgba(255,178,107,.7)' } : x));
-    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: this._fest ? `${this._fest.greet} · ${fmtLongDate(now)}` : fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
+    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: this._fest ? `${night && santaNight(now) ? 'Shhh… Santa is on his way' : this._fest.greet} · ${fmtLongDate(now)}` : fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */

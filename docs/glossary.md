@@ -176,4 +176,4 @@ A toast is a sentence and ends with a full stop. (Batch 55, the rest of R-135) T
 |---|---|---|
 | Merry Christmas Eve, Merry Christmas, Happy New Year’s Eve, Happy New Year | Xmas, NYE | (0.39.1) The greeting, the header's chip and the planner's banner on 24, 25 and 31 December and 1 January. |
 | Play the show | Celebrate, Party mode | The banner's button. "Tap to go back" ends it, as any touch does. |
-| One more sleep! | | Christmas Eve's line. Nothing on the panel says who brings the presents, or that anyone doesn't. |
+| Santa is checking his list. Twice! … Shhh… listen for the bells. | | (0.39.2) Christmas Eve's lines, one for each part of the day (`SANTA` in `src/party.ts`); "Santa has been!" until 11 am on the day. Nothing on the panel says who brings the presents, or that anyone doesn't. |
