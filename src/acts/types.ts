@@ -32,6 +32,8 @@ export interface Act<S = Record<string, never>> {
   /** how likely beside the others (1 is usual); a staying act ignores it */
   weight?: number;
   phone?: boolean;
+  /** (0.39.7) only on these days of its kind, e.g. ['xeve'] for Christmas Eve alone or ['xmas'] for Christmas Day alone; such an act comes round three times as often on its day */
+  days?: readonly FestId[];
   /** a show-mode act that takes the centre of the show: the day's words move to the top and the foot, and the show lasts as long as it does */
   stage?: boolean;
   /** what it keeps while it plays */
