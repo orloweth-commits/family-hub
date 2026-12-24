@@ -116,8 +116,8 @@ const M_HEAD = part('mhead', -16, -24, 56, 34, `<path d="M15 -12 L37 -5 L15 0Z" 
 const M_JAW = part('mjaw', -3, -4, 26, 13, `<path d="M0 -2 L20 .5 L0 6Z" fill="#b9c3d0" stroke="${ME}" stroke-width="1.100" stroke-linejoin="round"/><path d="M0 -1 L15 .6 L0 3.500Z" fill="#e4576b"/>`);
 const M_WING = part('mwing', -34, -10, 46, 34, `<path d="M4 -5 C-10 -7 -26 4 -31 18 C-15 20 0 13 7 2Z" fill="#1d2230" stroke="${ME}" stroke-width="1.400" stroke-linejoin="round"/><path d="M-4 1 C-13 5 -20 10 -25 15 C-16 14 -8 10 -1 5Z" fill="#f6f7fb"/>`);
 const M_FLAP = part('mflap', -26, -64, 42, 72, `<path d="M-8 3 C-19 -14 -21 -40 -11 -60 C-4 -56 2 -50 6 -40 C11 -26 11 -10 8 3Z" fill="#1d2230" stroke="${ME}" stroke-width="1.400" stroke-linejoin="round"/><path d="M-6 -4 C-11 -12 -12 -22 -9 -30 C-2 -24 2 -14 2 -4Z" fill="#f6f7fb"/><path d="M-9 -44 L-4 -36 M-3 -50 L1 -40" stroke="#454e63" stroke-width="1.600" stroke-linecap="round"/>`);
-interface MagO { hop?: number; head?: number; fly?: number; flap?: number; tilt?: number; held?: () => void; legs?: number; open?: number }
-/** `fly` 0 on its feet to 1 on the wing; `flap` is the wingbeat's phase; `open` the beak, for a song */
+interface MagO { hop?: number; head?: number; fly?: number; flap?: number; tilt?: number; held?: () => void; legs?: number; open?: number; brow?: number }
+/** `fly` 0 on its feet to 1 on the wing; `flap` is the wingbeat's phase; `open` the beak, for a song; `brow` a frown (up to 1) or a worried look (down to -1) */
 const magpie = (s: Stage, o: MagO): void => {
   const g = s.g, fly = o.fly ?? 0, hop = o.hop ?? 0, w = sin(o.flap ?? 0);
   g.strokeStyle = '#39424f'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -126,7 +126,8 @@ const magpie = (s: Stage, o: MagO): void => {
   at(g, 0, 0, (o.tilt ?? 0) - fly * 0.18, () => {
     if (fly > 0.3) put(s, M_FLAP, -2, -40, -0.75 + w * 1.25, 0.92);
     put(s, M_TAIL, 0, 0, fly * 0.2); put(s, M_BODY);
-    at(g, 14, -40, o.head ?? 0, () => { if (o.open) put(s, M_JAW, 14, -3, 0.62 * o.open); if (o.held) at(g, 34, -5, 0, o.held); put(s, M_HEAD); });
+    at(g, 14, -40, o.head ?? 0, () => { if (o.open) put(s, M_JAW, 14, -3, 0.62 * o.open); if (o.held) at(g, 34, -5, 0, o.held); put(s, M_HEAD);
+      const b = o.brow ?? 0; if (abs(b) > 0.05) { g.globalAlpha = min(1, abs(b)); g.strokeStyle = '#f6f7fb'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(3.5, b > 0 ? -18.5 : -14.5); g.lineTo(14, b > 0 ? -14.2 : -18); g.stroke(); g.globalAlpha = 1; } });
     if (fly > 0.3) put(s, M_FLAP, 3, -37, -0.45 + w * 1.35); else put(s, M_WING, 4, -38, hop * -0.5);
   });
 };
@@ -135,10 +136,10 @@ const MAG_ALL: readonly Part[] = [M_TAIL, M_BODY, M_HEAD, M_JAW, M_WING, M_FLAP]
 /* ================================================================== *
  * 1. Santa has been
  *    Sooty boot prints come one by one along the foot of the page to a corner, where there is a plate of crumbs, a glass with the milk gone,
- *    what is left of a carrot beside the prints of a kangaroo (they pull the sleigh in this house), and one small gold present.
- *    Touch the present: its lid lifts and stars come out. Touch the plate or the glass: crumbs hop, the glass rings.
+ *    what is left of a carrot beside the prints of a kangaroo (they pull the sleigh in this house), a red mitten somebody dropped, and one small gold present.
+ *    Touch the present: its lid lifts and stars come out. Touch the plate, the glass, the carrot or the mitten: crumbs hop, the glass rings, the others rock.
  * ================================================================== */
-const SB = { N: 14, T0: 500, GAP: 290, STEP: 92, END: 478, PLATE: 4700, GLASS: 5150, CARROT: 5600, PAW: 5980, GIFT: 6750, OUT: 12300, MS: 14000, Z: 1.15, XG: 58, XP: 140, XM: 214, XC: 312, XR: 400 } as const;
+const SB = { N: 14, T0: 500, GAP: 290, STEP: 92, END: 478, PLATE: 4700, GLASS: 5150, CARROT: 5600, PAW: 5980, MITT: 6330, GIFT: 6750, OUT: 12300, MS: 14000, Z: 1.15, XG: 58, XP: 140, XM: 214, XC: 312, XR: 400, XT: 500 } as const;
 const BOOT = part('boot', -30, -13, 60, 26, `<g fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="2.600"><rect x="-24" y="-7.500" width="13.500" height="15" rx="6"/><path d="M-6 -8.500 C4 -11.500 17 -10.500 22.500 -3 C25.500 3.500 17 10.500 5 10 L-6 8.500 C-8.500 3 -8.500 -3 -6 -8.500Z"/></g><g fill="#2b2730"><rect x="-24" y="-7.500" width="13.500" height="15" rx="6" opacity=".66"/><path d="M-6 -8.500 C4 -11.500 17 -10.500 22.500 -3 C25.500 3.500 17 10.500 5 10 L-6 8.500 C-8.500 3 -8.500 -3 -6 -8.500Z" opacity=".66"/><circle cx="-27" cy="4" r="1.300" opacity=".4"/><circle cx="26.500" cy="-7" r="1.500" opacity=".4"/><circle cx="-9" cy="11" r="1.200" opacity=".4"/><circle cx="12" cy="-12" r="1.100" opacity=".35"/></g><path d="M1 -8.500 V8.500 M8 -9.500 V9.500 M15 -8.500 V8.500 M-19.500 -5.500 V5.500 M-15 -5.500 V5.500" stroke="#fff" stroke-opacity=".26" stroke-width="2" stroke-linecap="round"/>`);
 const PLATE = part('plate', -58, -26, 116, 30, `<ellipse cx="0" cy="-3" rx="51" ry="5.500" fill="#281e3c" opacity=".16"/><ellipse cx="0" cy="-10" rx="52" ry="13" fill="#fdfdfb" stroke="#9fb1c6" stroke-width="1.600"/><ellipse cx="0" cy="-10.300" rx="45.500" ry="10.400" fill="none" stroke="#d7263d" stroke-width="2.200"/><ellipse cx="0" cy="-8.600" rx="33" ry="7" fill="#eef2f6" stroke="#cdd7e2" stroke-width="1.200"/><path d="M-41 -14 C-31 -19.500 -13 -21.500 2 -21.500" stroke="#fff" stroke-width="2.200" fill="none" stroke-linecap="round"/>`);
 const GLASS = part('glass', -22, -66, 44, 70, `<ellipse cx="0" cy="-1" rx="17" ry="3.600" fill="#281e3c" opacity=".16"/><path d="M-15 -58 L-11.500 -3 C-11 1 11 1 11.500 -3 L15 -58Z" fill="#eaf5fb" fill-opacity=".6" stroke="#6f9dbd" stroke-width="1.600" stroke-linejoin="round"/><path d="M-14.100 -44 L-12 -11 L12 -11 L14.100 -44Z" fill="#fff" opacity=".5"/><path d="M-14.100 -44 C-6 -41.200 6 -41.200 14.100 -44" stroke="#fff" stroke-width="2.800" fill="none" stroke-linecap="round"/><path d="M-12.100 -12 C-5 -10 5 -10 12.100 -12 L11.500 -3 C11 1 -11 1 -11.500 -3Z" fill="#fff"/><ellipse cx="0" cy="-12" rx="12" ry="2.400" fill="#f7fafc" stroke="#d5e0ea" stroke-width=".9"/><ellipse cx="0" cy="-58" rx="15" ry="3.200" fill="#fff" fill-opacity=".4" stroke="#6f9dbd" stroke-width="1.400"/><path d="M-9.600 -51 L-7.700 -18" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".9"/><path d="M9.500 -50 L8.300 -30" stroke="#fff" stroke-width="1.400" stroke-linecap="round" opacity=".7"/>`);
@@ -148,11 +149,13 @@ const RPAW = part('rpaw', -66, -17, 104, 30, `<g fill="none" stroke="#fff" strok
 const PBOX = part('pbox', -34, -44, 68, 50, `<ellipse cx="0" cy="-1" rx="31" ry="4.200" fill="#281e3c" opacity=".18"/><rect x="-25" y="-38" width="50" height="38" rx="3" fill="#f5b81c" stroke="#b07600" stroke-width="1.600"/><rect x="11" y="-38" width="14" height="38" rx="3" fill="#cf8f00" opacity=".5"/><g fill="#ffe791"><circle cx="-17" cy="-27" r="2.100"/><circle cx="-13.500" cy="-9" r="2.100"/><circle cx="16" cy="-22" r="2"/><circle cx="17.500" cy="-7" r="1.600"/><circle cx="-19.500" cy="-17.500" r="1.300"/><circle cx="10" cy="-31" r="1.400"/></g><rect x="-5.500" y="-38" width="11" height="38" fill="#d7263d"/><rect x="2.200" y="-38" width="3.300" height="38" fill="#a8172c" opacity=".6"/><path d="M-21 -33 V-13" stroke="#fff6c8" stroke-width="2.400" stroke-linecap="round" opacity=".85"/>`);
 const PLID = part('plid', -34, -36, 68, 40, `<rect x="-29" y="-12" width="58" height="13" rx="3" fill="#ffcb38" stroke="#b07600" stroke-width="1.600"/><rect x="14" y="-12" width="15" height="13" rx="3" fill="#cf8f00" opacity=".45"/><rect x="-5.500" y="-12" width="11" height="13" fill="#d7263d"/><path d="M-25 -8.500 H-10" stroke="#fff6c8" stroke-width="2.200" stroke-linecap="round" opacity=".85"/><path d="M0 -13 C-8 -31 -25 -31 -23 -18.500 C-22 -11 -8 -11 0 -13Z" fill="#e63946" stroke="#a8172c" stroke-width="1.400" stroke-linejoin="round"/><path d="M0 -13 C8 -31 25 -31 23 -18.500 C22 -11 8 -11 0 -13Z" fill="#e63946" stroke="#a8172c" stroke-width="1.400" stroke-linejoin="round"/><path d="M-5 -16 C-10 -21.500 -16 -23.500 -19 -20" stroke="#ff8f99" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M5 -17 C9 -22 14 -24 17.500 -21.500" stroke="#ff8f99" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="0" cy="-14" r="4.800" fill="#d7263d" stroke="#a8172c" stroke-width="1.400"/>`);
 const PTAG = part('ptag', -10, -3, 22, 36, `<path d="M0 0 C2.500 5 1.500 8 0 11" stroke="#8a5a2b" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M-7.500 14.500 L0 10 L7.500 14.500 V29.500 H-7.500Z" fill="#fff6dc" stroke="#b98a2e" stroke-width="1.300" stroke-linejoin="round"/><circle cx="0" cy="14.500" r="1.400" fill="#b98a2e"/><path d="M0 17.300 l1.400 2.900 3.200 .450 -2.300 2.250 .550 3.200 -2.850 -1.500 -2.850 1.500 .550 -3.200 -2.300 -2.250 3.200 -.450z" fill="#e63946"/>`);
-const BEEN_ALL: readonly Part[] = [BOOT, PLATE, GLASS, CARROT, RPAW, PBOX, PLID, PTAG];
+/** a mitten, dropped: its cuff to the left, the thumb up */
+const MITT = part('mitt', -28, -32, 56, 36, `<ellipse cx="0" cy="-1" rx="24" ry="3.300" fill="#281e3c" opacity=".14"/><path d="M-4 -19 C-6.500 -27.500 2 -30.500 6 -25.500 C8.500 -22 6.500 -19 4 -18Z" fill="#c21f35" stroke="#8f1426" stroke-width="1.500" stroke-linejoin="round"/><path d="M-12 -20.500 C-2 -24.500 16 -23.500 22 -14.500 C26.500 -7 20 -2 10 -2 L-12 -3Z" fill="#d7263d" stroke="#8f1426" stroke-width="1.500" stroke-linejoin="round"/><path d="M-3 -17.500 C4 -19.500 12 -18.500 17.500 -14" stroke="#ff7482" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 -5.500 C16 -5.500 19.500 -7 21 -9.500" stroke="#a8172c" stroke-width="1.400" fill="none" stroke-linecap="round"/><rect x="-23.500" y="-23" width="13.500" height="21.500" rx="6.500" fill="#fff" stroke="#aebccd" stroke-width="1.400"/><path d="M-19.200 -17.500 V-7.500 M-14.800 -17.500 V-7.500" stroke="#dbe4ee" stroke-width="1.700" stroke-linecap="round"/>`);
+const BEEN_ALL: readonly Part[] = [BOOT, PLATE, GLASS, CARROT, RPAW, MITT, PBOX, PLID, PTAG];
 /** crumbs on the plate (in its own units), and what colour each is */
 const CRUMBS: readonly (readonly [number, number, number])[] = [[-24, -10, 2.3], [-11, -6.5, 1.8], [3, -12.5, 2.5], [15, -7.5, 1.8], [27, -11, 2.1], [-33, -8.5, 1.5], [-3, -8, 1.4], [9, -11, 1.3], [-17, -13, 1.4]];
 const CRUMB_C = ['#c98d4a', '#e0b070', '#a8702f'];
-interface Been { flip: boolean; fx: Fx[]; prev: number; tb: number; tg: number; tp: number; tc: number; jit: number[]; i0: number; n: number }
+interface Been { flip: boolean; fx: Fx[]; prev: number; tb: number; tg: number; tp: number; tc: number; tm: number; jit: number[]; n: number }
 /** a thing that settles at T and is whisked away at O: how far above the floor, its squash, how big, how much of it is there */
 const settle = (t: number, T: number, O: number): [up: number, sq: number, z: number, a: number] => {
   if (t < T || t > O + 330) return [0, 0, 0, 0];
@@ -164,19 +167,15 @@ const been = act<Been>({
   start: (s) => {
     warm(s, BEEN_ALL);
     const seed = reseed(), r = dice(seed), jit: number[] = []; for (let i = 0; i < SB.N * 2; i++) jit.push(r() - 0.5);
-    // over the screensaver's picture it keeps to the right: the clock and the date have the bottom left, so the corner is the right one and the boots start past the first third
-    const art = s.mode === 'art';
-    return { flip: !art && (seed & 1) === 1, fx: [], prev: -1, tb: -1e9, tg: -1e9, tp: -1e9, tc: -1e9, jit, i0: art ? 5 : 0, n: 0 };
+    return { flip: (seed & 1) === 1, fx: [], prev: -1, tb: -1e9, tg: -1e9, tp: -1e9, tc: -1e9, tm: -1e9, jit, n: 0 };
   },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, Z = SB.Z; st.prev = t;
-    if (on(350)) s.sound('jingle');
-
     /* ---- the boots: each print comes with a puff of soot and goes again a few seconds after ---- */
-    for (let i = st.i0; i < SB.N; i++) {
-      const T = SB.T0 + (i - st.i0 * 0.6) * SB.GAP; if (t < T) break; const a = seg(t, T, T + 90) * (1 - io(seg(t, T + 3300, T + 4200))); if (a <= 0) continue;
+    for (let i = 0; i < SB.N; i++) {
+      const T = SB.T0 + i * SB.GAP; if (t < T) break; const a = seg(t, T, T + 90) * (1 - io(seg(t, T + 3300, T + 4200))); if (a <= 0) continue;
       const x = W - SB.END - (SB.N - 1 - i) * SB.STEP + st.jit[i] * 12, y = (i % 2 ? -8 : -22) + st.jit[i + SB.N] * 3, z = 1.28 * mix(1.35, 1, outE(seg(t, T, T + 170)));
-      if (on(T)) fx(F, PUFF, x + 4, y - 3, 3, 46, SOOT, { fan: 1.3, life: 0.55, r: 6 });
+      if (on(T)) { fx(F, PUFF, x + 4, y - 3, 3, 46, SOOT, { fan: 1.3, life: 0.55, r: 6 }); fx(F, SPARK, x + 8, y - 8, 1, 50, GOLD, { fan: 0.8, life: 0.7, r: 5 }); }
       g.globalAlpha = a; put(s, BOOT, x, y, st.jit[i] * 0.16 + (i % 2 ? 0.05 : -0.05), z, z * (i % 2 ? 0.62 : -0.62));
     }
     g.globalAlpha = 1;
@@ -189,8 +188,10 @@ const been = act<Been>({
     }
 
     /* ---- the glass, the plate and the carrot ---- */
+    /** a wink of light in the air, just before a thing is there */
+    const wink = (x: number, T: number, r: number): void => { const fl = hump(seg(t, T - 170, T + 130)); if (fl > 0) { g.fillStyle = '#fff3b8'; g.globalAlpha = fl; twinkle(g, x, -40 * Z, r * fl * Z); g.fillStyle = '#fff'; twinkle(g, x, -40 * Z, r * 0.5 * fl * Z); g.globalAlpha = 1; } };
     const thing = (p: Part, x: number, T: number, O: number, rot: number, f?: () => void): void => {
-      const [up, sq, z, a] = settle(t, T, O); if (a <= 0 || z <= 0) return;
+      wink(x, T, 17); const [up, sq, z, a] = settle(t, T, O); if (a <= 0 || z <= 0) return;
       if (on(T + 230)) fx(F, PUFF, x, -3, 4, 50, SAND, { fan: 1.4, life: 0.45, r: 6 });
       if (on(O + 330)) fx(F, SPARK, x, -24, 5, 150, GOLD, { life: 0.5, r: 7 });
       g.globalAlpha = a; at(g, x, -up, rot, () => { put(s, p); if (f) f(); }, Z * z * (1 + sq), Z * z * (1 - sq)); g.globalAlpha = 1;
@@ -201,20 +202,22 @@ const been = act<Been>({
         g.fillStyle = CRUMB_C[i % 3]; g.beginPath(); g.ellipse(cx, cy - hop, r * 1.25, r * 0.8, i, 0, TAU); g.fill(); }
     });
     thing(CARROT, W - SB.XC, SB.CARROT, SB.OUT + 150, ring(t, SB.CARROT + 230, 0.026, 0.006) * 0.16 + ring(t, st.tc, 0.03, 0.005) * 0.3);
+    thing(MITT, W - SB.XT, SB.MITT, SB.OUT + 250, ring(t, SB.MITT + 230, 0.026, 0.006) * 0.14 + ring(t, st.tm, 0.03, 0.005) * 0.34);
     // the glass rings when it is touched
     if (t - st.tg < 700) { const u = (t - st.tg) / 700; g.strokeStyle = '#7fb6d9'; g.lineWidth = 2; g.lineCap = 'round'; g.globalAlpha = (1 - u) * 0.8; for (const d of [-1, 1]) { g.beginPath(); g.arc(W - SB.XM, -62 * Z, (26 + u * 16) * Z, d < 0 ? PI * 1.08 : PI * 1.72, d < 0 ? PI * 1.28 : PI * 1.92); g.stroke(); } g.globalAlpha = 1; }
 
     /* ---- the present: gold paper, a red bow, a tag with a star on it ---- */
     const TG = SB.GIFT, OG = SB.OUT + 850, [up, sq0, z, a] = settle(t, TG, OG);
+    wink(W - SB.XG, TG, 24);
     if (a > 0 && z > 0) {
       const L = t - st.tb, lift = L < 1000 ? outE(seg(L, 0, 170)) * (1 - inE(seg(L, 600, 900))) : 0, shut = L >= 900 ? ring(t, st.tb + 900, 0.036, 0.01) : 0;
       // nobody has touched it yet: the lid rattles, to say that it can be opened
       const tease = st.tb < 0 ? hump(seg(t, 9300, 9460)) + hump(seg(t, 9520, 9680)) + hump(seg(t, 10900, 11060)) + hump(seg(t, 11120, 11280)) : 0;
       const sq = sq0 + shut * 0.1 - 0.07 * hump(seg(L, 0, 220)), lidUp = 50 * lift + tease * 5 + max(0, -shut) * 3, lidR = -0.42 * lift + shut * 0.06 + tease * 0.05, x = W - SB.XG;
-      if (on(TG + 230)) { s.sound('found'); fx(F, SPARK, x, -40, 9, 190, GOLD, { life: 0.7, r: 8 }); fx(F, PUFF, x, -3, 4, 50, SAND, { fan: 1.4, life: 0.45, r: 6 }); }
+      if (on(TG + 230)) { fx(F, SPARK, x, -40, 9, 190, GOLD, { life: 0.7, r: 8 }); fx(F, PUFF, x, -3, 4, 50, SAND, { fan: 1.4, life: 0.45, r: 6 }); }
       if (on(OG + 330)) fx(F, STAR, x, -30, 7, 300, GOLD, { fan: 1.1, life: 0.7, r: 7 });
       // a warm glow behind it, breathing
-      const gl = s.mode === 'art' ? 0 : seg(t, TG + 230, TG + 800) * (1 - seg(t, OG, OG + 300)); if (gl > 0) { g.fillStyle = '#ffe27a'; for (const [w, h, al] of [[64, 54, 0.12], [44, 38, 0.16]] as const) { g.globalAlpha = gl * (al + 0.045 * sin(t / 380)); g.beginPath(); g.ellipse(x, -32 * Z, w * Z, h * Z, 0, 0, TAU); g.fill(); } }
+      const gl = seg(t, TG + 230, TG + 800) * (1 - seg(t, OG, OG + 300)); if (gl > 0) { g.fillStyle = '#ffe27a'; for (const [w, h, al] of [[64, 54, 0.12], [44, 38, 0.16]] as const) { g.globalAlpha = gl * (al + 0.045 * sin(t / 380)); g.beginPath(); g.ellipse(x, -32 * Z, w * Z, h * Z, 0, 0, TAU); g.fill(); } }
       g.globalAlpha = a;
       at(g, x, -up, 0, () => {
         put(s, PBOX);
@@ -242,6 +245,7 @@ const been = act<Been>({
     }
     if (t > SB.GLASS + 230 && t < SB.OUT + 350 && near(fx0, fy, W - SB.XM, -32 * Z, 42)) { st.tg = t; fx(st.fx, SPARK, W - SB.XM, -66 * Z, 4, 120, ['#ffffff', '#bfe3f7'], { life: 0.5, r: 6 }); return true; }
     if (t > SB.PLATE + 230 && t < SB.OUT + 550 && near(fx0, fy, W - SB.XP, -12 * Z, 52)) { st.tp = t; return true; }
+    if (t > SB.MITT + 230 && t < SB.OUT + 250 && near(fx0, fy, W - SB.XT, -14 * Z, 40)) { st.tm = t; return true; }
     if (t > SB.CARROT + 230 && t < SB.OUT + 150 && near(fx0, fy, W - SB.XC, -12 * Z, 46)) { st.tc = t; fx(st.fx, PUFF, W - SB.XC - 30, -6, 4, 70, ['#f58a1f', '#f9a24a'], { dir: PI, fan: 1, life: 0.45, r: 3.5 }); return true; }
     return false;
   },
@@ -251,7 +255,7 @@ const been = act<Been>({
  * 2. Carols on the wire
  *    A spare length of the lights sags into the gap in the header, and five magpies land on it one by one and sing, swaying together.
  *    One of them comes in half a beat late; the rest stop and look at it; it shrinks; one counts them in again, and this time it is right.
- *    Touch a bird: it flaps and sings a bigger note.
+ *    Touch a bird: it flaps and sings a bigger note. Touch the wire: it twangs, and they all go up and down on it.
  * ================================================================== */
 const CA = { Z: 0.8, B1: 3900, BEAT: 600, STARE: 6300, ALONE: 7450, B2: 9200, BEAT2: 560, FIN: 12560, OFF: 13700, MS: 16000, ODD: 3, Y0: -8 } as const;
 /** the order they land in: the one that cannot keep time is last */
@@ -262,10 +266,10 @@ const caStop = (i: number): number => (i === CA.ODD ? CA.ALONE : CA.STARE + [3, 
 const caU = (i: number): number => 0.18 + i * 0.16;
 const NOTE_C = ['#e63946', '#1f9d57', '#3a86ff', '#e08a00', '#b04dff'], BULB_C = ['#e63946', '#ffd23f', '#1f9d57', '#3a86ff', '#ff7ac0', '#ffffff'];
 interface Nt { x: number; y: number; vx: number; vy: number; a: number; life: number; z: number; c: string; two: boolean; sour: boolean }
-interface Car { notes: Nt[]; fx: Fx[]; prev: number; tap: number[] }
+interface Car { notes: Nt[]; fx: Fx[]; prev: number; tap: number[]; tw: number }
 /** how far the wire sags: it drops in, each bird that lands weighs it down a little more, and it springs up as they go */
-const caSag = (t: number, tap: readonly number[]): number => {
-  let sg = 50 * boing(t, 0, 0.016, 0.006);
+const caSag = (t: number, tap: readonly number[], tw: number): number => {
+  let sg = 50 * boing(t, 0, 0.016, 0.006) + ring(t, tw, 0.026, 0.0045) * 9;
   for (let i = 0; i < 5; i++) sg += 5 * boing(t, caLand(i) - 40, 0.024, 0.007) - 5 * boing(t, caOff(i) + 130, 0.024, 0.007) + ring(t, tap[i], 0.03, 0.007) * 3;
   return sg * (1 - io(seg(t, CA.MS - 850, CA.MS - 150)));
 };
@@ -282,13 +286,12 @@ const caBird = (i: number, t: number, X0: number, X1: number, sag: number): [num
 };
 const carols = act<Car>({
   id: 'xd-carols', kind: 'xmas', days: ['xmas'], modes: ['page'], ms: CA.MS, phone: false,
-  start: (s) => { warm(s, MAG_ALL); reseed(); return { notes: [], fx: [], prev: -1, tap: [-1e9, -1e9, -1e9, -1e9, -1e9] }; },
+  start: (s) => { warm(s, MAG_ALL); reseed(); return { notes: [], fx: [], prev: -1, tap: [-1e9, -1e9, -1e9, -1e9, -1e9], tw: -1e9 }; },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), k = s.k, W = s.w / k, was = st.prev, on = (T: number): boolean => was < T && t >= T, X0 = W * 0.557, X1 = W * 0.87, Z = CA.Z, N = st.notes; st.prev = t;
     g.scale(k, k);
-    const sag = caSag(t, st.tap), song1 = t >= CA.B1 && t < CA.ALONE, song2 = t >= CA.B2 && t < CA.FIN, fin = hold(t, CA.FIN, CA.FIN + 170, CA.FIN + 950, CA.FIN + 1150);
+    const sag = caSag(t, st.tap, st.tw), twang = t - st.tw < 520 ? hump((t - st.tw) / 520) : 0, song1 = t >= CA.B1 && t < CA.ALONE, song2 = t >= CA.B2 && t < CA.FIN, fin = hold(t, CA.FIN, CA.FIN + 170, CA.FIN + 950, CA.FIN + 1150);
     const q2 = (t - CA.B2) / CA.BEAT2, beat = song2 ? exp(-(q2 - floor(q2)) * 3.2) : song1 ? exp(-(((t - CA.B1) / CA.BEAT) % 1) * 3.2) : fin;
-    if (on(CA.B2)) s.sound('jingle'); if (on(CA.FIN)) s.sound('found');
 
     /* ---- the wire and its bulbs, which glow in time ---- */
     if (sag > 1) {
@@ -302,7 +305,7 @@ const carols = act<Car>({
     for (let i = 0; i < 5; i++) {
       const [x, y, fly, face] = caBird(i, t, X0, X1, sag); if (isNaN(x)) continue;
       const odd = i === CA.ODD, land = caLand(i), off = caOff(i), perched = t >= land && t < off, o: MagO = { fly, flap: t / 42 + i };
-      let tilt = 0, head = 0, open = 0, bob = 0, sq = perched ? ring(t, land, 0.03, 0.008) * 0.16 : 0, hop = 0;
+      let tilt = 0, head = 0, open = 0, bob = 0, sq = perched ? ring(t, land, 0.03, 0.008) * 0.16 : 0, hop = 0, brow = 0;
       if (perched) {
         tilt = sin(t / 900 + i * 1.7) * 0.02;
         // the first go: one of them is half a beat behind, and sways the other way
@@ -314,10 +317,10 @@ const carols = act<Car>({
             N.push({ x: x + face * Z * 50, y: y - Z * 46, vx: face * (sour ? 18 : 30), vy: sour ? 4 : -15, a: 0, life: sour ? 1.5 : 1.3, z: big ? 1.15 : 0.8, c: sour ? '#7d8aa0' : NOTE_C[(floor(q) + i * 2) % 5], two: (floor(q) + i) % 3 === 0, sour }); }
         }
         // the others stop and look along the wire at it
-        if (!odd) { const st1 = hold(t, stop, stop + 220, 8050, 8400); tilt += 0.15 * st1; head += 0.16 * st1 - 0.1 * hump(seg(t, stop, stop + 260)); }
+        if (!odd) { const st1 = hold(t, stop, stop + 220, 8050, 8400); tilt += 0.2 * st1; head += 0.16 * st1 - 0.1 * hump(seg(t, stop, stop + 260)); brow = st1; }
         else { // it carries on alone, looks one way and the other, and wishes it were smaller
-          const small = hold(t, CA.ALONE + 780, CA.ALONE + 1000, CA.B2 - 500, CA.B2 - 150); sq += small * 0.13; head += small * 0.4; tilt -= small * 0.06;
-          if (on(CA.ALONE + 820)) fx(st.fx, DROP, x - 8, y - Z * 62, 2, 90, ['#8fd3ff'], { dir: -2.2, fan: 0.5, life: 0.6, r: 3.2 });
+          const small = hold(t, CA.ALONE + 780, CA.ALONE + 1000, CA.B2 - 500, CA.B2 - 150); sq += small * 0.13; head += small * 0.4; tilt -= small * 0.06; brow = -hold(t, CA.ALONE + 150, CA.ALONE + 300, CA.B2 - 300, CA.B2);
+          if (on(CA.ALONE + 820)) fx(st.fx, DROP, x + face * 4, y - Z * 66, 2, 90, ['#8fd3ff'], { dir: -PI / 2 - face * 0.7, fan: 0.4, life: 0.6, r: 3.2 });
           if (t >= CA.ALONE && t < CA.ALONE + 150) open = 0.6 * (1 - seg(t, CA.ALONE + 60, CA.ALONE + 150));
         }
         // one of them nods the time: two for nothing
@@ -326,10 +329,12 @@ const carols = act<Car>({
         if (fin) { open = max(open, fin * (0.86 + 0.14 * sin(t / 38))); tilt -= 0.2 * fin; head -= 0.22 * fin; hop = fin * (0.7 + 0.3 * sin(t / 60 + i)); if (on(CA.FIN + 40 + i * 50)) N.push({ x: x + face * Z * 50, y: y - Z * 50, vx: face * 36, vy: -20, a: 0, life: 1.5, z: 1.25, c: NOTE_C[i], two: i % 2 === 0, sour: false }); }
         // a touch: up it hops, flapping, with a note twice the size
         const T = st.tap[i]; if (t - T < 680) { const u = (t - T) / 680, h = hump(u); bob += 7 * h; o.fly = min(1, h * 1.5); o.flap = t / 34; open = max(open, h); head -= 0.2 * h; sq += u > 0.92 ? 0.1 : 0; }
+        // the wire has been twanged: wings out for balance
+        if (twang) { hop = max(hop, twang); tilt += sin((t - st.tw) / 60 + i) * 0.1 * twang; bob += 3 * twang; }
         // getting ready to go
         const crouch = hump(seg(t, off - 260, off)); sq += crouch * 0.12;
       }
-      o.tilt = tilt; o.head = head; o.open = open; o.hop = hop;
+      o.tilt = tilt; o.head = head; o.open = open; o.hop = hop; o.brow = brow;
       at(g, x, y - bob * Z, 0, () => magpie(s, o), Z * face * (1 + sq), Z * (1 - sq));
     }
     if (on(CA.FIN)) for (let j = 0; j < 5; j++) fx(st.fx, SPARK, mix(X0, X1, caU(j)), caY(caU(j), sag) - 56, 2, 110, GOLD, { life: 0.8, r: 6 });
@@ -344,11 +349,14 @@ const carols = act<Car>({
     g.globalAlpha = 1; drawFx(g, st.fx, dt);
   },
   tap(s, x, y, t, st) {
-    const k = s.k, W = s.w / k, sag = caSag(t, st.tap);
+    const k = s.k, W = s.w / k, sag = caSag(t, st.tap, st.tw);
     for (let i = 0; i < 5; i++) {
       const [bx, by] = caBird(i, t, W * 0.557, W * 0.87, sag); if (isNaN(bx) || t < caLand(i) || t >= caOff(i) - 200 || t - st.tap[i] < 500) continue;
-      if (near(x / k, y / k, bx, by - 24, 46)) { st.tap[i] = t; s.sound('found'); st.notes.push({ x: bx + (i === 4 ? -1 : 1) * CA.Z * 50, y: by - CA.Z * 44, vx: (i === 4 ? -1 : 1) * 34, vy: -12, a: 0, life: 1.6, z: 1.6, c: '#ffb300', two: true, sour: false }); return true; }
+      if (near(x / k, y / k, bx, by - 24, 42)) { st.tap[i] = t; s.sound('found'); st.notes.push({ x: bx + (i === 4 ? -1 : 1) * CA.Z * 50, y: by - CA.Z * 44, vx: (i === 4 ? -1 : 1) * 34, vy: -12, a: 0, life: 1.6, z: 1.6, c: '#ffb300', two: true, sour: false }); return true; }
     }
+    // not a bird: the wire itself, anywhere along it
+    const u = (x / k - W * 0.557) / (W * 0.313);
+    if (sag > 20 && t < CA.OFF && t - st.tw > 500 && u > 0.03 && u < 0.97 && abs(y / k - caY(u, sag)) < 30) { st.tw = t; return true; }
     return false;
   },
 });
@@ -449,7 +457,7 @@ const CROWNS: readonly Part[] = [crownOf('p', '#ff5d8f', '#c22b5f'), crownOf('g'
  * 3. The cracker
  *    A quokka hauls a Christmas cracker in from the side, backwards, with one of the sleigh's kangaroos on the other end of it.
  *    One last heave and it snaps: the quokka goes over on its back, a paper crown flutters down onto its head, a spinning top and the slip with the joke on it fly out.
- *    Touch it before it snaps and it snaps now. Touch either of them after: another pop, and another crown comes down on that one.
+ *    Touch it before it snaps and it snaps now. Touch either of them after: another pop, and another crown comes down on that one. Touch the top: it jumps.
  * ================================================================== */
 const CK = { QS: 1.05, RS: 0.9, CS: 1.3, TS: 4700, LAND: 2300, GO: 4400, MS: 12600 } as const;
 /** half a cracker: the split is at 0, 0, the hand holds it at the pinch (-40, 0), and the frill is beyond */
@@ -458,13 +466,13 @@ const TOP = part('top', -16, -36, 32, 40, `<path d="M0 0 L-12.500 -16 C-12.500 -
 const SLIP = part('slip', -19, -9, 38, 18, `<rect x="-17" y="-7" width="34" height="14" rx="1.500" fill="#fffbe8" stroke="#bfae7c" stroke-width="1.100"/><path d="M-13 -2 q2 -2.400 4 0 t4 0 t4 0 t4 0" stroke="#8a8fa0" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M-13 3 q2 -2.400 4 0 t4 0 t4 0" stroke="#8a8fa0" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M11.500 -2.600 l1.100 2.300 2.500 .350 -1.800 1.750 .450 2.500 -2.250 -1.200 -2.250 1.200 .450 -2.500 -1.800 -1.750 2.500 -.350z" fill="#e63946"/>`);
 /** a crown on its way down to a head: whose (0 the quokka, 1 the kangaroo), from when, for how long, how many are under it, which colour, and where it starts */
 interface Crn { who: 0 | 1; t0: number; ms: number; n: number; c: number; sx: number; sy: number; rise: boolean }
-interface Ckr { flip: boolean; fx: Fx[]; prev: number; ts: number; byTap: boolean; crowns: Crn[]; px: number; qph: number; got: boolean; tq: number; tr: number; qX: number; qY: number; rX: number; rY: number; cX: number; cY: number; c0: number; r0: number }
+interface Ckr { flip: boolean; fx: Fx[]; prev: number; ts: number; crowns: Crn[]; px: number; qph: number; got: boolean; tq: number; tr: number; qX: number; qY: number; rX: number; rY: number; cX: number; cY: number; c0: number; r0: number; tk: number; kX: number; kY: number }
 const cracker = act<Ckr>({
   id: 'xd-cracker', kind: 'xmas', days: ['xmas'], modes: ['page'], ms: CK.MS, weight: 1.2, phone: false,
   start: (s) => {
     warm(s, [...ROO_ALL, ...QUOK_ALL, ...CROWNS, CRK_H, TOP, SLIP]);
     const seed = reseed();
-    return { flip: (seed & 1) === 1, fx: [], prev: -1, ts: CK.TS, byTap: false, crowns: [], px: NaN, qph: 0, got: false, tq: -1e9, tr: -1e9, qX: NaN, qY: 0, rX: NaN, rY: 0, cX: NaN, cY: 0, c0: (seed >> 1) % 5, r0: NaN };
+    return { flip: (seed & 1) === 1, fx: [], prev: -1, ts: CK.TS, crowns: [], px: NaN, qph: 0, got: false, tq: -1e9, tr: -1e9, qX: NaN, qY: 0, rX: NaN, rY: 0, cX: NaN, cY: 0, c0: (seed >> 1) % 5, r0: NaN, tk: -1e9, kX: NaN, kY: 0 };
   },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { QS, RS, CS } = CK; st.prev = t;
@@ -523,13 +531,12 @@ const cracker = act<Ckr>({
     if (!snapped) { st.cX = cx; st.cY = cy; at(g, cx, cy, atan2(H2y - H1y, H2x - H1x), () => { put(s, CRK_H, 0, 0, 0, CS * stretch, CS / Math.sqrt(stretch)); put(s, CRK_H, 0, 0, 0, -CS * stretch, CS / Math.sqrt(stretch)); }); }
     const bx = st.cX, by = st.cY;
     if (on(TS)) {
-      if (!st.byTap) s.sound('pop');
       fx(F, CONF, bx, by, 26, 430, PAPER, { life: 1.5, r: 6 }); fx(F, STAR, bx, by, 6, 420, GOLD, { life: 0.8, r: 7 }); fx(F, PUFF, bx, by, 7, 150, ['#ffffff', '#e9e4dc'], { life: 0.7, r: 13 });
       st.crowns.push({ who: 0, t0: t, ms: CK.LAND, n: 0, c: st.c0, sx: bx, sy: by, rise: true });
     }
     if (snapped && tau < 300) { const u = tau / 300, r = 22 + 74 * outE(u); g.globalAlpha = (1 - u) ** 1.5; g.fillStyle = '#ffd23f'; starPath(g, bx, by, r, 0.3, 0.42); g.fill(); starPath(g, bx, by, r * 0.86, 0.3 + PI / 5, 0.42); g.fill(); g.fillStyle = '#fffbe0'; starPath(g, bx, by, r * 0.56, 0.1, 0.5); g.fill(); g.globalAlpha = 1; }
     if (on(TS + 520)) fx(F, PUFF, qx - 30, -4, 6, 110, SAND, { fan: 1.4, life: 0.6, r: 10 });
-    if (on(TS + CK.LAND)) { s.sound('found'); fx(F, SPARK, qx, qy - 118, 7, 170, GOLD, { life: 0.7, r: 7 }); }
+    if (on(TS + CK.LAND)) fx(F, SPARK, qx, qy - 118, 7, 170, GOLD, { life: 0.7, r: 7 });
     if (snapped) {
       // the top: out in an arc, two bounces, then it spins where it stands until it tires
       const tx = bx + 96;
@@ -538,7 +545,8 @@ const cracker = act<Ckr>({
         if (tau < 720) { const u = tau / 720; x = mix(bx, tx - 30, u); y = mix(by, 0, u) - 4 * 150 * u * (1 - u); rot = tau / 70; }
         else { let q = tau - 720, done = true; x = tx - 30; for (const [ms, h, dx] of [[330, 46, 20], [230, 18, 10]] as const) { if (q < ms) { const u = q / ms; x += dx * u; y = -4 * h * u * (1 - u); rot = (1 - u) * 0.5; sy = 1 - 0.2 * (1 - cl(q / 80)); done = false; break; } q -= ms; x += dx; }
           if (done) { const tire = io(seg(tau, 3300, 4200)), w = 0.12 + 0.5 * tire; rot = sin(tau / (130 + 160 * tire)) * w * (1 - tire) + 1.25 * inE(seg(tau, 3900, 4300)); x += sin(tau / 210) * 7 * (1 - tire); } }
-        shade(g, x, 12, -y, 0.14); put(s, TOP, x, y, rot, 1.15, 1.15 * sy);
+        const [, ky, , ks] = travel(t, [[st.tk, 1, 430, 0, 0, 40]], 0); y += ky; st.kX = x; st.kY = y - 20;
+        shade(g, x, 12, -y, 0.14); put(s, TOP, x, y, rot, 1.15 * (1 + ks), 1.15 * sy * (1 - ks));
         if (tau > 1300 && tau < 3600) { g.strokeStyle = 'rgba(58,134,255,.5)'; g.lineWidth = 1.6; g.lineCap = 'round'; const a = tau / 60; for (const d of [0, PI]) { g.beginPath(); g.ellipse(x, y - 21, 20, 5.5, 0, a + d, a + d + 1.1); g.stroke(); } }
         if (tau > CK.GO && qx > x - 26) { st.got = true; fx(F, SPARK, x, -18, 7, 170, GOLD, { life: 0.6, r: 7 }); }
       }
@@ -562,7 +570,8 @@ const cracker = act<Ckr>({
   },
   tap(s, x, y, t, st) {
     const [fx0, fy] = toFloor(s, x, y, st.flip), tau = t - st.ts; if (isNaN(st.qX)) return false;
-    if (tau < 0) { if (t > 900 && tau < -120 && (near(fx0, fy, st.cX, st.cY, 90) || near(fx0, fy, st.qX, st.qY - 55, 70) || near(fx0, fy, st.rX - 20, st.rY - 95, 95))) { st.ts = t + 50; st.byTap = true; s.sound('pop'); return true; } return false; }
+    if (tau < 0) { if (t > 900 && tau < -120 && (near(fx0, fy, st.cX, st.cY, 90) || near(fx0, fy, st.qX, st.qY - 55, 70) || near(fx0, fy, st.rX - 20, st.rY - 95, 95))) { st.ts = t + 50; s.sound('pop'); return true; } return false; }
+    if (!st.got && tau > 1300 && tau < CK.GO && t - st.tk > 450 && near(fx0, fy, st.kX, st.kY, 38)) { st.tk = t; s.sound('pop'); fx(st.fx, SPARK, st.kX, st.kY - 10, 7, 190, GOLD, { life: 0.7, r: 6 }); return true; }
     if (tau < 600 || tau > CK.GO - 100) return false;
     const who: 0 | 1 | -1 = near(fx0, fy, st.qX, st.qY - 55, 72) ? 0 : near(fx0, fy, st.rX - 10, st.rY - 95, 100) ? 1 : -1; if (who < 0) return false;
     const X = who ? st.rX - 30 : st.qX, Y = who ? st.rY - 215 : st.qY - 150, have = st.crowns.reduce((n, c) => n + (c.who === who ? 1 : 0), 0);
@@ -618,8 +627,6 @@ const pavlova = act<Pav>({
   },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { QS, MZ, TZ, PX, TRIP, LOOSE, IN, LAND, PECK, UP, ON } = PV; st.prev = t;
-    if (on(400)) s.sound('jingle');
-
     /* ---- the quokka: in at a careful walk, a trip, some quick steps to stay under the tower, and off again rather faster ---- */
     const x1 = W * 0.44, V = (x1 + 130) / TRIP, since = t - TRIP, go = max(0, t - ON) / 1000, alarm = since >= 0 ? exp(-since * 0.0014) * seg(since, 0, 120) : 0;
     let qx = t < TRIP ? -130 + V * t : x1 + 36 * outE(seg(since, 0, 320)) - 30 * exp(-since * 0.0012) * sin(since * 0.0085 - 0.5) * seg(since, 0, 300), qy = -15 * hump(seg(since, 0, 300)), qsq = 0;
@@ -662,7 +669,7 @@ const pavlova = act<Pav>({
       mface = -1 + 2 * io(seg(t, UP - 40, UP + 130)); if (abs(mface) < 0.06) mface = 0.06;
     }
     st.mX = mxx; st.mY = my;
-    if (on(PECK + 150)) { s.sound('found'); fx(F, SPARK, bx, by - 8, 5, 130, GOLD, { life: 0.5, r: 6 }); }
+    if (on(PECK + 150)) fx(F, SPARK, bx, by - 8, 5, 130, GOLD, { life: 0.5, r: 6 });
     if (on(TRIP)) fx(F, PUFF, qx + 16, -4, 5, 90, SAND, { fan: 1.4, life: 0.5, r: 8 });
 
     shade(g, qx, 36, -qy); if (!isNaN(mxx)) shade(g, mxx, 22, -my, 0.14);
@@ -743,18 +750,18 @@ const KITE = part('kite', -26, -34, 52, 68, `<path d="M0 -30 L22 -4 L0 -4Z" fill
 const KITE_C = ['#e63946', '#ffd23f', '#3a86ff', '#1fae6a'];
 /** where the kite is: up out of the box, a lazy eight on its string, one loop, and away over the box */
 const kiteAt = (tau: number, X0: number): [number, number] => {
-  const hx = X0 + 150 + 42 * sin(tau / 520), hy = -210 + 15 * sin(tau / 260);
+  const hx = X0 + 150 + 42 * sin(tau / 520), hy = -190 + 14 * sin(tau / 260);
   if (tau < 700) { const u = cl(tau / 700); return [mix(X0, hx, outE(u)), mix(-40, hy, over(u))]; }
   const lu = seg(tau, 2300, 3600), th = TAU * io(lu), w = io(min(1, lu / 0.12, (1 - lu) / 0.12)), e = inE(seg(tau, 4300, 5300));
-  return [mix(hx, X0 + 198 + 60 * sin(th), w) - (hx + 210) * e, mix(hy, -166 - 60 * cos(th), w) - 110 * e];
+  return [mix(hx, X0 + 198 + 56 * sin(th), w) - (hx + 210) * e, mix(hy, -152 - 56 * cos(th), w) - 120 * e];
 };
-interface Unw { flip: boolean; fx: Fx[]; prev: number; toy: 0 | 1 | 2 | 3; pop: number; byTap: boolean; tt: number; tb: number; shapes: Shp[]; tx: number; ty: number; bx: number; by: number; ph: number; px: number; spin: number }
+interface Unw { flip: boolean; fx: Fx[]; prev: number; toy: 0 | 1 | 2 | 3; pop: number; tt: number; tb: number; shapes: Shp[]; tx: number; ty: number; bx: number; by: number; ph: number; px: number; spin: number }
 const unwrap = act<Unw>({
   id: 'xd-unwrap', kind: 'xmas', days: ['xmas'], modes: ['page'], ms: UW.MS, weight: 1.4, phone: false,
   start: (s) => {
     warm(s, [GIFT, GBOW, BOX_BACK, BOX_FRONT, RB_BODY, RB_HEAD, RB_ARM, RB_FOOT, TRUMPET, BALL, KITE]);
     const seed = reseed();
-    return { flip: (seed & 1) === 1, fx: [], prev: -1, toy: ((seed >> 1) % 4) as 0 | 1 | 2 | 3, pop: UW.POP, byTap: false, tt: -1e9, tb: -1e9, shapes: [], tx: NaN, ty: 0, bx: NaN, by: 0, ph: 0, px: NaN, spin: 0 };
+    return { flip: (seed & 1) === 1, fx: [], prev: -1, toy: ((seed >> 1) % 4) as 0 | 1 | 2 | 3, pop: UW.POP, tt: -1e9, tb: -1e9, shapes: [], tx: NaN, ty: 0, bx: NaN, by: 0, ph: 0, px: NaN, spin: 0 };
   },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { X0, IN, TIE, PEEL, SWELL } = UW, POP = st.pop, tau = t - POP, open = tau >= 0, toy = st.toy; st.prev = t;
@@ -771,7 +778,6 @@ const unwrap = act<Unw>({
     if (open && toy === 2) { [ballX, ballY, ballSq, bi, bu] = ballAt(tau, X0); if (bi === 6 || bi === 7) { const k = hump(cl(bu / 0.24)); by -= 16 * k; sq -= 0.08 * k; } if (bi >= 5 && bi <= 8 && bu > 0.9) sq += 0.1 * seg(bu, 0.9, 1); if (bi >= 9) { sq += ring(t, POP + 5360, 0.03, 0.008) * 0.18; ballX = bx; ballY = by - 36; } }
     st.bx = bx; st.by = by;
     if (on(POP)) {
-      if (!st.byTap) s.sound('pop');
       fx(F, CONF, bx, by - 40, 34, 560, ['#3a86ff', '#7db8ff', '#1f5fc4', '#ffffff', '#ffcb38', '#cfe4ff'], { life: 1.5, r: 9, cap: 200 }); fx(F, STAR, bx, by - 50, 6, 460, GOLD, { life: 0.9, r: 8 }); fx(F, PUFF, bx, by - 34, 6, 160, ['#ffffff', '#e9f1ff'], { life: 0.6, r: 14 });
     }
     const box = (f: () => void): void => at(g, bx, by, rot, f, 1 + sq, 1 - sq);
@@ -799,7 +805,7 @@ const unwrap = act<Unw>({
       const [, jy, , js] = travel(t, [[POP + 3250, 1, 420, 0, 0, 30], [st.tt, 1, 400, 0, 0, 38]], 0); y += jy; sx += js; sy -= js;
       if (isNaN(st.px)) st.px = x; const v = abs(x - st.px) / dt; if (tau >= 650) st.ph += abs(x - st.px) / 6.5; st.px = x;
       if (on(POP + 650)) fx(F, PUFF, x, -3, 4, 70, SAND, { fan: 1.4, life: 0.45, r: 7 });
-      if (on(POP + 3250)) { s.sound('found'); fx(F, SPARK, x, -92, 8, 200, GOLD, { life: 0.8, r: 7 }); }
+      if (on(POP + 3250)) fx(F, SPARK, x, -92, 8, 200, GOLD, { life: 0.8, r: 7 });
       const wind = tau < 650 ? 1 : cl(v / 60), up = max(tada, poke), o: RobO = { ph: st.ph, step: tau < 650 ? 0 : cl(v / 60), armL: mix(sin(st.ph) * 0.5 * wind, 2.7, up) + (spin > 0 && spin < 1 ? 1.2 * hump(spin) : 0), armR: mix(-sin(st.ph) * 0.5 * wind, -2.7, up) - (spin > 0 && spin < 1 ? 1.2 * hump(spin) : 0),
         head: sin(t / 500) * 0.05 + 0.3 * hold(tau, 3500, 3650, 3900, 4050), happy: up > 0.3 || (tau > 3200 && tau < 4400), bulb: max(up, 0.5 + 0.5 * sin(t / 130) > 0.75 && tau > 700 ? 0.8 : 0, hump(seg(tau, 650, 900))), key: t / 110 };
       tx = x; ty = y - 40; front = () => { shade(g, x, 20, -y, 0.14); at(g, x, y - (tau < 650 ? 36 : 0), r, () => at(g, 0, tau < 650 ? 36 : 0, 0, () => robot(s, o)), 1.15 * sx, 1.15 * sy); };
@@ -812,7 +818,6 @@ const unwrap = act<Unw>({
       const r = (-0.14 + sin(t / 430) * 0.05 - 0.1 * k) * (face < 0 ? -1 : 1) - TAU * loop * (1 - io(seg(tau, 3150, 3151)));
       const mx = x + cos(r) * 46 * TZ * face, my = y + sin(r) * 46 * TZ;
       for (let j = 0; j < 6; j++) if (on(POP + 3260 + j * 135)) st.shapes.push({ k: (j + 3) % 5, x: 0, y: 0, vx: 200 + 70 * (j % 3), vy: -150 + 75 * ((j * 3) % 4), a: 0, life: 1.6, z: 12 + (j % 3) * 2.5, c: SHAPE_C[j % 6], rot: 0, vr: j % 2 ? 2 : -2 });
-      if (on(POP + 3200)) s.sound('found');
       for (const p of st.shapes) if (p.a === 0 && p.x === 0) { p.x = mx; p.y = my; p.vx *= face; }
       tx = x; ty = y; front = () => {
         shade(g, x, 26, -y, 0.1);
@@ -825,7 +830,7 @@ const unwrap = act<Unw>({
     } else if (open && toy === 2) {
       st.spin += ((ballX - (isNaN(st.px) ? ballX : st.px)) / 22) + (poke > 0 ? dt * 9 * poke : 0); st.px = ballX; tx = ballX; ty = ballY;
       for (let i = 1; i <= 5; i++) { let T = POP; for (let j = 0; j < i; j++) T += ballArcs(X0)[j][0]; if (on(T)) fx(F, PUFF, ballX, -3, 3, 60, SAND, { fan: 1.4, life: 0.4, r: 7 }); }
-      if (on(POP + 3580)) { s.sound('found'); fx(F, STAR, X0, -80, 5, 260, GOLD, { life: 0.7, r: 7 }); }
+      if (on(POP + 3580)) fx(F, STAR, X0, -80, 5, 260, GOLD, { life: 0.7, r: 7 });
       if (on(POP + 4440)) fx(F, STAR, X0, -80, 3, 200, GOLD, { life: 0.6, r: 6 });
       if (bi < 8) front = () => { const z = 0.95, w = poke * sin(TT / 40) * 0.18; shade(g, ballX, 20, -ballY - 23, 0.14); at(g, ballX, ballY, 0, () => put(s, BALL, 0, 0, st.spin), z * (1 + ballSq + w), z * (1 - ballSq - w)); };
     }
@@ -834,13 +839,13 @@ const unwrap = act<Unw>({
       const KZ = 1.25, [kx, ky] = kiteAt(tau, X0), [k1x, k1y] = kiteAt(tau - 34, X0), mv = cl(hypot(kx - k1x, ky - k1y) / 34 / 0.22), lu = seg(tau, 2300, 3600), taut = seg(tau, 4500, 4950);
       const r = atan2(kx - k1x, -(ky - k1y)) * mv * 0.85 + sin(t / 400) * 0.09 * (1 - mv) + ring(t, st.tt, 0.03, 0.006) * 0.7;
       if (lu > 0 && lu < 1 && floor(t / 55) !== floor(was / 55)) fx(F, SPARK, kx, ky, 1, 40, GOLD, { life: 0.7, r: 5 });
-      if (on(POP + 3600)) { s.sound('found'); fx(F, STAR, kx, ky, 6, 240, GOLD, { life: 0.8, r: 7 }); }
+      if (on(POP + 3600)) fx(F, STAR, kx, ky, 6, 240, GOLD, { life: 0.8, r: 7 });
       tx = kx; ty = ky; front = () => {
         const ax = bx + 20, ay = by - 58, x0 = kx - sin(r) * 30 * KZ, y0 = ky + cos(r) * 30 * KZ;
         g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(84,90,104,.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(kx, ky + 6); g.quadraticCurveTo((kx + ax) / 2 + 12 * (1 - taut), (ky + ay) / 2 + 40 * (1 - taut), ax, ay); g.stroke();
         // the tail, each bow a little later than the one before
         let px = x0, py = y0; g.strokeStyle = '#7a4b12'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0);
-        const pts: [number, number][] = []; for (let j = 1; j <= 4; j++) { const [qx, qy] = kiteAt(tau - 85 * j, X0), x = qx + sin(t / 260 + j) * 4, y = qy + (30 + 15 * j) * KZ; g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; pts.push([x, y]); } g.lineTo(px, py); g.stroke();
+        const pts: [number, number][] = []; for (let j = 1; j <= 4; j++) { const [qx, qy] = kiteAt(tau - 85 * j, X0), x = qx + sin(t / 260 + j) * 4, y = min(-5, qy + (30 + 15 * j) * KZ); g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; pts.push([x, y]); } g.lineTo(px, py); g.stroke();
         for (let j = 0; j < 4; j++) { g.fillStyle = KITE_C[j]; at(g, pts[j][0], pts[j][1], sin(t / 210 + j * 1.3) * 0.5 + (j ? atan2(pts[j][1] - pts[j - 1][1], pts[j][0] - pts[j - 1][0]) : PI / 2) + PI / 2, () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(-8, -5); g.lineTo(-8, 5); g.closePath(); g.moveTo(0, 0); g.lineTo(8, -5); g.lineTo(8, 5); g.closePath(); g.fill(); }); }
         at(g, kx, ky, r, () => put(s, KITE), KZ * (1 + 0.1 * poke), KZ * (1 + 0.1 * poke));
       };
@@ -862,7 +867,7 @@ const unwrap = act<Unw>({
   },
   tap(s, x, y, t, st) {
     const [fx0, fy] = toFloor(s, x, y, st.flip); if (isNaN(st.bx)) return false;
-    if (t < st.pop) { if (t > 600 && t < st.pop - 120 && near(fx0, fy, st.bx, st.by - 34, 70)) { st.pop = t + 60; st.byTap = true; s.sound('pop'); return true; } return false; }
+    if (t < st.pop) { if (t > 600 && t < st.pop - 120 && near(fx0, fy, st.bx, st.by - 34, 70)) { st.pop = t + 60; s.sound('pop'); return true; } return false; }
     if (!isNaN(st.tx) && t - st.tt > 450 && near(fx0, fy, st.tx, st.ty, 62)) {
       st.tt = t; s.sound('pop');
       if (st.toy === 1) for (let j = 0; j < 3; j++) st.shapes.push({ k: (j * 2 + floor(t / 100)) % 5, x: st.tx + 50, y: st.ty - 8, vx: 190 + 70 * j, vy: -40 - 70 * j, a: 0.001, life: 1.4, z: 13, c: SHAPE_C[(j + floor(t / 100)) % 6], rot: 0, vr: j % 2 ? 2 : -2 });
@@ -874,4 +879,192 @@ const unwrap = act<Unw>({
   },
 });
 
-export const ACTS: Act<any>[] = [been, carols, cracker, pavlova, unwrap];
+/* ================================================================== *
+ * 6. The Christmas beetles
+ *    Five Christmas beetles in a line along the foot of the page, each with something for the tree on its back: a bauble, a parcel, holly, a candy cane,
+ *    and the smallest, last, with the star. The leader stops to look about; the rest run into one another; the star goes up in the air and the little one catches it.
+ *    When they set off again it cannot keep up, so it opens its wings and flies over the lot of them, star and all, and is first out.
+ *    Touch a beetle: it rolls right over in the air and lands on its feet.
+ * ================================================================== */
+const BT = { N: 5, V1: 0.19, V2: 0.25, H1: 4200, H2: 6600, GAP: 88, LAG: 112, MS: 14000 } as const;
+const BEETLE = part('beetle', -26, -32, 56, 36, `<ellipse cx="-2" cy="-6.500" rx="20" ry="5" fill="#5a3a12"/><path d="M-22 -8 C-22 -22 -10 -29 2 -27 C8 -26 11 -20 11 -10 C4 -6 -14 -5 -22 -8Z" fill="#dda028" stroke="#7a4e10" stroke-width="1.500" stroke-linejoin="round"/><path d="M-21 -10.500 C-14 -7.500 2 -7.500 10.500 -11.500 C4 -6 -14 -5 -22 -8Z" fill="#9bcf3a" opacity=".6"/><path d="M-15 -19 C-10 -24 -3 -25.500 3 -23.500" stroke="#fff3b8" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M-17.500 -13 C-17 -15 -16 -16.500 -15 -17.500" stroke="#fff3b8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/><path d="M-6 -27.600 C-8 -20 -9 -12 -9 -6.500" stroke="#7a4e10" stroke-width="1" opacity=".5" fill="none"/><path d="M9 -24.500 C16 -24.500 20.500 -18 20.500 -9 C16 -7 12 -7 9 -9Z" fill="#c9861a" stroke="#7a4e10" stroke-width="1.500" stroke-linejoin="round"/><path d="M11.500 -21 C14 -21.500 16 -20 17.500 -17.500" stroke="#f3cf7a" stroke-width="1.800" fill="none" stroke-linecap="round"/><path d="M19.500 -18.500 C25.500 -17.500 27.500 -12 26.500 -7 C23 -6 20.500 -6 19.500 -8Z" fill="#8a5a14" stroke="#5a3a12" stroke-width="1.300" stroke-linejoin="round"/><circle cx="22.800" cy="-13.500" r="3.700" fill="#fff" stroke="#5a3a12" stroke-width="1"/><circle cx="23.900" cy="-13.500" r="1.900" fill="#20130b"/><circle cx="24.500" cy="-14.300" r=".65" fill="#fff"/><path d="M22.300 -8.300 C23.600 -7.300 25 -7.600 26 -8.900" stroke="#3b2a1a" stroke-width="1" fill="none" stroke-linecap="round"/>`);
+/** what they carry: each stands on 0, 0 */
+const LOADS: readonly Part[] = [
+  part('ldball', -13, -28, 26, 30, `<circle cx="0" cy="-11" r="10.500" fill="#e63946" stroke="#a8172c" stroke-width="1.300"/><path d="M-10 -9.500 C-3.500 -6.500 3.500 -6.500 10 -9.500" stroke="#ffd23f" stroke-width="2.200" fill="none"/><rect x="-3.200" y="-25" width="6.400" height="4.600" rx="1.200" fill="#ffd23f" stroke="#b98200" stroke-width="1"/><path d="M-5.500 -15 C-3.500 -18 0 -19.500 3 -18.500" stroke="#ffa9b0" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+  part('ldbox', -13, -29, 26, 31, `<rect x="-10.500" y="-18" width="21" height="18" rx="2" fill="#1fae6a" stroke="#14703c" stroke-width="1.300"/><rect x="5" y="-18" width="5.500" height="18" rx="2" fill="#14703c" opacity=".35"/><rect x="-2.200" y="-18" width="4.400" height="18" fill="#e63946"/><path d="M0 -18 C-5 -27 -11 -22.500 -7.500 -19.300 C-4.500 -17 -1 -17 0 -18 C1 -17 4.500 -17 7.500 -19.300 C11 -22.500 5 -27 0 -18Z" fill="#e63946" stroke="#a8172c" stroke-width="1" stroke-linejoin="round"/>`),
+  part('ldholly', -19, -26, 38, 28, `<path d="M0 -2 C-4 -8 -11 -5.500 -13.500 -11.500 C-10 -12 -10 -16.500 -16.500 -19 C-10.500 -23 -4 -18.500 0 -10Z" fill="#1f9d57" stroke="#14703c" stroke-width="1.100" stroke-linejoin="round"/><path d="M0 -2 C4 -8 11 -5.500 13.500 -11.500 C10 -12 10 -16.500 16.500 -19 C10.500 -23 4 -18.500 0 -10Z" fill="#27b867" stroke="#14703c" stroke-width="1.100" stroke-linejoin="round"/><path d="M-2 -6 L-11 -16 M2 -6 L11 -16" stroke="#14703c" stroke-width=".9" opacity=".6"/><circle cx="0" cy="-4.200" r="3.300" fill="#e63946" stroke="#a8172c" stroke-width=".9"/><circle cx="-3.400" cy="-8.800" r="3" fill="#e63946" stroke="#a8172c" stroke-width=".9"/><circle cx="3.400" cy="-8.800" r="3" fill="#e63946" stroke="#a8172c" stroke-width=".9"/><circle cx="-.800" cy="-5.200" r=".9" fill="#ffb0b6"/>`),
+  part('ldcane', -9, -31, 26, 33, `<path d="M-2 -1 V-17 C-2 -27.500 11 -27.500 11 -17" fill="none" stroke="#9aa6b6" stroke-width="7.600" stroke-linecap="round"/><path d="M-2 -1 V-17 C-2 -27.500 11 -27.500 11 -17" fill="none" stroke="#fff" stroke-width="5.800" stroke-linecap="round"/><path d="M-2 -1 V-17 C-2 -27.500 11 -27.500 11 -17" fill="none" stroke="#e63946" stroke-width="5.800" stroke-dasharray="4 5.500" stroke-dashoffset="2"/>`),
+  part('ldstar', -16, -30, 32, 32, `<path d="M0 -28 L4.100 -18.600 L14.300 -17.600 L6.600 -10.800 L8.800 -.800 L0 -6 L-8.800 -.800 L-6.600 -10.800 L-14.300 -17.600 L-4.100 -18.600Z" fill="#ffd23f" stroke="#b98200" stroke-width="1.400" stroke-linejoin="round"/><path d="M-4 -17 L0 -24 L1.500 -19.500" stroke="#fff6c8" stroke-width="1.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+];
+interface Btl { flip: boolean; fx: Fx[]; prev: number; tap: number[]; xs: number[]; ys: number[]; load: number[] }
+/** how far the leader has come: in at a walk, slowing to a stop, and off again rather quicker */
+const beetleRun = (t: number): number => {
+  const { V1, V2, H1, H2 } = BT, tS = H1 - 250; if (t <= tS) return V1 * t;
+  const u = min(t, H1) - tS, x = V1 * tS + V1 * (u - (u * u) / 500); if (t <= H2) return x;
+  const d = t - H2; return x + V2 * (d < 300 ? (d * d) / 600 : d - 150);
+};
+const beetles = act<Btl>({
+  id: 'xd-beetles', kind: 'xmas', days: ['xmas'], modes: ['page'], ms: BT.MS, phone: false,
+  start: (s) => {
+    warm(s, [BEETLE, ...LOADS]);
+    // who carries what changes from one time to the next; the star is always the little one's
+    const seed = reseed(), r = dice(seed), load = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = floor(r() * (i + 1)), a = load[i]; load[i] = load[j]; load[j] = a; } load.push(4);
+    return { flip: (seed & 1) === 1, fx: [], prev: -1, tap: [-1e9, -1e9, -1e9, -1e9, -1e9], xs: [NaN, NaN, NaN, NaN, NaN], ys: [0, 0, 0, 0, 0], load };
+  },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { N, V1, H1, H2, GAP, LAG } = BT; st.prev = t;
+    // they start out of sight, and stop about two fifths of the way along
+    const x00 = min(-70, W * 0.4 - beetleRun(H1)), TF = H2 + LAG * (N - 1) + 1500, fl = t - TF; let overX = NaN;
+    for (let i = N - 1; i >= 0; i--) {
+      const small = i === N - 1, z = small ? 0.8 : i === 0 ? 1.22 : 1.1, d = LAG * i, tt = t - d, stop = H1 + d, go = H2 + d;
+      let x = x00 + beetleRun(tt) - (GAP - V1 * LAG) * i;
+      // the little one trudges after them, gives it up, and takes to the air
+      const wing = small ? seg(fl, 0, 220) : 0, trudge = (T: number): number => { const q = T - go; return 0.1 * (q < 300 ? (q * q) / 600 : q - 150); };
+      if (small && t > go) { x = x00 + beetleRun(H1) - (GAP - V1 * LAG) * i + trudge(min(t, TF)) + (fl > 0 ? 0.46 * (fl < 500 ? (fl * fl) / 1000 : fl - 250) : 0); if (fl > 0) overX = x; }
+      const moving = tt < H1 || tt > H2, ph = (x / 5.2) * (1 / z), halted = t >= stop && t < go;
+      // the bump as it runs into the one in front, a look up for the little one whose star is in the air, and a roll in the air when it is touched
+      const bump = i ? ring(t, stop - 40, 0.03, 0.008) : 0, T = st.tap[i], tu = (t - T) / 560, roll = tu >= 0 && tu < 1 ? tu : -1, toss = small ? seg(t, stop, stop + 1050) : 0, flying = small && toss > 0 && toss < 1;
+      const look = i === 0 && halted ? hold(t, stop + 200, stop + 450, go - 450, go - 150) : 0, rear = flying ? hump(seg(toss, 0.15, 0.95)) : 0;
+      const alt = wing ? 150 * io(seg(fl, 0, 750)) + 9 * sin(fl / 170) * seg(fl, 300, 800) : 0, gaze = !small && !isNaN(overX) ? cl(1 - abs(overX - x) / 170) : 0;
+      const y = (moving && !wing ? -abs(sin(ph)) * 1.3 : 0) - (roll >= 0 ? 38 * hump(roll) : 0) - max(0, ring(t, go - 60, 0.03, 0.01)) * 3 - alt, rot = (roll >= 0 ? TAU * io(roll) : 0) - rear * 0.2 + (i === 0 ? -look * 0.06 : 0) - 0.26 * io(seg(fl, 0, 420)) * (small ? 1 : 0) - gaze * 0.12;
+      const sq = (small ? 0.14 * hump(seg(fl, -220, 0)) : 0) + bump * 0.16 + (roll >= 0 ? 0 : ring(t, T + 560, 0.034, 0.009) * 0.16) + (small && t >= stop + 1050 ? ring(t, stop + 1050, 0.034, 0.009) * 0.2 : 0);
+      st.xs[i] = x; st.ys[i] = y;
+      if (x < -80 || x > W + 80) continue;
+      if (i && on(stop - 40)) fx(F, PUFF, x + 20 * z, -6, 3, 60, SAND, { fan: 1.3, life: 0.4, r: 6 });
+      if (on(T + 560)) fx(F, PUFF, x, -3, 4, 70, SAND, { fan: 1.4, life: 0.4, r: 6 });
+      if (small && on(TF)) fx(F, PUFF, x, -3, 5, 90, SAND, { fan: 1.4, life: 0.5, r: 7 });
+      if (small && wing && floor(t / 90) !== floor(was / 90)) fx(F, SPARK, x - 16, y - 20, 1, 30, GOLD, { life: 0.6, r: 4.5 });
+      if (small && on(stop + 1050)) fx(F, SPARK, x - 3, -44 * z, 7, 170, GOLD, { life: 0.7, r: 7 });
+      shade(g, x, 22 * z, -y, 0.15);
+      at(g, x, y, 0, () => at(g, 0, -13, rot, () => at(g, 0, 13, 0, () => {
+        // six legs, three and three: the far ones first
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        const legs = (far: boolean): void => { g.strokeStyle = far ? '#7a5a34' : '#4a2f0e'; g.lineWidth = far ? 2 : 2.5; g.beginPath(); for (let k = 0; k < 3; k++) { const hx = -11 + k * 11.5 + (far ? 3 : 0), p = ph + (k % 2 ? PI : 0) + (far ? PI : 0), air = roll >= 0 || wing > 0 || (rear > 0.3 && k === 2), sw = air ? sin(t / 45 + k * 2 + (far ? 1 : 0)) * 5 : moving ? sin(p) * 6 : 0, lift = air ? 3 : moving ? max(0, cos(p)) * 4 : 0, fx0 = hx + (k - 1) * 3 + sw, fy = -lift + (far ? -1.5 : 0); g.moveTo(hx, -7); g.lineTo((hx + fx0) / 2 + (k - 1) * 2.5, -11.5 - lift * 0.5); g.lineTo(fx0, fy); } g.stroke(); };
+        legs(true);
+        // the feelers: up when something is the matter
+        const up = max(look, i ? max(0, bump) * 2 : 0, rear, roll >= 0 ? 1 : 0, gaze), tw = sin(t / 130 + i * 2) * 0.12 + (look ? sin(t / 210) * 0.5 * look : 0);
+        g.strokeStyle = '#4a2f0e'; g.lineWidth = 1.5; g.fillStyle = '#4a2f0e'; for (const o of [0, 0.42]) { const a = -0.55 - 0.5 * up + tw + o, ex = 23.5 + cos(a) * 11, ey = -17 + sin(a) * 11; g.beginPath(); g.moveTo(23.5, -17); g.quadraticCurveTo(23.5 + cos(a - 0.5) * 6, -17 + sin(a - 0.5) * 6, ex, ey); g.stroke(); g.beginPath(); g.arc(ex, ey, 1.9, 0, TAU); g.fill(); }
+        put(s, BEETLE); legs(false);
+        // a glint runs along its shell now and then
+        const gq = (t / 2300 + i * 0.37) % 1; if (gq < 0.26) { const gl = hump(gq / 0.26); g.fillStyle = '#fff'; g.globalAlpha = gl * 0.95; twinkle(g, -13 + gq * 46, -22 + abs(gq - 0.13) * 20, 6 * gl); g.globalAlpha = 1; }
+        // what it carries rides on its back, a little behind every move it makes
+        if (!flying) put(s, LOADS[st.load[i]], -5, -26.5 - (roll >= 0 ? 12 * hump(roll) : 0) - max(0, bump) * 5, ring(t, stop - 40, 0.021, 0.004) * 0.45 * (i ? 1 : 0.4) + (moving ? sin(ph * 2 + 1) * 0.06 : 0) + ring(t, T + 560, 0.025, 0.006) * 0.3 + (small ? ring(t, stop + 1050, 0.025, 0.005) * 0.35 : 0), small ? 1.2 : 1);
+        // its wings, a blur behind it
+        if (wing) { g.strokeStyle = 'rgba(60,90,140,.8)'; g.lineWidth = 1.3; for (const o of [0, 1]) { const wa = 0.55 + sin(t / 21 + o * 2.4) * 0.6; g.fillStyle = o ? 'rgba(240,248,255,.82)' : 'rgba(214,232,255,.7)'; g.globalAlpha = wing; g.beginPath(); g.ellipse(-8 - 17 * cos(wa), -22 - 17 * sin(wa), 19, 7, wa, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; }
+      }), z * (1 + sq), z * (1 - sq)));
+      // the star in the air
+      if (flying) { const sy = -26.5 * z - 4 * 120 * toss * (1 - toss); put(s, LOADS[st.load[i]], x - 5 * z + sin(toss * PI) * 10, sy, toss * TAU * 2, z * 1.2); if (floor(t / 70) !== floor(was / 70)) fx(F, SPARK, x - 5 * z, sy - 14, 1, 30, GOLD, { life: 0.5, r: 4.5 }); }
+    }
+    drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    const [fx0, fy] = toFloor(s, x, y, st.flip);
+    for (let i = 0; i < BT.N; i++) if (!isNaN(st.xs[i]) && t - st.tap[i] > 700 && near(fx0, fy, st.xs[i], st.ys[i] - 24, 44)) { st.tap[i] = t; s.sound('pop'); fx(st.fx, STAR, st.xs[i], -40, 4, 240, GOLD, { life: 0.7, r: 6 }); return true; }
+    return false;
+  },
+});
+
+/* ================================================================== *
+ * 7. Out of the sky (over the screensaver's picture, by day)
+ *    A small present comes down on a striped parachute through the right-hand side of the picture, swinging, and lands on the bottom edge.
+ *    The parachute settles over it; the lid pops, and a toy rocket comes up out of the box, shakes, and corkscrews away up the right-hand side. The box hops off the edge.
+ *    Every other time (by the seed) it is a star on a spring instead: up it comes, wobbling, turns right round, throws a handful of stars, and ducks back in before the box goes.
+ *    It keeps clear of the faces in the middle, the clock and the date, the garland and the corner with the lantern; every drawing has a dark line round it, to read on any picture.
+ *    Touch the parachute: it puffs and swings. Touch the box: it rattles. Touch the star: it bounces on its spring.
+ * ================================================================== */
+const SK = { LAND: 5600, POP: 7300, GO: 10500, MS: 12000, BZ: 1.15, L: 96, A: 74, H: 56 } as const;
+const OUTL = '#2b1a10';
+const SKBOX = part('skbox', -30, -44, 60, 48, `<rect x="-25" y="-38" width="50" height="38" rx="3" fill="#e63946" stroke="${OUTL}" stroke-width="2.200"/><rect x="11.500" y="-36.500" width="12.500" height="35" rx="2" fill="#a8172c" opacity=".55"/><rect x="-5.500" y="-37" width="11" height="36" fill="#fff"/><g fill="#ffd0d5"><circle cx="-16" cy="-27" r="2.200"/><circle cx="-14" cy="-10" r="2.200"/><circle cx="17" cy="-20" r="2"/></g><path d="M-20.500 -32 V-15" stroke="#ffa3ab" stroke-width="2.400" stroke-linecap="round"/>`);
+const SKLID = part('sklid', -34, -36, 68, 40, `<rect x="-29" y="-12" width="58" height="13" rx="3" fill="#f04a5a" stroke="${OUTL}" stroke-width="2.200"/><rect x="-5.500" y="-11" width="11" height="11" fill="#fff"/><path d="M0 -13 C-8 -31 -25 -31 -23 -18.500 C-22 -11 -8 -11 0 -13Z" fill="#ffd23f" stroke="${OUTL}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -13 C8 -31 25 -31 23 -18.500 C22 -11 8 -11 0 -13Z" fill="#ffd23f" stroke="${OUTL}" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-14" r="4.800" fill="#ffb800" stroke="${OUTL}" stroke-width="1.800"/>`);
+/** a toy rocket, nose up, about its middle */
+const ROCKET = part('rocket', -23, -40, 46, 70, `<path d="M-9 8 L-20 27 L-9 21Z" fill="#e63946" stroke="${OUTL}" stroke-width="2" stroke-linejoin="round"/><path d="M9 8 L20 27 L9 21Z" fill="#e63946" stroke="${OUTL}" stroke-width="2" stroke-linejoin="round"/><rect x="-6" y="19" width="12" height="7" rx="1.500" fill="#8a8f9c" stroke="${OUTL}" stroke-width="1.800"/><path d="M0 -37 C12 -25 13.500 -4 10.500 21 H-10.500 C-13.500 -4 -12 -25 0 -37Z" fill="#fff" stroke="${OUTL}" stroke-width="2.200" stroke-linejoin="round"/><path d="M0 -37 C6.500 -30.500 9.500 -24 11 -17 H-11 C-9.500 -24 -6.500 -30.500 0 -37Z" fill="#e63946" stroke="${OUTL}" stroke-width="2" stroke-linejoin="round"/><path d="M6 -16 C8.500 -6 8.500 8 7 19" stroke="#d9e2ee" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="0" cy="-4" r="6.200" fill="#7db8ff" stroke="${OUTL}" stroke-width="2"/><circle cx="-2" cy="-6" r="1.900" fill="#fff"/><path d="M-11 13 H11" stroke="#e63946" stroke-width="4"/><path d="M0 12 V24" stroke="#e63946" stroke-width="4.400" stroke-linecap="round"/><path d="M0 12 V24" stroke="${OUTL}" stroke-width="1" stroke-opacity=".35" stroke-linecap="round"/>`);
+/** the parachute: a wide and h high, its skirt along y = 0, five gores red and white, a dark line round each */
+const canopy = (g: G, a: number, h: number): void => {
+  g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = OUTL;
+  for (let i = 0; i < 5; i++) { const x0 = -a + (2 * a * i) / 5, x1 = x0 + (2 * a) / 5;
+    g.beginPath(); g.moveTo(0, -h); g.quadraticCurveTo(x0 * 1.07, -h * 0.74, x0, 0); g.quadraticCurveTo((x0 + x1) / 2, -h * 0.17, x1, 0); g.quadraticCurveTo(x1 * 1.07, -h * 0.74, 0, -h); g.closePath(); g.fillStyle = i % 2 ? '#ffffff' : '#e63946'; g.fill(); g.stroke(); }
+};
+/** the rocket's way: up out of the box, a wait, across to the right-hand side, a corkscrew up it, and gone behind the garland */
+const rocketAt = (tau: number, W: number, H: number, xL: number): [number, number] => {
+  const hy = H - 112; if (tau < 500) return [xL, mix(H - 44, hy, over(cl(tau / 500)))];
+  if (tau < 1200) return [xL + sin(tau / 37) * 1.6 * seg(tau, 700, 1200), hy + sin(tau / 29) * 1.6 * seg(tau, 700, 1200)];
+  const xr = W * 0.825, y1 = H * 0.62, y2 = H * 0.17;
+  if (tau < 2100) { const u = (tau - 1200) / 900; return [mix(xL, xr, io(u)), mix(hy, y1, u ** 1.35)]; }
+  if (tau < 3700) { const v = (tau - 2100) / 1600; return [xr + 68 * sin(v * TAU * 1.5) * io(min(1, v * 3.2)), mix(y1, y2, v)]; }
+  return [xr, y2 - 0.6 * (tau - 3700)];
+};
+interface Sky { fx: Fx[]; prev: number; tp: number; tb: number; tj: number; onSpring: boolean; cX: number; cY: number; bX: number; bY: number; jX: number; jY: number }
+const sky = act<Sky>({
+  id: 'xd-sky', kind: 'xmas', days: ['xmas'], modes: ['art'], ms: SK.MS, phone: false,
+  start: (s) => { warm(s, [SKBOX, SKLID, ROCKET]); const seed = reseed(); return { fx: [], prev: -1, tp: -1e9, tb: -1e9, tj: -1e9, onSpring: (seed & 1) === 1, cX: NaN, cY: 0, bX: NaN, bY: 0, jX: NaN, jY: 0 }; },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s), k = s.k, W = s.w / k, H = s.h / k, was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { LAND, POP, GO, BZ, L, A } = SK; st.prev = t;
+    g.scale(k, k);
+    const u = seg(t, 0, LAND), xL = W * 0.64, floor0 = H - 6, tau = t - POP, open = tau >= 0, top = 38 * BZ;
+    /* ---- the box: down on its strings, on the edge, and at last off it ---- */
+    const swing = (0.2 * sin(t / 520) + ring(t, st.tp, 0.011, 0.0022) * 0.42) * (1 - io(seg(u, 0.88, 1)));
+    // the parachute's own way down: along the right-hand side, then in to where it lands
+    const px = W * (0.81 + 0.028 * sin(u * 5.2) * (1 - io(seg(u, 0.7, 1))) - 0.17 * io(seg(u, 0.64, 1))), py = mix(-70, floor0, u * (1.14 - 0.14 * u)) - top - L;
+    const [, hy, hair, hs] = travel(t, [[st.tb, 1, 360, 0, 0, 22], [GO, 1, 480, 0, 64, 46]], 0), gone = inE(seg(t, GO + 480, GO + 980));
+    let bx = t < LAND ? px + L * sin(swing) : xL, by = t < LAND ? py + L * cos(swing) + top : floor0, brot = t < LAND ? -swing : 0, bsq = t >= LAND ? ring(t, LAND, 0.034, 0.009) * 0.2 + hs : 0;
+    if (t >= LAND) { bx += t >= GO ? travel(t, [[GO, 1, 480, 0, 64, 46]], 0)[0] : 0; by += (t >= GO || t - st.tb < 360 ? hy : 0) + 230 * gone; brot += ring(t, st.tb, 0.05, 0.007) * 0.16 + (t > POP - 750 && !open ? sin(t / 27) * 0.035 * seg(t, POP - 750, POP) : 0) + (open && !st.onSpring ? -0.07 * hold(tau, 1250, 1500, 2900, 3200) : 0) + (hair ? -0.1 * cos(hair * PI) : 0) + 0.5 * gone; }
+    st.bX = bx; st.bY = by - 24 * BZ;
+    if (on(LAND)) fx(F, STAR, xL, floor0 - 4, 4, 150, GOLD, { fan: 1.2, life: 0.5, r: 5 });
+
+    /* ---- the rocket, behind the box while it is still coming out of it ---- */
+    const [rx, ry] = open ? rocketAt(tau, W, H, xL) : [NaN, 0], [r1x, r1y] = open ? rocketAt(tau - 30, W, H, xL) : [0, 0], rgo = tau >= 1200;
+    const rocket = (): void => {
+      if (!open || st.onSpring || ry < -90) return; const rr = rgo ? atan2(rx - r1x, -(ry - r1y)) : sin(tau / 33) * 0.05 * seg(tau, 700, 1200), burn = seg(tau, 650, 1200), len = (rgo ? 30 : 13 * burn) + 6 * sin(t / 23) + 3 * sin(t / 9);
+      at(g, rx, ry, rr, () => {
+        if (burn > 0) { g.lineJoin = 'round'; g.fillStyle = '#ff9f1a'; g.strokeStyle = '#a8430a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 26); g.quadraticCurveTo(-9, 26 + len * 0.55, 0, 26 + len); g.quadraticCurveTo(9, 26 + len * 0.55, 6, 26); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff3a8'; g.beginPath(); g.moveTo(-3, 26); g.quadraticCurveTo(-4.5, 26 + len * 0.35, 0, 26 + len * 0.6); g.quadraticCurveTo(4.5, 26 + len * 0.35, 3, 26); g.closePath(); g.fill(); }
+        put(s, ROCKET);
+      }, 1.12);
+      if (rgo && floor(t / 75) !== floor(was / 75)) fx(F, STAR, rx - sin(rr) * 44, ry + cos(rr) * 44, 1, 46, GOLD, { life: 0.6, r: 5.5, cap: 60 });
+    };
+    if (tau < 300) rocket();
+    if (on(POP)) { fx(F, CONF, xL, floor0 - top - 6, 14, 330, PAPER, { fan: 1, life: 1.2, r: 5.5 }); fx(F, STAR, xL, floor0 - top - 6, 6, 330, GOLD, { fan: 1, life: 0.8, r: 6.5 }); }
+    if (!st.onSpring && on(POP + 1200)) fx(F, STAR, xL, floor0 - top - 24, 7, 260, GOLD, { dir: PI / 2, fan: 1.1, life: 0.6, r: 6 });
+    if (st.onSpring && on(POP + 1900)) fx(F, STAR, xL, floor0 - top - 104, 9, 300, [...GOLD, '#ff4d5e', '#2f8dff', '#1fae6a'], { fan: 1.3, life: 0.9, r: 6.5 });
+
+    if (by < H + 120) at(g, bx, by, brot, () => {
+      if (st.onSpring && open) {
+        // a star on a spring: up with a wobble, once right round, then down into the box again
+        const duck = inE(seg(tau, 2750, 3150)), hgt = max(0, 46 * boing(tau, 0, 0.017, 0.0032) + ring(t, st.tj, 0.02, 0.004) * 12) * (1 - duck), lean = ring(t, POP, 0.0105, 0.002) * 0.28 + ring(t, st.tj, 0.012, 0.003) * 0.3, turn = TAU * io(seg(tau, 1300, 1900)), glad = tau > 1900 && tau < 2750;
+        const x1 = sin(lean) * hgt, y1 = -36 - cos(lean) * hgt, sx = x1 + sin(lean) * 19, sy = y1 - cos(lean) * 19 + 44 * duck, zz = 1 - 0.5 * duck;
+        st.jX = bx + sx * BZ; st.jY = by + sy * BZ;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        for (let pass = 0; pass < 2; pass++) { g.strokeStyle = pass ? '#dfe5ee' : OUTL; g.lineWidth = pass ? 2.6 : 5.4; g.beginPath(); g.moveTo(0, -30); for (let j = 1; j <= 7; j++) { const q = j / 8, w = (j % 2 ? 8 : -8) * (0.5 + 0.5 * min(1, hgt / 40)); g.lineTo(x1 * q + cos(lean) * w, mix(-30, y1, q) + sin(lean) * w); } g.lineTo(x1, y1); g.stroke(); }
+        at(g, sx, sy, lean * 0.6 + turn, () => {
+          g.lineJoin = 'round'; starPath(g, 0, 0, 25, 0, 0.52); g.fillStyle = '#ffd23f'; g.fill(); g.strokeStyle = OUTL; g.lineWidth = 2.2; g.stroke();
+          g.fillStyle = '#ff9f7a'; g.globalAlpha = 0.7; g.beginPath(); g.arc(-8.5, 4.5, 3, 0, TAU); g.arc(8.5, 4.5, 3, 0, TAU); g.fill(); g.globalAlpha = 1;
+          eye(g, -5.5, -1.5, 2.9, glad ? 1 : blink(t, 3), 0.3, glad); eye(g, 5.5, -1.5, 2.9, glad ? 1 : blink(t, 3), 0.3, glad); smile(g, 0, 5, 10, glad ? 0.8 : 0.25);
+        }, zz);
+      }
+      put(s, SKBOX); if (open) { g.fillStyle = '#5a0f1c'; g.strokeStyle = OUTL; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, -38, 22, 3.4, 0, 0, TAU); g.fill(); g.stroke(); }
+      // the lid: on, until it is blown off, turning over, and away below the edge
+      const v = seg(tau, 0, 1150); if (v < 1) put(s, SKLID, 52 * v, -38 - 4 * 150 * v * (1 - v) + 330 * v * v, v * 5.2);
+    }, BZ * (1 + bsq), BZ * (1 - bsq));
+    if (tau >= 300) rocket();
+
+    /* ---- the parachute: full on the way down, then settling over the box, then blown off with the lid ---- */
+    const down = io(seg(t, LAND, LAND + 950)), off = seg(tau, 0, 950), puff = ring(t, st.tp, 0.03, 0.006) * 0.16 + 0.03 * sin(t / 240);
+    if (off < 1) {
+      const cx = (t < LAND ? px : xL + 5 * down) + 96 * outE(off), cy = (t < LAND ? py : mix(floor0 - top - L, floor0 - 22 * BZ, down)) - 80 * hump(off) + 330 * off * off, tilt = (t < LAND ? swing * 0.55 : 0.1 * down) + off * 1.4 + (t > POP - 750 && !open ? sin(t / 27) * 0.03 * seg(t, POP - 750, POP) : 0);
+      const ax = A * (1 + puff) * mix(1, 0.74, down), ah = SK.H * (1 + puff * 0.6) * mix(1, 0.66, down) * (1 + 0.14 * hump(seg(t, LAND, LAND + 500)));
+      st.cX = cx; st.cY = cy - ah * 0.5;
+      // the strings, slack once it is down
+      const line = 1 - seg(t, LAND + 150, LAND + 600); if (line > 0) { const hx = bx - sin(brot) * -top, hyy = by - top * cos(brot); g.strokeStyle = OUTL; g.globalAlpha = 0.85 * line; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 5; i++) { const lx = (-ax + (2 * ax * i) / 5), c = cos(tilt), sn = sin(tilt); g.moveTo(cx + lx * c, cy + lx * sn); g.quadraticCurveTo((cx + lx * c + hx) / 2 + lx * 0.12 * down, (cy + lx * sn + hyy) / 2 + 26 * down, hx, hyy); } g.stroke(); g.globalAlpha = 1; }
+      g.globalAlpha = 1 - seg(off, 0.75, 1); at(g, cx, cy, tilt, () => canopy(g, ax, ah)); g.globalAlpha = 1;
+    } else st.cX = NaN;
+    drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    const k = s.k, X = x / k, Y = y / k;
+    if (!isNaN(st.cX) && t < SK.POP && t - st.tp > 500 && (near(X, Y, st.cX, st.cY, 84) || (t < SK.LAND && near(X, Y, st.bX, st.bY, 50)))) { st.tp = t; s.sound('pop'); return true; }
+    if (st.onSpring && !isNaN(st.jX) && t > SK.POP + 400 && t < SK.POP + 2700 && t - st.tj > 420 && near(X, Y, st.jX, st.jY, 46)) { st.tj = t; s.sound('pop'); return true; }
+    if (!isNaN(st.bX) && t >= SK.LAND && t < SK.GO && t - st.tb > 420 && near(X, Y, st.bX, st.bY, 52)) { st.tb = t; s.sound('pop'); return true; }
+    return false;
+  },
+});
+
+export const ACTS: Act<any>[] = [been, carols, cracker, pavlova, unwrap, beetles, sky];
