@@ -218,7 +218,7 @@ export class FhParty extends LitElement {
   /** the last touch landed on something in an act, which makes its own sound */
   claimed = false;
   private _stay: Playing[] = []; private _turn: Playing | null = null; private _nextAct = 0; private _lately: string[] = []; private _dead = new Set<string>(); private _pics = new Map<string, CanvasImageSource | null>();
-  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
+  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
   /** the act that has the centre of this show (the globe on Christmas Eve, a finale on the other days), or none */
   private _stageAct: AnyAct | null = null; private _auto = false; private _nextInter = 0; private _mini = 1; private _caps: { x: number; y: number; w: number; r: number; born: number }[] = []; private _capsAt = 0;
 
@@ -283,7 +283,7 @@ export class FhParty extends LitElement {
   /** a touch at x, y on the layer: true when it landed on something in an act (which then does what it does) */
   private _tap(x: number, y: number): boolean {
     const s = this._stg; if (!s || this.hold || this._still) return false;
-    for (const p of [this._turn, ...this._stay]) { if (!p?.act.tap) continue; try { if (p.act.tap(s, x, y, s.t - p.t0, p.st)) { this._go(); return true; } } catch { this._drop(p.act); } }
+    for (const p of [this._turn, ...this._stay]) { if (!p?.act.tap) continue; this._touching = true; try { if (p.act.tap(s, x, y, s.t - p.t0, p.st)) { this._touching = false; this._go(); return true; } } catch { this._drop(p.act); } this._touching = false; }
     return false;
   }
   /** a touch on the show: on the globe it spins it (and the show stays a while longer); anywhere else it ends the show */
@@ -382,7 +382,7 @@ export class FhParty extends LitElement {
     const s = this._stg ?? (this._stg = {
       pic: (id: string, svg: string, w: number, h: number, x = 0, y = 0) => this._pic(id, svg, w, h, x, y),
       dust: (x: number, y: number, n = 3) => { if (this._dots.length > 560) return; for (let i = 0; i < n; i++) this._dots.push({ x, y, vx: rnd(-48, 48), vy: rnd(-52, 40), age: 0, life: rnd(0.6, 1.2), c: i % 3 ? '#ffd23f' : pick(this._colours), w: rnd(3, 5.5) * this._k, g: 60 }); },
-      sound: (id: 'found' | 'jingle' | 'pop') => { const n = performance.now(); if (this.auto || n - this._soundAt < 700) return; /* a number that started by itself over the screensaver is silent */ this._soundAt = n; this.dispatchEvent(new CustomEvent('party-sound', { detail: id })); }
+      sound: (id: 'found' | 'jingle' | 'pop') => { const n = performance.now(); if (!this._touching || this.auto || n - this._soundAt < 700) return; /* (0.39.8) an act makes no sound by itself, only when it is touched; a number that started by itself over the screensaver is silent even then */ this._soundAt = n; this.dispatchEvent(new CustomEvent('party-sound', { detail: id })); }
     } as Stage);
     return Object.assign(s, { g: this._g!, w: this._w, h: this._h, k: this._k, t, dt, mode, look: this.look, fest: this.fest, phone: this.phone, dpr: this._dpr, home: this.home ?? undefined });
   }

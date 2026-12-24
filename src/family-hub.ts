@@ -107,7 +107,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.7';
+const VERSION = '0.39.8';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -129,7 +129,7 @@ const CHILD_TAGS = 'fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh
 
 
 /** (Christmas and New Year) when the show last played on this screen; how long after a touch it starts; how soon a waking touch may start it again; how often a touch may ring the bells */
-const PARTY_KEY = 'fh-party', PARTY_WAIT_MS = 900, PARTY_AGAIN_MS = 3 * 3_600_000, JINGLE_MS = 5_000, PARTY_UP_H = 7 /* no tune by itself before 7 am, however early the quiet hours end */;
+const PARTY_KEY = 'fh-party', PARTY_WAIT_MS = 900, PARTY_AGAIN_MS = 3 * 3_600_000, PARTY_FX = 0.15 /* (0.39.8) a touched decoration's sound, against the tune's level: very soft */, PARTY_UP_H = 7 /* no tune by itself before 7 am, however early the quiet hours end */;
 
 export class FamilyHubCard extends LitElement {
   readonly fitCtl = new FitController(this as never);
@@ -769,7 +769,7 @@ export class FamilyHubCard extends LitElement {
   /** an act's own small sound (a bauble rung, a present opened): only where a tune would play by itself, and never over another */
   private _partyAct = (e: Event): void => {
     const id = (e as CustomEvent<string>).detail; if (id !== 'found' && id !== 'jingle' && id !== 'pop') return;
-    if (this._partySound(true) !== 'full' || Date.now() - this._jingleAt < 900) return; this._jingleAt = Date.now(); playTune(id, tune(id), TUNE_GAIN * 0.6);
+    if (this._partySound(true) !== 'full' || Date.now() - this._jingleAt < 900) return; this._jingleAt = Date.now(); playTune(id, tune(id), TUNE_GAIN * PARTY_FX);
   };
   private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
@@ -833,7 +833,7 @@ export class FamilyHubCard extends LitElement {
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
     spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ || !!hit('[data-wait]') /* (batch 48a) a control whose request is still out: the press is dropped */ });
     // (Christmas and New Year) and a few flakes or bits of confetti with it; three sleigh bells (or a popper) now and then, on a shared screen
-    const pt = this._party; if (pt && !this._dropped && !pt.showing) { const found = pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (pt.claimed) { /* the act it landed on makes its own sound */ } else if (found) playTune('found', tune('found'), TUNE_GAIN, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1); else if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
+    const pt = this._party; if (pt && !this._dropped && !pt.showing) { const found = pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (pt.claimed) { /* the act it landed on makes its own sound */ } else if (found) playTune('found', tune('found'), TUNE_GAIN * PARTY_FX, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1); /* (0.39.8) an ordinary press no longer jingles: only a decoration that was touched answers, and very softly */ }
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
