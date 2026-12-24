@@ -2,7 +2,8 @@ import type { Act, Stage } from './types';
 
 /* ------------------------------------------------------------------ *
  * Christmas Day alone: small surprises for the morning the children come down.
- * Santa has been (boot prints, an empty plate, a present to open), carols on a wire, and a Christmas cracker pulled along the foot of the page.
+ * Santa has been (boot prints, an empty plate, a present to open), carols on a wire, a Christmas cracker pulled along the foot of the page,
+ * the pavlova carried across with its sparkler lit, and a present that hops in and unwraps itself.
  * Every character is a puppet of separate drawings, each about its own joint (0, 0); one unit is one px at 1920 x 1080.
  * A character's own 0, 0 is the ground between its feet, and it faces right.
  * ------------------------------------------------------------------ */
@@ -101,7 +102,7 @@ const drawFx = (g: G, list: Fx[], dt: number, fade = 1): void => {
   g.globalAlpha = 1;
 };
 /** a soft shadow on the floor under something at height `up` */
-const shade = (g: G, x: number, w: number, up = 0, a = 0.16): void => { const f = 1 / (1 + up / 140); g.fillStyle = `rgba(40,30,60,${(a * f).toFixed(3)})`; g.beginPath(); g.ellipse(x, 1, w * (0.6 + 0.4 * f), 5 * f + 1.5, 0, 0, TAU); g.fill(); };
+const shade = (g: G, x: number, w: number, up = 0, a = 0.16): void => { const f = 1 / (1 + max(0, up) / 140); g.fillStyle = `rgba(40,30,60,${(a * f).toFixed(3)})`; g.beginPath(); g.ellipse(x, 1, w * (0.6 + 0.4 * f), 5 * f + 1.5, 0, 0, TAU); g.fill(); };
 
 /* ================================================================== *
  * The cast
@@ -138,12 +139,12 @@ const MAG_ALL: readonly Part[] = [M_TAIL, M_BODY, M_HEAD, M_JAW, M_WING, M_FLAP]
  *    Touch the present: its lid lifts and stars come out. Touch the plate or the glass: crumbs hop, the glass rings.
  * ================================================================== */
 const SB = { N: 14, T0: 500, GAP: 290, STEP: 92, END: 478, PLATE: 4700, GLASS: 5150, CARROT: 5600, PAW: 5980, GIFT: 6750, OUT: 12300, MS: 14000, Z: 1.15, XG: 58, XP: 140, XM: 214, XC: 312, XR: 400 } as const;
-const BOOT = part('boot', -30, -13, 60, 26, `<g fill="#2b2730"><rect x="-24" y="-7.500" width="13.500" height="15" rx="6" opacity=".62"/><path d="M-6 -8.500 C4 -11.500 17 -10.500 22.500 -3 C25.500 3.500 17 10.500 5 10 L-6 8.500 C-8.500 3 -8.500 -3 -6 -8.500Z" opacity=".62"/><circle cx="-27" cy="4" r="1.300" opacity=".4"/><circle cx="26.500" cy="-7" r="1.500" opacity=".4"/><circle cx="-9" cy="11" r="1.200" opacity=".4"/><circle cx="12" cy="-12" r="1.100" opacity=".35"/></g><path d="M1 -8.500 V8.500 M8 -9.500 V9.500 M15 -8.500 V8.500 M-19.500 -5.500 V5.500 M-15 -5.500 V5.500" stroke="#fff" stroke-opacity=".26" stroke-width="2" stroke-linecap="round"/>`);
+const BOOT = part('boot', -30, -13, 60, 26, `<g fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="2.600"><rect x="-24" y="-7.500" width="13.500" height="15" rx="6"/><path d="M-6 -8.500 C4 -11.500 17 -10.500 22.500 -3 C25.500 3.500 17 10.500 5 10 L-6 8.500 C-8.500 3 -8.500 -3 -6 -8.500Z"/></g><g fill="#2b2730"><rect x="-24" y="-7.500" width="13.500" height="15" rx="6" opacity=".66"/><path d="M-6 -8.500 C4 -11.500 17 -10.500 22.500 -3 C25.500 3.500 17 10.500 5 10 L-6 8.500 C-8.500 3 -8.500 -3 -6 -8.500Z" opacity=".66"/><circle cx="-27" cy="4" r="1.300" opacity=".4"/><circle cx="26.500" cy="-7" r="1.500" opacity=".4"/><circle cx="-9" cy="11" r="1.200" opacity=".4"/><circle cx="12" cy="-12" r="1.100" opacity=".35"/></g><path d="M1 -8.500 V8.500 M8 -9.500 V9.500 M15 -8.500 V8.500 M-19.500 -5.500 V5.500 M-15 -5.500 V5.500" stroke="#fff" stroke-opacity=".26" stroke-width="2" stroke-linecap="round"/>`);
 const PLATE = part('plate', -58, -26, 116, 30, `<ellipse cx="0" cy="-3" rx="51" ry="5.500" fill="#281e3c" opacity=".16"/><ellipse cx="0" cy="-10" rx="52" ry="13" fill="#fdfdfb" stroke="#9fb1c6" stroke-width="1.600"/><ellipse cx="0" cy="-10.300" rx="45.500" ry="10.400" fill="none" stroke="#d7263d" stroke-width="2.200"/><ellipse cx="0" cy="-8.600" rx="33" ry="7" fill="#eef2f6" stroke="#cdd7e2" stroke-width="1.200"/><path d="M-41 -14 C-31 -19.500 -13 -21.500 2 -21.500" stroke="#fff" stroke-width="2.200" fill="none" stroke-linecap="round"/>`);
 const GLASS = part('glass', -22, -66, 44, 70, `<ellipse cx="0" cy="-1" rx="17" ry="3.600" fill="#281e3c" opacity=".16"/><path d="M-15 -58 L-11.500 -3 C-11 1 11 1 11.500 -3 L15 -58Z" fill="#eaf5fb" fill-opacity=".6" stroke="#6f9dbd" stroke-width="1.600" stroke-linejoin="round"/><path d="M-14.100 -44 L-12 -11 L12 -11 L14.100 -44Z" fill="#fff" opacity=".5"/><path d="M-14.100 -44 C-6 -41.200 6 -41.200 14.100 -44" stroke="#fff" stroke-width="2.800" fill="none" stroke-linecap="round"/><path d="M-12.100 -12 C-5 -10 5 -10 12.100 -12 L11.500 -3 C11 1 -11 1 -11.500 -3Z" fill="#fff"/><ellipse cx="0" cy="-12" rx="12" ry="2.400" fill="#f7fafc" stroke="#d5e0ea" stroke-width=".9"/><ellipse cx="0" cy="-58" rx="15" ry="3.200" fill="#fff" fill-opacity=".4" stroke="#6f9dbd" stroke-width="1.400"/><path d="M-9.600 -51 L-7.700 -18" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".9"/><path d="M9.500 -50 L8.300 -30" stroke="#fff" stroke-width="1.400" stroke-linecap="round" opacity=".7"/>`);
 const CARROT = part('carrot', -40, -34, 88, 38, `<ellipse cx="3" cy="-1" rx="30" ry="3.500" fill="#281e3c" opacity=".14"/><path d="M22 -11 C30 -22 40 -27 44 -23 C39 -18 32 -13 26 -9Z" fill="#3fae5a" stroke="#1f7a3a" stroke-width="1.200" stroke-linejoin="round"/><path d="M23 -9 C34 -13 43 -11 44 -6 C37 -5 30 -6 25 -7Z" fill="#2f9a4c" stroke="#1f7a3a" stroke-width="1.200" stroke-linejoin="round"/><path d="M21 -12 C23 -24 29 -31 34 -29 C32 -22 29 -16 26 -11Z" fill="#57c26e" stroke="#1f7a3a" stroke-width="1.200" stroke-linejoin="round"/><path d="M-17 -17 C-4 -20 14 -21 22 -18 C27.500 -15 27.500 -5.500 22 -3.500 C12 -1.500 -6 -1.500 -18 -3 C-15 -5 -19.500 -7.500 -16 -10 C-19.500 -12.500 -15 -14.500 -17 -17Z" fill="#f58a1f" stroke="#c4600a" stroke-width="1.500" stroke-linejoin="round"/><path d="M-17 -17 C-15 -14.500 -19.500 -12.500 -16 -10 C-19.500 -7.500 -15 -5 -18 -3 C-11.500 -4 -10.500 -16 -17 -17Z" fill="#ffc98a"/><path d="M-4 -19 C-3 -16 -3 -14 -5 -12 M8 -20 C9 -17 9 -15 7 -13 M16 -4 C15 -6.500 15 -8.500 16 -10.500" stroke="#c4600a" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M-8 -16 C2 -17.200 12 -17.200 19 -15.600" stroke="#ffb45a" stroke-width="2.200" fill="none" stroke-linecap="round"/><circle cx="-27" cy="-3" r="2.300" fill="#f58a1f"/><circle cx="-34" cy="-1.600" r="1.500" fill="#f9a24a"/><circle cx="-23.500" cy="-.800" r="1.300" fill="#f58a1f"/>`);
 /** where a kangaroo stood: its two long feet, and the line of its tail behind them */
-const RPAW = part('rpaw', -66, -17, 104, 30, `<g fill="#6b4a2c" opacity=".56"><path d="M-22 -7.500 C-12 -11.800 14 -11.300 24 -7.800 C14 -4.600 -12 -3.800 -22 -7.500Z"/><ellipse cx="-7" cy="-13" rx="9" ry="1.900"/><path d="M-22 4 C-12 .200 14 -.300 24 4.300 C14 7.400 -12 8.200 -22 4Z"/><ellipse cx="-7" cy="9.800" rx="9" ry="1.900"/><path d="M27 -8 l6 .300 -6 1.800Z M27 4.400 l6 -.300 -6 -1.800Z"/></g><path d="M-62 -1 C-52 -5 -44 1 -33 -2" stroke="#6b4a2c" stroke-opacity=".42" stroke-width="3.400" fill="none" stroke-linecap="round"/>`);
+const RPAW = part('rpaw', -66, -17, 104, 30, `<g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2.400"><path d="M-22 -7.500 C-12 -11.800 14 -11.300 24 -7.800 C14 -4.600 -12 -3.800 -22 -7.500Z"/><path d="M-22 4 C-12 .200 14 -.300 24 4.300 C14 7.400 -12 8.200 -22 4Z"/></g><g fill="#6b4a2c" opacity=".62"><path d="M-22 -7.500 C-12 -11.800 14 -11.300 24 -7.800 C14 -4.600 -12 -3.800 -22 -7.500Z"/><ellipse cx="-7" cy="-13" rx="9" ry="1.900"/><path d="M-22 4 C-12 .200 14 -.300 24 4.300 C14 7.400 -12 8.200 -22 4Z"/><ellipse cx="-7" cy="9.800" rx="9" ry="1.900"/><path d="M27 -8 l6 .300 -6 1.800Z M27 4.400 l6 -.300 -6 -1.800Z"/></g><path d="M-62 -1 C-52 -5 -44 1 -33 -2" stroke="#6b4a2c" stroke-opacity=".42" stroke-width="3.400" fill="none" stroke-linecap="round"/>`);
 const PBOX = part('pbox', -34, -44, 68, 50, `<ellipse cx="0" cy="-1" rx="31" ry="4.200" fill="#281e3c" opacity=".18"/><rect x="-25" y="-38" width="50" height="38" rx="3" fill="#f5b81c" stroke="#b07600" stroke-width="1.600"/><rect x="11" y="-38" width="14" height="38" rx="3" fill="#cf8f00" opacity=".5"/><g fill="#ffe791"><circle cx="-17" cy="-27" r="2.100"/><circle cx="-13.500" cy="-9" r="2.100"/><circle cx="16" cy="-22" r="2"/><circle cx="17.500" cy="-7" r="1.600"/><circle cx="-19.500" cy="-17.500" r="1.300"/><circle cx="10" cy="-31" r="1.400"/></g><rect x="-5.500" y="-38" width="11" height="38" fill="#d7263d"/><rect x="2.200" y="-38" width="3.300" height="38" fill="#a8172c" opacity=".6"/><path d="M-21 -33 V-13" stroke="#fff6c8" stroke-width="2.400" stroke-linecap="round" opacity=".85"/>`);
 const PLID = part('plid', -34, -36, 68, 40, `<rect x="-29" y="-12" width="58" height="13" rx="3" fill="#ffcb38" stroke="#b07600" stroke-width="1.600"/><rect x="14" y="-12" width="15" height="13" rx="3" fill="#cf8f00" opacity=".45"/><rect x="-5.500" y="-12" width="11" height="13" fill="#d7263d"/><path d="M-25 -8.500 H-10" stroke="#fff6c8" stroke-width="2.200" stroke-linecap="round" opacity=".85"/><path d="M0 -13 C-8 -31 -25 -31 -23 -18.500 C-22 -11 -8 -11 0 -13Z" fill="#e63946" stroke="#a8172c" stroke-width="1.400" stroke-linejoin="round"/><path d="M0 -13 C8 -31 25 -31 23 -18.500 C22 -11 8 -11 0 -13Z" fill="#e63946" stroke="#a8172c" stroke-width="1.400" stroke-linejoin="round"/><path d="M-5 -16 C-10 -21.500 -16 -23.500 -19 -20" stroke="#ff8f99" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M5 -17 C9 -22 14 -24 17.500 -21.500" stroke="#ff8f99" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="0" cy="-14" r="4.800" fill="#d7263d" stroke="#a8172c" stroke-width="1.400"/>`);
 const PTAG = part('ptag', -10, -3, 22, 36, `<path d="M0 0 C2.500 5 1.500 8 0 11" stroke="#8a5a2b" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M-7.500 14.500 L0 10 L7.500 14.500 V29.500 H-7.500Z" fill="#fff6dc" stroke="#b98a2e" stroke-width="1.300" stroke-linejoin="round"/><circle cx="0" cy="14.500" r="1.400" fill="#b98a2e"/><path d="M0 17.300 l1.400 2.900 3.200 .450 -2.300 2.250 .550 3.200 -2.850 -1.500 -2.850 1.500 .550 -3.200 -2.300 -2.250 3.200 -.450z" fill="#e63946"/>`);
@@ -151,7 +152,7 @@ const BEEN_ALL: readonly Part[] = [BOOT, PLATE, GLASS, CARROT, RPAW, PBOX, PLID,
 /** crumbs on the plate (in its own units), and what colour each is */
 const CRUMBS: readonly (readonly [number, number, number])[] = [[-24, -10, 2.3], [-11, -6.5, 1.8], [3, -12.5, 2.5], [15, -7.5, 1.8], [27, -11, 2.1], [-33, -8.5, 1.5], [-3, -8, 1.4], [9, -11, 1.3], [-17, -13, 1.4]];
 const CRUMB_C = ['#c98d4a', '#e0b070', '#a8702f'];
-interface Been { flip: boolean; fx: Fx[]; prev: number; tb: number; tg: number; tp: number; jit: number[] }
+interface Been { flip: boolean; fx: Fx[]; prev: number; tb: number; tg: number; tp: number; tc: number; jit: number[]; i0: number; n: number }
 /** a thing that settles at T and is whisked away at O: how far above the floor, its squash, how big, how much of it is there */
 const settle = (t: number, T: number, O: number): [up: number, sq: number, z: number, a: number] => {
   if (t < T || t > O + 330) return [0, 0, 0, 0];
@@ -163,15 +164,17 @@ const been = act<Been>({
   start: (s) => {
     warm(s, BEEN_ALL);
     const seed = reseed(), r = dice(seed), jit: number[] = []; for (let i = 0; i < SB.N * 2; i++) jit.push(r() - 0.5);
-    return { flip: (seed & 1) === 1, fx: [], prev: -1, tb: -1e9, tg: -1e9, tp: -1e9, jit };
+    // over the screensaver's picture it keeps to the right: the clock and the date have the bottom left, so the corner is the right one and the boots start past the first third
+    const art = s.mode === 'art';
+    return { flip: !art && (seed & 1) === 1, fx: [], prev: -1, tb: -1e9, tg: -1e9, tp: -1e9, tc: -1e9, jit, i0: art ? 5 : 0, n: 0 };
   },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, Z = SB.Z; st.prev = t;
     if (on(350)) s.sound('jingle');
 
     /* ---- the boots: each print comes with a puff of soot and goes again a few seconds after ---- */
-    for (let i = 0; i < SB.N; i++) {
-      const T = SB.T0 + i * SB.GAP; if (t < T) break; const a = seg(t, T, T + 90) * (1 - io(seg(t, T + 3300, T + 4200))); if (a <= 0) continue;
+    for (let i = st.i0; i < SB.N; i++) {
+      const T = SB.T0 + (i - st.i0 * 0.6) * SB.GAP; if (t < T) break; const a = seg(t, T, T + 90) * (1 - io(seg(t, T + 3300, T + 4200))); if (a <= 0) continue;
       const x = W - SB.END - (SB.N - 1 - i) * SB.STEP + st.jit[i] * 12, y = (i % 2 ? -8 : -22) + st.jit[i + SB.N] * 3, z = 1.28 * mix(1.35, 1, outE(seg(t, T, T + 170)));
       if (on(T)) fx(F, PUFF, x + 4, y - 3, 3, 46, SOOT, { fan: 1.3, life: 0.55, r: 6 });
       g.globalAlpha = a; put(s, BOOT, x, y, st.jit[i] * 0.16 + (i % 2 ? 0.05 : -0.05), z, z * (i % 2 ? 0.62 : -0.62));
@@ -197,7 +200,7 @@ const been = act<Been>({
       for (let i = 0; i < CRUMBS.length; i++) { const [cx, cy, r] = CRUMBS[i], T = st.tp + i * 28, hop = hump(seg(t, T, T + 380)) * (9 + (i % 3) * 5) + hump(seg(t, SB.PLATE + 230 + i * 20, SB.PLATE + 520 + i * 20)) * 5;
         g.fillStyle = CRUMB_C[i % 3]; g.beginPath(); g.ellipse(cx, cy - hop, r * 1.25, r * 0.8, i, 0, TAU); g.fill(); }
     });
-    thing(CARROT, W - SB.XC, SB.CARROT, SB.OUT + 150, ring(t, SB.CARROT + 230, 0.026, 0.006) * 0.16);
+    thing(CARROT, W - SB.XC, SB.CARROT, SB.OUT + 150, ring(t, SB.CARROT + 230, 0.026, 0.006) * 0.16 + ring(t, st.tc, 0.03, 0.005) * 0.3);
     // the glass rings when it is touched
     if (t - st.tg < 700) { const u = (t - st.tg) / 700; g.strokeStyle = '#7fb6d9'; g.lineWidth = 2; g.lineCap = 'round'; g.globalAlpha = (1 - u) * 0.8; for (const d of [-1, 1]) { g.beginPath(); g.arc(W - SB.XM, -62 * Z, (26 + u * 16) * Z, d < 0 ? PI * 1.08 : PI * 1.72, d < 0 ? PI * 1.28 : PI * 1.92); g.stroke(); } g.globalAlpha = 1; }
 
@@ -210,6 +213,8 @@ const been = act<Been>({
       const sq = sq0 + shut * 0.1 - 0.07 * hump(seg(L, 0, 220)), lidUp = 50 * lift + tease * 5 + max(0, -shut) * 3, lidR = -0.42 * lift + shut * 0.06 + tease * 0.05, x = W - SB.XG;
       if (on(TG + 230)) { s.sound('found'); fx(F, SPARK, x, -40, 9, 190, GOLD, { life: 0.7, r: 8 }); fx(F, PUFF, x, -3, 4, 50, SAND, { fan: 1.4, life: 0.45, r: 6 }); }
       if (on(OG + 330)) fx(F, STAR, x, -30, 7, 300, GOLD, { fan: 1.1, life: 0.7, r: 7 });
+      // a warm glow behind it, breathing
+      const gl = s.mode === 'art' ? 0 : seg(t, TG + 230, TG + 800) * (1 - seg(t, OG, OG + 300)); if (gl > 0) { g.fillStyle = '#ffe27a'; for (const [w, h, al] of [[64, 54, 0.12], [44, 38, 0.16]] as const) { g.globalAlpha = gl * (al + 0.045 * sin(t / 380)); g.beginPath(); g.ellipse(x, -32 * Z, w * Z, h * Z, 0, 0, TAU); g.fill(); } }
       g.globalAlpha = a;
       at(g, x, -up, 0, () => {
         put(s, PBOX);
@@ -229,11 +234,15 @@ const been = act<Been>({
   tap(s, x, y, t, st) {
     const [fx0, fy] = toFloor(s, x, y, st.flip), W = s.w / s.k, Z = SB.Z;
     if (t > SB.GIFT + 230 && t < SB.OUT + 850 && near(fx0, fy, W - SB.XG, -34 * Z, 66) && t - st.tb > 500) {
-      st.tb = t; s.sound('pop'); const X = W - SB.XG, Y = -44 * Z;
-      fx(st.fx, STAR, X, Y, 14, 620, GOLD, { fan: 0.75, life: 1.1, r: 9 }); fx(st.fx, STAR, X, Y, 5, 520, PAPER, { fan: 0.6, life: 1, r: 7 }); fx(st.fx, SPARK, X, Y - 10, 12, 330, GOLD, { fan: 1.2, life: 0.9, r: 8 }); return true;
+      st.tb = t; s.sound('pop'); const X = W - SB.XG, Y = -44 * Z, n = st.n++ % 3;
+      // stars every time, and something more that changes: coloured stars, then paper, then a cloud of twinkles
+      fx(st.fx, STAR, X, Y, n === 2 ? 8 : 14, 620, GOLD, { fan: 0.75, life: 1.1, r: 9 });
+      if (n === 0) fx(st.fx, STAR, X, Y, 5, 520, PAPER, { fan: 0.6, life: 1, r: 7 }); else if (n === 1) fx(st.fx, CONF, X, Y, 20, 560, PAPER, { fan: 0.8, life: 1.4, r: 6 }); else fx(st.fx, SPARK, X, Y - 10, 16, 520, ['#ffffff', '#bfe3f7', '#ffdf6b'], { fan: 0.9, life: 1.2, r: 9 });
+      fx(st.fx, SPARK, X, Y - 10, 12, 330, GOLD, { fan: 1.2, life: 0.9, r: 8 }); return true;
     }
     if (t > SB.GLASS + 230 && t < SB.OUT + 350 && near(fx0, fy, W - SB.XM, -32 * Z, 42)) { st.tg = t; fx(st.fx, SPARK, W - SB.XM, -66 * Z, 4, 120, ['#ffffff', '#bfe3f7'], { life: 0.5, r: 6 }); return true; }
     if (t > SB.PLATE + 230 && t < SB.OUT + 550 && near(fx0, fy, W - SB.XP, -12 * Z, 52)) { st.tp = t; return true; }
+    if (t > SB.CARROT + 230 && t < SB.OUT + 150 && near(fx0, fy, W - SB.XC, -12 * Z, 46)) { st.tc = t; fx(st.fx, PUFF, W - SB.XC - 30, -6, 4, 70, ['#f58a1f', '#f9a24a'], { dir: PI, fan: 1, life: 0.45, r: 3.5 }); return true; }
     return false;
   },
 });
@@ -636,6 +645,8 @@ const pavlova = act<Pav>({
         if (t < LOOSE) put(s, BERRY, -3, -36, -0.1);
       }); }); }, TZ);
     }));
+    // sparks drop from the sparkler as it goes
+    if (floor(t / 130) !== floor(was / 130) && t > 250) fx(F, SPARK, X + QS * TZ * (17.5 + 125 * sway(0) + 93 * sway(0.55) + 64 * sway(1.1)), Y - QS * TZ * 124, 1, 70, GOLD, { fan: PI, life: 0.75, r: 4.6 });
     // the strawberry comes loose
     if (t >= LOOSE && isNaN(st.bx0)) { st.bx0 = X - 3 * QS * TZ; st.by0 = Y - 98 * QS * TZ; }
     const [bdx, bdy] = isNaN(st.bx0) ? [0, 0] : berryAt(t - LOOSE, -10 - st.by0, QS * TZ), bx = st.bx0 + bdx, by = st.by0 + bdy, bxEnd = st.bx0 + 84 * QS * TZ + 162;
@@ -670,4 +681,197 @@ const pavlova = act<Pav>({
   },
 });
 
-export const ACTS: Act<any>[] = [been, carols, cracker];
+/* ================================================================== *
+ * 5. Unwrapping
+ *    A present hops the whole way along the foot of the page to the corner. Its bow unties itself, the ribbon slides off, it swells, and the paper bursts.
+ *    What was in it springs out and does its one trick: a wind-up robot that walks, spins and bows; a toy trumpet that toots shapes; a beach ball the box heads like a seal;
+ *    a kite that loops the loop on a string tied to the box, and tows it away.
+ *    Touch the present: it bursts now. Touch the toy: the robot jumps, the trumpet toots, the ball wobbles, the kite shakes. Touch the box: it hops.
+ * ================================================================== */
+const UW = { X0: 58, IN: 3400, TIE: 3700, PEEL: 4300, SWELL: 4750, POP: 5000, MS: 11900 } as const;
+const GIFT = part('gift', -46, -66, 92, 72, `<rect x="-40" y="-62" width="80" height="62" rx="4" fill="#3a86ff" stroke="#1f5fc4" stroke-width="1.600"/><rect x="22" y="-62" width="18" height="62" rx="4" fill="#1f5fc4" opacity=".4"/><g fill="#cfe4ff"><circle cx="-28" cy="-50" r="2.600"/><circle cx="-16" cy="-34" r="2.600"/><circle cx="-30" cy="-20" r="2.600"/><circle cx="-17" cy="-8" r="2.600"/><circle cx="16" cy="-52" r="2.600"/><circle cx="28" cy="-36" r="2.600"/><circle cx="15" cy="-22" r="2.600"/><circle cx="29" cy="-9" r="2.600"/></g><path d="M-40 -46 H40" stroke="#1f5fc4" stroke-opacity=".55" stroke-width="1.400"/><path d="M-34 -56 V-22" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>`);
+const GBOW = part('gbow', -34, -26, 68, 36, `<path d="M0 0 C-9 -22 -31 -22 -29 -7 C-28 3 -9 3 0 0Z" fill="#ffcb38" stroke="#b07600" stroke-width="1.500" stroke-linejoin="round"/><path d="M0 0 C9 -22 31 -22 29 -7 C28 3 9 3 0 0Z" fill="#ffcb38" stroke="#b07600" stroke-width="1.500" stroke-linejoin="round"/><path d="M-6 -4 C-12 -11 -20 -13 -24 -9" stroke="#fff3b0" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M6 -5 C11 -12 18 -14 23 -11" stroke="#fff3b0" stroke-width="2.200" fill="none" stroke-linecap="round"/><circle cx="0" cy="-1" r="5.600" fill="#f5b81c" stroke="#b07600" stroke-width="1.500"/>`);
+const BOX_BACK = part('boxb', -40, -88, 80, 52, `<path d="M-33 -62 L-30 -85 L30 -85 L33 -62Z" fill="#b98a4e" stroke="#8a5a2b" stroke-width="1.500" stroke-linejoin="round"/><path d="M-38 -50 L-33 -63 L33 -63 L38 -50Z" fill="#6b4420"/>`);
+const BOX_FRONT = part('boxf', -68, -74, 136, 80, `<path d="M-38 -50 L-33 -63 L-59 -71 L-64 -57Z" fill="#c1935a" stroke="#8a5a2b" stroke-width="1.500" stroke-linejoin="round"/><path d="M38 -50 L33 -63 L59 -71 L64 -57Z" fill="#c1935a" stroke="#8a5a2b" stroke-width="1.500" stroke-linejoin="round"/><rect x="-38" y="-50" width="76" height="50" rx="2.500" fill="#d2a468" stroke="#8a5a2b" stroke-width="1.600"/><rect x="24" y="-50" width="14" height="50" rx="2.500" fill="#a97a40" opacity=".45"/><rect x="-7" y="-50" width="14" height="50" fill="#ecd3a6" opacity=".75"/><path d="M-38 -50 H38 L35 -35 H-35Z" fill="#e2bd86" stroke="#8a5a2b" stroke-width="1.500" stroke-linejoin="round"/><path d="M-26 -14 c-4 -5 -11 0 -6 5 l6 5 l6 -5 c5 -5 -2 -10 -6 -5z" fill="#e63946"/>`);
+/* a wind-up robot, about 70 tall, seen from the front: its feet at 0, 0 */
+const RB_BODY = part('rbbody', -22, -40, 44, 44, `<rect x="-18" y="-36" width="36" height="34" rx="7" fill="#22b8a6" stroke="#0f7d70" stroke-width="1.600"/><rect x="7" y="-36" width="11" height="34" rx="6" fill="#0f7d70" opacity=".3"/><rect x="-11" y="-29" width="21" height="14" rx="3" fill="#e9fbf7" stroke="#0f7d70" stroke-width="1.200"/><circle cx="-5" cy="-22" r="3.400" fill="#ff4d5e"/><circle cx="4" cy="-22" r="2.300" fill="#ffd23f"/><path d="M-10 -9.500 H9 M-10 -5.500 H2" stroke="#0f7d70" stroke-width="2" stroke-linecap="round"/><path d="M-14 -32 V-12" stroke="#b9fff3" stroke-width="2" stroke-linecap="round" opacity=".7"/>`);
+const RB_HEAD = part('rbhead', -21, -30, 42, 34, `<rect x="-4" y="-5" width="8" height="7" fill="#8a8f9c" stroke="#5c606b" stroke-width="1"/><circle cx="-17" cy="-14" r="3.200" fill="#8a8f9c" stroke="#5c606b" stroke-width="1.200"/><circle cx="17" cy="-14" r="3.200" fill="#8a8f9c" stroke="#5c606b" stroke-width="1.200"/><rect x="-16" y="-27" width="32" height="23" rx="8" fill="#2fd0bc" stroke="#0f7d70" stroke-width="1.600"/><rect x="-11.500" y="-22" width="23" height="12.500" rx="6" fill="#0c3b46"/><path d="M-5 -6.800 H5" stroke="#0f7d70" stroke-width="1.700" stroke-linecap="round"/><path d="M-11 -24 H-2" stroke="#b9fff3" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>`);
+const RB_ARM = part('rbarm', -8, -4, 16, 32, `<rect x="-3.500" y="-2" width="7" height="19" rx="3.500" fill="#8a8f9c" stroke="#5c606b" stroke-width="1.200"/><path d="M-4.500 18 a4.500 4.500 0 1 0 9 0" fill="none" stroke="#5c606b" stroke-width="3" stroke-linecap="round"/>`);
+const RB_FOOT = part('rbfoot', -11, -12, 22, 20, `<rect x="-3" y="-10" width="6" height="10" fill="#8a8f9c" stroke="#5c606b" stroke-width="1"/><rect x="-9.500" y="-2" width="19" height="9" rx="4" fill="#5c606b" stroke="#3d404a" stroke-width="1.200"/>`);
+interface RobO { ph: number; step: number; armL: number; armR: number; head: number; happy: boolean; bulb: number; key: number }
+const robot = (s: Stage, o: RobO): void => {
+  const g = s.g, a = sin(o.ph), st = o.step;
+  put(s, RB_FOOT, -9, -7 - max(0, a) * 6 * st); put(s, RB_FOOT, 9, -7 - max(0, -a) * 6 * st);
+  at(g, 0, -13 - abs(a) * 1.5 * st, a * 0.1 * st, () => {
+    // the key in its side goes round
+    g.strokeStyle = '#8a8f9c'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-18, -19); g.lineTo(-25, -19); g.stroke(); g.strokeStyle = '#ffc21a'; g.lineWidth = 3.2; g.beginPath(); g.ellipse(-31, -19, 6, 1.2 + 7 * abs(cos(o.key)), 0, 0, TAU); g.stroke();
+    put(s, RB_ARM, -20, -30, o.armL); put(s, RB_ARM, 20, -30, o.armR); put(s, RB_BODY);
+    at(g, 0, -37, o.head, () => {
+      g.strokeStyle = '#5c606b'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -27); g.lineTo(0, -37); g.stroke();
+      if (o.bulb > 0.05) { g.globalAlpha = 0.35 * o.bulb; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, -40, 10, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = o.bulb > 0.5 ? '#ffe66b' : '#ff4d5e'; g.strokeStyle = '#a8172c'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, -40, 4.2, 0, TAU); g.fill(); g.stroke();
+      put(s, RB_HEAD);
+      if (o.happy) { g.strokeStyle = '#ffe66b'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const x of [-5.5, 5.5]) { g.beginPath(); g.arc(x, -14, 3.4, PI * 1.1, PI * 1.9); g.stroke(); } }
+      else { g.fillStyle = '#ffe66b'; for (const x of [-5.5, 5.5]) { g.beginPath(); g.arc(x, -15.7, 3.3, 0, TAU); g.fill(); } }
+    });
+  });
+};
+const TRUMPET = part('trumpet', -46, -24, 94, 48, `<path d="M-43 -4.500 L-36 -2 V2 L-43 4.500Z" fill="#e0e4ea" stroke="#8a8f9c" stroke-width="1.200" stroke-linejoin="round"/><rect x="-25" y="3" width="36" height="14" rx="7" fill="none" stroke="#b07600" stroke-width="6.400"/><rect x="-25" y="3" width="36" height="14" rx="7" fill="none" stroke="#ffcb38" stroke-width="4"/><path d="M-36 -3.200 H12 C24 -4 34 -10 40 -20 C44.500 -8 44.500 8 40 20 C34 10 24 4 12 3.200 H-36Z" fill="#ffcb38" stroke="#b07600" stroke-width="1.600" stroke-linejoin="round"/><ellipse cx="40.500" cy="0" rx="4.200" ry="20" fill="#e39a00" stroke="#b07600" stroke-width="1.400"/><ellipse cx="41" cy="0" rx="2" ry="14" fill="#7a4d00" opacity=".6"/><g fill="#ffe08a" stroke="#b07600" stroke-width="1.200"><rect x="-18" y="-8" width="6.400" height="20" rx="2"/><rect x="-9.700" y="-8" width="6.400" height="20" rx="2"/><rect x="-1.400" y="-8" width="6.400" height="20" rx="2"/></g><path d="M-31 -1.300 H9" stroke="#fff3b0" stroke-width="1.600" stroke-linecap="round"/>`);
+const BALL = part('ball', -26, -26, 52, 52, `<circle r="23" fill="#fff"/><path d="M0 -23 C-14 -14 -14 14 0 23 C-30 22 -30 -22 0 -23Z" fill="#e63946"/><path d="M0 -23 C-14 -14 -14 14 0 23 C14 14 14 -14 0 -23Z" fill="#ffd23f"/><path d="M0 -23 C14 -14 14 14 0 23 C30 22 30 -22 0 -23Z" fill="#3a86ff"/><circle r="23" fill="none" stroke="#5b6475" stroke-width="1.500"/><circle cx="0" cy="-21" r="3.600" fill="#fff" stroke="#5b6475" stroke-width="1"/><circle cx="0" cy="21" r="3.600" fill="#fff" stroke="#5b6475" stroke-width="1"/><path d="M-15 -11 C-12 -15 -9 -17 -5 -18" stroke="#fff" stroke-width="2.600" fill="none" stroke-linecap="round" opacity=".85"/>`);
+/** a shape out of the trumpet: 0 a star, 1 a heart, 2 a note, 3 a ring, 4 a triangle */
+interface Shp { k: number; x: number; y: number; vx: number; vy: number; a: number; life: number; z: number; c: string; rot: number; vr: number }
+const SHAPE_C = ['#ff4d5e', '#ffb300', '#1fae6a', '#2f8dff', '#b04dff', '#ff7ac0'];
+const shape = (g: G, k: number, r: number, c: string): void => {
+  g.fillStyle = c; g.strokeStyle = c; g.lineJoin = 'round';
+  if (k === 0) { starPath(g, 0, 0, r * 1.15, 0); g.fill(); }
+  else if (k === 1) { g.beginPath(); g.moveTo(0, r * 0.95); g.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.75, -r * 1.2, 0, -r * 0.4); g.bezierCurveTo(r * 0.75, -r * 1.2, r * 1.5, -r * 0.1, 0, r * 0.95); g.fill(); }
+  else if (k === 2) note(g, -r * 0.4, r * 0.7, r / 9.5, c, false);
+  else if (k === 3) { g.lineWidth = r * 0.42; g.beginPath(); g.arc(0, 0, r * 0.78, 0, TAU); g.stroke(); }
+  else { g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.95, r * 0.75); g.lineTo(-r * 0.95, r * 0.75); g.closePath(); g.fill(); }
+};
+/** the ball's hops out of the box, away, back, and twice off the box's head: how long, from x to x, from y to y, how high */
+const BALL_G = -23, BALL_B = -68;
+const ballArcs = (X0: number): readonly (readonly [number, number, number, number, number, number])[] => [[700, X0, X0 + 150, -40, BALL_G, 190], [640, X0 + 150, X0 + 290, BALL_G, BALL_G, 170], [580, X0 + 290, X0 + 400, BALL_G, BALL_G, 120], [560, X0 + 400, X0 + 290, BALL_G, BALL_G, 130],
+  [560, X0 + 290, X0 + 165, BALL_G, BALL_G, 150], [540, X0 + 165, X0, BALL_G, BALL_B, 130], [860, X0, X0, BALL_B, BALL_B, 185], [680, X0, X0, BALL_B, BALL_B, 120], [300, X0, X0, BALL_B, -36, 22]];
+/** where the ball is: x, y, its squash, which hop it is on, how far through it */
+const ballAt = (tau: number, X0: number): [number, number, number, number, number] => {
+  const arcs = ballArcs(X0); let q = tau;
+  for (let i = 0; i < arcs.length; i++) { const [ms, x0, x1, y0, y1, h] = arcs[i]; if (q < ms) { const u = q / ms; return [mix(x0, x1, u), mix(y0, y1, u) - 4 * h * u * (1 - u), i ? 0.3 * (1 - cl(q / 100)) - 0.08 * hump(u) : -0.1 * hump(u), i, u]; } q -= ms; }
+  return [X0, -36, 0.2 * (1 - cl(q / 120)), arcs.length, 0];
+};
+const KITE = part('kite', -26, -34, 52, 68, `<path d="M0 -30 L22 -4 L0 -4Z" fill="#ffd23f"/><path d="M0 -30 L-22 -4 L0 -4Z" fill="#e63946"/><path d="M-22 -4 L0 30 L0 -4Z" fill="#3a86ff"/><path d="M22 -4 L0 30 L0 -4Z" fill="#1fae6a"/><path d="M0 -30 V30 M-22 -4 H22" stroke="#7a4b12" stroke-width="1.600"/><path d="M0 -30 L22 -4 L0 30 L-22 -4Z" fill="none" stroke="#3b2a1a" stroke-width="1.600" stroke-linejoin="round"/><path d="M-13 -11 L-5 -20.500" stroke="#fff" stroke-opacity=".65" stroke-width="2.400" stroke-linecap="round"/><path d="M6 -19 L14 -9.500" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`);
+const KITE_C = ['#e63946', '#ffd23f', '#3a86ff', '#1fae6a'];
+/** where the kite is: up out of the box, a lazy eight on its string, one loop, and away over the box */
+const kiteAt = (tau: number, X0: number): [number, number] => {
+  const hx = X0 + 150 + 42 * sin(tau / 520), hy = -210 + 15 * sin(tau / 260);
+  if (tau < 700) { const u = cl(tau / 700); return [mix(X0, hx, outE(u)), mix(-40, hy, over(u))]; }
+  const lu = seg(tau, 2300, 3600), th = TAU * io(lu), w = io(min(1, lu / 0.12, (1 - lu) / 0.12)), e = inE(seg(tau, 4300, 5300));
+  return [mix(hx, X0 + 198 + 60 * sin(th), w) - (hx + 210) * e, mix(hy, -166 - 60 * cos(th), w) - 110 * e];
+};
+interface Unw { flip: boolean; fx: Fx[]; prev: number; toy: 0 | 1 | 2 | 3; pop: number; byTap: boolean; tt: number; tb: number; shapes: Shp[]; tx: number; ty: number; bx: number; by: number; ph: number; px: number; spin: number }
+const unwrap = act<Unw>({
+  id: 'xd-unwrap', kind: 'xmas', days: ['xmas'], modes: ['page'], ms: UW.MS, weight: 1.4, phone: false,
+  start: (s) => {
+    warm(s, [GIFT, GBOW, BOX_BACK, BOX_FRONT, RB_BODY, RB_HEAD, RB_ARM, RB_FOOT, TRUMPET, BALL, KITE]);
+    const seed = reseed();
+    return { flip: (seed & 1) === 1, fx: [], prev: -1, toy: ((seed >> 1) % 4) as 0 | 1 | 2 | 3, pop: UW.POP, byTap: false, tt: -1e9, tb: -1e9, shapes: [], tx: NaN, ty: 0, bx: NaN, by: 0, ph: 0, px: NaN, spin: 0 };
+  },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s), [W] = ground(s, st.flip), was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { X0, IN, TIE, PEEL, SWELL } = UW, POP = st.pop, tau = t - POP, open = tau >= 0, toy = st.toy; st.prev = t;
+    const GO = POP + (toy === 0 ? 4700 : toy === 1 ? 4500 : toy === 2 ? 5700 : 4920);
+
+    /* ---- the present, and then the box it was ---- */
+    let [bx, by, air, sq] = travel(t, [[0, 8, 425, W + 90, X0, 46], [GO, 2, 420, X0, -130, 40]], W + 90), rot = air ? -0.11 * cos(air * PI) * (t < GO ? 1 : 1) : 0;
+    if (!air) { const [, hy, , hs] = travel(t, [[st.tb, 1, 380, 0, 0, 30]], 0); by += hy; sq += hs; }
+    for (let i = 1; i <= 8; i++) if (on(i * 425)) fx(F, PUFF, mix(W + 90, X0, i / 8), -3, 3, 60, SAND, { fan: 1.4, life: 0.4, r: 7 });
+    if (!open) { const sw = io(seg(t, SWELL, SWELL + 250)); rot += ring(t, IN + 60, 0.05, 0.006) * 0.05 + (t > SWELL ? sin(t / 24) * 0.022 * sw : 0); sq += -0.09 * sw + 0.03 * sw * sin(t / 60); }
+    else sq += ring(t, POP, 0.032, 0.007) * 0.2;
+    // the ball comes down on the box, and the box sends it up again
+    let bi = -1, bu = 0, ballX = 0, ballY = 0, ballSq = 0;
+    if (open && toy === 2) { [ballX, ballY, ballSq, bi, bu] = ballAt(tau, X0); if (bi === 6 || bi === 7) { const k = hump(cl(bu / 0.24)); by -= 16 * k; sq -= 0.08 * k; } if (bi >= 5 && bi <= 8 && bu > 0.9) sq += 0.1 * seg(bu, 0.9, 1); if (bi >= 9) { sq += ring(t, POP + 5360, 0.03, 0.008) * 0.18; ballX = bx; ballY = by - 36; } }
+    st.bx = bx; st.by = by;
+    if (on(POP)) {
+      if (!st.byTap) s.sound('pop');
+      fx(F, CONF, bx, by - 40, 34, 560, ['#3a86ff', '#7db8ff', '#1f5fc4', '#ffffff', '#ffcb38', '#cfe4ff'], { life: 1.5, r: 9, cap: 200 }); fx(F, STAR, bx, by - 50, 6, 460, GOLD, { life: 0.9, r: 8 }); fx(F, PUFF, bx, by - 34, 6, 160, ['#ffffff', '#e9f1ff'], { life: 0.6, r: 14 });
+    }
+    const box = (f: () => void): void => at(g, bx, by, rot, f, 1 + sq, 1 - sq);
+    shade(g, bx, 46, -by, 0.17);
+    if (!open) box(() => {
+      put(s, GIFT);
+      // the ribbon: down the front until the bow lets go, then it slides off into a heap
+      const pe = t >= PEEL; g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let pass = 0; pass < 2; pass++) { g.strokeStyle = pass ? '#ffcb38' : '#b07600'; g.lineWidth = pass ? 8 : 10.6; g.beginPath(); for (let i = 0; i <= 8; i++) { const u = pe ? io(seg(t, PEEL + i * 26, PEEL + 300 + i * 26)) : 0; g.lineTo(mix(0, -46 + 11.5 * i, u), mix(-62 + 7.75 * i, -4 - 3 * sin(i * 2.2), u * u)); } g.stroke(); }
+      if (t < PEEL + 120) { const u = io(seg(t, TIE, PEEL)), gone = seg(t, PEEL, PEEL + 120), wig = sin(t / 55) * (1 - u) * seg(t, TIE, TIE + 150);
+        g.strokeStyle = '#b07600'; g.lineWidth = 6.6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -63); g.quadraticCurveTo(d * (10 + 16 * u), -70 + wig * 3, d * (16 + 30 * u), -58 + 10 * u + wig * 2); g.stroke(); }
+        g.strokeStyle = '#ffcb38'; g.lineWidth = 4.4; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -63); g.quadraticCurveTo(d * (10 + 16 * u), -70 + wig * 3, d * (16 + 30 * u), -58 + 10 * u + wig * 2); g.stroke(); }
+        const fl = air ? sin(air * PI) : 0, lnd = max(0, sq) * 0.9; g.globalAlpha = 1 - gone; put(s, GBOW, 0, -63 + wig, wig * 0.04 + (air ? 0.16 * cos(air * PI) : 0), (1 + 0.45 * u) * (1 - 0.1 * fl + lnd), (1 - 0.86 * u) * (1 + 0.22 * fl - lnd)); g.globalAlpha = 1; }
+    });
+    else { box(() => put(s, BOX_BACK)); if (toy === 2 && bi >= 8) { const z = 0.95; at(g, ballX, ballY, 0, () => put(s, BALL, 0, 0, st.spin), z * (1 + ballSq), z * (1 - ballSq)); } }
+
+    /* ---- what was in it ---- */
+    const TT = t - st.tt, poke = TT < 500 ? hump(TT / 500) : 0; let tx = NaN, ty = 0, front: (() => void) | null = null;
+    if (open && toy === 0) {
+      // the robot: a somersault out, a walk, a spin and a bow, and it walks out after the box
+      const walk1 = io(seg(tau, 900, 2500)), back = max(0, tau - 4300) / 1000, spin = seg(tau, 2500, 3200), tada = hold(tau, 3200, 3400, 3950, 4200);
+      let x = X0 + 120 + 175 * walk1 - 190 * (back < 0.4 ? (back * back) / 0.8 : back - 0.2), y = 0, r = 0, sx = 1, sy = 1;
+      if (tau < 650) { const u = tau / 650; x = mix(X0, X0 + 120, u); y = mix(-44, 0, u) - 4 * 135 * u * (1 - u); r = TAU * io(u); } else { const l = ring(t, POP + 650, 0.034, 0.009) * 0.2; sx += l; sy -= l; }
+      if (spin > 0 && spin < 1) { const c = cos(io(spin) * TAU * 2); sx *= abs(c) < 0.08 ? (c < 0 ? -0.08 : 0.08) : c; }
+      const [, jy, , js] = travel(t, [[POP + 3250, 1, 420, 0, 0, 30], [st.tt, 1, 400, 0, 0, 38]], 0); y += jy; sx += js; sy -= js;
+      if (isNaN(st.px)) st.px = x; const v = abs(x - st.px) / dt; if (tau >= 650) st.ph += abs(x - st.px) / 6.5; st.px = x;
+      if (on(POP + 650)) fx(F, PUFF, x, -3, 4, 70, SAND, { fan: 1.4, life: 0.45, r: 7 });
+      if (on(POP + 3250)) { s.sound('found'); fx(F, SPARK, x, -92, 8, 200, GOLD, { life: 0.8, r: 7 }); }
+      const wind = tau < 650 ? 1 : cl(v / 60), up = max(tada, poke), o: RobO = { ph: st.ph, step: tau < 650 ? 0 : cl(v / 60), armL: mix(sin(st.ph) * 0.5 * wind, 2.7, up) + (spin > 0 && spin < 1 ? 1.2 * hump(spin) : 0), armR: mix(-sin(st.ph) * 0.5 * wind, -2.7, up) - (spin > 0 && spin < 1 ? 1.2 * hump(spin) : 0),
+        head: sin(t / 500) * 0.05 + 0.3 * hold(tau, 3500, 3650, 3900, 4050), happy: up > 0.3 || (tau > 3200 && tau < 4400), bulb: max(up, 0.5 + 0.5 * sin(t / 130) > 0.75 && tau > 700 ? 0.8 : 0, hump(seg(tau, 650, 900))), key: t / 110 };
+      tx = x; ty = y - 40; front = () => { shade(g, x, 20, -y, 0.14); at(g, x, y - (tau < 650 ? 36 : 0), r, () => at(g, 0, tau < 650 ? 36 : 0, 0, () => robot(s, o)), 1.15 * sx, 1.15 * sy); };
+    } else if (open && toy === 1) {
+      // the trumpet: up out of the box, three toots, a loop, one long one, and away over the box
+      const TZ = 1.2, u0 = seg(tau, 0, 600), toots = [900, 1450, 2000] as const, loop = io(seg(tau, 2500, 3150)), long = hold(tau, 3200, 3300, 4000, 4150), away = inE(seg(tau, 4500, 5700));
+      let k = 0, which = -1; for (let i = 0; i < 3; i++) { const h = hump(seg(tau, toots[i], toots[i] + 280)); if (h > 0) { k = h; which = i; } if (on(POP + toots[i])) st.shapes.push({ k: i, x: 0, y: 0, vx: 170 + 24 * i, vy: -70 - 36 * i, a: 0, life: 1.5, z: 12 + 3 * i, c: SHAPE_C[(i * 2 + st.shapes.length) % 6], rot: -0.4, vr: 1.5 }); }
+      k = max(k, long * (0.7 + 0.3 * sin(t / 30)), poke);
+      const face = 1 - 2 * io(seg(tau, 4350, 4520)), x = mix(X0, X0 + 125, outE(u0)) - 10 * k * (which >= 0 ? 1 : 0.5) - 470 * away + (long > 0.3 ? sin(t / 17) * 1.4 : 0), y = mix(-40, -150, over(u0)) + sin(t / 310) * 5 - 22 * hump(seg(tau, 2500, 3150)) - 40 * away;
+      const r = (-0.14 + sin(t / 430) * 0.05 - 0.1 * k) * (face < 0 ? -1 : 1) - TAU * loop * (1 - io(seg(tau, 3150, 3151)));
+      const mx = x + cos(r) * 46 * TZ * face, my = y + sin(r) * 46 * TZ;
+      for (let j = 0; j < 6; j++) if (on(POP + 3260 + j * 135)) st.shapes.push({ k: (j + 3) % 5, x: 0, y: 0, vx: 200 + 70 * (j % 3), vy: -150 + 75 * ((j * 3) % 4), a: 0, life: 1.6, z: 12 + (j % 3) * 2.5, c: SHAPE_C[j % 6], rot: 0, vr: j % 2 ? 2 : -2 });
+      if (on(POP + 3200)) s.sound('found');
+      for (const p of st.shapes) if (p.a === 0 && p.x === 0) { p.x = mx; p.y = my; p.vx *= face; }
+      tx = x; ty = y; front = () => {
+        shade(g, x, 26, -y, 0.1);
+        at(g, x, y, r, () => {
+          // the three valves go down in turn
+          for (let i = 0; i < 3; i++) { const d = which === i || (which < 0 && k > 0.2 && floor(t / 110) % 3 === i) ? 4.5 * min(1, k * 1.5) : 0, vx = -14.8 + 8.3 * i; g.strokeStyle = '#b07600'; g.lineWidth = 2; g.beginPath(); g.moveTo(vx, -8); g.lineTo(vx, -13 + d); g.stroke(); g.fillStyle = '#fffdf2'; g.strokeStyle = '#b9a67a'; g.lineWidth = 1; g.beginPath(); g.ellipse(vx, -14 + d, 3.3, 1.9, 0, 0, TAU); g.fill(); g.stroke(); }
+          put(s, TRUMPET, 0, 0, 0, 1 + 0.07 * k, 1 + 0.15 * k);
+        }, TZ * (abs(face) < 0.08 ? 0.08 : face), TZ);
+      };
+    } else if (open && toy === 2) {
+      st.spin += ((ballX - (isNaN(st.px) ? ballX : st.px)) / 22) + (poke > 0 ? dt * 9 * poke : 0); st.px = ballX; tx = ballX; ty = ballY;
+      for (let i = 1; i <= 5; i++) { let T = POP; for (let j = 0; j < i; j++) T += ballArcs(X0)[j][0]; if (on(T)) fx(F, PUFF, ballX, -3, 3, 60, SAND, { fan: 1.4, life: 0.4, r: 7 }); }
+      if (on(POP + 3580)) { s.sound('found'); fx(F, STAR, X0, -80, 5, 260, GOLD, { life: 0.7, r: 7 }); }
+      if (on(POP + 4440)) fx(F, STAR, X0, -80, 3, 200, GOLD, { life: 0.6, r: 6 });
+      if (bi < 8) front = () => { const z = 0.95, w = poke * sin(TT / 40) * 0.18; shade(g, ballX, 20, -ballY - 23, 0.14); at(g, ballX, ballY, 0, () => put(s, BALL, 0, 0, st.spin), z * (1 + ballSq + w), z * (1 - ballSq - w)); };
+    }
+    else if (open && toy === 3) {
+      // the kite: its string is tied to the box, and its tail comes along a little behind it
+      const KZ = 1.25, [kx, ky] = kiteAt(tau, X0), [k1x, k1y] = kiteAt(tau - 34, X0), mv = cl(hypot(kx - k1x, ky - k1y) / 34 / 0.22), lu = seg(tau, 2300, 3600), taut = seg(tau, 4500, 4950);
+      const r = atan2(kx - k1x, -(ky - k1y)) * mv * 0.85 + sin(t / 400) * 0.09 * (1 - mv) + ring(t, st.tt, 0.03, 0.006) * 0.7;
+      if (lu > 0 && lu < 1 && floor(t / 55) !== floor(was / 55)) fx(F, SPARK, kx, ky, 1, 40, GOLD, { life: 0.7, r: 5 });
+      if (on(POP + 3600)) { s.sound('found'); fx(F, STAR, kx, ky, 6, 240, GOLD, { life: 0.8, r: 7 }); }
+      tx = kx; ty = ky; front = () => {
+        const ax = bx + 20, ay = by - 58, x0 = kx - sin(r) * 30 * KZ, y0 = ky + cos(r) * 30 * KZ;
+        g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(84,90,104,.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(kx, ky + 6); g.quadraticCurveTo((kx + ax) / 2 + 12 * (1 - taut), (ky + ay) / 2 + 40 * (1 - taut), ax, ay); g.stroke();
+        // the tail, each bow a little later than the one before
+        let px = x0, py = y0; g.strokeStyle = '#7a4b12'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0);
+        const pts: [number, number][] = []; for (let j = 1; j <= 4; j++) { const [qx, qy] = kiteAt(tau - 85 * j, X0), x = qx + sin(t / 260 + j) * 4, y = qy + (30 + 15 * j) * KZ; g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; pts.push([x, y]); } g.lineTo(px, py); g.stroke();
+        for (let j = 0; j < 4; j++) { g.fillStyle = KITE_C[j]; at(g, pts[j][0], pts[j][1], sin(t / 210 + j * 1.3) * 0.5 + (j ? atan2(pts[j][1] - pts[j - 1][1], pts[j][0] - pts[j - 1][0]) : PI / 2) + PI / 2, () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(-8, -5); g.lineTo(-8, 5); g.closePath(); g.moveTo(0, 0); g.lineTo(8, -5); g.lineTo(8, 5); g.closePath(); g.fill(); }); }
+        at(g, kx, ky, r, () => put(s, KITE), KZ * (1 + 0.1 * poke), KZ * (1 + 0.1 * poke));
+      };
+    }
+    st.tx = tx; st.ty = ty;
+    // for the first moment it is still inside, behind the front of the box
+    const inside = tau < 210; if (inside && front) front();
+    if (open) box(() => put(s, BOX_FRONT));
+    if (!inside && front) front();
+
+    /* ---- the shapes a trumpet makes ---- */
+    const P = st.shapes;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; if (p.x === 0 && p.y === 0) continue; p.a += dt; if (p.a >= p.life) { P[i] = P[P.length - 1]; P.pop(); continue; }
+      const u = p.a / p.life, d = exp(-0.85 * dt); p.vx *= d; p.vy = p.vy * d - 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt + sin(p.a * 7 + p.z) * 12 * dt; p.rot += p.vr * dt;
+      g.globalAlpha = min(1, (1 - u) * 2.5); at(g, p.x, p.y, p.rot, () => shape(g, p.k, p.z * over(min(1, u * 5)), p.c));
+    }
+    g.globalAlpha = 1; drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    const [fx0, fy] = toFloor(s, x, y, st.flip); if (isNaN(st.bx)) return false;
+    if (t < st.pop) { if (t > 600 && t < st.pop - 120 && near(fx0, fy, st.bx, st.by - 34, 70)) { st.pop = t + 60; st.byTap = true; s.sound('pop'); return true; } return false; }
+    if (!isNaN(st.tx) && t - st.tt > 450 && near(fx0, fy, st.tx, st.ty, 62)) {
+      st.tt = t; s.sound('pop');
+      if (st.toy === 1) for (let j = 0; j < 3; j++) st.shapes.push({ k: (j * 2 + floor(t / 100)) % 5, x: st.tx + 50, y: st.ty - 8, vx: 190 + 70 * j, vy: -40 - 70 * j, a: 0.001, life: 1.4, z: 13, c: SHAPE_C[(j + floor(t / 100)) % 6], rot: 0, vr: j % 2 ? 2 : -2 });
+      else fx(st.fx, STAR, st.tx, st.ty - 30, 6, 280, GOLD, { life: 0.8, r: 7 });
+      return true;
+    }
+    if (t - st.tb > 400 && near(fx0, fy, st.bx, st.by - 30, 60)) { st.tb = t; return true; }
+    return false;
+  },
+});
+
+export const ACTS: Act<any>[] = [been, carols, cracker, pavlova, unwrap];
