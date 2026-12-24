@@ -298,8 +298,9 @@ export const artCss = `
     box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 0 7px #222226, -1px -1px 0 7px rgba(255,255,255,.1), 1px 1px 0 7px rgba(0,0,0,.55),
       0 0 0 8px rgba(201,178,130,.3), 0 18px 46px 10px rgba(0,0,0,.55); }
   .aframe::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 2px 8px rgba(0,0,0,.42), inset 0 0 1px rgba(0,0,0,.6); pointer-events: none; }
-  /* matte, not glossy: a little colour and contrast taken out, as a print behind glass has */
-  .artm[data-mat] .aimg { filter: saturate(.84) contrast(.94) brightness(.9); }
+  /* (24 Dec, the owner: "The artwork is really dim in the daytime - make it much brighter during the day, and only dim it at night time") by day
+     the picture is as it was painted, a touch lifted; the matte print (14 Nov) is for the night alone, further down */
+  .artm[data-mat] .aimg { filter: brightness(1.04) saturate(1.04); }
   /* (4e, backlog 114) the dark mat is cut with a bevel, as a real one is: the lip catches the light along its top and left and falls into shade along its bottom and right */
   /* the caption is a gallery label: the time light and quiet, the date in small spaced capitals, warm grey on the charcoal */
   .artm[data-mat] .acap .atime .big { font-weight: 300; letter-spacing: .01em; }
@@ -340,10 +341,13 @@ export const artCss = `
   /* ---- the picture filling the screen (28 Nov, the default): the time and what is next over a soft shade at the foot, legible from across the kitchen ---- */
   /* (29 Nov, Oliver: "very bright on the Planar") by day the picture is a matte print, as the mat's was (14 Nov: "like a Samsung Frame: dulled down to
      read as art"): about a fifth darker, less saturated, softer, with the corners falling away, so a white sky does not glare across a sunny kitchen.
-     The screen's own brightness (art.backlight, hardware week) is the stronger lever once it is set */
-  .artm[data-full] .aimg { filter: brightness(.8) saturate(.82) contrast(.9); }
-  .artm[data-full] .ashade { background: linear-gradient(to top, rgba(4,6,10,.72) 0%, rgba(4,6,10,.46) 18%, rgba(4,6,10,.12) 36%, transparent 48%), linear-gradient(to right, rgba(4,6,10,.28), transparent 46%), radial-gradient(130% 120% at 50% 40%, transparent 55%, rgba(4,6,10,.32)); }
-  .acap.afull { position: absolute; left: 64px; bottom: 52px; right: 64px; z-index: 2; display: flex; flex-direction: column; gap: 4px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.35); pointer-events: none; transition: transform calc(15s * var(--m-d, 1)) linear; }
+     The screen's own brightness (art.backlight, hardware week) is the stronger lever once it is set.
+     (24 Dec, the owner: "The artwork is really dim in the daytime - make it much brighter during the day, and only dim it at night time") That
+     ruling is replaced for the day: the picture is shown as it was painted, a touch lifted, with no darkened corners or side, and only the
+     shade the words need at the foot. The low, warm print is for the night alone (from the earliest bedtime: artNight) */
+  .artm[data-full] .aimg { filter: brightness(1.06) saturate(1.06); }
+  .artm[data-full] .ashade { background: linear-gradient(to top, rgba(4,6,10,.64) 0%, rgba(4,6,10,.4) 13%, rgba(4,6,10,.12) 26%, transparent 36%); }
+  .acap.afull { position: absolute; left: 64px; bottom: 52px; right: 64px; z-index: 2; display: flex; flex-direction: column; gap: 4px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.55); pointer-events: none; transition: transform calc(15s * var(--m-d, 1)) linear; }
   .acap.afull .atime { gap: 10px; }
   .acap.afull .atime .big { font-size: var(--fs-d5); font-weight: 500; line-height: .95; letter-spacing: -.02em; }
   .acap.afull .aampm { font-size: var(--fs-6); font-weight: 600; opacity: .9; }

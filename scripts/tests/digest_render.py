@@ -36,6 +36,11 @@ def make_env(now, S):
     def to_int(v, default=0):
         try: return int(float(v))
         except Exception: return default
+    # (0.39.3) as_timestamp(value, default), as in Home Assistant: a time with no zone is local time
+    def as_timestamp(v, default=None):
+        try: d = v if isinstance(v, datetime) else datetime.fromisoformat(str(v)); return (d if d.tzinfo else d.replace(tzinfo=TZ)).timestamp()
+        except Exception: return default
+    env.globals.update(as_timestamp=as_timestamp)
     env.globals.update(now=lambda: now, today_at=today_at, timedelta=timedelta, states=states, state_attr=state_attr, has_value=has_value,
                        as_datetime=as_datetime, strptime=lambda s, f: datetime.strptime(s, f))
     # (batch 26) Home Assistant's regex_replace(value, find, replace, ignorecase)
