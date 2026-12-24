@@ -169,3 +169,11 @@ A toast is a sentence and ends with a full stop. (Batch 55, the rest of R-135) T
 |---|---|---|
 | locks and doors | | What the strict PIN pad guards on Home. |
 | Home Assistant | (on a page a child uses) | A page a child uses says it only in the one plain line that says Home Assistant cannot be reached, in the same words a parent sees (a standing rule). Since batch 55 Groceries, Home's set-up lines, Music's set-up lines, Weather and Ask say it no more ("A parent gives the lights and switches an area…", "Settings, Health names what it needs."). |
+
+## Christmas and New Year
+
+| Say | Not | Notes |
+|---|---|---|
+| Merry Christmas Eve, Merry Christmas, Happy New Year’s Eve, Happy New Year | Xmas, NYE | (0.39.1) The greeting, the header's chip and the planner's banner on 24, 25 and 31 December and 1 January. |
+| Play the show | Celebrate, Party mode | The banner's button. "Tap to go back" ends it, as any touch does. |
+| One more sleep! | | Christmas Eve's line. Nothing on the panel says who brings the presents, or that anyone doesn't. |

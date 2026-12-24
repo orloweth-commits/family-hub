@@ -103,6 +103,7 @@ const RULES = [
   { suite: 'doodle', when: src(`doodle|doodlekit|colouring|${LOOKS}`) },
   { suite: 'notes', when: src(`notes|art|keys|${SHELL}|${LOOKS}`) },
   { suite: 'holiday', when: src(`holiday|notes|${SHELL}|${LOOKS}`), lib: 'measure' }, // (its letters helper lives in lib/measure.mjs)
+  { suite: 'party', when: src(`party|partyart|holiday|sound|${SHELL}|${LOOKS}`) }, // (0.39.1: the four days of Christmas and New Year, on their own dates)
   { suite: 'screensaver', when: src(`artmode|artlib|${SHELL}`), shell: /_art\b|_art\.|_artBlocked|_lastTouch|_morningHold|_onTick|_nightManual|idle|screensaver/ },
   { suite: 'sounds', when: src('sound|soundtrim') },
   // (sports counts the dock, which the shell draws, and a look's own world: until Dec 2026 it followed src/scenes/ only and went stale)

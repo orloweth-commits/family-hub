@@ -446,7 +446,7 @@ let soundLook = '', soundTheme = 'sea';
 const lastAt: Partial<Record<Sfx, number>> = {};
 let asks = 0, touched = false;
 /** One sound asked for (the kept log the tests read): which, when, at what level, and played or why not (batch 14a). */
-export interface SoundLine { at: number; s: Sfx; level: number; played: boolean; why?: 'muted' | 'off' | 'silent here' | 'too soon' | 'waiting for a first touch' | 'asleep' | 'no audio' }
+export interface SoundLine { at: number; s: Sfx | `party:${string}`; level: number; played: boolean; why?: 'muted' | 'off' | 'silent here' | 'too soon' | 'waiting for a first touch' | 'asleep' | 'no audio' }
 const heardLog: SoundLine[] = [];
 /** The kept log of sounds asked for, newest last (at most 200). */
 export const soundLog = (): readonly SoundLine[] => heardLog;
@@ -503,7 +503,7 @@ export const sfx = (s: Sfx, o?: { level?: number }): void => {
   try {
     asks++; const asked = nowMs();
     const cls = CLASS[s]; if (!cls) return;
-    const always = s === 'alarm';
+    const always = s === 'alarm'; if (always) stopTune();
     const at = Date.now();
     const lv = o?.level === undefined ? level : Math.max(0, Math.min(1, Number(o.level) || 0));
     if (!always && (muted || mode === 'off' || lv <= 0)) { note({ at, s, level: 0, played: false, why: muted ? 'muted' : 'off' }); return; }
@@ -514,6 +514,25 @@ export const sfx = (s: Sfx, o?: { level?: number }): void => {
     const scale = always ? 1 : lv * (m.level ?? 1) * (mode === 'quiet' ? 0.4 : 1);
     start(p, s, scale, always && muted, note({ at, s, level: +scale.toFixed(2), played: true }));
   } catch { /* audio is a nicety */ }
+};
+/** (Christmas and New Year) A tune worked out elsewhere (partyart.ts), by the same rules as every other sound here: silent when the panel is
+ *  muted or its sounds are off, softer on 'quiet' and at a child's own level. One at a time: a new one, `stopTune()` or the timer's alarm ends
+ *  the one before. Returns whether it was allowed to play. */
+let tuneOut: GainNode | null = null;
+export const stopTune = (): void => { const g = tuneOut; tuneOut = null; if (!g || !ctx) return; try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); window.setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, 400); } catch { /* gone */ } };
+export const playTune = (id: string, vs: Voice[], gain: number, soft = 1): boolean => {
+  try {
+    const s = `party:${id}` as const, at = Date.now();
+    if (muted || mode === 'off' || level <= 0) { note({ at, s, level: 0, played: false, why: muted ? 'muted' : 'off' }); return false; }
+    const scale = level * soft * (mode === 'quiet' ? 0.4 : 1), l = note({ at, s, level: +scale.toFixed(2), played: true });
+    const a = live(); if (!a || !master) { l.played = false; l.why = 'no audio'; return false; }
+    stopTune();
+    const go = (): void => { try { const g = a.createGain(); g.gain.value = 1; g.connect(master!); tuneOut = g; build(a, g, vs, a.currentTime + 0.03, gain * scale); } catch { /* never throw for a sound */ } };
+    if (a.state === 'running') { go(); return true; }
+    l.played = false; l.why = touched ? 'asleep' : 'waiting for a first touch';
+    const t = nowMs(); a.resume().then(() => { if (nowMs() - t < 400) { l.played = true; delete l.why; go(); } }, () => { /* not allowed yet */ });
+    return true;
+  } catch { return false; }
 };
 /** For the audition page: any palette, any sound, no quiet rules. */
 export const audition = (p: PaletteId, s: Sfx, indoors = false): void => { try { start(p, s, 1, indoors); } catch { /* no audio */ } };

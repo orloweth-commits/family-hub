@@ -1,0 +1,306 @@
+import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import { bannerScene, floorScene, roo, sleigh, tune, tuneLength, TUNE_GAIN, renderTune, TUNE_IDS, type FestId, type TuneId } from './partyart';
+import { playTune, stopTune } from './sound';
+
+/* ------------------------------------------------------------------ *
+ * Christmas Eve, Christmas Day, New Year's Eve and New Year's Day (the owner, 24 Dec 2026): "a big celebration on the planner and all over
+ * each GUI … animated, add sounds, and really obvious and fun".
+ *
+ *   festOn(date)      which of the four days it is, or null: everything here is off on every other day
+ *   <fh-party>        one layer over every page: fairy lights along the top, snow or confetti falling, the sleigh or a firework going by,
+ *                     a small burst under a finger, and the show (the big words, the finale and the tune)
+ *   festBanner/Floor  the planner's banner and a festive day's floor in the week
+ *
+ * It never takes a touch, but for the show, which any touch ends. It lies under every sheet and the PIN pad, and nothing falls while one is
+ * open (`hold`): a dose or a setting is read with nothing in front of it. Calm mode and reduced motion keep the lights and the words, still.
+ * Obsidian, the parents' evening look, gets the lights, the snow and the fireworks in its own amber and blue, and none of the characters.
+ * One canvas at 30 frames a second, with every piece drawn once beforehand.
+ * ------------------------------------------------------------------ */
+export type { FestId };
+export interface Fest { id: FestId; kind: 'xmas' | 'ny'; title: string; greet: string; emoji: string; /** the day's strip in the week */ strip: string; c1: string; c2: string; ink: string }
+const FESTS: Record<string, Fest> = {
+  '12-24': { id: 'xeve', kind: 'xmas', title: 'Merry Christmas Eve!', greet: 'Merry Christmas Eve', emoji: '🎅', strip: 'Christmas Eve', c1: '#7db4f0', c2: '#14306b', ink: '#fff' },
+  '12-25': { id: 'xmas', kind: 'xmas', title: 'Merry Christmas!', greet: 'Merry Christmas', emoji: '🎄', strip: 'Christmas Day', c1: '#7fd6a4', c2: '#0f5132', ink: '#fff' },
+  '12-31': { id: 'nye', kind: 'ny', title: 'Happy New Year’s Eve!', greet: 'Happy New Year’s Eve', emoji: '🎆', strip: 'New Year’s Eve', c1: '#c9a7ff', c2: '#2a1570', ink: '#fff' },
+  '1-1': { id: 'nyd', kind: 'ny', title: 'Happy New Year!', greet: 'Happy New Year', emoji: '🎉', strip: 'New Year’s Day', c1: '#ffb3d4', c2: '#5b21b6', ink: '#fff' }
+};
+export const festOn = (d: Date): Fest | null => FESTS[`${d.getMonth() + 1}-${d.getDate()}`] ?? null;
+/** the line under the big words: the sleeps, the hours or the year */
+export const festSub = (f: Fest, now: Date): string => {
+  if (f.id === 'xeve') return 'One more sleep!';
+  if (f.id === 'xmas') return 'The big day is here!';
+  if (f.id === 'nyd') return `Hello, ${now.getFullYear()}!`;
+  const mins = Math.ceil((new Date(now.getFullYear() + 1, 0, 1).getTime() - now.getTime()) / 60_000), h = Math.floor(mins / 60), y = now.getFullYear() + 1;
+  return mins <= 90 ? `${mins} ${mins === 1 ? 'minute' : 'minutes'} to ${y}!` : `${mins % 60 >= 30 ? h + 1 : h} hours to ${y}!`;
+};
+/** New Year's Eve from 11 pm to half past midnight: the one time the layer shows over the night's dimmed picture */
+export const nearMidnight = (d: Date): boolean => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 30);
+
+const art = (vb: string, inner: string, cls: string, par = 'xMidYMid slice'): TemplateResult => html`<svg class=${`fps ${cls}`} viewBox=${vb} preserveAspectRatio=${par} aria-hidden="true">${svg`${unsafeSVG(inner)}`}</svg>`;
+export const festBanner = (f: Fest): TemplateResult => art('0 0 900 120', bannerScene(f.id), 'fps-ban', 'xMaxYMid slice');
+export const festFloor = (f: Fest): TemplateResult => art('0 0 150 144', floorScene(f.id), 'fps-col', 'xMidYMax slice');
+
+/** The drawings' movement and the banner's dress: on the card, so every look gets it. */
+export const partyCss = css`
+  .fps { display: block; width: 100%; height: 100%; }
+  .fps * { transform-box: fill-box; }
+  .fps .fp-tw { animation: fp-tw 1.6s ease-in-out var(--dl, 0s) infinite alternate; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  @keyframes fp-tw { from { opacity: .35; } to { opacity: 1; } }
+  .fps .fp-star { transform-origin: 50% 50%; animation: fp-star 1.8s ease-in-out infinite alternate; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  @keyframes fp-star { to { transform: scale(calc(1 + .25 * var(--m-d, 1))) rotate(calc(14deg * var(--m-d, 1))); } }
+  .fps .fp-fly { transform: translateX(430px); transform-box: view-box; animation: fp-fly 16s linear infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  @keyframes fp-fly { from { transform: translate(-330px, 14px) rotate(-3deg); } 50% { transform: translate(300px, -4px); } to { transform: translate(930px, 8px) rotate(2deg); } }
+  .fps .fp-leap { animation: fp-leap .62s ease-in-out infinite alternate; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  .fps .fp-leap.b { animation-delay: -.2s; } .fps .fp-leap.c { animation-delay: -.42s; }
+  @keyframes fp-leap { from { transform: translateY(8px) rotate(6deg); } to { transform: translateY(-14px) rotate(-7deg); } }
+  .fps .fp-hop { transform: translateX(520px); transform-box: view-box; animation: fp-hop 13s linear infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  @keyframes fp-hop { from { transform: translateX(-90px); } to { transform: translateX(920px); } }
+  .fps .fp-hop > g > * { transform-box: view-box; }
+  .fps .fp-boom { transform-origin: 50% 50%; animation: fp-boom 2.8s ease-out var(--dl, 0s) infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  @keyframes fp-boom { 0% { transform: scale(.05); opacity: 0; } 12% { opacity: 1; } 55% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.3) translateY(6px); opacity: 0; } }
+  :host([data-look='obsidian']) .fps .fp-char { display: none; }
+  :host([data-look='obsidian']) .fps { filter: saturate(.75) brightness(.8); }
+
+  .fpban { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; height: 88px; flex-shrink: 0; padding: 0 22px; border-radius: 22px; text-align: left; color: #fff; background: #14306b;
+    box-shadow: 0 0 0 3px #ffd23f, 0 8px 22px -10px rgba(0,0,0,.5); }
+  .fpban .fpbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .fpban .fpbg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,12,40,.8), rgba(6,12,40,.62) 38%, transparent 62%); }
+  .fpban .fpw { display: flex; flex-direction: column; min-width: 0; gap: 2px; text-shadow: 0 2px 8px rgba(0,0,30,.7); }
+  .fpban .fpt { font-family: var(--font-display, inherit); font-size: var(--fs-d1); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; }
+  .fpban .fps2 { font-size: var(--fs-3); font-weight: var(--w-bold, 700); color: #ffe08a; }
+  .fpban .fpem { font-size: var(--fs-d2); line-height: 1; animation: fp-wag 2.4s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  .fpban .fpgo { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; background: #ffd23f; color: #1b1464; font-size: var(--fs-3); font-weight: var(--w-heavy, 800); white-space: nowrap; box-shadow: 0 4px 12px -4px rgba(0,0,0,.6); }
+  @keyframes fp-wag { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(calc(-14deg * var(--m-d, 1))) scale(1.08); } 82% { transform: rotate(calc(12deg * var(--m-d, 1))); } }
+  :host([data-look='obsidian']) .fpban { box-shadow: 0 0 0 1px rgba(255,176,46,.8); } :host([data-look='obsidian']) .fpban .fpem { display: none; } :host([data-look='obsidian']) .fpban .fpt { font-weight: 500; }
+  :host([data-look='obsidian']) .fpban .fpgo { background: transparent; color: #ffb02e; box-shadow: inset 0 0 0 1px #ffb02e; }
+  .fh[data-compact] .fpban { height: 68px; } .fh[data-compact] .fpban .fpt { font-size: var(--fs-6); }
+  :host([data-phone]) .fpban { height: 84px; padding: 0 14px; gap: 10px; } :host([data-phone]) .fpban .fpt { font-size: var(--fs-5); white-space: normal; } :host([data-phone]) .fpban .fpem { font-size: var(--fs-6); }
+  :host([data-phone]) .fpban .fpgo { padding: 0; width: 44px; justify-content: center; } :host([data-phone]) .fpban .fpgo span { display: none; }
+  .cap.fpcap { background: linear-gradient(95deg, #d7263d, #1f8a4c) !important; color: #fff !important; gap: 8px; text-shadow: 0 1px 3px rgba(0,0,0,.5); box-shadow: 0 0 0 2px #ffd23f !important; }
+  .cap.fpcap[data-kind2='ny'] { background: linear-gradient(95deg, #5b21b6, #c2256e) !important; }
+  .cap.fpcap .fce { display: inline-block; animation: fp-wag 2.4s ease-in-out infinite; animation-iteration-count: var(--loops, infinite); animation-play-state: var(--motion, running); }
+  :host([data-look='obsidian']) .cap.fpcap { background: #0b0d12 !important; color: #ffb02e !important; box-shadow: 0 0 0 1px rgba(255,176,46,.8) !important; } :host([data-look='obsidian']) .cap.fpcap .fce { display: none; }
+  .holstrip.fest { flex-wrap: nowrap; padding-inline: 8px; gap: 5px; } .holstrip .fpsw { min-width: 0; white-space: normal; line-height: 1.15; } .week > .col:not(.today) > .holstrip.fest { font-size: var(--fs-1); }
+  /* a full day leaves only a sliver of floor: no picture there rather than its bottom few pixels */
+  .col[data-fest] > .holfloor { container-type: size; } @container (max-height: 44px) { .fps-col { display: none; } }
+  .fh[data-compact] .week > .col:not(.today) > .holstrip.fest .hse { display: none; }
+`;
+
+/* ---------------- the pieces ---------------- */
+type Piece = { s: HTMLCanvasElement; x: number; y: number; vx: number; vy: number; r: number; vr: number; sway: number; ph: number; k: number; a: number; g: number; life: number; age: number; flip: boolean };
+type Dot = { x: number; y: number; vx: number; vy: number; age: number; life: number; c: string; w: number; g: number };
+interface Shell { x: number; y: number; ty: number; vy: number; c: [string, string]; big: number }
+interface Ride { t: number; ms: number; dir: 1 | -1; y: number; k: number; kind: 'sleigh' | 'roo' }
+
+const XMAS = ['#e63946', '#ffd23f', '#1f9d57', '#ffffff', '#5cc8ff'], NY = ['#ffd23f', '#ff5d8f', '#5cc8ff', '#a78bfa', '#7dffa8', '#ff9f43'], OBS = ['#ffb02e', '#38bdf8', '#ffe3ad', '#7dd3fc'];
+const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
+const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+const sprite = (size: number, dpr: number, draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement => { const c = document.createElement('canvas'), px = Math.ceil(size * dpr); c.width = c.height = px; const g = c.getContext('2d'); if (g) { g.scale(px / 40, px / 40); g.translate(20, 20); draw(g); } return c; };
+const star5 = (g: CanvasRenderingContext2D, R: number, r: number): void => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); };
+const flake = (ink: string, rim: string) => (g: CanvasRenderingContext2D): void => { for (const [w, c] of [[5, rim], [2.6, ink]] as const) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { g.save(); g.rotate((i * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -16); g.moveTo(0, -9); g.lineTo(-5, -13.5); g.moveTo(0, -9); g.lineTo(5, -13.5); g.stroke(); g.restore(); } } };
+const goldStar = (c: string, rim: string) => (g: CanvasRenderingContext2D): void => { star5(g, 16, 7); g.fillStyle = c; g.strokeStyle = rim; g.lineWidth = 2; g.lineJoin = 'round'; g.fill(); g.stroke(); };
+const bauble = (c: string) => (g: CanvasRenderingContext2D): void => { g.fillStyle = c; g.beginPath(); g.arc(0, 3, 13, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.arc(0, 3, 13, -0.3, 1.9); g.arc(-4, -1, 14, 1.5, 0, true); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-11, 5); g.quadraticCurveTo(0, 10, 11, 5); g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(-5, -3, 2.6, 4, 0.6, 0, 7); g.fill(); g.fillStyle = '#d9a520'; g.fillRect(-4, -14, 8, 5); g.strokeStyle = '#d9a520'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -16, 2.6, 0, 7); g.stroke(); };
+const cane = (g: CanvasRenderingContext2D): void => { const p = (): void => { g.beginPath(); g.moveTo(5, 17); g.lineTo(5, -6); g.arc(-1.5, -6, 6.5, 0, Math.PI, true); g.lineTo(-8, -3); }; g.lineCap = 'round'; g.strokeStyle = 'rgba(120,20,30,.5)'; g.lineWidth = 8.4; p(); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 7; p(); g.stroke(); g.setLineDash([4.5, 5]); g.lineCap = 'butt'; g.strokeStyle = '#e11d2e'; p(); g.stroke(); g.setLineDash([]); };
+const present = (c: string, r: string) => (g: CanvasRenderingContext2D): void => { g.fillStyle = c; g.fillRect(-13, -7, 26, 22); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(-13, -1, 26, 3); g.fillRect(6, -7, 7, 22); g.fillStyle = r; g.fillRect(-3, -7, 6, 22); g.strokeStyle = r; g.lineWidth = 3; g.beginPath(); g.ellipse(-6, -11, 6, 3.6, 0.5, 0, 7); g.stroke(); g.beginPath(); g.ellipse(6, -11, 6, 3.6, -0.5, 0, 7); g.stroke(); };
+const paper = (c: string) => (g: CanvasRenderingContext2D): void => { g.fillStyle = c; g.beginPath(); g.roundRect?.(-9, -5, 18, 10, 2); if (!g.roundRect) g.rect(-9, -5, 18, 10); g.fill(); };
+const curl = (c: string) => (g: CanvasRenderingContext2D): void => { g.strokeStyle = c; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(Math.sin(i * 0.8) * 5, -16 + i * 1.35); g.stroke(); };
+const picture = (inner: string, w: number, h: number): HTMLImageElement => { const i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -22 ${w} ${h}" width="${w * 2}" height="${h * 2}">${inner}</svg>`)}`; return i; };
+const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && i.naturalWidth > 0;
+
+/** how long the show's last words stay after the tune */
+const TAIL_MS = 1_200, QUIET_SHOW_MS = 9_000, STILL_SHOW_MS = 6_000, FRAME_MS = 32;
+
+export class FhParty extends LitElement {
+  static properties = { fest: { reflect: true }, look: { reflect: true }, calm: { type: Boolean, reflect: true }, hold: { type: Boolean }, art: { type: Boolean, reflect: true }, night: { type: Boolean }, phone: { type: Boolean, reflect: true }, dark: { type: Boolean }, _show: { state: true }, _count: { state: true } };
+  static styles = css`
+    :host { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; contain: strict; }
+    :host([art]) { z-index: 39; } :host([phone]) { position: fixed; }
+    :host([data-show]) { z-index: 43; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .show { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; color: #fff; touch-action: none;
+      background: radial-gradient(circle at 50% 42%, rgba(20,48,107,.9), rgba(5,10,34,.96)); animation: fpin var(--m-4, 400ms) ease both; }
+    :host([fest^='ny']) .show { background: radial-gradient(circle at 50% 42%, rgba(74,35,145,.9), rgba(12,6,40,.96)); }
+    :host([look='obsidian']) .show { background: rgba(4,6,10,.95); }
+    .show[data-closing] { animation: fpout var(--m-3, 240ms) ease both; }
+    @keyframes fpin { from { opacity: 0; } } @keyframes fpout { to { opacity: 0; } }
+    .big { position: relative; z-index: 2; margin: 0; max-width: 94%; font-family: var(--font-display, 'Bricolage Grotesque', sans-serif); font-weight: 800; font-size: min(10.5vw, 21vh); line-height: 1.02; letter-spacing: -.01em; filter: drop-shadow(0 8px 0 rgba(0,0,20,.45)); }
+    .big[data-long] { font-size: min(9.1vw, 19vh); }
+    :host([phone]) .big { font-size: 14vw; } :host([phone]) .sub { font-size: 7vw; }
+    .w { display: inline-block; white-space: nowrap; margin: 0 .13em; }
+    .l { display: inline-block; animation: fppop var(--mt-5, 900ms) cubic-bezier(.2,1.6,.4,1) backwards, fpbob 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * 45ms), calc(var(--i) * -170ms); animation-iteration-count: 1, var(--loops, infinite); color: var(--c); }
+    :host([look='obsidian']) .l { animation: fpin var(--m-5, 900ms) ease backwards; animation-delay: calc(var(--i) * 45ms); } :host([look='obsidian']) .big { font-weight: 400; letter-spacing: .02em; }
+    @keyframes fppop { from { opacity: 0; transform: translateY(60%) scale(.2) rotate(-40deg); } }
+    @keyframes fpbob { from { translate: 0 calc(5% * var(--m-d, 1)); rotate: calc(-3deg * var(--m-d, 1)); } to { translate: 0 calc(-7% * var(--m-d, 1)); rotate: calc(3deg * var(--m-d, 1)); } }
+    .sub { position: relative; z-index: 2; font-size: min(4.6vw, 8vh); font-weight: 800; color: #ffe08a; text-shadow: 0 3px 10px rgba(0,0,20,.7); animation: fpin var(--m-5, 900ms) ease backwards; animation-delay: var(--m-5, 900ms); }
+    .hint { position: absolute; z-index: 2; bottom: 4%; font-size: var(--fs-3); font-weight: 600; opacity: .85; }
+    .count { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: rgba(12,6,40,.82); }
+    .count b { font-family: var(--font-display, sans-serif); font-size: min(46vw, 62vh); line-height: .9; font-weight: 800; color: #ffd23f; font-variant-numeric: tabular-nums; animation: fpbeat var(--m-5, 900ms) ease-out both; }
+    .count[data-early] { background: none; justify-content: flex-start; padding-top: 14vh; } .count[data-early] b { font-size: min(16vw, 20vh); text-shadow: 0 4px 0 #2a1570, 0 0 18px rgba(42,21,112,.9); }
+    .count span { font-size: min(4.6vw, 7vh); font-weight: 800; text-shadow: 0 2px 8px #2a1570; }
+    @keyframes fpbeat { from { transform: scale(calc(1 + .35 * var(--m-d, 1))); opacity: .3; } }
+    @media (prefers-reduced-motion: reduce) { .l, .sub, .count b { animation: none; } }
+  `;
+  fest: FestId = 'xmas'; look = 'glass'; calm = false; hold = false; art = false; night = false; phone = false; dark = false;
+  private _show: { words: string; sub: string; closing: boolean } | null = null;
+  /** seconds to midnight in the last minute of the year, else null */
+  private _count: number | null = null;
+  private _raf = 0; private _last = 0; private _g: CanvasRenderingContext2D | null = null; private _w = 0; private _h = 0; private _dpr = 1; private _k = 1;
+  private _sprites: { fall: HTMLCanvasElement[]; bits: HTMLCanvasElement[]; gifts: HTMLCanvasElement[] } | null = null; private _key = '';
+  private _pieces: Piece[] = []; private _dots: Dot[] = []; private _shells: Shell[] = []; private _ride: Ride | null = null; private _nextRide = 0; private _nextShell = 0; private _showT = 0; private _shutT = 0; private _countT = 0; private _burstAt = 0;
+  private _img: Record<string, HTMLImageElement> = {}; private _ro?: ResizeObserver;
+
+  private get _ny(): boolean { return this.fest === 'nye' || this.fest === 'nyd'; }
+  private get _still(): boolean { return this.calm || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
+  private get _colours(): string[] { return this.look === 'obsidian' ? OBS : this._ny ? NY : XMAS; }
+  /** the show is up */
+  get showing(): boolean { return !!this._show && !this._show.closing; }
+
+  connectedCallback(): void { super.connectedCallback(); if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._raf); this._raf = 0; clearInterval(this._countT); clearTimeout(this._showT); clearTimeout(this._shutT); if (this._show) stopTune(); this._show = null; document.removeEventListener('visibilitychange', this._vis); }
+  private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else this._go(); };
+  firstUpdated(): void { this._g = this.renderRoot.querySelector('canvas')?.getContext('2d') ?? null; this._nextRide = performance.now() + 3_500; this._size(); }
+  updated(ch: PropertyValues): void {
+    this.toggleAttribute('data-show', !!this._show || this._count !== null);
+    if (ch.has('fest') || ch.has('look') || ch.has('dark')) { this._key = ''; this._pieces = []; this._ride = null; }
+    // (a sheet, the PIN pad or the alarm came up: the show gives way at once)
+    if (ch.has('hold') && this.hold) { this._shells = []; this._ride = null; this.shut(); }
+    this._go();
+  }
+
+  /* ---------------- the show ---------------- */
+  /** The big words, the finale and the tune (`sound`: '' for none, 'soft' in quiet hours). A touch anywhere, or Escape, ends it. */
+  show(words: string, sub: string, sound: '' | 'soft' | 'full' = 'full', id: TuneId = this.fest): void {
+    clearTimeout(this._showT); clearTimeout(this._shutT);
+    const heard = sound !== '' && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
+    this._show = { words, sub, closing: false };
+    this._pieces = []; this._ride = null; this._nextRide = performance.now() + 700; this._nextShell = performance.now() + 500;
+    if (!this._still) window.setTimeout(() => this._cannons(1.5), 350);
+    this._showT = window.setTimeout(() => this.shut(true), this._still && !heard ? STILL_SHOW_MS : heard ? tuneLength(id) * 1000 + TAIL_MS : QUIET_SHOW_MS);
+    window.addEventListener('keydown', this._esc, { capture: true });
+    this._go();
+  }
+  private _esc = (e: KeyboardEvent): void => { if (e.key === 'Escape' && this._show) { e.preventDefault(); e.stopPropagation(); this.shut(); } };
+  shut(done = false): void {
+    if (!this._show || this._show.closing) return;
+    clearTimeout(this._showT); window.removeEventListener('keydown', this._esc, { capture: true }); if (!done) stopTune();
+    this._show = { ...this._show, closing: true }; this._shutT = window.setTimeout(() => { this._show = null; this._nextRide = performance.now() + 20_000; }, 260);
+  }
+
+  /* ---------------- small things the card asks for ---------------- */
+  /** a few pieces from under a finger (client coordinates) */
+  burst(cx: number, cy: number, n = 9): void {
+    const t = performance.now(); if (this._still || this.hold || t - this._burstAt < 90 || !this._ensure()) return; this._burstAt = t;
+    const r = this.getBoundingClientRect(), s = this._sprites!;
+    for (let i = 0; i < n; i++) { const a = rnd(-Math.PI, 0), v = rnd(120, 330) * this._k; this._add(pick(this._ny || i % 3 ? s.bits : s.fall), { x: cx - r.left, y: cy - r.top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620 * this._k, life: rnd(0.8, 1.3), k: rnd(0.4, 0.75), vr: rnd(-7, 7) }); }
+    this._go();
+  }
+  /** two poppers from the foot of the screen: a page has just opened */
+  pop(): void { if (!this._still && !this.hold && this._ensure()) { this._cannons(0.45); this._go(); } }
+  private _cannons(k: number): void {
+    if (!this._ensure()) return; const s = this._sprites!, n = Math.round((this.phone ? 16 : 34) * k);
+    for (const side of [0, 1]) for (let i = 0; i < n; i++) { const a = side ? rnd(-2.45, -1.75) : rnd(-1.4, -0.7), v = rnd(0.55, 1.25) * this._h * 1.15; this._add(pick(i % 4 ? s.bits : s.fall), { x: side ? this._w + 8 : -8, y: this._h * 0.94, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: this._h * 0.85, life: rnd(1.8, 3), k: rnd(0.5, 0.95), vr: rnd(-8, 8) }); }
+  }
+  private _add(s: HTMLCanvasElement, p: Partial<Piece>): void { if (this._pieces.length < 220) this._pieces.push({ s, x: 0, y: 0, vx: 0, vy: 0, r: rnd(0, 6.3), vr: 0, sway: 0, ph: rnd(0, 6.3), k: 1, a: 1, g: 0, life: Infinity, age: 0, flip: true, ...p }); }
+
+  /* ---------------- the last minute of the year ---------------- */
+  private _second(): void {
+    const d = new Date(), left = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() === 59 ? 60 - d.getSeconds() : null;
+    const show = this.hold ? null : left;
+    if (show !== this._count) { const was = this._count; this._count = show; if (show !== null && this._show) this.shut(); if (was !== null && left === null && d.getMonth() === 0) this.dispatchEvent(new CustomEvent('midnight')); }
+    this._go();
+  }
+
+  /* ---------------- drawing ---------------- */
+  private _size(): void {
+    const c = this._g?.canvas, r = this.getBoundingClientRect(); if (!c || !r.width || !r.height) return;
+    this._w = r.width; this._h = r.height; this._dpr = Math.min(1.5, globalThis.devicePixelRatio || 1); this._k = Math.max(0.62, Math.min(1.25, Math.sqrt((r.width * r.height) / (1920 * 1080))));
+    c.width = Math.round(r.width * this._dpr); c.height = Math.round(r.height * this._dpr); this._key = ''; this._pieces = []; this._go();
+  }
+  private _ensure(): boolean {
+    if (!this._g || !this._w) return false;
+    const key = `${this.fest}|${this.look}|${this.dark}|${this._k}`; if (key === this._key && this._sprites) return true; this._key = key;
+    const o = this.look === 'obsidian', S = 34 * this._k, d = this._dpr, mk = (f: (g: CanvasRenderingContext2D) => void, k = 1): HTMLCanvasElement => sprite(S * k, d, f);
+    const fl = o ? flake('#bfe6ff', 'rgba(56,189,248,.35)') : flake('#ffffff', 'rgba(38,98,170,.75)'), st = o ? goldStar('#ffb02e', 'rgba(0,0,0,.3)') : goldStar('#ffd23f', '#c98a00'), c = this._colours;
+    const bits = [...c.map((x) => mk(paper(x), 0.8)), ...c.slice(0, 3).map((x) => mk(curl(x)))];
+    this._sprites = { bits: this._ny ? [...bits, mk(st, 0.8)] : [mk(fl, 0.8), mk(st, 0.8), ...bits], gifts: [mk(present('#e63946', '#ffd23f'), 2.6), mk(present('#1f9d57', '#fff'), 2.2), mk(present('#3a86ff', '#ffd23f'), 2.4), mk(present('#ffd23f', '#e63946'), 2)],
+      fall: this._ny ? [mk(st), mk(st, 0.7), ...bits] : o ? [mk(fl), mk(fl, 0.7), mk(fl, 0.5), mk(st, 0.7)] : [mk(fl, 1.1), mk(fl, 0.8), mk(fl, 0.6), mk(fl, 0.8), mk(st, 0.9), mk(bauble('#e63946')), mk(bauble('#1f9d57')), mk(cane, 1.1)] };
+    if (!o && !this._img.lead) this._img = { sleigh: picture(sleigh, 214, 162), lead: picture(roo('red', '#2f9e62'), 134, 122), roo: picture(roo('antlers'), 134, 122), party: picture(roo('party', '#ffd23f'), 134, 122) };
+    return true;
+  }
+  /** runs while there is something to move; in calm mode the lights are drawn once and stay */
+  private _go(): void { if (!this._raf && this.isConnected && !document.hidden) { this._last = performance.now(); this._raf = requestAnimationFrame(this._frame); } }
+  private _frame = (t: number): void => {
+    this._raf = 0; if (!this.isConnected || document.hidden || !this._ensure()) return;
+    const dt = Math.min(0.08, (t - this._last) / 1000);
+    if (t - this._last < FRAME_MS - 6) { this._raf = requestAnimationFrame(this._frame); return; }
+    this._last = t;
+    const g = this._g!, still = this._still; g.setTransform(this._dpr, 0, 0, this._dpr, 0, 0); g.clearRect(0, 0, this._w, this._h);
+    if (this.art && this.night) { this._pieces = []; this._dots = []; this._shells = []; this._ride = null; return; } // the night's dimmed picture stays as it is (the card lets the last hour of the year through)
+    this._lights(g, still || this.hold ? 0 : t);
+    if (!still) this._move(g, t, dt);
+    if (!still && (!this.hold || this._pieces.length || this._dots.length)) this._raf = requestAnimationFrame(this._frame);
+  };
+  /** a string of coloured lights looped along the top edge, and down the sides during the show */
+  private _lights(g: CanvasRenderingContext2D, t: number): void {
+    const k = this._k, span = 176 * k, n = Math.max(2, Math.round(this._w / span)), sp = this._w / n, drop = 20 * k, c = this._colours, top = this.phone ? (parseFloat(getComputedStyle(this).getPropertyValue('--sat')) || 0) : 0;
+    g.strokeStyle = this.look === 'obsidian' ? 'rgba(255,176,46,.45)' : '#14532d'; g.lineWidth = 2 * k; g.beginPath(); for (let i = 0; i < n; i++) { g.moveTo(i * sp, top - 1); g.quadraticCurveTo((i + 0.5) * sp, top + drop * 2, (i + 1) * sp, top - 1); } g.stroke();
+    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = (i + u) * sp, y = top - 1 + 4 * u * (1 - u) * drop, on = t ? 0.55 + 0.45 * Math.sin(t / 420 + (i * 5 + j) * 2.1) : 1, col = c[(i * 5 + j) % c.length];
+      g.globalAlpha = 0.28 * on; g.fillStyle = col; g.beginPath(); g.arc(x, y + 7 * k, 11 * k, 0, 7); g.fill();
+      g.globalAlpha = 0.55 + 0.45 * on; g.beginPath(); g.ellipse(x, y + 7 * k, 4.4 * k, 6.6 * k, 0, 0, 7); g.fill(); if (col === '#ffffff') { g.strokeStyle = 'rgba(38,98,170,.55)'; g.lineWidth = 1; g.stroke(); }
+      g.globalAlpha = 1; g.fillStyle = '#14532d'; g.fillRect(x - 2.4 * k, y - 1 * k, 4.8 * k, 3.6 * k); }
+    g.globalAlpha = 1;
+  }
+  private _move(g: CanvasRenderingContext2D, t: number, dt: number): void {
+    const s = this._sprites!, W = this._w, H = this._h, k = this._k, show = this.showing, live = !this.hold;
+    // what falls: a scattering over the page, a proper fall in the show
+    const falling = this._pieces.filter((p) => p.life === Infinity).length, want = !live ? 0 : show ? (this.phone ? 26 : 70) : this.phone ? 12 : this.art ? 26 : 34;
+    if (falling < want && Math.random() < (show ? 0.9 : 0.35)) { const gift = show && !this._ny && this.look !== 'obsidian' && Math.random() < 0.2; this._add(pick(gift ? s.gifts : s.fall), { x: rnd(-0.02, 1.02) * W, y: -40 * k, vy: rnd(38, 82) * k * (show ? 2.1 : 1), sway: rnd(10, 34) * k, vr: rnd(-1.1, 1.1), k: rnd(0.55, 1), a: show ? 1 : 0.88, r: gift ? rnd(-0.4, 0.4) : rnd(0, 6.3), flip: this._ny }); }
+    for (const p of this._pieces) { p.age += dt; p.vy += p.g * dt; if (p.g) p.vx *= 1 - 0.9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (!live && p.life === Infinity) p.life = p.age + 0.35; }
+    this._pieces = this._pieces.filter((p) => p.age < p.life && p.y < H + 60 * k);
+    // who goes by: the sleigh or a firework (and at New Year a kangaroo in a party hat), every half-minute or so
+    if (live && t > this._nextRide && !this._ride) {
+      const chars = this.look !== 'obsidian';
+      if (chars && (!this._ny || (!show && Math.random() < 0.35))) this._ride = { t, ms: show ? 6_500 : 10_500, dir: 1, y: show ? H * 0.17 : rnd(0.2, 0.42) * H, k: k * (show ? 1.75 : 1.15), kind: this._ny ? 'roo' : 'sleigh' };
+      else if (!show) { const n = this.phone ? 2 : 4; for (let i = 0; i < n; i++) window.setTimeout(() => this._launch(1), i * 480); }
+      this._nextRide = t + (show ? 60_000 : this.art ? 75_000 : 38_000) + Math.random() * 12_000;
+    }
+    if (live && show && (this._ny || this.look === 'obsidian') && t > this._nextShell) { this._launch(1.35); this._nextShell = t + rnd(260, 620); }
+    if (this._shells.length) { g.lineCap = 'round'; for (const q of this._shells) { q.y += q.vy * dt; q.vy += H * 0.75 * dt; g.strokeStyle = q.c[0]; g.lineWidth = 3.5 * k; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y + 20 * k); g.stroke(); if (q.vy > -H * 0.14 || q.y < q.ty) { q.vy = 1e6; this._blow(q); } } this._shells = this._shells.filter((q) => q.vy < 1e5); }
+    if (this._dots.length) { g.lineCap = 'round'; const drag = 1 - 1.5 * dt; for (const d of this._dots) { d.age += dt; d.vx *= drag; d.vy = d.vy * drag + d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; const u = d.age / d.life; if (u >= 1) continue; g.globalAlpha = u < 0.55 ? 1 : (1 - u) / 0.45; g.strokeStyle = d.c; g.lineWidth = d.w * (1 - u * 0.5); g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - d.vx * 0.05, d.y - d.vy * 0.05); g.stroke(); } g.globalAlpha = 1; this._dots = this._dots.filter((d) => d.age < d.life); }
+    if (this._ride) this._drawRide(g, t);
+    for (const p of this._pieces) { const w = (p.s.width / this._dpr) * p.k, h = (p.s.height / this._dpr) * p.k, x = p.x + (p.sway ? Math.sin(p.age * 1.1 + p.ph) * p.sway : 0), end = p.life - p.age; g.save(); g.globalAlpha = p.a * Math.min(1, end / 0.35); g.translate(x, p.y); g.rotate(p.r); if (p.flip) g.scale(1, Math.cos(p.age * 5 + p.ph)); g.drawImage(p.s, -w / 2, -h / 2, w, h); g.restore(); }
+  }
+  private _launch(big: number): void { if (this.hold || !this.isConnected || this._still) return; const H = this._h, c = this._colours; this._shells.push({ x: rnd(0.1, 0.9) * this._w, y: H + 10, ty: rnd(0.12, 0.34) * H, vy: -rnd(1.05, 1.2) * H, c: [pick(c), pick(c)], big }); this._go(); }
+  private _blow(q: Shell): void {
+    const n = Math.round((this.phone ? 34 : 62) * Math.min(1.2, q.big)), v = 300 * this._k * q.big; if (this._dots.length > 640) return;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = v * (i % 3 ? rnd(0.82, 1.04) : rnd(0.35, 0.6)); this._dots.push({ x: q.x, y: q.y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, age: 0, life: rnd(1.1, 1.8), c: i % 3 ? q.c[0] : q.c[1], w: 3.6 * this._k * q.big, g: 90 * this._k }); }
+  }
+  private _drawRide(g: CanvasRenderingContext2D, t: number): void {
+    const r = this._ride!, u = (t - r.t) / r.ms, z = r.k, img = this._img, long = r.kind === 'sleigh' ? 640 * z : 134 * z; if (u >= 1) { this._ride = null; return; }
+    const x = -long + u * (this._w + long * 1.1), y = r.y - Math.sin(u * Math.PI) * this._h * 0.06;
+    const draw = (i: HTMLImageElement, dx: number, dy: number, w: number, h: number, a = 0): void => { if (!ready(i)) return; g.save(); g.translate(x + (dx + w / 2) * z, y + (dy + h / 2) * z); g.rotate(a); g.drawImage(i, (-w / 2) * z, (-h / 2) * z, w * z, h * z); g.restore(); };
+    if (r.kind === 'roo') { const hop = Math.abs(Math.sin(t / 260)); g.save(); const yy = this._h - 210 * z - hop * 120 * z; if (ready(img.party)) { g.translate(x + 67 * z, yy + 61 * z); g.rotate(-0.25 + hop * 0.3); g.drawImage(img.party, -67 * z, -61 * z, 134 * z, 122 * z); } g.restore(); if (Math.random() < 0.6) this._spark(x + 100 * z, yy); return; }
+    const leap = (i: number): number => Math.sin(t / 190 + i * 1.7);
+    g.strokeStyle = '#d9a520'; g.lineWidth = 2.4 * z; g.beginPath(); g.moveTo(x + 172 * z, y + 74 * z); g.quadraticCurveTo(x + 330 * z, y + 104 * z, x + 575 * z, y + (52 + leap(2) * 6) * z); g.stroke();
+    draw(img.sleigh, 0, leap(5) * 3, 214, 162, leap(5) * 0.015);
+    [[210, 14, 'roo'], [340, 2, 'roo'], [470, -8, 'lead']].forEach(([dx, dy, n], i) => draw(img[n as string], dx as number, (dy as number) - leap(i) * 13, 134, 122, -leap(i) * 0.12));
+    if (Math.random() < 0.8) this._spark(x + 20 * z, y + 120 * z);
+  }
+  /** the trail of gold behind what goes by */
+  private _spark(x: number, y: number): void { for (let i = 0; i < 2; i++) this._dots.push({ x: x + rnd(-14, 14) * this._k, y: y + rnd(-10, 14) * this._k, vx: rnd(-60, 10), vy: rnd(-10, 50), age: 0, life: rnd(0.7, 1.5), c: pick(['#ffd23f', '#ffb703', '#ff9f43']), w: 3.4 * this._k, g: 40 }); }
+
+  render(): TemplateResult {
+    const s = this._show, c = this.look === 'obsidian' ? ['#ffb02e', '#ffe3ad'] : this._ny ? NY : ['#ff5a66', '#ffd23f', '#5fe39a', '#ffffff']; let i = 0;
+    // (LIVE: what the panel raises by itself runs on an untouched panel, and over the screensaver)
+    const run = 'animation-play-state: running !important';
+    return html`<canvas aria-hidden="true"></canvas>
+      ${s ? html`<div class="show" ?data-closing=${s.closing} role="status" aria-label=${`${s.words} ${s.sub}`} style=${run} @pointerdown=${(e: Event) => { e.stopPropagation(); this.shut(); }} @click=${(e: Event) => e.stopPropagation()}>
+        <p class="big" ?data-long=${s.words.length > 16} aria-hidden="true">${s.words.split(' ').map((w) => html`<span class="w">${[...w].map((l) => { const n = i++; return html`<span class="l" style=${`--i:${n};--c:${c[n % c.length]};${run}`}>${l}</span>`; })}</span>`)}</p>
+        <span class="sub" aria-hidden="true" style=${run}>${s.sub}</span><span class="hint" aria-hidden="true">Tap to go back</span></div>` : nothing}
+      ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} aria-hidden="true">${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>seconds to go!</span>` : nothing}</div>` : nothing}`;
+  }
+}
+if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, renderTune, TUNE_IDS, tuneLength }; } catch { /* no window */ }

@@ -188,6 +188,8 @@ export interface FamilyHubConfig {
   sounds?: boolean | 'quiet';
   /** quiet life behind the page (twinkling stars, glints on the water, now and then a visitor); false turns it off. Calm mode and the device's "reduce motion" setting always turn it off. */
   ambient?: boolean;
+  /** Christmas Eve, Christmas Day, New Year's Eve and New Year's Day: the lights, the falling snow or confetti, the banner and the show; false turns them off */
+  party?: boolean;
   /** show one visitor straight away (for the preview and tests) */
   ambient_demo?: string;
   /** Call a room: how loud a call is spoken (0–100, default 70; Music Assistant speakers only), and the voice: a language such as en-AU (the default) and, optionally, one of that language's voices by name */
