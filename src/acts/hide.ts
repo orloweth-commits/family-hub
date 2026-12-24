@@ -323,7 +323,7 @@ const found = (s: Stage, st: Hide, sp: Spot, ft: number, was: number): boolean =
   } else if (ft < TB && m === 10) {
     /* the tenth: six more along the edge, and the wave */
     const gt = ft - T1, w = waveAt(gt, 0); up(io(w), sin(ft / 50) * 2 * w); fy = -16 * w; happy = w > 0.4; mouth = 0.4 + 0.5 * w; tipX = -0.4 * w; look = (1 - w) * 0.6 * sin(gt / 400);
-    if (gt > 500 && gt < 5500 && st.help.length) for (let i = Math.random() < 0.35 ? 0 : 1; i < 2; i++) { const hp = st.help[floor(Math.random() * st.help.length)] ?? { x: 0 }, [x, y] = toK(s, sp, hp.x + rnd(-40, 40), -70); fx(F, STAR, x, y, 1, 460, BRIGHT, { dir: upOf(sp), fan: 0.75, life: 1.2, r: 9.5, cap: 110 }); }
+    if (gt > 500 && gt < 5500 && st.help.length) for (let i = 0, n = 1.35 * s.dt * 30 /* (one or two a frame at 30 a second: 1.35) */, m = floor(n) + (Math.random() < n % 1 ? 1 : 0); i < m; i++) { const hp = st.help[floor(Math.random() * st.help.length)] ?? { x: 0 }, [x, y] = toK(s, sp, hp.x + rnd(-40, 40), -70); fx(F, STAR, x, y, 1, 460, BRIGHT, { dir: upOf(sp), fan: 0.75, life: 1.2, r: 9.5, cap: 110 }); }
     if (on(T1 + 4900)) for (const hp of st.help) { const [x, y] = toK(s, sp, hp.x, -90); fx(F, SPARK, x, y, 5, 260, GOLD, { life: 0.8, r: 7, cap: 150 }); }
   } else if (ft < TE) {
     const bt = ft - TB; bow = hold(bt, 0, 280, 540, 820); hl = [mix(-25, -5, bow), mix(-27, -37, bow)]; hr = [mix(25, 45, bow), mix(-27, -42, bow)]; mouth = 0.5; happy = true;
@@ -409,6 +409,8 @@ const HIDE = act<Hide>({
     g.globalAlpha = a0;
   },
   /** while he peeks, a touch on him is his alone (the same circle as a find) */
+  /** he is out (peeking, or found and off on his run): the layer draws at its quick rate while he is */
+  lively: (_s, _age, st) => st.phase !== 0,
   owns(s, x, y, age, st) {
     try {
       const sp = st.sp; if (st.phase !== 1 || !sp) return false;
