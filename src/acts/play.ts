@@ -94,6 +94,44 @@ const SNOW = part('snowman', -50, -38, 100, 150, `<path d="M-40 0 L-6 62 M-14 4 
   <path d="M-13 84 L-27 74 M13 84 L26 72" stroke="#7a4a22" stroke-width="3" stroke-linecap="round"/><circle cy="92" r="17" fill="#fff" stroke="#9fb2c6" stroke-width="2"/><circle cy="68" r="12.500" fill="#fff" stroke="#9fb2c6" stroke-width="2"/><circle cy="89" r="2" fill="#2b3a4a"/><circle cy="97" r="2" fill="#2b3a4a"/>
   <path d="M-11 76 q11 7 22 0 l1 5 q-12 7 -24 0z" fill="#1fae6a"/><path d="M6 80 l6 13 6 -3 -6 -12z" fill="#178a53"/><path d="M0 68 l12 3 -12 2z" fill="#ff8a1f"/><circle cx="-4.500" cy="64.500" r="2" fill="#2b3a4a"/><circle cx="4.500" cy="64.500" r="2" fill="#2b3a4a"/><path d="M-10 58 h20 M-7 58 v-10 h14 v10z" fill="#33415a" stroke="#33415a" stroke-width="3" stroke-linejoin="round"/>`);
 
+
+/* ---------------- waiting for the drawings, and a place clear of everything on the page that can be pressed ---------------- */
+/** an act waits (a little over a second at most) until its drawings have loaded, so nothing is seen half drawn. Gives the act's own clock, or -1 while it waits */
+const cue = (s: Stage, st: { t0: number }, age: number, ps: readonly Part[]): number => { if (st.t0 < 0) { if (age < 1300 && !ps.every((p) => s.pic(p.id, p.svg, p.w, p.h, p.x, p.y))) return -1; st.t0 = age; } return age - st.t0; };
+/** the same stage with everything a little smaller (a cramped header) */
+const small = (s: Stage, z: number): Stage => (z === 1 ? s : Object.assign(Object.create(s) as Stage, { k: s.k * z }));
+const PRESS = 'button, a, input, textarea, select, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="slider"], .tap';
+/** would a press at x, y (the layer's px) do something on the page under it? The page gets every touch as well as the act. null: it cannot be told */
+const pressAt = (s: Stage, x: number, y: number): boolean | null => {
+  try {
+    const host = (s.g.canvas.getRootNode() as ShadowRoot).host as Element | undefined, top = (host?.getRootNode() ?? null) as Document | ShadowRoot | null; if (!host || !top || typeof top.elementFromPoint !== 'function') return null;
+    const r = host.getBoundingClientRect(), cx = r.left + x, cy = r.top + y, card = (top as ShadowRoot).host ?? null; let e: Element | null = top.elementFromPoint(cx, cy);
+    for (let i = 0; e?.shadowRoot && i < 6; i++) { const inner: Element | null = e.shadowRoot.elementFromPoint(cx, cy); if (!inner || inner === e) break; e = inner; }
+    for (let i = 0; e && e !== card && i < 60; i++) { if (e.matches(PRESS)) return true; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host as Element | undefined) ?? null; }
+    return false;
+  } catch { return null; }
+};
+/** nothing to press anywhere under the box */
+const boxClear = (s: Stage, x0: number, y0: number, x1: number, y1: number, step = 32): boolean => {
+  const nx = max(2, Math.ceil((x1 - x0) / (step * s.k)) + 1), ny = max(2, Math.ceil((y1 - y0) / (step * s.k)) + 1);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (pressAt(s, x0 + ((x1 - x0) * i) / (nx - 1), y0 + ((y1 - y0) * j) / (ny - 1))) return false;
+  return true;
+};
+/** a place along the top for something `w` wide and `h` deep, right of the clock: the middle of the clear stretch nearest to `want`, or null where the header leaves none.
+ *  `least`: where none is clear, the place that covers the least of what can be pressed */
+const perch = (s: Stage, want: number, w: number, h: number, least = false): number | null => {
+  if (pressAt(s, want, h * 0.5) === null) return want;
+  const step = 24 * s.k, x0 = s.w * 0.25, n = Math.floor((s.w - 6 * s.k - x0) / step) + 1, free: boolean[] = [];
+  for (let i = 0; i < n; i++) { const x = x0 + i * step; free.push(!pressAt(s, x, h * 0.36) && !pressAt(s, x, h * 0.66) && !pressAt(s, x, h * 0.96)); }
+  let best: number | null = null, fewest = least ? 1e9 : 0; const half = Math.ceil(w / 2 / step);
+  for (let i = half; i < n - half; i++) { let bad = 0; for (let j = i - half; j <= i + half; j++) if (!free[j]) bad++; const x = x0 + i * step; if (bad < fewest || (bad === fewest && (best === null || abs(x - want) < abs(best - want)))) { best = x; fewest = bad; } }
+  return best;
+};
+/** where one thing `w` wide (at full size) hangs, and how big: full size where the header has room, smaller where it is cramped, and at the last in the corner by the page's own buttons */
+const hangAt = (s: Stage, want: number, w: number, h = 156): [number, number] => {
+  for (const z of [1, 0.8, 0.64]) { const x = perch(s, want, w * z * s.k, h * z * s.k); if (x !== null) return [x, z]; }
+  return [perch(s, s.w * 0.836, w * 0.64 * s.k, h * 0.64 * s.k, true) ?? s.w * 0.836, 0.64];
+};
 /* ================= 1. baubles ================= */
 const BAUB: [string, string, string, string][] = [['#ef3340', '#a81526', '#ffe08a', 'z'], ['#1fae6a', '#0d7444', '#fff', 'd'], ['#ffb91a', '#c97d00', '#fff', 's'], ['#3f8cff', '#1c56bd', '#fff', 'z'], ['#c04dff', '#7b1fb8', '#ffe08a', 'd']];
 const BAUBLES = BAUB.map(([c, dk, p, kind], i) => part(`baub${i}`, -40, -8, 80, 86, `<defs><clipPath id="c"><circle cy="42" r="31"/></clipPath></defs><circle cy="42" r="32" fill="${c}" stroke="${dk}" stroke-width="2.500"/>
@@ -101,8 +139,9 @@ const BAUBLES = BAUB.map(([c, dk, p, kind], i) => part(`baub${i}`, -40, -8, 80, 
   <path d="M-22 30 C-18 20 -12 17 -8 16" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" fill="none"/><circle cx="-17" cy="53" r="4.500" fill="#fff" opacity=".3"/><circle cx="17" cy="53" r="4.500" fill="#fff" opacity=".3"/>
   <circle cy="1" r="5" fill="none" stroke="#b8860b" stroke-width="3"/><rect x="-9" y="5" width="18" height="9" rx="2.500" fill="#ffd34d" stroke="#b8860b" stroke-width="1.800"/>`));
 type Friend = { kind: 0 | 1 | 2; x: number; y: number; vx: number; vy: number; a: number; q: Sp; rot: number; hops: number; dur: number; y0: number };
-interface Baub { x: number; l: number; c: number; th: Sp; q: Sp; hits: number; gone: boolean; awake: number; twist: Sp }
-interface BaubSt { b: Baub[]; bits: Bit[]; pals: Friend[]; nudge: number; order: (0 | 1 | 2)[]; self: number; win: number }
+interface Baub { x: number; l: number; c: number; th: Sp; q: Sp; hits: number; gone: boolean; awake: number; twist: Sp; ping: number }
+interface BaubSt { t0: number; b: Baub[]; bits: Bit[]; pals: Friend[]; nudge: number; order: (0 | 1 | 2)[]; self: number; win: number }
+const BAUB_ALL: Part[] = [...BAUBLES, CHICK, CHICK_WING, STAR, SNOW];
 const BAUB_MS = 21000;
 const baubPos = (s: Stage, o: Baub, up: number): [number, number] => { const r = (o.l + 48) * s.k; return [o.x + sin(o.th.p) * r, up * s.k + cos(o.th.p) * r]; };
 const baubUp = (age: number, i: number): number => -190 * (1 - hang(age - i * 170, BAUB_MS - 300, 1200));
@@ -112,10 +151,14 @@ const hatch = (s: Stage, st: BaubSt, o: Baub, age: number, up: number): void => 
   st.pals.push({ kind, x, y, vx: kind === 1 ? rnd(150, 230) * s.k : 0, vy: kind === 1 ? -420 * s.k : 0, a: 0, q: { p: -0.6, v: 0 }, rot: 0, hops: 0, dur: min(kind === 2 ? 7 : 4.2, left), y0: y });
 };
 const baubles: Act<BaubSt> = {
-  id: 'pl-baubles', modes: ['page'], kind: 'xmas', ms: BAUB_MS, weight: 1.3, phone: false,
-  start: (s) => { warm(s, [...BAUBLES, CHICK, CHICK_WING, STAR, SNOW]); const cs = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5), o0 = Math.floor(rnd(0, 3)), xs = s.w * 0.594, gap = 126 * s.k;
-    return { b: [14, 40, 20, 44].map((l, i) => ({ x: xs + i * gap, l, c: cs[i], th: { p: rnd(-0.35, 0.35), v: 0 }, q: { p: 0, v: 0 }, hits: 0, gone: false, awake: 0, twist: { p: 0, v: 0 } })), bits: [], pals: [], nudge: 2400, order: [o0, (o0 + 1) % 3, (o0 + 2) % 3] as (0 | 1 | 2)[], self: 11500, win: 0 }; },
-  draw(s, age, st) {
+  id: 'pl-baubles', modes: ['page'], kind: 'xmas', ms: BAUB_MS + 500, weight: 1.3, phone: false,
+  start: (s) => { warm(s, BAUB_ALL); const cs = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5), o0 = Math.floor(rnd(0, 3)), k = s.k;
+    // four in a row where the header has the room, closer together or fewer where it has not: never over something of the page's that can be pressed
+    let n = 2, gap = 104 * k, mid: number | null = null; for (const [m, d] of [[4, 126], [4, 104], [3, 126], [3, 104], [2, 126], [2, 104]]) { mid = perch(s, s.w * 0.692, ((m - 1) * d + 150) * k, 150 * k); if (mid !== null) { n = m; gap = d * k; break; } }
+    const xs = (mid ?? perch(s, s.w * 0.836, 200 * k, 150 * k, true) ?? s.w * 0.836) - ((n - 1) * gap) / 2;
+    return { t0: -1, b: [14, 40, 20, 44].slice(0, n).map((l, i) => ({ x: xs + i * gap, l, c: cs[i], th: { p: rnd(-0.35, 0.35), v: 0 }, q: { p: 0, v: 0 }, hits: 0, gone: false, awake: 0, twist: { p: 0, v: 0 }, ping: 0 })), bits: [], pals: [], nudge: 2400, order: [o0, (o0 + 1) % 3, (o0 + 2) % 3] as (0 | 1 | 2)[], self: 11500, win: 0 }; },
+  draw(s, now, st) {
+    const age = cue(s, st, now, BAUB_ALL); if (age < 0 || age > BAUB_MS) return;
     const { g, k } = s, dt = dtOf(s);
     // left alone, one gives its neighbour a nudge now and then, and a little later one hatches by itself
     if (age > st.nudge) { st.nudge = age + rnd(1900, 3200); const o = pick(st.b); o.th.v += pick([-1, 1]) * rnd(2.2, 3.4); o.awake = max(o.awake, 0.7); }
@@ -132,6 +175,7 @@ const baubles: Act<BaubSt> = {
         const l = o.l * max(0, 1 - o.twist.p); o.twist.p = min(1, o.twist.p + dt * 1.6); o.twist.v = 0; if (l > 9) cord(g, [[o.x, -8], [o.x + sin(o.th.p) * l * k, up * k + cos(o.th.p) * l * k]], 3 * k); return; }
       const ex = o.x + sin(o.th.p) * o.l * k, ey = up * k + cos(o.th.p) * o.l * k, shake = o.hits === 2 ? sin(s.t / 21) * 0.045 : 0;
       cord(g, [[o.x, min(-8, up * k)], [ex, ey]], 3 * k);
+      if (o.ping > 0) { o.ping -= dt; const u = 1 - max(0, o.ping) / 0.42, [px, py] = baubPos(s, o, up); g.strokeStyle = '#fff3b8'; g.lineWidth = 7 * k * (1 - u); g.globalAlpha = 1 - u; g.beginPath(); g.arc(px, py, (34 + 54 * u) * k, 0, TAU); g.stroke(); g.globalAlpha = 1; }
       at(g, ex, ey, -o.th.p * 1.15 + shake, k * 1.15 * (1 + o.q.p * 0.5 + (o.hits === 2 ? 0.05 + sin(s.t / 90) * 0.04 : 0)), k * 1.15 * (1 - o.q.p * 0.5 + (o.hits === 2 ? 0.05 + sin(s.t / 90) * 0.04 : 0)), () => {
         if (o.hits === 2) { g.globalAlpha = 0.32; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 42, 40, 0, TAU); g.fill(); g.globalAlpha = 1; }
         put(s, BAUBLES[o.c]); const wide = o.awake > 0; g.save(); g.translate(0, 45); eyes(g, 11, 0, wide ? 4.8 : 4, wide ? blink(s.t, i + 1) : 0, cl(-o.th.v * 0.3, -1, 1), o.hits === 2 ? 0.7 : 0, '#23131a'); mouth(g, 8, wide ? 6.5 : 5, wide ? cl(o.awake * 0.8) : 0, '#23131a'); g.restore();
@@ -146,14 +190,14 @@ const baubles: Act<BaubSt> = {
         star(s, p.x, p.y, z * 1.1, p.rot, cl(p.q.p, -0.3, 0.35), 0.8); }
       else { const sw = sin(p.a * 2.1) * 0.3, open = back(p.a * 2.2); at(g, p.x + sin(p.a * 2.1 + 0.6) * 60 * k * min(1, p.a), p.y0 + (s.h + 120 * k - p.y0) * (0.12 * f + 0.88 * f * f * (1.5 - 0.5 * f)) - 24 * k, sw, z * open, z * (0.6 + 0.4 * open), () => put(s, SNOW)); } }
     if (!st.win && st.b.every((o) => o.gone)) st.win = age;
-    if (st.win && age - st.win < 1500 && age < BAUB_MS - 2200 && Math.random() < 0.6) burst(s, st.bits, rnd(st.b[0].x - 40 * k, st.b[3].x + 40 * k), -10, 2, 120, PARTY, ['star', 'strip', 'dot'], { dir: PI / 2, fan: 0.7 });
+    if (st.win && age - st.win < 1500 && age < BAUB_MS - 2200 && Math.random() < 0.6) burst(s, st.bits, rnd(st.b[0].x - 40 * k, st.b[st.b.length - 1].x + 40 * k), -10, 2, 120, PARTY, ['star', 'strip', 'dot'], { dir: PI / 2, fan: 0.7 });
     drawBits(s, st.bits, dt, cl((BAUB_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    if (age > BAUB_MS - 3600) return false;
+  tap(s, x, y, now, st) {
+    const age = now - st.t0; if (st.t0 < 0 || age > BAUB_MS - 3600) return false;
     for (let i = 0; i < st.b.length; i++) { const o = st.b[i]; if (o.gone) continue; const up = baubUp(age, i), [cx, cy] = baubPos(s, o, up); if (!near(x, y, cx, cy, 58 * s.k)) continue;
-      o.hits++; o.awake = 1.8; o.th.v += (x > cx ? -1 : 1) * rnd(5, 6.5); o.q.v += 5;
-      if (o.hits >= 3) { hatch(s, st, o, age, up); for (const n of st.b) if (n !== o && !n.gone) { n.th.v += n.x > o.x ? 2.6 : -2.6; n.awake = 1.4; } s.sound(st.b.every((b) => b.gone) ? 'found' : 'pop'); } else { burst(s, st.bits, cx, cy, 7 * o.hits, 330, GOLD, ['star', 'dot'], { life: 0.9 }); s.sound('jingle'); }
+      o.hits++; o.awake = 1.8; o.th.v += (x > cx ? -1 : 1) * rnd(5, 6.5); o.q.v += 6; o.ping = 0.42;
+      if (o.hits >= 3) { hatch(s, st, o, age, up); for (const n of st.b) if (n !== o && !n.gone) { n.th.v += n.x > o.x ? 2.6 : -2.6; n.awake = 1.4; } s.sound(st.b.every((b) => b.gone) ? 'found' : 'pop'); } else { burst(s, st.bits, cx, cy, 10 + 8 * o.hits, 420, [...GOLD, BAUB[o.c][0]], ['star', 'dot', 'star'], { life: 1 }); for (const n of st.b) if (n !== o && !n.gone) { n.th.v += n.x > o.x ? 1.1 : -1.1; n.awake = max(n.awake, 0.9); } s.sound('jingle'); }
       return true; }
     return false;
   }
@@ -170,14 +214,16 @@ const PUP_EAR = part('pupear', -16, -5, 32, 46, '<path d="M-6 0 C6 -5 14 6 13 20
 const PAW = part('paw', -14, -11, 28, 24, '<ellipse rx="11" ry="9" fill="#a09390" stroke="#4b4140" stroke-width="2.200"/><path d="M-4 3 v4 M0 4 v4 M4 3 v4" stroke="#4b4140" stroke-width="1.800" stroke-linecap="round"/>');
 const PAW2 = part('paw2', -14, -11, 28, 24, '<ellipse rx="11" ry="9" fill="#fff" stroke="#a9835a" stroke-width="2.200"/><path d="M-4 3 v4 M0 4 v4 M4 3 v4" stroke="#a9835a" stroke-width="1.800" stroke-linecap="round"/>');
 const KITE = part('kite', -40, -50, 80, 104, '<path d="M0 -44 L32 -8 L0 46 L-32 -8Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M0 -44 L32 -8 L0 -8Z" fill="#ff4d5e"/><path d="M0 -44 L-32 -8 L0 -8Z" fill="#ffc21a"/><path d="M-32 -8 L0 46 L0 -8Z" fill="#1fae6a"/><path d="M32 -8 L0 46 L0 -8Z" fill="#2f8dff"/><path d="M0 -44 L32 -8 L0 46 L-32 -8Z M0 -44 V46 M-32 -8 H32" fill="none" stroke="#33415a" stroke-width="2.400" stroke-linejoin="round"/>');
-interface GiftSt { x: number; th: Sp; wob: Sp; up: Sp; want: number; cur: number; next: number; opened: number; taps: number; bits: Bit[]; lid: { x: number; y: number; vx: number; vy: number; r: number } | null; kite: { t: number; x: number; y: number; tail: [number, number][] } | null; jig: number; hop: Sp; laugh: number }
+interface GiftSt { t0: number; z: number; x: number; th: Sp; wob: Sp; up: Sp; want: number; cur: number; next: number; opened: number; taps: number; bits: Bit[]; lid: { x: number; y: number; vx: number; vy: number; r: number } | null; kite: { t: number; x: number; y: number; tail: [number, number][] } | null; jig: number; hop: Sp; laugh: number }
 const GIFT_MS = 21000, RIM = 84;
 const openGift = (s: Stage, st: GiftSt, age: number): void => { st.opened = age; st.want = 1; st.lid = { x: st.x, y: (RIM - 8) * s.k, vx: rnd(230, 330) * s.k * pick([-1, 1]), vy: -430 * s.k, r: 0 }; st.wob.v += 7; st.laugh = 2; burst(s, st.bits, st.x, RIM * s.k, 34, 640, PARTY, ['strip', 'star', 'dot'], { dir: -PI / 2, fan: 1.2, life: 1.7 }); };
+const GIFT_ALL: Part[] = [BOX, LID, WOMBAT, PUP, PUP_EAR, PAW, PAW2, STAR, KITE];
 const present: Act<GiftSt> = {
-  id: 'pl-present', modes: ['page'], kind: 'xmas', ms: GIFT_MS, weight: 1.3, phone: false,
-  start: (s) => { warm(s, [BOX, LID, WOMBAT, PUP, PUP_EAR, PAW, PAW2, STAR, KITE]); const c = Math.floor(rnd(0, 3)); return { x: s.w * rnd(0.66, 0.78), th: { p: 0.2, v: 0 }, wob: { p: 0, v: 0 }, up: { p: 0, v: 0 }, want: 0, cur: c, next: c, opened: 0, taps: 0, bits: [], lid: null, kite: null, jig: 1800, hop: { p: 0, v: 0 }, laugh: 0 }; },
-  draw(s, age, st) {
-    const { g, k } = s, dt = dtOf(s), y0 = -230 * (1 - hang(age, GIFT_MS - 300, 1300, 1100));
+  id: 'pl-present', modes: ['page'], kind: 'xmas', ms: GIFT_MS + 500, weight: 1.3, phone: false,
+  start: (s) => { warm(s, GIFT_ALL); const c = Math.floor(rnd(0, 3)), [x, z] = hangAt(s, s.w * rnd(0.66, 0.78), 190); return { t0: -1, z, x, th: { p: 0.2, v: 0 }, wob: { p: 0, v: 0 }, up: { p: 0, v: 0 }, want: 0, cur: c, next: c, opened: 0, taps: 0, bits: [], lid: null, kite: null, jig: 1800, hop: { p: 0, v: 0 }, laugh: 0 }; },
+  draw(s0, now, st) {
+    const age = cue(s0, st, now, GIFT_ALL); if (age < 0 || age > GIFT_MS) return;
+    const s = small(s0, st.z), { g, k } = s, dt = dtOf(s), y0 = -230 * (1 - hang(age, GIFT_MS - 300, 1300, 1100));
     if (!st.opened && age > 9000) openGift(s, st, age);
     // something in there wants to come out: a crouch, a hop, a rattle
     if (!st.opened && age > st.jig) { st.jig = age + rnd(1100, 1700); st.wob.v += 5; st.hop.v = -190; st.th.v += rnd(-1.6, 1.6); }
@@ -213,12 +259,12 @@ const present: Act<GiftSt> = {
         at(g, o.x, o.y, lean, k * 1.15 * back(o.t * 2), k * 1.15 * back(o.t * 2), () => { put(s, KITE); g.translate(0, -6); eyes(g, 9, 0, 3.8, blink(s.t, 4)); mouth(g, 8, 5.5, 0.7); }); } }
     drawBits(s, st.bits, dt, cl((GIFT_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    const cx = st.x, cy = 88 * s.k; if (age < 700 || age > GIFT_MS - 3300 || abs(x - cx) > 78 * s.k || abs(y - cy) > 88 * s.k) return false;
+  tap(s0, x, y, now, st) {
+    const s = small(s0, st.z), age = now - st.t0, cx = st.x, cy = 88 * s.k; if (st.t0 < 0 || age < 700 || age > GIFT_MS - 3300 || abs(x - cx) > 78 * s.k || abs(y - cy) > 72 * s.k) return false;
     st.th.v += (x > cx ? -1 : 1) * 2.6; st.taps++;
     if (!st.opened) { openGift(s, st, age); s.sound('found'); return true; }
     // it ducks, and somebody else comes up; the third time a kite gets away as well
-    st.next = (st.cur + 1) % 3; st.laugh = 1.8; st.wob.v += 5; burst(s, st.bits, cx, RIM * s.k, 14, 520, PARTY, ['star', 'strip'], { dir: -PI / 2, fan: 1.1 });
+    st.next = (st.cur + 1) % 3; st.laugh = 1.8; st.wob.v += 6; burst(s, st.bits, cx, RIM * s.k, 20, 560, PARTY, ['star', 'strip'], { dir: -PI / 2, fan: 1.1 });
     if (st.taps % 4 === 0 && !st.kite && age < GIFT_MS - 5200) { st.kite = { t: 0, x: cx, y: cy, tail: Array.from({ length: 11 }, () => [cx, cy] as [number, number]) }; s.sound('found'); } else s.sound('pop');
     return true;
   }
@@ -229,13 +275,15 @@ const HALF = part('half', -132, -40, 140, 80, `<path d="M-70 -12 L-128 -30 L-120
   <path d="M-70 -12 C-62 -28 -56 -29 -48 -29 H0 L-6 -20 L2 -10 L-5 0 L2 10 L-6 20 L0 29 H-48 C-56 29 -62 28 -70 12Z" fill="#ef3340" stroke="#a81526" stroke-width="2.500" stroke-linejoin="round"/><path d="M-46 -28 H-32 V28 H-46Z" fill="#ffd23f"/><path d="M-39 -10 l3 6 6.500 1 -4.700 4.600 1.100 6.400 -5.900 -3 -5.900 3 1.100 -6.400 -4.700 -4.600 6.500 -1z" fill="#ef3340"/><path d="M-57 12 C-54 27 -50 28 -48 28 H-2 L-6 20 L-2 15Z" fill="#7d0f1c" opacity=".28"/><path d="M-26 -20 H-9" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/><rect x="-76" y="-13" width="9" height="26" rx="4" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/>`);
 const MOUSE = part('mouse', -30, -62, 60, 66, '<path d="M-14 0 C-18 -20 -8 -28 0 -28 C8 -28 18 -20 14 0Z" fill="#a9b4c4" stroke="#66738a" stroke-width="2"/><ellipse cy="-7" rx="8" ry="8" fill="#e9eef5"/><circle cx="-15" cy="-42" r="9" fill="#a9b4c4" stroke="#66738a" stroke-width="2"/><circle cx="15" cy="-42" r="9" fill="#a9b4c4" stroke="#66738a" stroke-width="2"/><circle cx="-15" cy="-42" r="5" fill="#ffb8c0"/><circle cx="15" cy="-42" r="5" fill="#ffb8c0"/><ellipse cy="-31" rx="15" ry="13" fill="#b9c3d1" stroke="#66738a" stroke-width="2"/><circle cy="-27" r="2.800" fill="#ff7d8a"/><path d="M-12 -40 L-14 -54 L-6 -48 L0 -57 L6 -48 L14 -54 L12 -40 Q0 -45 -12 -40Z" fill="#ffc21a" stroke="#c97d00" stroke-width="1.800" stroke-linejoin="round"/>');
 const ARM = part('mousearm', -4, -4, 24, 10, '<path d="M0 0 H14" stroke="#66738a" stroke-width="7" stroke-linecap="round"/><path d="M0 0 H14" stroke="#b9c3d1" stroke-width="4" stroke-linecap="round"/>');
-interface CrackSt { x: number; th: Sp; pull: Sp; go: number; snap: number; l: Sp; r: Sp; bits: Bit[]; mouse: Sp; cheer: number; jig: number; taps: number; touched: boolean }
+interface CrackSt { t0: number; z: number; toss: number; x: number; th: Sp; pull: Sp; go: number; snap: number; l: Sp; r: Sp; bits: Bit[]; mouse: Sp; cheer: number; jig: number; taps: number; touched: boolean }
 const CRACK_MS = 18000;
+const CRACK_ALL: Part[] = [HALF, MOUSE, ARM];
 const bonbon: Act<CrackSt> = {
-  id: 'pl-bonbon', modes: ['page'], kind: 'xmas', ms: CRACK_MS, phone: false,
-  start: (s) => { warm(s, [HALF, MOUSE, ARM]); return { x: s.w * rnd(0.68, 0.755), th: { p: 0.12, v: 0 }, pull: { p: 0, v: 0 }, go: 0, snap: 0, l: { p: 0, v: 0 }, r: { p: 0, v: 0 }, bits: [], mouse: { p: 0, v: 0 }, cheer: 0, jig: 2000, taps: 0, touched: false }; },
-  draw(s, age, st) {
-    const { g, k } = s, dt = dtOf(s), y = 66 - 200 * (1 - hang(age, CRACK_MS - 300, 1200)); if (!st.go && age > 8200) st.go = age;
+  id: 'pl-bonbon', modes: ['page'], kind: 'xmas', ms: CRACK_MS + 500, phone: false,
+  start: (s) => { warm(s, CRACK_ALL); const [x, z] = hangAt(s, s.w * rnd(0.68, 0.755), 330, 164); return { t0: -1, z, toss: 0, x, th: { p: 0.12, v: 0 }, pull: { p: 0, v: 0 }, go: 0, snap: 0, l: { p: 0, v: 0 }, r: { p: 0, v: 0 }, bits: [], mouse: { p: 0, v: 0 }, cheer: 0, jig: 2000, taps: 0, touched: false }; },
+  draw(s0, now, st) {
+    const age = cue(s0, st, now, CRACK_ALL); if (age < 0 || age > CRACK_MS) return;
+    const s = small(s0, st.z), { g, k } = s, dt = dtOf(s), y = 66 - 200 * (1 - hang(age, CRACK_MS - 300, 1200)); if (!st.go && age > 8200) st.go = age;
     if (!st.go && age > st.jig) { st.jig = age + rnd(1300, 2000); st.th.v += pick([-1, 1]) * 1.8; st.pull.v += 3.2; }
     spring(st.th, 0, 40, 1.9, dt); st.cheer = max(0, st.cheer - dt);
     // it is pulled: a squeeze first, then longer and longer, trembling, and SNAP
@@ -251,6 +299,8 @@ const bonbon: Act<CrackSt> = {
     } else {
       // each half swings down on its own ribbon; paper still trickles out
       pend(st.l, 95, 0.9, dt); pend(st.r, 95, 0.9, dt); const old = age - st.snap; spring(st.mouse, old > 900 ? 1 : 0, 150, 9, dt);
+      // left to itself, the mouse throws a pinch of paper now and then, and sets its half swinging
+      if (old > 2600 && age > st.toss && age < CRACK_MS - 3200) { st.toss = age + rnd(1900, 2700); st.cheer = 1.2; st.l.v += pick([-1, 1]) * 3.4; burst(s, st.bits, st.x - 92 * k, (y + 40) * k, 12, 460, PARTY, ['strip', 'star', 'dot'], { dir: -PI / 2, fan: 1.1, life: 1.5 }); }
       for (const d of [-1, 1]) { const o = d < 0 ? st.l : st.r, nx = st.x + d * 92 * k, ny = (y - 14) * k, fall = smooth(old / 520), a = -d * 1.4 * fall + o.p * 0.8; cord(g, [[nx, -12], [nx, ny]], 3.4 * k);
         at(g, nx, ny, a, k * -d, k, () => { g.translate(72, 0); put(s, HALF); });
         if (d < 0 && st.mouse.p > 0.02) { const m = st.mouse.p, hop = abs(sin(s.t / 130)) * (st.cheer > 0 ? 9 : 0); at(g, nx, ny + (4 - hop) * k, sin(s.t / 400) * 0.05, k * 0.86 * m, k * 0.86 * m, () => { at(g, 11, -20, -0.9 + sin(s.t / 95) * 0.45, 1, 1, () => put(s, ARM)); at(g, -11, -20, st.cheer > 0 ? 0.9 - sin(s.t / 95) * 0.45 : -0.6, -1, 1, () => put(s, ARM)); put(s, MOUSE); eyes(g, 6, -34, 2.7, blink(s.t, 1)); mouth(g, -23.500, 3.6, st.cheer > 0 ? 0.8 : 0); }); }
@@ -258,9 +308,9 @@ const bonbon: Act<CrackSt> = {
     }
     drawBits(s, st.bits, dt, cl((CRACK_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    if (age < 700 || age > CRACK_MS - 3000 || y > 158 * s.k || abs(x - st.x) > 150 * s.k) return false;
-    if (!st.go) { st.go = age; st.touched = true; s.sound('jingle'); return true; } if (!st.snap) return false;
+  tap(s0, x, y, now, st) {
+    const s = small(s0, st.z), age = now - st.t0; if (st.t0 < 0 || age < 700 || age > CRACK_MS - 3000 || y > 158 * s.k || abs(x - st.x) > 150 * s.k) return false;
+    if (!st.go) { st.go = age; st.touched = true; st.th.v += x < st.x ? 1.2 : -1.2; burst(s, st.bits, x, y, 10, 360, GOLD, ['star', 'dot'], { life: 0.8 }); s.sound('jingle'); return true; } if (!st.snap) return false;
     const d = x < st.x ? -1 : 1, o = d < 0 ? st.l : st.r; st.taps++; o.v += pick([-1, 1]) * 7; st.cheer = 1.5; const crown = st.taps % 3 === 0;
     burst(s, st.bits, st.x + d * 88 * s.k, 112 * s.k, crown ? 5 : 16, 430, PARTY, crown ? ['crown'] : ['strip', 'star', 'dot'], { dir: PI / 2, fan: 1.4, life: crown ? 2.6 : 1.4 }); s.sound(crown ? 'found' : 'pop'); return true;
   }
@@ -281,24 +331,30 @@ const elf = (s: Stage, p: Pose): void => { const g = s.g;
   g.save(); g.rotate(p.bend); at(g, -12, -34, -p.armL, -1, 1, () => put(s, E_ARM)); put(s, E_BODY); at(g, 12, -34, p.armR, 1, 1, () => put(s, E_ARM));
   g.translate(0, -38); g.rotate(p.head); put(s, E_HEAD); g.translate(0, -18); eyes(g, 9.5, 0, 4.2, p.open, p.look); mouth(g, 9, 6, p.laugh); g.translate(0, -19); at(g, 8, -24, p.tip, 1, 1, () => put(s, E_TIP)); put(s, E_HAT); g.restore(); };
 interface Hide { side: 0 | 1 | 2; at: number; from: number }
-interface ElfSt { now: Hide; found: number; peep: Sp; tip: Sp; bits: Bit[]; roll: { x: number; y: number; vx: number; vy: number; a: number; r: number; w: number; z: number } | null; bow: number; last: number; sank: boolean }
+interface ElfSt { t0: number; bx: number; now: Hide; found: number; peep: Sp; tip: Sp; bits: Bit[]; roll: { x: number; y: number; vx: number; vy: number; a: number; r: number; w: number; z: number } | null; bow: number; last: number; sank: boolean }
 const ELF_MS = 22000, PEEK = 2700;
-const spot = (s: Stage, not: number, from: number): Hide => { const side = pick(([0, 1, 2] as const).filter((x) => x !== not)); return { side, from, at: side === 2 ? s.w * rnd(0.6, 0.83) : s.h * rnd(0.32, 0.86) }; };
+/** a new place to hide: a few tries for one where his head covers nothing of the page's that can be pressed (the page gets the touch as well); failing that, the corner by the page's own buttons */
+const spot = (s: Stage, not: number, from: number): Hide => {
+  for (let i = 0; i < 12; i++) { const side = pick(([0, 1, 2] as const).filter((x) => x !== not || i > 7)), h: Hide = { side, from, at: side === 2 ? s.w * rnd(0.3, 0.9) : s.h * rnd(0.22, 0.86) }, l = lair(s, h, 1), r = 60 * s.k; if (boxClear(s, l.hx - r, max(2, l.hy - r), l.hx + r, l.hy + r, 48)) return h; }
+  return { side: 2, from, at: s.w * 0.836 };
+};
 /** where the hips are, which way up, and where the head comes to */
 const lair = (s: Stage, h: Hide, p: number): { x: number; y: number; r: number; m: number; hx: number; hy: number; z: number } => { const k = s.k, z = 1.3 * k, d = h.side === 1 ? -1 : 1;
   if (h.side === 2) { const y = (p * 118 - 132) * k; return { x: h.at, y, r: PI, m: 1, hx: h.at, hy: y + 58 * z, z: 1.18 * k }; }
   const x = (h.side ? s.w : 0) + d * (p * 116 - 126) * k; return { x, y: h.at, r: 0.62 * d, m: d, hx: x + d * sin(0.62) * 58 * z, hy: h.at - cos(0.62) * 58 * z, z }; };
+const ELF_ALL: Part[] = [...ELF, STAR];
 const hideSeek: Act<ElfSt> = {
-  id: 'pl-elf', modes: ['page'], kind: 'xmas', ms: ELF_MS, weight: 1.4, phone: false,
-  start: (s) => { warm(s, [...ELF, STAR]); return { now: spot(s, -1, 300), found: 0, peep: { p: 0, v: 0 }, tip: { p: 0, v: 0 }, bits: [], roll: null, bow: 0, last: 0, sank: false }; },
-  draw(s, age, st) {
+  id: 'pl-elf', modes: ['page'], kind: 'xmas', ms: ELF_MS + 500, weight: 1.4, phone: false,
+  start: (s) => { warm(s, ELF_ALL); return { t0: -1, bx: s.w * 0.713, now: spot(s, -1, 300), found: 0, peep: { p: 0, v: 0 }, tip: { p: 0, v: 0 }, bits: [], roll: null, bow: 0, last: 0, sank: false }; },
+  draw(s, now, st) {
+    const age = cue(s, st, now, ELF_ALL); if (age < 0 || age > ELF_MS) return;
     const { g, k } = s, dt = dtOf(s), a = age - st.now.from, lastCall = age > ELF_MS - 5200;
     if (st.roll) { // found: head over heels, with sparkles behind
       const r = st.roll; r.a += dt; r.vy += 1350 * k * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.r += r.w * dt; if (Math.random() < 0.8) burst(s, st.bits, r.x, r.y, 2, 90, GOLD, ['star', 'dot'], { life: 1.1 });
       at(g, r.x, r.y, r.r, r.z, r.z, () => { g.translate(0, 28); elf(s, { armL: -0.9 + sin(r.a * 20) * 0.5, armR: -0.9 - sin(r.a * 20) * 0.5, legL: 0.6 + sin(r.a * 17) * 0.5, legR: -0.6 + sin(r.a * 17) * 0.5, bend: 0, head: sin(r.a * 9) * 0.15, tip: sin(r.a * 15) * 0.7 - 0.6, open: 1.15, laugh: 1, look: 0 }); });
-      if (r.y > s.h + 150 * k) { st.roll = null; if (st.found >= 3 && age < ELF_MS - 5000) st.bow = age; else st.now = spot(s, st.now.side, age + 260); }
+      if (r.y > s.h + 150 * k) { st.roll = null; if (st.found >= 3 && age < ELF_MS - 5000) { st.bow = age; st.bx = perch(s, s.w * 0.713, 190 * k, 150 * k) ?? s.w * 0.836; } else st.now = spot(s, st.now.side, age + 260); }
     } else if (st.bow) { // three times found: down on a star he comes, and takes his bow
-      const b = age - st.bow, inn = hang(b, 5000, 900, 800), x = s.w * 0.713, y = (96 - 210 * (1 - inn)) * k, sway = sin(b / 520) * 0.05;
+      const b = age - st.bow, inn = hang(b, 5000, 900, 800), x = st.bx, y = (96 - 210 * (1 - inn)) * k, sway = sin(b / 520) * 0.05;
       if (b < 5000) { const bw = smooth((b - 1250) / 420) - smooth((b - 2250) / 380), cheer = b > 2600 && b < 4100 ? 1 : 0, hop = cheer * abs(sin(b / 135)) * 9; spring(st.tip, bw * 0.9 - cheer * sin(b / 135) * 0.7, 90, 6, dt); const jump = cheer * abs(sin(b / 135));
         g.save(); g.translate(x, y); g.rotate(sway); cord(g, [[-34 * k, -y - 20], [-34 * k, 34 * k]], 3 * k); cord(g, [[34 * k, -y - 20], [34 * k, 34 * k]], 3 * k); at(g, 0, 32 * k, 0, k * 1.5, k * 0.42, () => put(s, STAR));
         at(g, 0, (1 - hop) * k, 0, k * 0.82, k * 0.82 * (1 + jump * 0.04), () => elf(s, { armL: bw > 0.05 ? 0.9 - bw * 0.2 : -0.7 * cheer - sin(b / 95) * 0.3 * cheer + 0.7 * (1 - cheer), armR: bw > 0.05 ? 0.7 + bw * 1.7 : -0.7 * cheer + sin(b / 95) * 0.3 * cheer + 0.7 * (1 - cheer), legL: 0.05 + jump * 0.35, legR: -0.05 - jump * 0.35, bend: bw * 0.85, head: bw * 0.35 + (cheer ? sin(b / 180) * 0.12 : 0), tip: st.tip.p, open: bw > 0.4 ? 0 : blink(s.t, 1), laugh: cheer ? 1 : 0.4, look: 0 })); g.restore();
@@ -312,9 +368,9 @@ const hideSeek: Act<ElfSt> = {
     }
     drawBits(s, st.bits, dt, cl((ELF_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    const a = age - st.now.from; if (st.bow) { const b = age - st.bow; if (b > 700 && b < 3600 && near(x, y, s.w * 0.713, 66 * s.k, 74 * s.k)) { burst(s, st.bits, x, y, 16, 440, PARTY, ['star', 'strip']); s.sound('jingle'); return true; } return false; }
-    if (st.roll || a < 250 || st.peep.p < 0.25 || age > ELF_MS - 3000) return false; const l = lair(s, st.now, st.peep.p); if (!near(x, y, l.hx, l.hy, 74 * s.k)) return false;
+  tap(s, x, y, now, st) {
+    const age = now - st.t0, a = age - st.now.from; if (st.t0 < 0) return false; if (st.bow) { const b = age - st.bow; if (b > 700 && b < 3600 && near(x, y, st.bx, 66 * s.k, 74 * s.k)) { burst(s, st.bits, x, y, 16, 440, PARTY, ['star', 'strip']); s.sound('jingle'); return true; } return false; }
+    if (st.roll || a < 250 || st.peep.p < 0.25 || age > ELF_MS - 3000) return false; const l = lair(s, st.now, st.peep.p); if (!near(x, y, l.hx, l.hy, 66 * s.k)) return false;
     st.found++; const side = st.now.side, d = side === 1 ? -1 : side === 0 ? 1 : pick([-1, 1]); st.roll = { x: l.hx, y: l.hy, vx: d * rnd(210, 300) * s.k, vy: (side === 2 ? -120 : -560) * s.k, a: 0, r: l.r, w: d * rnd(7, 9), z: l.z }; st.peep = { p: 0, v: 0 };
     burst(s, st.bits, l.hx, l.hy, 12 + st.found * 8, 480, GOLD, ['star', 'dot', 'star']); s.sound(st.found >= 3 ? 'found' : 'jingle'); return true;
   }
@@ -335,13 +391,14 @@ const BULBS = ['#ff3b4e', '#ffb91a', '#22c27a', '#3f9bff', '#c45dff'];
 const bulb = (g: G, c: string, glow: number): void => { g.save(); g.fillStyle = c; g.globalAlpha = 0.16 * glow; g.beginPath(); g.arc(0, 15, 27, 0, TAU); g.fill(); g.globalAlpha = 0.24 * glow; g.beginPath(); g.arc(0, 15, 19, 0, TAU); g.fill(); g.globalAlpha = 1;
   g.strokeStyle = 'rgba(40,20,30,.45)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-5, 4); g.bezierCurveTo(-15, 14, -9, 24, 0, 30); g.bezierCurveTo(9, 24, 15, 14, 5, 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-4, 13, 2.4, 5, 0.3, 0, TAU); g.fill(); g.fillStyle = '#2d5a43'; g.fillRect(-5.500, -3, 11, 9); g.restore(); };
 interface Drop { x: number; y: number; vx: number; vy: number; r: number; c: string; hops: number }
-interface CockSt { x: number; phase: 'come' | 'steal' | 'dance' | 'oops' | 'loop' | 'go'; from: number; c: number; has: boolean; left: boolean; crest: Sp; head: Sp; neck: Sp; sq: Sp; sw: Sp; drops: Drop[]; bits: Bit[]; hits: number }
+interface CockSt { t0: number; z: number; flap: number; x: number; phase: 'come' | 'steal' | 'dance' | 'oops' | 'loop' | 'go'; from: number; c: number; has: boolean; left: boolean; crest: Sp; head: Sp; neck: Sp; sq: Sp; sw: Sp; drops: Drop[]; bits: Bit[]; hits: number }
 const COCK_MS = 21000;
 const cockatoo: Act<CockSt> = {
-  id: 'pl-cockatoo', modes: ['page'], kind: 'xmas', ms: COCK_MS, weight: 1.3, phone: false,
-  start: (s) => { warm(s, COCK); return { x: s.w * rnd(0.665, 0.77), phase: 'come', from: 700, c: Math.floor(rnd(0, 5)), has: false, left: true, crest: { p: 0, v: 0 }, head: { p: 0, v: 0 }, neck: { p: 0, v: 0 }, sq: { p: 0, v: 0 }, sw: { p: 0, v: 0 }, drops: [], bits: [], hits: 0 }; },
-  draw(s, age, st) {
-    const { g, k } = s, dt = dtOf(s), a = age - st.from, bar = 126 - 220 * (1 - hang(age, COCK_MS - 200, 1100, 900)), go = (p: CockSt['phase']): void => { st.phase = p; st.from = age; };
+  id: 'pl-cockatoo', modes: ['page'], kind: 'xmas', ms: COCK_MS + 500, weight: 1.3, phone: false,
+  start: (s) => { warm(s, COCK); const [x, z] = hangAt(s, s.w * rnd(0.665, 0.77), 236, 160); return { t0: -1, z, flap: 0, x, phase: 'come', from: 700, c: Math.floor(rnd(0, 5)), has: false, left: true, crest: { p: 0, v: 0 }, head: { p: 0, v: 0 }, neck: { p: 0, v: 0 }, sq: { p: 0, v: 0 }, sw: { p: 0, v: 0 }, drops: [], bits: [], hits: 0 }; },
+  draw(s0, now, st) {
+    const age = cue(s0, st, now, COCK); if (age < 0 || age > COCK_MS) return;
+    const s = small(s0, st.z), { g, k } = s, dt = dtOf(s), a = age - st.from, bar = 138 - 232 * (1 - hang(age, COCK_MS - 200, 1100, 900)), go = (p: CockSt['phase']): void => { st.phase = p; st.from = age; };
     if (age > COCK_MS - 3000 && st.phase !== 'go' && st.phase !== 'loop') go('go');
     let crest = 0.12, head = 0, neck = 0, fly = 0, x = 0, y = 0, turn = 0, wing = 0, jaw = 0, look = 0;
     if (st.phase === 'come') { const f = cl(a / 1500), e = 1 - (1 - f) ** 2; x = (s.w + 130 * k - st.x) / k * (1 - e); y = -sin(f * PI) * -34 - (1 - e) * 10; fly = f < 1 ? 1 : 0; crest = 0.6; if (f >= 1) { st.sq.v = 6; st.sw.v += 1.6; go('steal'); } }
@@ -352,6 +409,7 @@ const cockatoo: Act<CockSt> = {
     else if (st.phase === 'loop') { // no more bulbs: he shows off instead, twice round the bar
       const f = cl((a - 300) / 1900); turn = -(f * f * (3 - 2 * f)) * TAU * 2 + (a < 300 ? sin(a / 300 * PI) * 0.3 : 0); crest = 1; wing = f < 1 ? 1.1 : 1.3 + sin(s.t / 60) * 0.5; jaw = 0.6; if (f < 1 && Math.random() < 0.5) burst(s, st.bits, st.x, bar * k, 1, 330, PARTY, ['star', 'strip']); if (f >= 1 && a < 2240) burst(s, st.bits, st.x, 50 * k, 24, 560, PARTY, ['star', 'strip', 'dot'], { dir: -PI / 2, fan: 1.4 }); if (a > 3300) { if (age > COCK_MS - 5200) go('go'); else { st.left = true; st.hits = 0; st.c = (st.c + 2) % 5; go('steal'); } } }
     else { const f = a / 1500; if (f < 0.2) { y = 6 * sin(f / 0.2 * PI); neck = -6; } else { fly = 1; const e = (f - 0.2) / 0.8; x = -e * e * 760; y = -e * e * 210 - sin(min(1, e * 2) * PI) * 6; } crest = 0.8; }
+    if (st.flap > 0) { st.flap -= dt; wing = max(wing, 0.9 + sin(s.t / 40) * 0.45); crest = 1.1; jaw = max(jaw, 0.7); y -= abs(sin(st.flap * 14)) * 7; }
     spring(st.crest, crest, 150, 10, dt); spring(st.head, head, 190, 14, dt); spring(st.neck, neck, 210, 14, dt); spring(st.sq, 0, 300, 10, dt); pend(st.sw, 126, 0.8, dt);
     // his swing: a stick of peppermint rock on two cords
     const sx = st.x + sin(st.sw.p) * 40 * k, by = bar * k;
@@ -361,7 +419,7 @@ const cockatoo: Act<CockSt> = {
     const inn = hang(age - 200, COCK_MS - 400, 900, 700), wy = (12 - 100 * (1 - inn)) * k; g.strokeStyle = '#1d6b45'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(st.x - 84 * k, wy - 8 * k); g.quadraticCurveTo(st.x - 40 * k, wy + 9 * k, st.x + 4 * k, wy - 8 * k); g.stroke();
     if (st.left) { const j = st.phase === 'steal' && a > 1700 ? sin(s.t / 24) * 0.25 : sin(s.t / 500) * 0.08; at(g, st.x - 40 * k, wy + 3 * k, j, k * 0.85, k * 0.85, () => bulb(g, BULBS[st.c], 0.8 + sin(s.t / 200) * 0.2)); }
     if (!(st.phase === 'come' && a <= 0) && !(st.phase === 'go' && a > 1560)) { const q = cl(st.sq.p, -0.2, 0.25), fl = sin(s.t / 42);
-      at(g, sx + x * k, by + (y - 3) * k, turn + fly * (st.phase === 'go' ? -0.5 : -0.35), k * 0.95 * (1 + q), k * 0.95 * (1 - q), () => {
+      at(g, sx + x * k, by + (y - 3) * k, turn + fly * (st.phase === 'go' ? -0.5 : -0.35), k * 1.1 * (1 + q), k * 1.1 * (1 - q), () => {
         if (fly || wing) at(g, 8, -52, fly ? -1.9 + fl * 0.95 : -wing * 1.5, 0.92, 0.92, () => put(s, C_WING)); put(s, C_BODY); for (const d of [-9, 7]) at(g, d, 2, fly ? 0.7 : 0, 1, 1, () => put(s, C_FOOT));
         g.save(); g.translate(-7 - st.neck.p * 0.15, -62 - st.neck.p); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(1, 8, 13, 14 + max(0, st.neck.p) * 0.6, 0, 0, TAU); g.fill(); g.rotate(st.head.p);
         for (let i = 4; i >= 0; i--) at(g, 4 + i * 2.6, -25 + i * 3.4, -0.75 + i * 0.2 + 0.75 * (1 - st.crest.p) + st.crest.p * i * 0.17, 1 - i * 0.07, 1 - i * 0.08, () => put(s, C_PLUME));
@@ -371,11 +429,11 @@ const cockatoo: Act<CockSt> = {
     for (let i = st.drops.length - 1; i >= 0; i--) { const d = st.drops[i]; d.vy += 1400 * k * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.r += dt * 6 * Math.sign(d.vx); if (d.y > s.h - 26 * k && d.vy > 0) { d.hops++; d.vy *= -0.5; d.y = s.h - 26 * k; if (d.hops > 2) { burst(s, st.bits, d.x, d.y, 24, 520, [d.c, ...GOLD], ['star', 'dot'], { dir: -PI / 2, fan: 1.3, life: 1.2 }); st.drops.splice(i, 1); continue; } } at(g, d.x, d.y, d.r, k * 1.15, k * 1.15, () => { g.translate(0, -15); bulb(g, d.c, 1); }); }
     drawBits(s, st.bits, dt, cl((COCK_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    if (age > COCK_MS - 4600 || st.phase === 'come' || st.phase === 'go' || !near(x, y, st.x - 6 * s.k, 70 * s.k, 84 * s.k)) return false;
+  tap(s0, x, y, now, st) {
+    const s = small(s0, st.z), age = now - st.t0; if (st.t0 < 0 || age > COCK_MS - 4600 || st.phase === 'come' || st.phase === 'go' || !near(x, y, st.x - 6 * s.k, 76 * s.k, 84 * s.k)) return false;
     st.sw.v += x > st.x ? -2.2 : 2.2; st.crest.v += 8; st.sq.v += 3;
     if (st.has) { st.has = false; st.hits++; st.drops.push({ x: st.x - 40 * s.k, y: 60 * s.k, vx: rnd(-150, -60) * s.k, vy: -160 * s.k, r: 0, c: BULBS[st.c], hops: 0 }); st.phase = 'oops'; st.from = age; burst(s, st.bits, x, y, 12, 420, ['#fff3b8', ...GOLD], ['star', 'dot'], { life: 1 }); s.sound(st.hits >= 3 ? 'found' : 'pop'); }
-    else { burst(s, st.bits, x, y, 6, 300, GOLD, ['star'], { life: 0.8 }); s.sound('jingle'); }
+    else { st.flap = 0.65; burst(s, st.bits, x, y, 14, 380, ['#fff', '#ffe27a', ...GOLD], ['star', 'dot'], { life: 0.9 }); s.sound('jingle'); }
     return true;
   }
 };
@@ -384,13 +442,15 @@ const cockatoo: Act<CockSt> = {
 const BCOL: [string, string][] = [['#ff4d8d', '#b81c58'], ['#8a4dff', '#5520b8'], ['#ffb91a', '#b87600'], ['#19b8c9', '#0b7480'], ['#ff6b3d', '#b83a12']];
 const BALLOON = BCOL.map(([c, dk], i) => part(`balloon${i}`, -44, -98, 88, 104, `<path d="M-6 1 L0 -8 L6 1Z" fill="${dk}" stroke="${dk}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -7 C-20 -14 -38 -34 -38 -56 C-38 -80 -22 -94 0 -94 C22 -94 38 -80 38 -56 C38 -34 20 -14 0 -7Z" fill="${c}" stroke="${dk}" stroke-width="2.500"/><path d="M20 -86 C42 -66 34 -28 0 -9 C20 -15 37 -35 37 -56 C37 -70 31 -81 20 -86Z" fill="${dk}" opacity=".35"/><path d="M-27 -62 C-26 -74 -20 -81 -12 -84" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75" fill="none"/><circle cx="-18" cy="-45" r="5" fill="#fff" opacity=".3"/><circle cx="18" cy="-45" r="5" fill="#fff" opacity=".3"/>`));
 interface Ball { side: number; y: number; from: number; c: number; lvl: number; q: Sp; seed: number; wow: number; gone: boolean; fly: number; up: number }
-interface BallSt { b: Ball[]; bits: Bit[]; pops: number }
+interface BallSt { t0: number; b: Ball[]; bits: Bit[]; pops: number }
 const BALL_MS = 21000, SIZE = [1.06, 0.8, 0.58];
-const ballAt = (s: Stage, o: Ball, age: number): [number, number] => { const z = SIZE[min(2, o.lvl)], x = (44 + sin(age / 900 + o.seed) * 9) * s.k; return [o.side ? s.w - x : x, o.y - 52 * z * s.k]; };
+const ballAt = (s: Stage, o: Ball, age: number): [number, number] => { const z = SIZE[min(2, o.lvl)], x = (36 + sin(age / 900 + o.seed) * 7) * s.k; return [o.side ? s.w - x : x, o.y - 52 * z * s.k]; };
+const BALL_ALL: Part[] = [...BALLOON, STAR];
 const balloons: Act<BallSt> = {
-  id: 'pl-balloons', modes: ['page'], kind: 'ny', ms: BALL_MS, weight: 1.4, phone: false,
-  start: (s) => { warm(s, [...BALLOON, STAR]); const f = Math.random() < 0.5 ? 0 : 1; return { b: Array.from({ length: 8 }, (_, i) => ({ side: (i + f) % 2, y: s.h + 130 * s.k, from: 200 + i * 1250, c: (i * 2 + f) % 5, lvl: 0, q: { p: 0, v: 0 }, seed: i * 1.9, wow: 0, gone: false, fly: 0, up: 0 })), bits: [], pops: 0 }; },
-  draw(s, age, st) {
+  id: 'pl-balloons', modes: ['page'], kind: 'ny', ms: BALL_MS + 500, weight: 1.4, phone: false,
+  start: (s) => { warm(s, BALL_ALL); const f = Math.random() < 0.5 ? 0 : 1; return { t0: -1, b: Array.from({ length: 8 }, (_, i) => ({ side: (i + f) % 2, y: s.h + 130 * s.k, from: 200 + i * 1250, c: (i * 2 + f) % 5, lvl: 0, q: { p: 0, v: 0 }, seed: i * 1.9, wow: 0, gone: false, fly: 0, up: 0 })), bits: [], pops: 0 }; },
+  draw(s, now, st) {
+    const age = cue(s, st, now, BALL_ALL); if (age < 0 || age > BALL_MS) return;
     const { g, k } = s, dt = dtOf(s), rise = (s.h + 330 * k) / 10.2;
     for (const o of st.b) { if (age < o.from || o.gone) continue; spring(o.q, 0, 260, 7, dt); o.wow = max(0, o.wow - dt); if (o.wow < 0.5) o.y -= rise * dt; const [cx, cy] = ballAt(s, o, age), tilt = cos(age / 900 + o.seed) * 0.12 * (o.side ? -1 : 1);
       if (o.lvl > 2) { // the last thing inside: a star, that spins a moment and shoots up
@@ -401,8 +461,9 @@ const balloons: Act<BallSt> = {
     }
     drawBits(s, st.bits, dt, cl((BALL_MS - age - 60) / 400));
   },
-  tap(s, x, y, age, st) {
-    for (const o of st.b) { if (o.gone || o.lvl > 2 || age < o.from || age > BALL_MS - 1800) continue; const [cx, cy] = ballAt(s, o, age); if (!near(x, y, cx, cy, 62 * s.k)) continue;
+  tap(s, x, y, now, st) {
+    const age = now - st.t0; if (st.t0 < 0) return false;
+    for (const o of st.b) { if (o.gone || o.lvl > 2 || age < o.from || age > BALL_MS - 1800) continue; const [cx, cy] = ballAt(s, o, age); if (!near(x, y, cx, cy, 56 * s.k)) continue;
       const dir = o.side ? PI : 0; burst(s, st.bits, cx, cy, 22, 620, [BCOL[o.c][0], ...PARTY], ['strip', 'strip', 'star', 'dot'], { dir, fan: 1.7, life: 1.4 }); st.pops++; const z0 = SIZE[o.lvl]; o.lvl++; o.c = (o.c + 1) % 5; o.q.v = -7; o.wow = 1.1; if (o.lvl < 3) o.y -= 52 * (z0 - SIZE[o.lvl]) * s.k;
       s.sound(o.lvl > 2 ? 'found' : 'pop'); return true; }
     return false;

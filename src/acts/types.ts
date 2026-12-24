@@ -25,8 +25,8 @@ export interface Stage {
 export interface Act<S = Record<string, never>> {
   id: string;
   modes: readonly Mode[];
-  /** Christmas ('xmas'), New Year ('ny') or both */
-  kind: 'xmas' | 'ny' | 'both';
+  /** Christmas ('xmas': from Christmas Eve to 30 December), New Year ('ny'), both, Boxing Day alone ('box') or the holiday days from the 27th to the 30th ('hol') */
+  kind: 'xmas' | 'ny' | 'both' | 'box' | 'hol';
   /** how long it lasts in ms (Infinity: it stays, as a garland does) */
   ms: number;
   /** how likely beside the others (1 is usual); a staying act ignores it */

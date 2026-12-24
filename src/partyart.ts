@@ -5,7 +5,8 @@ import { build, type Voice } from './sound';
  * Everything is drawn or worked out here: no files, no recordings. The three carols are traditional.
  * ------------------------------------------------------------------ */
 
-export type FestId = 'xeve' | 'xmas' | 'nye' | 'nyd';
+/** (0.39.5) 'box' is Boxing Day and 'hol' the holiday days from the 27th to the 30th: the whole stretch from Christmas Eve to New Year's Day is dressed */
+export type FestId = 'xeve' | 'xmas' | 'box' | 'hol' | 'nye' | 'nyd';
 
 /* ---------------- the characters ---------------- */
 /** a kangaroo in mid leap, facing right, 120 x 100. `hat`: antlers on a headband (red nose for the one in front) or a party hat */
@@ -82,7 +83,19 @@ const TOWN = [[0, 34, 46], [40, 30, 62], [76, 44, 40], [124, 26, 78], [156, 38, 
 const town = (x0: number, base: number, k: number): string => TOWN.map(([x, w, h], i) => `<rect x="${x0 + x * k}" y="${base - h * k}" width="${w * k}" height="${h * k + 30}" fill="${i % 2 ? '#1a1446' : '#221a58'}"/>${Array.from({ length: Math.floor(h / 15) }, (_, j) => `<rect class="${(i + j) % 4 ? '' : 'fp-tw'}" style="--dl:${((i * 3 + j) % 6) * 0.4}s" x="${x0 + (x + 6 + (j % 2) * (w / 2 - 3)) * k}" y="${base - (h - 8 - j * 13) * k}" width="${5 * k}" height="${5 * k}" fill="#ffd98a" opacity="${(i + j) % 3 ? 0.85 : 0.4}"/>`).join('')}`).join('');
 
 /** The planner's banner, 900 x 120: Christmas by moonlight with the sleigh going by, or fireworks over a town. */
-export const bannerScene = (id: FestId): string => id === 'xeve' || id === 'xmas' ? `
+export const bannerScene = (id: FestId): string => id === 'box' || id === 'hol' ? `
+  <defs><linearGradient id="fpS${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a93dd"/><stop offset="1" stop-color="#b9e8ff"/></linearGradient></defs>
+  <rect width="900" height="120" fill="url(#fpS${id})"/>
+  <circle cx="560" cy="38" r="46" fill="#fff3b0" opacity=".4"/><circle cx="560" cy="38" r="29" fill="#ffd23f"/>
+  <g fill="#fff" opacity=".9"><ellipse cx="330" cy="30" rx="34" ry="10"/><ellipse cx="352" cy="24" rx="22" ry="9"/><ellipse cx="840" cy="22" rx="30" ry="9"/></g>
+  ${id === 'box' ? `<path d="M0 92 q150 -16 300 -4 t300 -2 t300 -6 v40 H0z" fill="#46b35c"/><path d="M0 107 q200 -10 400 -2 t500 -4 v20 H0z" fill="#339a4a"/>
+  <g transform="translate(716 58)" fill="#f6e7bd" stroke="#b9975a" stroke-width="1"><rect x="0" y="0" width="5" height="38"/><rect x="11" y="0" width="5" height="38"/><rect x="22" y="0" width="5" height="38"/><rect x="-1" y="-4" width="14" height="4" rx="2"/><rect x="14" y="-4" width="14" height="4" rx="2"/></g>
+  <g class="fp-char fp-fly"><circle cx="40" cy="44" r="7.500" fill="#d62839" stroke="#8f1422" stroke-width="1"/><path d="M34.500 41.500 q5.500 -3.500 11 0" stroke="#fff" stroke-width="1.400" fill="none"/></g>`
+  : `<path d="M0 74 H900 V120 H0z" fill="#1f8fd0"/><path d="M0 80 q60 -7 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0" stroke="#bfeaff" stroke-width="3" fill="none" opacity=".8"/>
+  <path d="M0 98 q150 -12 300 -3 t300 -2 t300 -5 v40 H0z" fill="#f6d992"/><path d="M0 110 q200 -8 400 -2 t500 -3 v20 H0z" fill="#ecc873"/>
+  <g transform="translate(706 40)"><rect x="-2" y="0" width="4" height="62" fill="#8a5a2b"/><path d="M-46 4 Q0 -40 46 4 Q23 -6 0 4 Q-23 -6 -46 4z" fill="#e63946"/><path d="M-23 -1 Q-12 -24 0 -30 Q-2 -12 0 4 Q-12 -4 -23 -1z M23 -1 Q12 -24 0 -30 Q2 -12 0 4 Q12 -4 23 -1z" fill="#fff"/></g>`}
+  <g class="fp-char fp-hop"><g transform="translate(0 50) scale(.62)">${roo('red', '#ffd23f')}</g></g>
+  <g transform="translate(812 8) scale(.8)">${tree}</g>` : id === 'xeve' || id === 'xmas' ? `
   <defs><linearGradient id="fpN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1f4d"/><stop offset="1" stop-color="#2a5d9f"/></linearGradient></defs>
   <rect width="900" height="120" fill="url(#fpN)"/>${stars(34, 900, 84)}
   <circle cx="560" cy="40" r="46" fill="#fff6d6" opacity=".16"/><circle cx="560" cy="40" r="30" fill="#fff6d6"/><circle cx="551" cy="33" r="5" fill="#eadfb4"/><circle cx="568" cy="46" r="7" fill="#eadfb4"/>
@@ -97,7 +110,12 @@ export const bannerScene = (id: FestId): string => id === 'xeve' || id === 'xmas
   <g class="fp-char fp-hop"><g transform="translate(0 52) scale(.62)">${roo('party', '#ffd23f')}</g></g>`;
 
 /** A festive day's floor in the week, 150 x 144, drawn from the foot. */
-export const floorScene = (id: FestId): string => id === 'xeve' || id === 'xmas' ? `
+export const floorScene = (id: FestId): string => id === 'box' || id === 'hol' ? `
+  <defs><linearGradient id="fpF${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a93dd"/><stop offset="1" stop-color="#b9e8ff"/></linearGradient></defs>
+  <rect width="150" height="144" fill="url(#fpF${id})"/><circle cx="116" cy="34" r="18" fill="#ffd23f"/>
+  <path d="M0 112 q40 -10 80 -3 t70 -4 v40 H0z" fill="${id === 'box' ? '#46b35c' : '#f6d992'}"/>
+  <g transform="translate(20 86)" fill="#f6e7bd" stroke="#b9975a" stroke-width="1"><rect x="0" y="0" width="4" height="30"/><rect x="9" y="0" width="4" height="30"/><rect x="18" y="0" width="4" height="30"/></g><circle cx="60" cy="72" r="6" fill="#d62839"/>
+  <g class="fp-char" transform="translate(76 72) scale(.56)">${roo('red', '#ffd23f')}</g>` : id === 'xeve' || id === 'xmas' ? `
   <defs><linearGradient id="fpF${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${id === 'xeve' ? '#14306b' : '#0f5132'}"/><stop offset="1" stop-color="${id === 'xeve' ? '#3f77bd' : '#2f9e62'}"/></linearGradient></defs>
   <rect width="150" height="144" fill="url(#fpF${id})"/>${stars(16, 150, 90)}<path d="M0 124 q40 -12 80 -3 t70 -4 v30 H0z" fill="#fff"/>
   ${id === 'xeve' ? `<circle cx="116" cy="34" r="18" fill="#fff6d6"/><g transform="translate(14 32) scale(.78)">${tree}</g><g class="fp-char" transform="translate(76 78) scale(.56)">${roo('red')}</g>`
@@ -134,6 +152,9 @@ const TUNES: Record<TuneId, () => Voice[]> = {
   // "We Wish You a Merry Christmas" (traditional)
   xmas: () => play(seq('G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:3'), 0.34, { bells: true, bass: 'C4 F4 D4 G4 C4 F4 G4 C4', bar: 3, up: 1 }),
   // New Year's Eve: a small fanfare of our own, going up, with the first fireworks
+  // Boxing Day: "Deck the Halls" (traditional), twice through its first line; the holiday days: the opening of "Joy to the World" (traditional)
+  box: () => play(seq('G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2'), 0.3, { bells: true, bass: 'C4 C4 G4 C4 C4 C4 G4 C4' }),
+  hol: () => play(seq('C6:2 B5:1.5 A5:.5 G5:3 F5 E5:2 D5:2 C5:3 G5 A5:3 A5 B5:3 B5 C6:4'), 0.27, { bells: true, bass: 'C4 G4 C4 G4 F4 G4 C4' }),
   nye: () => [...play(seq('C5:.5 E5:.5 G5 C5:.5 E5:.5 G5 A5 G5 E5 G5:1 D5:.5 F5:.5 A5 D5:.5 F5:.5 A5 B5 A5 G5 B5 C6:.5 G5:.5 C6:.5 G5:.5 C6:4'), 0.26, { bass: 'C4 A4 D4 G4 C4 C4' }), ...rise(5.1, 0.4), ...boom(5.7, 0.5), ...rise(5.9, 0.3), ...boom(6.5, 0.45), ...boom(6.95, 0.35)],
   // "Auld Lang Syne" (traditional; Burns, 1788)
   nyd: () => [...play(seq('G4 C5:1.5 C5:.5 C5 E5 D5:1.5 C5:.5 D5 E5 C5:1.5 C5:.5 E5 G5 A5:3 A5 G5:1.5 E5:.5 E5 C5 D5:1.5 C5:.5 D5 E5 C5:1.5 A4:.5 A4 G4 C5:3'), 0.29, { bass: 'C4 G4 C4 F4 C4 G4 F4 C4', up: 1 }), ...boom(0.1, 0.4), ...boom(4.4, 0.3), ...boom(9.0, 0.4)],
