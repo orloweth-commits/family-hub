@@ -8,13 +8,13 @@ import { roo, sleigh } from '../partyart';
 
 const { PI, sin, cos, abs, min, max, sqrt, atan2, asin, acos, exp, round, floor, ceil, hypot } = Math;
 const TAU = PI * 2, RAD = PI / 180;
-type V3 = readonly [number, number, number];
-const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
-const smooth = (x: number): number => { const c = clamp(x); return c * c * (3 - 2 * c); };
+export type V3 = readonly [number, number, number];
+export const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
+export const smooth = (x: number): number => { const c = clamp(x); return c * c * (3 - 2 * c); };
 /** a difference of longitudes the short way round, -180 to 180 */
-const wrap = (d: number): number => ((d % 360) + 540) % 360 - 180;
-const vec = (lon: number, lat: number): V3 => { const c = cos(lat * RAD); return [c * cos(lon * RAD), c * sin(lon * RAD), sin(lat * RAD)]; };
-const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const wrap = (d: number): number => ((d % 360) + 540) % 360 - 180;
+export const vec = (lon: number, lat: number): V3 => { const c = cos(lat * RAD); return [c * cos(lon * RAD), c * sin(lon * RAD), sin(lat * RAD)]; };
+export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** along the great circle from a to b */
 const slerp = (a: V3, b: V3, f: number): V3 => {
   const th = acos(clamp(dot(a, b), -1, 1)); if (th < 1e-4) return a;
@@ -93,9 +93,9 @@ export const santaAt = (now: Date): SantaNow => {
 
 /* ---------------- the map ---------------- */
 /** land as lon, lat pairs; every edge is cut into short steps on the sphere when the act starts */
-const GREEN = '#86c96a', GREEN2 = '#74bd6b', EDGE = '#4c9a58', SAND = '#e8c277', RED = '#e3a05c', SNOW = '#f5fbff', SNOWE = '#bcd9ee', TUNDRA = '#b4dca6', SEA = '#2f8fd0';
+export const GREEN = '#86c96a', GREEN2 = '#74bd6b', EDGE = '#4c9a58', SAND = '#e8c277', RED = '#e3a05c', SNOW = '#f5fbff', SNOWE = '#bcd9ee', TUNDRA = '#b4dca6', SEA = '#2f8fd0';
 type Shape = readonly [fill: string, edge: string, shore: 0 | 1, ll: readonly number[]];
-const SHAPES: readonly Shape[] = [
+export const SHAPES: readonly Shape[] = [
   /* the sea ice round the North Pole */
   [SNOW, '', 0, [0, 81.5, 20, 82.5, 40, 82, 60, 82.5, 80, 81.5, 100, 80, 120, 78.5, 140, 77.5, 160, 75.5, 180, 74.5, -160, 74, -140, 74.5, -120, 76.5, -100, 79, -80, 81, -60, 83, -40, 84, -20, 82.5]],
   /* Europe and Asia */
@@ -153,11 +153,11 @@ const SHAPES: readonly Shape[] = [
   [SEA, '', 0, [-92, 46.8, -88.5, 48.6, -84.8, 47, -84.5, 46.2, -80.5, 45.8, -79.8, 44.2, -76.5, 44, -79, 43.3, -82.5, 41.6, -83, 43.2, -82.5, 45.2, -84.8, 45.8, -86.3, 43.8, -87.5, 41.8, -88, 44.5, -86.5, 46.2, -89, 46.8]],
 ];
 /** twinkling towns */
-const CITIES: readonly number[] = [115.9, -32, 138.6, -34.9, 145, -37.8, 151.2, -33.9, 153, -27.5, 130.8, -12.5, 133.9, -23.7, 145.8, -16.9, 122.2, -18, 147.3, -42.9, 174.8, -36.9, 174.8, -41.3, 172.6, -43.5, 178.4, -18.1, 147.2, -9.4, 139.7, 35.7, 135.5, 34.7, 127, 37.5, 116.4, 39.9, 121.5, 31.2, 114.2, 22.3, 121, 14.6, 103.8, 1.3, 106.8, -6.2, 100.5, 13.8, 77.2, 28.6, 72.9, 19.1, 88.4, 22.6, 67, 24.9, 55.3, 25.2, 51.4, 35.7, 37.6, 55.8, 29, 41, 31.2, 30, 36.8, -1.3, 28, -26.2, 18.4, -33.9, 3.4, 6.5, 12.5, 41.9, 2.3, 48.9, -0.1, 51.5, -3.7, 40.4, 13.4, 52.5, 18, 59.3, -21.9, 64.1, -74, 40.7, -79.4, 43.7, -87.6, 41.9, -80.2, 25.8, -95.4, 29.8, -99.1, 19.4, -105, 39.7, -118.2, 34, -122.4, 37.8, -123.1, 49.3, -149.9, 61.2, -157.9, 21.3, -77, -12, -74.1, 4.7, -46.6, -23.5, -43.2, -22.9, -58.4, -34.6, -70.7, -33.4];
+export const CITIES: readonly number[] = [115.9, -32, 138.6, -34.9, 145, -37.8, 151.2, -33.9, 153, -27.5, 130.8, -12.5, 133.9, -23.7, 145.8, -16.9, 122.2, -18, 147.3, -42.9, 174.8, -36.9, 174.8, -41.3, 172.6, -43.5, 178.4, -18.1, 147.2, -9.4, 139.7, 35.7, 135.5, 34.7, 127, 37.5, 116.4, 39.9, 121.5, 31.2, 114.2, 22.3, 121, 14.6, 103.8, 1.3, 106.8, -6.2, 100.5, 13.8, 77.2, 28.6, 72.9, 19.1, 88.4, 22.6, 67, 24.9, 55.3, 25.2, 51.4, 35.7, 37.6, 55.8, 29, 41, 31.2, 30, 36.8, -1.3, 28, -26.2, 18.4, -33.9, 3.4, 6.5, 12.5, 41.9, 2.3, 48.9, -0.1, 51.5, -3.7, 40.4, 13.4, 52.5, 18, 59.3, -21.9, 64.1, -74, 40.7, -79.4, 43.7, -87.6, 41.9, -80.2, 25.8, -95.4, 29.8, -99.1, 19.4, -105, 39.7, -118.2, 34, -122.4, 37.8, -123.1, 49.3, -149.9, 61.2, -157.9, 21.3, -77, -12, -74.1, 4.7, -46.6, -23.5, -43.2, -22.9, -58.4, -34.6, -70.7, -33.4];
 
-interface Land { v: Float32Array; fill: string; edge: string; shore: boolean; m: V3; big: boolean }
+export interface Land { v: Float32Array; fill: string; edge: string; shore: boolean; m: V3; big: boolean }
 /** cut every edge into steps of 2.5 degrees or less, as points on the unit sphere */
-const makeLand = (sh: Shape, big: boolean): Land => {
+export const makeLand = (sh: Shape, big: boolean): Land => {
   const ll = sh[3], n = ll.length / 2, out: number[] = []; let mx = 0, my = 0, mz = 0;
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, a = vec(ll[i * 2], ll[i * 2 + 1]), b = vec(ll[j * 2], ll[j * 2 + 1]);
@@ -172,7 +172,7 @@ const makeLand = (sh: Shape, big: boolean): Land => {
 };
 /** the outline as seen from the centre C (E to the right, N up). Points on the far side are pushed out past the limb, where the
  *  clip hides them. 0: all hidden; 1: fill it; 2: it wraps round the far side of the world, so fill what lies outside the path */
-const trace = (p: CanvasPath, L: Land, E: V3, N: V3, C: V3, R: number): 0 | 1 | 2 => {
+export const trace = (p: CanvasPath, L: Land, E: V3, N: V3, C: V3, R: number): 0 | 1 | 2 => {
   const v = L.v; let vis = false, on = false, px = 0, py = 0, fx = 0, fy = 0, wind = 0;
   for (let i = 0; i < v.length; i += 3) {
     const X = v[i], Y = v[i + 1], Z = v[i + 2];
@@ -188,7 +188,7 @@ const trace = (p: CanvasPath, L: Land, E: V3, N: V3, C: V3, R: number): 0 | 1 | 
 };
 
 /* ---------------- the act ---------------- */
-const HOME = { lon: 134, lat: -24 };
+export const HOME = { lon: 134, lat: -24 };
 type WithHome = Stage & { home?: { lon: number; lat: number } };
 const ROO_A = roo('antlers', '#2f9e62'), ROO_B = roo('antlers', '#ffd23f'), ROO_C = roo('red');
 /** the rig in its own units: the sleigh (200 wide) and three kangaroos in front, 437 long */
@@ -203,9 +203,9 @@ interface St {
 }
 const SH = 96;
 
-const geom = (s: Stage): { R: number; cx: number; cy: number } => (s.phone ? { R: s.w * 0.36, cx: s.w * 0.5, cy: s.h * 0.44 } : { R: min(s.w * 0.24, s.h * 0.3), cx: s.w * 0.5, cy: s.h * 0.47 });
+export const geom = (s: Stage): { R: number; cx: number; cy: number } => (s.phone ? { R: s.w * 0.36, cx: s.w * 0.5, cy: s.h * 0.44 } : { R: min(s.w * 0.24, s.h * 0.3), cx: s.w * 0.5, cy: s.h * 0.47 });
 /** a four-pointed twinkle */
-const spark = (g: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
+export const spark = (g: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
   g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
 };
 /** a wrapped present, its bottom middle at x, y */
@@ -214,9 +214,9 @@ const box = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
   g.beginPath(); g.arc(x - w * 0.14, y - h - w * 0.1, w * 0.13, 0, TAU); g.arc(x + w * 0.14, y - h - w * 0.1, w * 0.13, 0, TAU); g.fill();
 };
 
-const sheet = (px: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] => { const c = document.createElement('canvas'); c.width = c.height = px; return [c, c.getContext('2d')]; };
+export const sheet = (px: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] => { const c = document.createElement('canvas'); c.width = c.height = px; return [c, c.getContext('2d')]; };
 /** the parts that never turn, made once for a size: the glow and the sea behind (`bg`), the roundness, the shine and the rim in front (`fg`) */
-const still = (st: St, s: Stage, R: number): void => {
+export const still = (st: St, s: Stage, R: number): void => {
   const P = ceil(R * 1.5), k = s.k, px = ceil(P * 2 * s.dpr), [bg, b] = sheet(px), [fg, f] = sheet(px); st.bg = bg; st.fg = fg; st.sR = R;
   if (!b || !f) return;
   b.setTransform(s.dpr, 0, 0, s.dpr, 0, 0); b.translate(P, P);
