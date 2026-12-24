@@ -2,7 +2,8 @@ import type { Act, Stage } from './types';
 
 /* ------------------------------------------------------------------ *
  * Christmas Eve alone (days: ['xeve']): small surprises for the last evening before the day.
- * A plate left out and a quokka who cannot quite help itself; a letter that folds itself into a paper plane and flies to the star.
+ * A plate left out and a quokka who cannot quite help itself; a letter that folds itself into a paper plane and flies to the star;
+ * five stockings pegged on the wire of lights, one of them occupied; three kangaroos at sleigh practice; an elf with one small present.
  * A character is a puppet of separate drawings, each about its own joint (0, 0); one unit is one px at 1920 x 1080.
  * Every dice throw comes from the act's own seed (made in start), so nothing here calls Math.random while drawing.
  * ------------------------------------------------------------------ */
@@ -142,16 +143,17 @@ const CARROT = part('carrot', -42, -13, 68, 26, `<path d="M-19 -2 C-28 -11 -35 -
 /* ================================================================== *
  * 1. One for the quokka (a bottom corner of a page)
  *    Milk, three biscuits and a carrot wait on a low table. A quokka tiptoes past, smells them, turns back, takes ONE,
- *    bites, is sorry, and puts the half back before scampering off. Touch the plate: crumbs. Touch the quokka: it jumps.
+ *    bites, is sorry, and puts the half back before scampering off. Touch the plate: crumbs. Touch the glass: it rocks and
+ *    a few drops jump out. Touch the quokka: it jumps.
  * ================================================================== */
 const CO = { QS: 1.12, STOP: 212, IN0: 700, STEPS: 7, SMS: 330, TURN: 3250, SNIFF: 3700, PEEK: 4900, REACH: 5600, GRAB: 6100, BITE: 6950, SORRY: 8400, BACK: 9500, DOWN: 10150, GO: 10950, GSTEPS: 7, GMS: 200, FOLD: 13300, MS: 14000,
   /** the pose of the reach: lean and near arm */ RL: 0.42, RA: -1.62 } as const;
 /** where the top biscuit lies: exactly where the reaching paw comes down */
 const CO_PAW = qPaw(CO.RL, CO.RA), CO_CX = CO.STOP - CO_PAW[0] * CO.QS, CO_CY = CO_PAW[1] * CO.QS, CO_TX = CO_CX - 62, CO_TOP = CO_CY + 9;
-interface Ck { R: () => number; fx: Fx[]; prev: number; flip: boolean; hop: number; jig: number; qx: number }
+interface Ck { R: () => number; fx: Fx[]; prev: number; flip: boolean; hop: number; jig: number; milk: number; qx: number }
 const cookies = act<Ck>({
   id: 'ev-cookies', kind: 'xmas', days: ['xeve'], modes: ['page'], ms: CO.MS, weight: 1.3, phone: false,
-  start: (s) => { warm(s, [...QUOK_ALL, TABLE, MILK, PLATE, COOKIE, HALF, CARROT]); const seed = floor(Math.random() * 1e9); return { R: dice(seed), fx: [], prev: -1, flip: seed % 2 === 1, hop: -1, jig: -1e9, qx: -200 }; },
+  start: (s) => { warm(s, [...QUOK_ALL, TABLE, MILK, PLATE, COOKIE, HALF, CARROT]); const seed = floor(Math.random() * 1e9); return { R: dice(seed), fx: [], prev: -1, flip: seed % 2 === 1, hop: -1, jig: -1e9, milk: -1e9, qx: -200 }; },
   draw(s, t, st) {
     const g = s.g, dt = dtOf(s); ground(s, st.flip); const was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, R = st.R; st.prev = t;
     const { QS, STOP, IN0, STEPS, SMS, TURN, SNIFF, PEEK, REACH, GRAB, BITE, SORRY, BACK, DOWN, GO, GSTEPS, GMS, FOLD } = CO;
@@ -163,10 +165,10 @@ const cookies = act<Ck>({
       if (z <= 0.01) return;
       at(g, CO_TX, 0, 0, () => {
         put(s, TABLE, 0, dy);
-        at(g, -58, CO_TOP - 1, ring(t, 420, 0.02, 0.005) * 0.05, () => put(s, MILK), 1, 1 + ring(t, 420, 0.024, 0.006) * 0.05);
+        at(g, -58, CO_TOP - 1, ring(t, 420, 0.02, 0.005) * 0.05 + ring(t, st.milk, 0.028, 0.005) * 0.14, () => put(s, MILK), 1, 1 + ring(t, 420, 0.024, 0.006) * 0.05 + abs(ring(t, st.milk, 0.028, 0.006)) * 0.06);
         put(s, CARROT, 2, CO_TOP - 9 - abs(jig) * 3, 0.06 + ring(t, 520, 0.02, 0.006) * 0.12 + jig * 0.1);
         put(s, PLATE, 44, CO_TOP + 1);
-        put(s, COOKIE, 30, CO_TOP - 9 - abs(jig) * 5, -0.3 + jig * 0.3, 1, 0.56); put(s, COOKIE, 56, CO_TOP - 10 - abs(jig) * 7, 0.5 - jig * 0.3, 1, 0.56);
+        put(s, COOKIE, 25, CO_TOP - 9 - abs(jig) * 5, -0.3 + jig * 0.3, 1, 0.56); put(s, COOKIE, 45, CO_TOP - 10 - abs(jig) * 7, 0.5 - jig * 0.3, 1, 0.56);
         if (!held) { const pat = t >= DOWN ? abs(ring(t, DOWN, 0.03, 0.01)) * 0.25 : 0; put(s, bitten ? HALF : COOKIE, 62, CO_CY - abs(jig) * 9, (bitten ? 0.25 : 0.15) + jig * 0.4, 1 + pat, 0.6 - pat * 0.5); }
       }, z, z);
       if (t > 500 && t < 1500) { g.fillStyle = '#fff'; g.globalAlpha = hump(seg(t, 500, 1300)); twinkle(g, CO_TX - 66, CO_TOP - 44, 9 * hump(seg(t, 500, 1300))); g.globalAlpha = 1; }
@@ -179,8 +181,8 @@ const cookies = act<Ck>({
     if (t >= GO) { qx = mix(STOP, -96, (wo + ou) / GSTEPS); ph = PI * (wo + ou); step = walkOut < GSTEPS ? 1.5 : 0; }
     st.qx = qx;
     const sneaking = step > 0 && t < GO, tip = sneaking ? hump((walkIn - wi) / 0.78) : 0;
-    let lean = sneaking ? -0.1 + 0.05 * tip : 0, armN = sneaking ? -1.05 + 0.3 * sin(ph) : 0.12, armF = sneaking ? -1.25 - 0.3 * sin(ph) : -0.1, head = 0, mouth = 0.1, happy = false, look = sneaking ? sin(t / 300) : 0.3, ear = 0, brow = 0, open: number | undefined, sq = 0, hatR = sneaking ? -tip * 0.12 : 0;
-    let [qy, hsq] = hop(t, st.hop); sq += hsq; qy -= tip * 5;
+    let lean = sneaking ? -0.14 + 0.07 * tip : 0, armN = sneaking ? -1.05 + 0.3 * sin(ph) : 0.12, armF = sneaking ? -1.25 - 0.3 * sin(ph) : -0.1, head = 0, mouth = 0.1, happy = false, look = sneaking ? sin(t / 300) : 0.3, ear = 0, brow = 0, open: number | undefined, sq = 0, hatR = sneaking ? -tip * 0.12 : 0;
+    let [qy, hsq] = hop(t, st.hop); sq += hsq; qy -= tip * 8; if (sneaking) sq -= tip * 0.05;
     /* the smell reaches it as it passes: a look back over the shoulder, then it stops dead */
     const whiff = hold(t, IN0 + SMS * 4.3, IN0 + SMS * 5, TURN, TURN + 200); if (whiff > 0) { head += -0.16 * whiff; look = mix(look, -1, whiff); ear -= 0.8 * whiff; }
     if (t >= IN0 + SMS * STEPS && t < GO) {
@@ -225,7 +227,8 @@ const cookies = act<Ck>({
   tap(s, x, y, t, st) {
     const [fx0, fy0] = toFloor(s, x, y, st.flip); if (t > CO.FOLD) return false;
     if (near(fx0, fy0, st.qx, -58 * CO.QS, 68) && t > CO.IN0 && t < CO.GO + CO.GSTEPS * CO.GMS) { st.hop = t; fx(st.fx, st.R, SPARK, st.qx, -110 * CO.QS, 6, 170, GOLD, { life: 0.6, r: 6 }); s.sound('pop'); return true; }
-    if (near(fx0, fy0, CO_TX + 30, CO_TOP - 8, 74) || near(fx0, fy0, CO_TX - 50, CO_TOP - 20, 50)) {
+    if (near(fx0, fy0, CO_TX - 58, CO_TOP - 24, 40)) { st.milk = t; fx(st.fx, st.R, CRUMB, CO_TX - 58, CO_TOP - 46, 6, 150, MIST, { fan: 0.7, life: 0.9, r: 2.6 }); s.sound('pop'); return true; }
+    if (near(fx0, fy0, CO_TX + 30, CO_TOP - 8, 74)) {
       st.jig = t; fx(st.fx, st.R, CRUMB, CO_TX + 46, CO_TOP - 12, 12, 210, BISCUIT, { fan: 1.2, life: 1.4, r: 2.6 }); s.sound('pop');
       if (t > CO.IN0 + CO.SMS * CO.STEPS && t < CO.GO && !(t > CO.GRAB - 500 && t < CO.BITE + 300)) st.hop = t;
       return true;
@@ -293,7 +296,7 @@ const letter = act<Pl>({
     g.globalAlpha = 1;
     /* ---- the letter, then the plane ---- */
     if (t < OPEN + 120) {
-      const pop = boing(t, 60, 0.014, 0.006), c1 = io(seg(t, F1, F1 + 420)), c2 = io(seg(t, F1 + 170, F1 + 590)), half = io(seg(t, F2, F2 + 520)), wig = ring(t, st.wig, 0.03, 0.006) * 0.25;
+      const pop = boing(t, 60, 0.013, 0.008), c1 = io(seg(t, F1, F1 + 420)), c2 = io(seg(t, F1 + 170, F1 + 590)), half = io(seg(t, F2, F2 + 520)), wig = ring(t, st.wig, 0.03, 0.006) * 0.25;
       const a = 1 - seg(t, OPEN, OPEN + 120); g.globalAlpha = a;
       at(g, 0, -6 * hump(seg(t, F2, F2 + 520)) + sin(t / 400) * 2 * (1 - half), mix(-0.5, 0.06, outE(seg(t, 0, 500))) + sin(t / 520) * 0.04 * (1 - half) + wig + (PI / 2 - 0.06) * half, () => sheet(g, c1, c2, 1 - seg(half, 0.1, 0.5)), PL.LZ * pop * mix(1, 0.07, half), PL.LZ * pop * mix(1, 0.86, half));
       g.globalAlpha = 1;
@@ -330,7 +333,7 @@ const SOCKS: readonly Part[] = [
   sock('4', '#f2b632', '#a8720c', `<path d="M0 36 C-12 28 -6.500 19 0 25.500 C6.500 19 12 28 0 36Z" fill="#e63946"/><circle cx="8" cy="51" r="2.300" fill="#e63946"/><circle cx="-3" cy="46" r="1.800" fill="#e63946"/>`),
 ];
 const PEG = part('peg', -6, -11, 12, 24, `<rect x="-4" y="-9" width="8" height="20" rx="2.500" fill="#e0b97e" stroke="#8a5a2b" stroke-width="1.400"/><path d="M-4 0 H4" stroke="#8a5a2b" stroke-width="1.600"/><path d="M-1.500 -6 V-2.500" stroke="#f8e2b8" stroke-width="1.600" stroke-linecap="round"/>`);
-const POSS = part('poss', -28, -30, 56, 48, `<circle cx="-15" cy="-15" r="8.500" fill="#8d8a96" stroke="#4d4a55" stroke-width="1.500"/><circle cx="-15" cy="-14" r="4.800" fill="#f2b6b0"/><circle cx="15" cy="-15" r="8.500" fill="#8d8a96" stroke="#4d4a55" stroke-width="1.500"/><circle cx="15" cy="-14" r="4.800" fill="#f2b6b0"/><ellipse cx="0" cy="0" rx="18" ry="15.500" fill="#9d9aa6" stroke="#4d4a55" stroke-width="1.500"/><ellipse cx="0" cy="5" rx="11.500" ry="9" fill="#e4e1e6"/><ellipse cx="0" cy="6" rx="3.600" ry="2.600" fill="#e98a8a"/><path d="M-6 -11 C-3 -13 3 -13 6 -11" stroke="#b4b1bc" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+const POSS = part('poss', -30, -34, 60, 52, `<path d="M-15 -8 C-26 -13 -28 -25 -23 -31 C-14 -29 -7 -21 -7 -12Z" fill="#8d8a96" stroke="#4d4a55" stroke-width="1.500" stroke-linejoin="round"/><path d="M-15.500 -12 C-22 -16 -23.500 -22 -21.500 -26.500 C-16 -24 -12 -19 -11.500 -13.500Z" fill="#f2b6b0"/><path d="M15 -8 C26 -13 28 -25 23 -31 C14 -29 7 -21 7 -12Z" fill="#8d8a96" stroke="#4d4a55" stroke-width="1.500" stroke-linejoin="round"/><path d="M15.500 -12 C22 -16 23.500 -22 21.500 -26.500 C16 -24 12 -19 11.500 -13.500Z" fill="#f2b6b0"/><ellipse cx="0" cy="0" rx="18" ry="15.500" fill="#a3a0ac" stroke="#4d4a55" stroke-width="1.500"/><path d="M-3.500 -15 C-2 -9 2 -9 3.500 -15" fill="#77747f"/><ellipse cx="-7.500" cy="-1.500" rx="6.600" ry="6.200" fill="#efedf1"/><ellipse cx="7.500" cy="-1.500" rx="6.600" ry="6.200" fill="#efedf1"/><ellipse cx="0" cy="7" rx="9" ry="7" fill="#efedf1"/><ellipse cx="0" cy="6" rx="3.400" ry="2.500" fill="#e98a8a"/>`);
 const SK = { GAP: 104, CT: 30, IN0: 300, INS: 400, WR: 5200, TAIL: 6100, TIN: 8500, PEEK: 9300, DUCK: 10700, OUT: 11400, OUTS: 170, MS: 13000 } as const;
 interface Sk { prev: number; P: number; tap: number[]; peek: number; xs: number[]; ys: number[] }
 /** how far the wire of lights hangs below the top at x (screen px): the same loops as the lights themselves */
@@ -349,6 +352,7 @@ const stockings = act<Sk>({
       const T = IN0 + i * INS, L = OUT + i * OUTS; if (t < T) continue; const go = inE(seg(t, L + 160, L + 540)); if (go >= 1) continue;
       const come = outE(seg(t, T, T + 360)), yoff = -125 * (1 - come) + 7 * hump(seg(t, L, L + 230)) - 135 * go, land = ring(t, T + 330, 0.03, 0.009);
       let ang = 0.42 * ring(t, T + 300, 0.0105, 0.0021) + 0.5 * ring(t, st.tap[i], 0.0105, 0.0024) + 0.045 * sin(t / 640 - i * 0.9) * seg(t, T + 500, T + 1700) + 0.1 * hump(seg(t, L, L + 230)) * (i % 2 ? 1 : -1);
+      for (let j = i + 1; j < 5; j++) ang += (0.07 / (j - i)) * ring(t, IN0 + j * INS + 340, 0.0105, 0.003);
       let sx = 1 - land * 0.07, sy = 1 + land * 0.11, pk = 0, tail = 0;
       if (i === st.P) {
         const tp = st.peek, w = hold(t, WR, WR + 200, TAIL + 100, TAIL + 350) + hold(t, TIN - 100, TIN + 150, PEEK - 250, PEEK) * 0.8 + hold(t, DUCK, DUCK + 150, DUCK + 500, DUCK + 800) * 0.7 + hold(t, tp, tp + 80, tp + 200, tp + 420) * 0.8;
@@ -499,6 +503,82 @@ const practice = act<Pr>({
   },
 });
 
-export const ACTS: Act<any>[] = [cookies, letter, stockings];
-/* practice: on the bench, not yet listed */
-void practice;
+/* ================================================================== *
+ * 5. Not until morning (the bottom edge, right of the middle: a page, or over a picture)
+ *    A hat's tip, then two eyes, then an elf looks over the bottom edge, lifts a small present onto it, slides it along,
+ *    pats it, puts a finger to his lips and ducks. The present gives one shake by itself, and a hand takes it back down.
+ *    Touch him: he ducks and his hat is left sitting on the edge. Touch the present: it rattles.
+ * ================================================================== */
+const SK1 = '#f7c9a4', SK2 = '#b8794f', EG = '#1fae6a', EGD = '#0d7444';
+const E_BODY = part('ebody', -40, -2, 80, 70, `<path d="M-35 66 C-35 24 -21 6 0 6 C21 6 35 24 35 66Z" fill="${EG}" stroke="${EGD}" stroke-width="1.800"/><path d="M-20 9 L-11 23 L0 12 L11 23 L20 9 C9 2 -9 2 -20 9Z" fill="#e63946" stroke="#9c1f2b" stroke-width="1.600" stroke-linejoin="round"/><circle cx="0" cy="36" r="3.600" fill="#ffd23f" stroke="#a8720c" stroke-width="1.200"/><circle cx="0" cy="52" r="3.600" fill="#ffd23f" stroke="#a8720c" stroke-width="1.200"/>`);
+const E_HEAD = part('ehead', -48, -36, 96, 62, `<path d="M-25 -9 C-37 -20 -44 -21 -46 -18 C-43 -6 -36 1 -25 3Z" fill="${SK1}" stroke="${SK2}" stroke-width="1.600" stroke-linejoin="round"/><path d="M25 -9 C37 -20 44 -21 46 -18 C43 -6 36 1 25 3Z" fill="${SK1}" stroke="${SK2}" stroke-width="1.600" stroke-linejoin="round"/><path d="M-29 -11 C-36 -15 -40 -16 -42 -15" stroke="#eaa989" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M29 -11 C36 -15 40 -16 42 -15" stroke="#eaa989" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-5" rx="28" ry="26" fill="${SK1}" stroke="${SK2}" stroke-width="1.600"/><path d="M-22 -19 C-14 -13 -6 -22 0 -15 C6 -22 14 -13 22 -19 L20 -30 L-20 -30Z" fill="#c8763a"/><circle cx="-17" cy="5" r="6" fill="#ff8f7a" opacity=".5"/><circle cx="17" cy="5" r="6" fill="#ff8f7a" opacity=".5"/><ellipse cx="0" cy="1" rx="4.400" ry="3.600" fill="#f0a57f"/>`);
+const E_HAT = part('ehat', -36, -64, 72, 56, `<path d="M-28 -18 C-25 -40 -11 -56 10 -60 C13 -48 21 -34 28 -18 C12 -26 -12 -26 -28 -18Z" fill="${EG}" stroke="${EGD}" stroke-width="1.800" stroke-linejoin="round"/><path d="M-17 -34 C-12 -44 -4 -51 4 -54" stroke="#55d596" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-31 -20 C-15 -29 15 -29 31 -20 L32 -10 C15 -19 -15 -19 -32 -10Z" fill="#e63946" stroke="#9c1f2b" stroke-width="1.600" stroke-linejoin="round"/><path d="M-22 -19 l5 5 5 -7 6 6 6 -6 6 6 6 -7 5 6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`);
+const E_TIP = part('etip', -8, -12, 40, 34, `<path d="M-3 6 C3 -8 20 -9 26 4 C28 9 24 13 20 11 C15 3 7 3 3 10Z" fill="${EG}" stroke="${EGD}" stroke-width="1.800" stroke-linejoin="round"/><circle cx="23" cy="13" r="6" fill="#ffd23f" stroke="#a8720c" stroke-width="1.400"/><path d="M19 14 H27" stroke="#a8720c" stroke-width="1.400" stroke-linecap="round"/><circle cx="21.500" cy="10.500" r="1.500" fill="#fff8d6"/>`);
+const E_HAND = part('ehand', -11, -11, 22, 22, `<circle r="8.500" fill="${SK1}" stroke="${SK2}" stroke-width="1.600"/><path d="M-5 -3 C-2 -6 3 -6 6 -3" stroke="#fde3cc" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+const E_SHH = part('eshh', -11, -30, 22, 42, `<rect x="-3.600" y="-23" width="7.200" height="20" rx="3.600" fill="${SK1}" stroke="${SK2}" stroke-width="1.600"/><circle r="8.500" fill="${SK1}" stroke="${SK2}" stroke-width="1.600"/><path d="M-3.500 -1 h7 M-2.500 3.500 h5" stroke="${SK2}" stroke-width="1.300" stroke-linecap="round"/>`);
+const E_CUFF = part('ecuff', -10, -4, 20, 50, `<rect x="-7" y="4" width="14" height="42" rx="4" fill="${EG}" stroke="${EGD}" stroke-width="1.600"/><rect x="-9" y="-2" width="18" height="9" rx="4" fill="#fff" stroke="#b3c1d1" stroke-width="1.300"/>`);
+const GIFT = part('gift', -28, -56, 56, 58, `<rect x="-20" y="-33" width="40" height="33" rx="3" fill="#e63946" stroke="#9c1f2b" stroke-width="1.600"/><g fill="#fff" opacity=".85"><circle cx="-13" cy="-22" r="1.800"/><circle cx="-12" cy="-8" r="1.800"/><circle cx="12" cy="-22" r="1.800"/><circle cx="13" cy="-8" r="1.800"/><circle cx="-8" cy="-15" r="1.500"/><circle cx="9" cy="-15" r="1.500"/></g><rect x="-4.500" y="-33" width="9" height="33" fill="#ffd23f" stroke="#a8720c" stroke-width="1.200"/><rect x="-23" y="-39" width="46" height="10" rx="3" fill="#f25562" stroke="#9c1f2b" stroke-width="1.600"/><rect x="-4.500" y="-39" width="9" height="10" fill="#ffd23f" stroke="#a8720c" stroke-width="1.200"/><path d="M0 -39 C-6 -54 -22 -52 -19 -43 C-17 -38 -8 -38 0 -39Z M0 -39 C6 -54 22 -52 19 -43 C17 -38 8 -38 0 -39Z" fill="#ffd23f" stroke="#a8720c" stroke-width="1.400" stroke-linejoin="round"/><circle cx="0" cy="-40" r="3.600" fill="#ffbf1f" stroke="#a8720c" stroke-width="1.200"/>`);
+const ELF_ALL: readonly Part[] = [E_BODY, E_HEAD, E_HAT, E_TIP, E_HAND, E_SHH, E_CUFF, GIFT];
+const EL = { PEEK: 300, EYES: 1150, UP: 1950, GIFT: 2600, SLIDE: 3150, PAT: 3750, SHH: 4400, DUCK: 6000, SHAKE: 7200, TAKE: 8300, MS: 9600, Z: 1.12 } as const;
+interface El { R: () => number; fx: Fx[]; prev: number; duck: number; rat: number; x: number; gx: number; gy: number; hy: number }
+const elf = act<El>({
+  id: 'ev-elf', kind: 'xmas', days: ['xeve'], modes: ['page', 'art'], ms: EL.MS, phone: false,
+  start: (s) => { warm(s, ELF_ALL); return { R: dice(floor(Math.random() * 1e9)), fx: [], prev: -1, duck: -1e9, rat: -1e9, x: (s.w / s.k) * 0.785, gx: 0, gy: 99, hy: 99 }; },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s); ground(s, false, 0); const was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, R = st.R; st.prev = t;
+    const { PEEK, EYES, UP, GIFT: GT, SLIDE, PAT, SHH, DUCK, SHAKE, TAKE, Z } = EL, X = st.x, tp = st.duck;
+    /* ---- how far up he is: the tip, the eyes, the shoulders; and down again ---- */
+    const r1 = io(seg(t, PEEK, PEEK + 520)), r2 = over(seg(t, EYES, EYES + 380)), r3 = over(seg(t, UP, UP + 420)), anti = hump(seg(t, DUCK, DUCK + 220)), down = inE(seg(t, DUCK + 180, DUCK + 540));
+    const dk = hold(t, tp, tp + 130, tp + 950, tp + 1350), hy0 = mix(mix(mix(mix(92, 44, r1), -8, r2), -58, r3) - 9 * anti, 96, down), hy = hy0 + 150 * dk;
+    const hatY = min(hy, max(17, hy0)) - (dk > 0 ? 14 * hump(seg(t, tp + 60, tp + 400)) : 0), hatR = dk > 0 ? ring(t, tp + 130, 0.024, 0.004) * 0.22 * dk : 0;
+    const tipR = ring(t, PEEK + 520, 0.02, 0.004) * 0.5 + ring(t, EYES + 380, 0.02, 0.005) * 0.45 + ring(t, UP + 420, 0.02, 0.005) * 0.45 + ring(t, tp + 130, 0.022, 0.004) * 0.8 + sin(t / 420) * 0.05 - 0.5 * down;
+    st.hy = hy;
+    /* ---- the present ---- */
+    const gr = over(seg(t, GT, GT + 420)), gd = inE(seg(t, TAKE + 430, TAKE + 800)), [jy, jsq] = hop(t, SHAKE, 360, 20), pu = seg(t, PAT, PAT + 460), pat = pu > 0 && pu < 1 ? abs(sin(pu * TAU)) : 0;
+    const gx = X + 56 + 54 * outE(seg(t, SLIDE, SLIDE + 480)), gy = mix(74, 0, gr) + jy - 6 * hump(seg(t, TAKE + 300, TAKE + 430)) + 84 * gd;
+    const gRot = ring(t, SLIDE + 400, 0.03, 0.007) * 0.09 + ring(t, SHAKE, 0.045, 0.006) * 0.13 + ring(t, st.rat, 0.045, 0.005) * 0.17 - 0.12 * (1 - gr);
+    st.gx = gx; st.gy = t >= GT + 250 && t < TAKE + 430 ? gy : 99;
+    if (on(GT + 380)) s.sound('pop'); if (on(SHAKE)) { s.sound('jingle'); fx(F, R, SPARK, gx, -50, 7, 170, GOLD, { life: 0.7, r: 6 }); }
+    /* ---- him ---- */
+    if (hy < 95 || hatY < 95) {
+      const lookAt = sin(seg(t, EYES + 250, UP) * TAU) * (t < UP ? 1 : 0) + hold(t, GT - 200, GT + 100, SHH - 150, SHH + 150), tilt = 0.05 * sin(t / 760) + 0.09 * hold(t, GT, GT + 300, SHH - 200, SHH + 100) - 0.06 * hold(t, SHH + 200, SHH + 500, DUCK - 300, DUCK);
+      const shy = hold(t, SHH + 250, SHH + 450, DUCK - 450, DUCK - 250), wink = t > SHH + 800 && t < SHH + 1080 ? 0.1 : 1;
+      if (hy < 60) at(g, X, hy + 14 * Z, tilt * 0.4, () => put(s, E_BODY), Z);
+      if (hy < 95) at(g, X, hy, tilt, () => {
+        put(s, E_HEAD); const bl = dk > 0.05 ? 1.3 : blink(t, 4);
+        eye(g, -10 + lookAt * 1.8, -8, 4.4, bl, 0.3 + lookAt * 0.3); eye(g, 10 + lookAt * 1.8, -8, 4.4, bl * wink, 0.3 + lookAt * 0.3);
+        if (shy > 0.5) { g.fillStyle = '#7a1f2b'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, 11, 3.2, 3.6, 0, 0, TAU); g.fill(); g.stroke(); } else smile(g, 0, 9, 15, dk > 0.05 ? 0.7 : 0.25 * r3);
+      }, Z);
+      at(g, X, hatY, tilt + hatR, () => { put(s, E_TIP, 9, -57, tipR); put(s, E_HAT); }, Z);
+    }
+    /* ---- his hands, and the present between them ---- */
+    const ha = over(seg(t, EYES - 80, EYES + 260)), rest = 9 - 13 * ha + 80 * down + 70 * dk, hid = hy > 70 && t > DUCK;
+    if (!hid && ha > 0.02) { put(s, E_CUFF, X - 41, rest + 3, 0, Z); put(s, E_HAND, X - 41, rest, 0, Z); }
+    let hx = X + 41, hh = rest, shh = false, busy = false;
+    if (t >= GT - 320 && t < DUCK - 150) {
+      hh = mix(rest, 40, io(seg(t, GT - 320, GT - 60)));
+      if (t >= GT) { hx = gx - 25; hh = gy - 24; busy = true; }
+      if (t >= PAT) { const k1 = io(seg(t, PAT, PAT + 130)); hx = mix(gx - 25, gx - 3, k1); hh = mix(-24, -52 - 13 * pat, k1); }
+      if (t >= PAT + 460) { const u2 = io(seg(t, PAT + 460, SHH + 220)); hx = mix(gx - 3, X + 2, u2); hh = mix(-52, hy + 31 * Z, u2) - 22 * hump(u2); shh = u2 > 0.6; }
+      if (t >= DUCK - 480) { const u3 = io(seg(t, DUCK - 480, DUCK - 180)); hx = mix(X + 2, X + 41, u3); hh = mix(hy + 31 * Z, rest, u3); shh = u3 < 0.35; }
+      hh += 70 * dk;
+    }
+    if (st.gy < 98 || (t >= GT && t < GT + 250) || (t >= TAKE + 430 && gd < 1)) { if (gy < 20) shade(g, gx, 26, 0, 0.1); at(g, gx, gy, gRot, () => put(s, GIFT), 1 + 0.07 * pat + jsq, 1 - 0.09 * pat - jsq); }
+    if (!hid && ha > 0.02) {
+      /* the sleeve runs from the hand back to his shoulder */
+      const sx = X + 27 * Z, sy = hy + 36 * Z, far = Math.hypot(sx - hx, sy - hh), u = busy ? seg(t, GT, GT + 200) * (1 - seg(t, DUCK - 300, DUCK - 180)) : 0;
+      put(s, E_CUFF, hx, hh + 3 * (1 - u), u * atan2(-(sx - hx), sy - hh), Z, Z * mix(1, cl(far / 46 / Z, 0.5, 2.2), u)); put(s, shh ? E_SHH : E_HAND, hx, hh, 0, Z);
+    }
+    /* the hand that takes it back */
+    if (t >= TAKE && gd < 1) { const tu = over(seg(t, TAKE, TAKE + 300)), ty = mix(50, -24, tu) + 84 * gd - 6 * hump(seg(t, TAKE + 300, TAKE + 430)); put(s, E_CUFF, gx - 26, ty + 3, -0.5, Z); put(s, E_HAND, gx - 26, ty, 0, Z); }
+    drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    const [tx, ty] = toFloor(s, x, y, false, 0);
+    if (st.gy < 98 && near(tx, ty, st.gx, st.gy - 24, 50)) { st.rat = t; fx(st.fx, st.R, SPARK, st.gx, st.gy - 48, 7, 180, GOLD, { life: 0.7, r: 6 }); s.sound('jingle'); return true; }
+    if (t > EL.EYES && t < EL.DUCK && t - st.duck > 1500 && near(tx, ty, st.x, st.hy - 14, 76)) { st.duck = t; fx(st.fx, st.R, SPARK, st.x, st.hy - 40, 6, 170, GOLD, { life: 0.6, r: 6 }); s.sound('pop'); return true; }
+    return false;
+  },
+});
+
+export const ACTS: Act<any>[] = [cookies, letter, stockings, practice, elf];
