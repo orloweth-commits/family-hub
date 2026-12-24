@@ -295,7 +295,7 @@ await page.locator('fh-settings [data-act="night-setup"]').click(); await page.w
     'calendar.riley': { events: [ev('Physio for a sore knee'), ev('See Dr Lee'), ev('Swimming lesson')] }
   };
   const states = Object.fromEntries(['family', 'riley', 'charlie', 'max', 'alex', 'sam'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n[0].toUpperCase() + n.slice(1) } }]));
-  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: when, states, responses: { rec: { [list]: { items: [] } }, rec2: { [list]: { items: [] } }, cal } }] }), encoding: 'utf8' });
+  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items: [] } }, rec2: { [list]: { items: [] } }, cal } }] }), encoding: 'utf8' });
   let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
   const why = r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 200) : '');
   const sent = (r?.asked ?? []).find((a) => a.action === 'ai_task.generate_data')?.data?.instructions ?? '', read = (r?.asked ?? []).find((a) => a.action === 'calendar.get_events')?.target?.entity_id ?? [];
@@ -476,7 +476,7 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   const at = (h, d = '10') => `2026-11-${d}T${h}:00+08:00`;
   const states = Object.fromEntries(['family', 'riley', 'charlie', 'max'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n } }]));
   const night = (sdesc, extra = [], when = at('02:00')) => { const items = [{ uid: 's', summary: '_settings', description: JSON.stringify(sdesc) }, ...extra];
-    const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items } }, rec2: { [list]: { items } }, cal: {} } }] }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: when, states, responses: { rec: { [list]: { items } }, rec2: { [list]: { items } }, cal: {} } }] }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
     const asked = r?.asked ?? [], plan = asked.find((a) => a.action === 'ai_task.generate_data')?.data ?? {};
     return { err: r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 160) : ''), paints: asked.filter((a) => a.action === 'ai_task.generate_image').length, words: String(plan.instructions ?? ''), lines: asked.filter((a) => a.action === 'todo.add_item').map((a) => a.data?.description ?? ''), fields: Object.keys(plan.structure ?? {}).filter((k) => /^scene/.test(k)).length, stopped: /limit/i.test(String(r?.stopped ?? '')) }; };
