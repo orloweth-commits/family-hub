@@ -14,7 +14,10 @@ import { ACTS as XDAY_ACTS } from './acts/xday';
 import { ACTS as XSAVER_ACTS } from './acts/xsaver';
 import { ACTS as FINALE2_ACTS } from './acts/finale2';
 import { ACTS as HIDE_ACTS } from './acts/hide';
+import { ACTS as NYE_ACTS } from './acts/nye';
+import { ACTS as NYD_ACTS } from './acts/nyd';
 import { TRACKER, santaAt } from './acts/tracker';
+import { NYGLOBE, yearAt } from './acts/newyear';
 
 /* ------------------------------------------------------------------ *
  * Christmas Eve, Christmas Day, New Year's Eve and New Year's Day (the owner, 24 Dec 2026): "a big celebration on the planner and all over
@@ -68,6 +71,8 @@ export const festSub = (f: Fest, now: Date): string => {
   if (f.id === 'hol') { const n = 32 - now.getDate(); return `${n} sleeps until the New Year!`; }
   if (f.id === 'nyd') return `Hello, ${now.getFullYear()}!`;
   const mins = Math.ceil((new Date(now.getFullYear() + 1, 0, 1).getTime() - now.getTime()) / 60_000), h = Math.floor(mins / 60), y = now.getFullYear() + 1;
+  // (0.39.14) once the new year has begun somewhere, the banner says where it has got to, until the last hour and a half here
+  if (mins > 90) { const ya = yearAt(now); if (ya.phase === 'rolling') return ya.line; }
   return mins <= 90 ? `${mins} ${mins === 1 ? 'minute' : 'minutes'} to ${y}!` : `${mins % 60 >= 30 ? h + 1 : h} hours to ${y}!`;
 };
 /** The night Santa comes, from the dark of Christmas Eve to 5 am: over the night's dimmed picture, a slow, faint snow and now and then a sleigh far off */
@@ -154,17 +159,22 @@ const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyAct = Act<any>;
 interface Playing { act: AnyAct; st: unknown; t0: number }
-const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS];
+const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS, ...NYE_ACTS, ...NYD_ACTS];
 /** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
 const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false,
   // (0.39.13) a touch reaches it only on a screen locked to the screensaver: it spins where it stands
   tap: (s: Stage, x: number, y: number, age: number, st: unknown): boolean => { const z = 0.44 * miniScale; if (z < 0.2) return false; return !!(TRACKER as AnyAct).tap?.(s, (x - (s.w * 0.875 - s.w * 0.5 * z)) / z, (y - (s.h * 0.43 - s.h * 0.47 * z)) / z, age, st); },
   draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } };
+/** (0.39.14) New Year's own small globe on the screensaver, left of the clock tower: midnight on its way round the world */
+const NYMINI: AnyAct = { ...(NYGLOBE as AnyAct), id: 'sv-year', modes: ['art'], phone: false,
+  // a touch reaches it only on a screen locked to the screensaver: it spins where it stands
+  tap: (s: Stage, x: number, y: number, age: number, st: unknown): boolean => { const z = 0.4 * miniScale; if (z < 0.2) return false; return !!(NYGLOBE as AnyAct).tap?.(s, (x - (s.w * 0.775 - s.w * 0.5 * z)) / z, (y - (s.h * 0.42 - s.h * 0.47 * z)) / z, age, st); },
+  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.4 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.775 - s.w * 0.5 * z, s.h * 0.42 - s.h * 0.47 * z); g.scale(z, z); (NYGLOBE as AnyAct).draw(s, age, st); g.restore(); } };
 /** acts that darken the picture behind them are left out: the artwork is dimmed only at night (the owner, 24 Dec). None now: the two that
  *  laid a veil over it (the aurora and the midnight fireworks) were reworked for 0.39.5 to add light only */
 const VEILED = new Set<string>();
 /** performances that play where the little globe sits: it shrinks out of their way and comes back after */
-const NEAR_GLOBE = new Set(['sv-santa', 'sv-elves', 'sv-aurora', 'sv-frost']);
+const NEAR_GLOBE = new Set(['sv-santa', 'sv-elves', 'sv-aurora', 'sv-frost', 'ne-lift']);
 let miniScale = 1;
 /** acts with Santa, his elves or his sleigh in them: for Christmas Eve and Christmas Day only (he is home at the North Pole after that) */
 /** (0.39.11) acts that hang in the header's gap, right of centre, without looking for a clear place themselves: they wait while a chip of the page's own is there */
@@ -176,6 +186,8 @@ const INTER_FIRST: [number, number] = [100_000, 200_000], INTER_GAP: [number, nu
 /** the Christmas Eve show is where Santa is, on a globe: how long it stays by itself, and after a touch on the globe; the longest another show runs */
 /** the centre piece that opens the day when the first show is before noon */
 const MORNING_FIRST: Partial<Record<string, string>> = { xmas: 'fin-morning', nyd: 'fin-sunrise' };
+/** the children's countdowns on New Year's Eve are for places whose midnight is from 6 pm to 9 pm here */
+const KID_FROM_H = 18, KID_TO_H = 21;
 const GLOBE_MS = 45_000, GLOBE_MORE_MS = 20_000, SHOW_MAX_MS = 21_000, SLOW_MS = 30, HEADS_MS = 240, CAPS_MS = 420;
 const santaHat = (g: CanvasRenderingContext2D): void => {
   g.fillStyle = '#e02b41'; g.beginPath(); g.moveTo(-14, 8); g.quadraticCurveTo(-9, -14, 5, -15); g.quadraticCurveTo(15, -14, 18, -1); g.quadraticCurveTo(13, -7, 8, -6); g.quadraticCurveTo(13, 1, 13, 8); g.closePath(); g.fill();
@@ -226,6 +238,7 @@ export class FhParty extends LitElement {
     .count b { font-family: var(--font-display, sans-serif); font-size: min(46vw, 62vh); line-height: .9; font-weight: 800; color: #ffd23f; font-variant-numeric: tabular-nums; animation: fpbeat var(--m-5, 900ms) ease-out both; }
     .count[data-early] { background: none; justify-content: flex-start; padding-top: 14vh; } .count[data-early] b { font-size: min(16vw, 20vh); text-shadow: 0 4px 0 #2a1570, 0 0 18px rgba(42,21,112,.9); }
     .count span { font-size: min(4.6vw, 7vh); font-weight: 800; text-shadow: 0 2px 8px #2a1570; }
+    .count[data-kid] b { font-size: min(30vw, 42vh); line-height: 1; } .count .kw { font-size: min(2.6vw, 4vh); font-weight: 700; opacity: .92; } .count .kp { font-size: min(5.4vw, 8.2vh); line-height: 1.1; color: #8fe3ff; text-wrap: balance; text-align: center; max-width: 90%; margin-bottom: 2.5vh; }
     @keyframes fpbeat { from { transform: scale(calc(1 + .35 * var(--m-d, 1))); opacity: .3; } }
     @media (prefers-reduced-motion: reduce) { .l, .sub, .count b { animation: none; } }
   `;
@@ -242,7 +255,7 @@ export class FhParty extends LitElement {
   /** the last touch landed on something in an act, which makes its own sound */
   claimed = false;
   private _stay: Playing[] = []; private _turn: Playing | null = null; private _nextAct = 0; private _lately: string[] = []; private _dead = new Set<string>(); private _pics = new Map<string, CanvasImageSource | null>();
-  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _lastFin = ''; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
+  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _turned = -1; private _world = false; private _lastFin = ''; private _kid = false; private _kidAt = -1e9; private _kidWhere = ''; private _kidYear = 0; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
   /** the act that has the centre of this show (the globe on Christmas Eve, a finale on the other days), or none */
   private _stageAct: AnyAct | null = null; private _auto = false; private _nextInter = 0; private _mini = 1; private _caps: { x: number; y: number; w: number; r: number; born: number }[] = []; private _capsAt = 0;
 
@@ -275,10 +288,12 @@ export class FhParty extends LitElement {
     clearTimeout(this._showT); clearTimeout(this._shutT);
     this._show = { words, sub, closing: false };
     // (0.39.4) Christmas Eve's show is where Santa is, on a globe; the other days have one of the acts behind the words
-    const staged = id === this.fest && this.look !== 'obsidian' && !this._still; this._globe = staged && this.fest === 'xeve'; this._mode = '';
+    const world = this._world && (this.fest === 'nye' || this.fest === 'nyd'); this._world = false; /* another part of the world has just turned: the globe, whichever New Year day it is */
+    const staged = (id === this.fest || id === 'midnight') && this.look !== 'obsidian' && !this._still; this._mode = '';
+    this._auto = auto; this._stageAct = !staged ? null : world && !this._dead.has(NYGLOBE.id) ? (NYGLOBE as AnyAct) : this._finale(id === 'midnight'); const sg = this._stageAct; if (sg && id === this.fest) this._lastFin = sg.id;
+    this._globe = !!sg && (sg.id === TRACKER.id || sg.id === NYGLOBE.id); // either globe: its own words under it, a longer look, and a touch spins it
     // (0.39.7) the globe is watched in quiet: no tune over it (the owner, 24 Dec); a touch on it still has its own small sound
     const heard = sound !== '' && !this._globe && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
-    this._auto = auto; this._stageAct = staged ? this._finale() : null; const sg = this._stageAct; if (sg) this._lastFin = sg.id;
     this._pieces = []; this._ride = null; this._guest = null; this._nextRide = performance.now() + (sg ? 9e8 : 700); this._nextShell = performance.now() + 500;
     if (!this._still) window.setTimeout(() => this._cannons(sg ? 0.8 : 1.5), 350);
     const ms = this._globe ? (auto ? INTER_GLOBE_MS : GLOBE_MS) : sg ? sg.ms + 300 : this._still && !heard ? STILL_SHOW_MS : heard ? tuneLength(id) * 1000 + TAIL_MS : QUIET_SHOW_MS; this._showEnd = performance.now() + ms;
@@ -340,8 +355,12 @@ export class FhParty extends LitElement {
   /* ---------------- the last minute of the year ---------------- */
   private _second(): void {
     const d = new Date(), left = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() === 59 ? 60 - d.getSeconds() : null;
-    const show = this.hold ? null : left;
+    // (0.39.14) a children's countdown on New Year's Eve: the last ten seconds before the new year reaches a place whose midnight is on the hour in the early evening here (from Perth: the first place on Earth at 6, New Zealand at 7, eastern Australia at 9)
+    let kid: number | null = null;
+    if (left === null && this.fest === 'nye' && !this._still && d.getMinutes() === 59 && d.getSeconds() >= 50 && d.getHours() >= KID_FROM_H - 1 && d.getHours() < KID_TO_H) { const b = yearAt(new Date(d.getTime() + 11_000)); if (b.count > yearAt(d).count) { kid = 60 - d.getSeconds(); this._kidWhere = b.latest; this._kidYear = b.year; this._kidAt = performance.now(); } }
+    const show = this.hold ? null : (left ?? kid); this._kid = show !== null && left === null;
     if (this._show && this._globe) this.requestUpdate();
+    if (this.fest === 'nye' || this.fest === 'nyd') { const n = yearAt(d).count; if (this._turned >= 0 && n > this._turned && !this.hold && !this._still && !this.night) { const big = performance.now() - this._kidAt < 4000; if (!this._show) this._cannons(big ? 1.8 : 1.2); if (this.art || big) this._interlude(true); } this._turned = n; } else this._turned = -1;
     if (show !== this._count) { const was = this._count; this._count = show; if (show !== null && this._show) this.shut(); if (was !== null && left === null && d.getMonth() === 0) this.dispatchEvent(new CustomEvent('midnight')); }
     this._go();
   }
@@ -391,7 +410,7 @@ export class FhParty extends LitElement {
   };
   /* ---------------- the acts ---------------- */
   /** the day's centre act, full screen over the picture, with the day's words and no sound; nothing when the day has none */
-  private _interlude(): void { const f = festOn(new Date()); if (!f || f.id !== this.fest || this._show || this.look === 'obsidian' || !this._finale()) return; this.show(f.title, festSub(f, new Date()), '', f.id, true); }
+  private _interlude(world = false): void { const f = festOn(new Date()); if (!f || f.id !== this.fest || this._show || this.look === 'obsidian' || !this._finale()) return; this._world = world; this.show(f.title, festSub(f, new Date()), '', f.id, true); }
   /** an interlude is up (the tests) */
   get auto(): boolean { return this.showing && this._auto; }
   private _drop(a: AnyAct): void { this._dead.add(a.id); if (this._turn?.act === a) this._turn = null; this._stay = this._stay.filter((p) => p.act !== a); }
@@ -401,10 +420,15 @@ export class FhParty extends LitElement {
   /** how likely beside the others: an act made for this very day comes round three times as often */
   private _weight(a: AnyAct): number { return (a.weight ?? 1) * (a.kind === this.fest || a.days?.includes(this.fest as FestId) ? 3 : 1); }
   /** the act that takes the centre of today's show: the globe on Christmas Eve, else one of the day's finales (the day's own first) */
-  private _finale(): AnyAct | null {
+  private _finale(midnight = false): AnyAct | null {
     if (this.fest === 'xeve') return this._dead.has(TRACKER.id) ? null : (TRACKER as AnyAct);
-    const all = ACTS.filter((a) => a.stage && this._fits(a, 'show')), own = all.filter((a) => a.kind === this.fest || a.days?.includes(this.fest as FestId) || (a.kind === 'ny' && !a.days));
-    // (0.39.13) the day's own morning piece comes first (the toys waking on Christmas morning); after that no piece plays twice running
+    // (0.39.14) the stroke of midnight has the year written in sparklers; New Year's Eve before it has the globe that follows midnight round the world
+    if (midnight) return ACTS.find((a) => a.id === 'fin-year' && !this._dead.has(a.id)) ?? null;
+    if (this.fest === 'nye') return this._dead.has(NYGLOBE.id) ? null : (NYGLOBE as AnyAct);
+    const all = ACTS.filter((a) => a.stage && this._fits(a, 'show') && a.id !== NYGLOBE.id), own = all.filter((a) => a.kind === this.fest || a.days?.includes(this.fest as FestId) || (a.kind === 'ny' && !a.days));
+    // on New Year's Day, while midnight is still on its way round the rest of the world, the globe takes its turn with the day's pieces
+    if (this.fest === 'nyd' && own.length && !this._dead.has(NYGLOBE.id) && yearAt(new Date()).phase === 'home') own.push(NYGLOBE as AnyAct);
+    // the day's own morning piece comes first (the toys waking on Christmas morning, the year's first sunrise); after that no piece plays twice running
     const from = own.length ? own : all, first = !this._lastFin && new Date().getHours() < 12 ? from.find((a) => a.id === MORNING_FIRST[this.fest]) : undefined, fresh = from.filter((a) => a.id !== this._lastFin);
     return first ?? (fresh.length ? pick(fresh) : from.length ? pick(from) : null);
   }
@@ -445,6 +469,7 @@ export class FhParty extends LitElement {
     if (sg && sg.ms !== Infinity) { this._turn = this._begin(sg, s); this._nextAct = 9e11; }
     const stay = mode === 'show' ? (sg && sg.ms === Infinity ? [sg] : []) : ACTS.filter((x) => x.ms === Infinity && this._fits(x, mode));
     if (mode === 'art' && this.fest === 'xeve' && !this.phone && !this._dead.has(MINI.id)) stay.push(MINI);
+    if (mode === 'art' && (this.fest === 'nye' || this.fest === 'nyd') && !this.phone && !this._dead.has(NYMINI.id)) stay.push(NYMINI);
     for (const a of stay) { const p = this._begin(a, s); if (p) this._stay.push(p); }
   }
   private _acts(g: CanvasRenderingContext2D, t: number, dt: number, mode: Mode): void {
@@ -473,7 +498,7 @@ export class FhParty extends LitElement {
   }
   /** a touch-free way to see one act now (the tests, and `?act=` in the preview) */
   rehearse(id: string): boolean {
-    const a = [...ACTS, TRACKER as AnyAct].find((x) => x.id === id), s = this._stg; if (!a || !s || !this._ensure()) return false;
+    const a = [...ACTS, TRACKER as AnyAct, NYGLOBE as AnyAct].find((x) => x.id === id), s = this._stg; if (!a || !s || !this._ensure()) return false;
     const p = this._begin(a, { ...s, t: performance.now() }); if (!p) return false; if (a.ms === Infinity) this._stay = [...this._stay.filter((x) => x.act !== a), p]; else this._turn = p; this._go(); return true;
   }
   /** what is playing now (the tests) */
@@ -606,13 +631,13 @@ export class FhParty extends LitElement {
   render(): TemplateResult {
     const s = this._show, c = this.look === 'obsidian' ? ['#ffb02e', '#ffe3ad'] : this._ny ? NY : ['#ff5a66', '#ffd23f', '#5fe39a', '#ffffff']; let i = 0;
     // (LIVE: what the panel raises by itself runs on an untouched panel, and over the screensaver)
-    const run = 'animation-play-state: running !important', globe = !!s && !!this._stageAct, sa = s && this._globe ? santaAt(new Date()) : null;
+    const run = 'animation-play-state: running !important', globe = !!s && !!this._stageAct, sa = s && this._globe ? (this.fest === 'xeve' ? santaAt(new Date()) : yearAt(new Date())) : null;
     return html`<canvas aria-hidden="true"></canvas>
       ${s ? html`<div class="show" ?data-closing=${s.closing} ?data-globe=${globe} ?data-fin=${globe && !sa} ?data-auto=${this._auto} role="status" aria-label=${`${s.words} ${sa ? `${sa.line} ${sa.sub}` : s.sub}`} style=${run} @pointerdown=${(e: PointerEvent) => { e.stopPropagation(); if (!this._showTap(e)) this.shut(); }} @click=${(e: Event) => e.stopPropagation()}>
         <p class="big" ?data-long=${s.words.length > 16} aria-hidden="true">${s.words.split(' ').map((w) => html`<span class="w">${[...w].map((l) => { const n = i++; return html`<span class="l" style=${`--i:${n};--c:${c[n % c.length]};${run}`}>${l}</span>`; })}</span>`)}</p>
         ${sa ? html`<span class="where" aria-hidden="true" style=${run}><b>${sa.line}</b><span>${sa.sub}</span></span>` : globe ? html`<span class="where" aria-hidden="true" style=${run}><b>${s.sub}</b></span>` : html`<span class="sub" ?data-long=${s.sub.length > 30} aria-hidden="true" style=${run}>${s.sub}</span>`}<span class="hint" aria-hidden="true">${sa ? 'Spin the globe, or tap outside it to go back' : globe ? 'Touch it! Tap outside to go back' : 'Tap to go back'}</span></div>` : nothing}
-      ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} aria-hidden="true">${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>seconds to go!</span>` : nothing}</div>` : nothing}`;
+      ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} ?data-kid=${this._kid} aria-hidden="true">${this._kid ? html`<span class="kw">${this._kidYear} is about to reach</span><span class="kp">${this._kidWhere}</span>` : nothing}${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>seconds to go!</span>` : nothing}</div>` : nothing}`;
   }
 }
 if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
-try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id] }; } catch { /* no window */ }
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, yearAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id, NYGLOBE.id] }; } catch { /* no window */ }
