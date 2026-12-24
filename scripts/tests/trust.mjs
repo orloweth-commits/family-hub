@@ -50,7 +50,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await 
   await page.waitForTimeout(200);
   const down = (await card.locator('.calnote[data-warn] > span').innerText().catch(() => '')).trim();
   ok('a calendar Home Assistant calls unavailable is named at once', down === 'The Riley calendar can’t be reached. What’s shown may be out of date.', down);
-  await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._nightManual = true; c._art.enter(); await c.updateComplete; });
+  await page.evaluate(async () => { const c = document.querySelector('family-hub-card'); c._sunUp = () => false; c._nightManual = true; c._art.enter(); await c.updateComplete; });
   ok('no warning at night', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._isNight() && !c.shadowRoot.querySelector('.calnote[data-warn]'); }));
   await page.context().close(); }
 // (batch 9, R-068) a calendar whose request never answers: the week is drawn from what this screen kept at once, the other calendars come in,

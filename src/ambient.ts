@@ -7,6 +7,7 @@ import { sea } from './scenes/sea';
 import { space } from './scenes/space';
 import { sports } from './scenes/sports';
 import { obsidian } from './scenes/obsidian';
+import { FESTIVE, festiveCss, festiveOn } from './scenes/festive';
 import type { Ctx, Lay, Scene, Visitor } from './scenes/types';
 
 /**
@@ -33,6 +34,15 @@ const live = new Set<FhAmbient>();
 const memo: { last: string; log: Map<string, number>; rare: number[] } = { last: '', log: new Map(), rare: [] };
 const sameDay = (a: number, b: number): boolean => new Date(a).toDateString() === new Date(b).toDateString();
 const weightOf = (v: Visitor, c: Ctx): number => (typeof v.weight === 'function' ? v.weight(c) : v.weight ?? 1);
+/** a world's Christmas and New Year visitors (src/scenes/festive.ts) */
+const festiveOf = (sc?: Scene): Visitor[] => FESTIVE[Object.keys(SCENES).find((k) => SCENES[k] === sc) ?? ''] ?? [];
+/** on a festive day they go in front of the world's own cast, their weights raised so that about two visitors in three are festive; on any other day the cast comes back untouched */
+const festive = (sc: Scene | undefined, own: Visitor[], c: Ctx, ok: (v: Visitor) => boolean): Visitor[] => {
+  const fx = festiveOn(c) ? festiveOf(sc).filter(ok) : [];
+  if (!fx.length) return own;
+  const sum = (l: Visitor[]): number => l.reduce((n, v) => n + weightOf(v, c), 0), k = (2 * sum(own)) / (sum(fx) || 1) || 1;
+  return [...fx.map((v) => ({ ...v, weight: weightOf(v, c) * k })), ...own];
+};
 
 export class FhAmbient extends LitElement {
   static styles = [css`
@@ -69,7 +79,7 @@ export class FhAmbient extends LitElement {
     .peek { left: auto; right: 0; animation: peek var(--t) ease-in-out both; }
     @keyframes peek { from, to { transform: translateX(100%); } 18%, 80% { transform: translateX(34%); } 30%, 34% { transform: translateX(34%) rotate(-5deg); } }
     .foot { top: auto; bottom: 4px; }
-  `, ...Object.values({ sea, reef, bush, space, fridge, sports, obsidian }).map((s) => s.css)];
+  `, ...Object.values({ sea, reef, bush, space, fridge, sports, obsidian }).map((s) => s.css), festiveCss];
   static properties = { look: { reflect: true }, theme: { reflect: true }, tod: {}, calm: { type: Boolean }, hold: { type: Boolean }, quiet: { type: Boolean }, demo: {}, front: { type: Boolean, reflect: true }, dark: { type: Boolean, reflect: true }, _guest: { state: true }, _lay: { state: true } };
   dark = false;
   look = 'glass'; theme = 'sea'; tod: Ctx['tod'] = 'day'; calm = false;
@@ -93,8 +103,9 @@ export class FhAmbient extends LitElement {
   /** who may come now. A `solo` world is cast as one over both layers, leaves out whoever came last and keeps the rare ones rare. */
   private get _cast(): Visitor[] {
     const c = this._ctx, sc = this._scene;
-    if (!sc?.solo) return (sc?.cast ?? []).filter((v) => !!v.front === this.front && (!v.when || v.when(c)));
-    const all = sc.cast.filter((v) => this._due(v, sc, c) && (!v.when || v.when(c))), fresh = all.filter((v) => v.id !== memo.last);
+    const ok = (v: Visitor): boolean => (sc?.solo ? this._due(v, sc, c) : !!v.front === this.front) && (!v.when || v.when(c));
+    if (!sc?.solo) return festive(sc, (sc?.cast ?? []).filter(ok), c, ok);
+    const all = festive(sc, sc.cast.filter(ok), c, ok), fresh = all.filter((v) => v.id !== memo.last);
     return fresh.length ? fresh : all;
   }
   private _due(v: Visitor, sc: Scene, c: Ctx): boolean {
@@ -127,7 +138,7 @@ export class FhAmbient extends LitElement {
     const sc = this._scene;
     this.toggleAttribute('world', !!sc?.still);
     if (ch.has('look') || ch.has('theme')) this._remeasure();
-    if (ch.has('demo') && this.demo) { const v = (sc?.cast ?? []).find((x) => x.id === this.demo && !!x.front === this.front); if (v) this._show(v, true); }
+    if (ch.has('demo') && this.demo) { const v = [...festiveOf(sc), ...(sc?.cast ?? [])].find((x) => x.id === this.demo && !!x.front === this.front); if (v) this._show(v, true); }
     if (ch.has('calm') && this.calm) this._guest = null;
     if (ch.has('hold') && this.hold && sc?.solo) this._leave();
     if (ch.has('quiet')) { if (this.quiet) { clearTimeout(this._t); this._t = 0; this._leave(); } else if (ch.get('quiet') === true) this._plan(); }

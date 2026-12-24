@@ -7,6 +7,7 @@ import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookB
 import './ambient';
 import { spark } from './sparks';
 import { FhParty, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, santaNight, type Fest } from './party';
+import { santaAt } from './acts/tracker';
 import { playTune } from './sound';
 import { TUNE_GAIN, tune } from './partyart';
 import { OnePress } from './onepress';
@@ -106,7 +107,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.3';
+const VERSION = '0.39.4';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -757,18 +758,31 @@ export class FamilyHubCard extends LitElement {
     this._now = new Date(); this._playedAt = Date.now();
     void this.updateComplete.then(() => { const f = this._fest, p = this._party; if (!f || !p || this._partyBusy()) return; p.show(f.title, festSub(f, this._now), Date.now() - this._lastTouch < 15 * 60_000 && getShape() !== 'phone' && !ownDevice() ? 'soft' : '', 'midnight'); });
   };
+  /** where the house is, for the globe on Christmas Eve (Home Assistant's own place; kept, so the layer is not told again every second) */
+  private _homeMemo: { lon: number; lat: number } | null = null;
+  private _homeAt(): { lon: number; lat: number } | null {
+    const c = this.hass?.config as { longitude?: unknown; latitude?: unknown } | undefined, lon = Number(c?.longitude), lat = Number(c?.latitude);
+    if (!c || !Number.isFinite(lon) || !Number.isFinite(lat) || (lon === 0 && lat === 0)) return null;
+    if (this._homeMemo?.lon !== lon || this._homeMemo?.lat !== lat) this._homeMemo = { lon, lat };
+    return this._homeMemo;
+  }
+  /** an act's own small sound (a bauble rung, a present opened): only where a tune would play by itself, and never over another */
+  private _partyAct = (e: Event): void => {
+    const id = (e as CustomEvent<string>).detail; if (id !== 'found' && id !== 'jingle' && id !== 'pop') return;
+    if (this._partySound(true) !== 'full' || Date.now() - this._jingleAt < 900) return; this._jingleAt = Date.now(); playTune(id, tune(id), TUNE_GAIN * 0.6);
+  };
   private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
     return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)} .hush=${santaNight(this._now)}
-      .hold=${!!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} @midnight=${this._partyMidnight}></fh-party>`;
+      .hold=${!!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} .home=${this._homeAt()} @midnight=${this._partyMidnight} @party-sound=${this._partyAct}></fh-party>`;
   }
   /** across the top of the planner, on the day itself: a tap plays the show again */
   private _festBan(): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
-    return html`<button class="fpban tap" data-hush data-act="party" data-fest=${f.id} aria-label=${`${f.title} ${festSub(f, this._now)} Play the show`} @click=${() => this._partyShow()}>
+    return html`<button class="fpban tap" data-hush data-act="party" data-fest=${f.id} aria-label=${`${f.title} ${festSub(f, this._now)} ${f.id === 'xeve' ? 'Where is Santa?' : 'Play the show'}`} @click=${() => this._partyShow()}>
       <span class="fpbg" aria-hidden="true">${festBanner(f)}</span><span class="fpem" aria-hidden="true">${f.emoji}</span>
       <span class="fpw"><b class="fpt">${f.title}</b><span class="fps2">${festSub(f, this._now)}</span></span>
-      <span class="fpgo" aria-hidden="true">${solid('play', 20)}<span>Play the show</span></span></button>`;
+      <span class="fpgo" aria-hidden="true">${solid('play', 20)}<span>${f.id === 'xeve' ? 'Where is Santa?' : 'Play the show'}</span></span></button>`;
   }
   /** on every other page, a child's too: the day in the header, after everything the header needs to say */
   private _festChip(): TemplateResult | typeof nothing {
@@ -819,7 +833,7 @@ export class FamilyHubCard extends LitElement {
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
     spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ || !!hit('[data-wait]') /* (batch 48a) a control whose request is still out: the press is dropped */ });
     // (Christmas and New Year) and a few flakes or bits of confetti with it; three sleigh bells (or a popper) now and then, on a shared screen
-    const pt = this._party; if (pt && !this._dropped && !pt.showing) { const found = pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (found) playTune('found', tune('found'), TUNE_GAIN, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1); else if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
+    const pt = this._party; if (pt && !this._dropped && !pt.showing) { const found = pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (pt.claimed) { /* the act it landed on makes its own sound */ } else if (found) playTune('found', tune('found'), TUNE_GAIN, isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30') ? 0.35 : 1); else if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
@@ -845,6 +859,8 @@ export class FamilyHubCard extends LitElement {
       const mins = minsNow(now), leave = [...new Set((c.kids ?? []).map((k) => hm(k.leave_by ?? c.morning?.leave_by ?? '08:15')))].filter((m) => m > mins && m - mins <= 90).sort((a, b) => a - b)[0];
       if (leave !== undefined) out.push(leave - mins === 1 ? 'Leave in 1 minute' : `Leave in ${leave - mins} minutes`);
     }
+    // (0.39.4) Christmas Eve, once he has set off: where Santa is, first
+    if (this._fest?.id === 'xeve') { const sa = santaAt(now); if (sa.phase === 'away') out.push(`🎅 ${sa.line}`); }
     // (0.38.56) a family holiday from three weeks out: the sleeps to it, or the day of it
     { const h = holSoon(this._hols, now, 21); if (h) out.push(`${themeOf(h.theme).emoji} ${holWords(h, holNow(h, now))}`); }
     const next = this._soon.find((e) => !e.allDay && e.start.getTime() > t && e.start.getTime() - t < 18 * 3_600_000 && !this._private(e));
@@ -1462,6 +1478,9 @@ export class FamilyHubCard extends LitElement {
   private _private(e: CalEvent): boolean { return isPrivate(this._config.private, e); }
   private _eventsOn(d: Date, list = this._events): CalEvent[] {
     const s = startOfDay(d), e = addDays(s, 1);
+    // (0.39.4) on a festive day its own strip says what day it is: a calendar's all-day entry of the same name (a public holidays calendar's) is not shown beside it
+    const fold = (x: string): string => x.toLowerCase().replace(/[’']/g, '').replace(/\s*\(.*\)\s*$/, '').trim(), strip = this._config.party === false ? '' : fold(festOn(s)?.strip ?? '');
+    if (strip) list = list.filter((ev) => !(ev.allDay && fold(ev.title) === strip));
     // sorted by where each event really begins that day: all-day first, then what runs on from yesterday, then by start time
     return list.filter((ev) => ev.start < e && ev.end > s && !(ev.allDay && ev.end.getTime() === s.getTime())).map((ev, i) => ({ ev, i, k: whenOn(ev, s).sort })).sort((x, y) => x.k - y.k || x.i - y.i).map((x) => x.ev);
   }
@@ -2317,10 +2336,12 @@ export class FamilyHubCard extends LitElement {
     return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: this._fest ? `${night && santaNight(now) ? 'Shhh… Santa is on his way' : this._fest.greet} · ${fmtLongDate(now)}` : fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
-  /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
+  /** Night: a parent chose "Night" after dark, or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
   private _isNight(): boolean {
     const n = this._config.night;
-    return this._nightManual || (!!n && inWindow(this._now, n.start, n.end)) || artNight(this._config.kids, this._config.quiet, this._now);
+    // (0.39.4, the owner, 24 Dec: "ensure that pressing 'More / Night' doesn't dim the screen in the day time when it displays artwork") a parent's
+    // "Night" brings the pictures up at once, and they are dimmed only once the sun is down
+    return (this._nightManual && !this._sunUp()) || (!!n && inWindow(this._now, n.start, n.end)) || artNight(this._config.kids, this._config.quiet, this._now);
   }
 
   /**
@@ -2943,7 +2964,7 @@ export class FamilyHubCard extends LitElement {
         ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; }) : nothing}
         ${go('info', 'info', 'House info', 'For babysitters and visitors', () => { this._sheet = 'sitter'; })}
         ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
-        ${go('night', 'moon', 'Night', 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
+        ${go('night', 'moon', 'Night', this._sunUp() ? 'Show the pictures now' : 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
       </div>
       ${tracked.length && this._whoShown() ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
         <span class="phome" aria-hidden="true">${icon('home', 18)}</span>${tracked.map((p) => this._face(p, h?.states[p.entity!]?.state === 'home'))}</button>` : nothing}`;

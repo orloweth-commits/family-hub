@@ -68,9 +68,12 @@ const shut = (page) => page.context().close();
   await page.locator('family-hub-card header .right button', { hasText: 'More' }).click(); await page.waitForTimeout(450);
   await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="night"]').click(); await page.waitForTimeout(900);
   ok('Night (in More) starts the screensaver at once', await up(page) === 1);
-  ok('at its night level', await page.locator('family-hub-card .artm[data-night]').count() === 1);
+  // (0.39.4, the owner, 24 Dec: "ensure that pressing 'More / Night' doesn't dim the screen in the day time when it displays artwork")
+  ok('by day the pictures are not dimmed: it is the day artwork', await page.locator('family-hub-card .artm:not([data-night])').count() === 1 && !/sepia/.test(await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter)) && await card(page, (c) => c._nightManual === true && !c._isNight()));
   ok('with pictures, not a black screen', await page.locator('family-hub-card .artm img.aimg').count() >= 1);
-  ok('the pictures are dimmer and warmer', /brightness\(0\.\d+\).*sepia/.test(await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter)));
+  { const dark = await open('page=planner&idle=3&artn=3&sun=below'); await dark.locator('family-hub-card header .right button', { hasText: 'More' }).click(); await dark.waitForTimeout(450); const sub = (await dark.locator('family-hub-card .sheet[data-sheet="more"] [data-act="night"]').innerText()).replace(/\s+/g, ' ');
+    await dark.locator('family-hub-card .sheet[data-sheet="more"] [data-act="night"]').click(); await dark.waitForTimeout(900);
+    ok('after dark Night is the night level: the pictures dimmer and warmer, and the button says so', await dark.locator('family-hub-card .artm[data-night]').count() === 1 && /brightness\(0\.\d+\).*sepia/.test(await dark.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter)) && /Dim the screen now/.test(sub), sub); await shut(dark); }
   ok('there is no separate night screen', await page.locator('family-hub-card .night').count() === 0 && await card(page, (c) => typeof c._night === 'undefined' && !('_awakeUntil' in c)));
   await ahead(page, '00:20'); ok('it stays up', await up(page) === 1);
   await page.mouse.click(960, 500); await page.waitForTimeout(1300);

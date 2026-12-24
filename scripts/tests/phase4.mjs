@@ -53,8 +53,8 @@ const noMeds = async (page) => { await page.evaluate(async () => { const c = doc
 { const page = await open('look=glass&page=planner&timer=0'); const card = C(page);
   await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(400);
   await card.locator('.sheet[data-sheet="more"] .morebtn[data-act="night"]').click();
-  await page.waitForFunction(() => { const c = document.querySelector('family-hub-card'); return c._art.on && !!c.shadowRoot.querySelector('.artm[data-night]'); }, null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(1500);
-  ok('More, night: the screensaver comes up at its night level (and stays past the next tick)', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._nightManual === true && c._sheet === '' && c._art.on && !!c.shadowRoot.querySelector('.artm[data-night]'); }));
+  await page.waitForFunction(() => { const c = document.querySelector('family-hub-card'); return c._art.on && !!c.shadowRoot.querySelector('.artm'); }, null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(1500);
+  ok('More, night: the screensaver comes up (and stays past the next tick); by day its pictures are not dimmed (0.39.4)', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._nightManual === true && c._sheet === '' && c._art.on && !!c.shadowRoot.querySelector('.artm:not([data-night])'); }));
   await page.context().close();
   const nomed = await open('look=glass&page=planner&meds=missing'); await nomed.evaluate(async () => { const c = document.querySelector('family-hub-card'); const { meds, med_log, ...rest } = c._config; c.setConfig(rest); c._sheet = 'more'; await c.updateComplete; }); await nomed.waitForTimeout(400);
   ok('a house with no medicines set up has no Medicine in More', (await C(nomed).locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => e.dataset.act))).join(',') === 'looks,info,rest,night'); /* (batch 74: Lock the screen) */ await nomed.context().close(); }
