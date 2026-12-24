@@ -81,10 +81,11 @@ export class ArtMode {
    * Once a second. `idleFor` is how long since the last touch or presence; `blocked` is true while something must not be covered
    * (a timer, an alarm, a call, a sheet, a keyboard, a music session); `todays` are today's event titles, for choosing pictures.
    */
-  tick(idleFor: number, blocked: boolean, todays: string[] = [], night = false): void {
-    if (this._presence()) return;
+  tick(idleFor: number, blocked: boolean, todays: string[] = [], night = false, quick = 0): void {
+    // (0.39.13) `quick`: the screen is locked to the screensaver. It comes up after this many ms whatever the setting, and somebody walking past does not wake it
+    if (!quick && this._presence()) return;
     if (this.on && blocked) { this.wake(); return; }
-    const idle = this.idleMs || (night ? NIGHT_IDLE_MS : 0);
+    const idle = quick || this.idleMs || (night ? NIGHT_IDLE_MS : 0);
     if (!this.on && idle && idleFor >= idle && !blocked && !document.hidden) this.enter(todays);
     if (this.on && Date.now() - this._shownAt >= this.intervalMs) void this._next();
     if (this.on && Date.now() - this._loadedAt > 10 * 60_000) void this._load(todays);
@@ -222,7 +223,7 @@ export const artView = (m: ArtMode, v: ArtView): TemplateResult => {
     <div class="acap afull" style="transform:translateX(${((fx - 0.5) * 24).toFixed(1)}px)">
       <span class="aline1"><span class="atime"><span class="display big">${v.hm}</span><span class="aampm">${v.ampm}</span></span></span>
       <span class="adate">${v.date}</span>
-      ${v.lines.slice(0, 2).map((l) => html`<span class="ainfo" ?data-wrap=${l.startsWith('🎅')}>${l}</span>`)}</div>
+      ${v.lines.slice(0, 2).map((l) => html`<span class="ainfo" ?data-wrap=${/^(🎅|🎉|🎆)/u.test(l)}>${l}</span>`)}</div>
   </div>`;
   if (pics) return html`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${v.night} ?data-closing=${v.closing} data-mat
       @pointerdown=${v.onWake} @keydown=${v.onWake}>

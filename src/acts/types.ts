@@ -42,4 +42,6 @@ export interface Act<S = Record<string, never>> {
   draw(s: Stage, age: number, st: S): void;
   /** a touch at x, y (screen px): true when it hit something in the act (the page still gets the touch) */
   tap?(s: Stage, x: number, y: number, age: number, st: S): boolean;
+  /** (0.39.13) a touch here is this act's alone: the page under it is not pressed (the hide-and-seek elf while he peeks). A pure test: it changes nothing */
+  owns?(s: Stage, x: number, y: number, age: number, st: S): boolean;
 }

@@ -429,6 +429,48 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   } catch (e) { ok(`74: stopped: ${String(e?.message ?? e).slice(0, 700)}`, false); }
 }
 // ---- end batch 74 ----
+// ---- 0.39.13 (the owner's ask of 24 Dec): a lock to the screensaver ----
+{ const C = (page) => page.locator('family-hub-card'), rest = (page) => C(page).locator('.restv[data-rest]');
+  const pinIn = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(600); };
+  const asks = (page) => page.evaluate(() => document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_asks' }).then((r) => r.items.map((i) => i.description ?? '')));
+  const state = (page) => card(page, (c) => ({ art: c._art.on, rest: c._rest.on, pics: c._rest.art === true, page: c._page, sheet: c._sheet }));
+  try {
+    { const page = await open('look=glass&page=planner&timer=0&approve=1');
+      await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(500); await C(page).locator('[data-act="rest"]').click(); await page.waitForTimeout(500);
+      const seg = await C(page).locator('[data-rest-show] .seg button').evaluateAll((bs) => bs.map((b) => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}`));
+      ok('the lock sheet offers what it shows while locked: the resting screen (as before, chosen) or the screensaver', seg.join() === 'Resting screen:true,Screensaver:false', seg);
+      await C(page).locator('[data-rest-show-set="art"]').click(); await page.waitForTimeout(300); await C(page).locator('[data-rest-for="0"]').click(); await page.waitForTimeout(500); if (await C(page).locator('fh-pin').count()) await pinIn(page); await page.waitForTimeout(1300);
+      const a = await state(page), line = (await asks(page)).find((x) => x.startsWith('lock ')) ?? '', kept = await page.evaluate(() => localStorage.getItem('fh-rest-show'));
+      ok('Screensaver, until a parent opens it: after the PIN the pictures come up at once on a locked screen, the choice is kept and the shared line says so', a.art && a.rest && a.pics && !a.sheet && kept === 'art' && /"art":true/.test(line) && /"until":0/.test(line), { ...a, line, kept });
+      const pill = () => C(page).locator('.lockpill'), top = (x, y) => page.evaluate(([x, y]) => { const r = document.querySelector('family-hub-card').shadowRoot, e = r.elementFromPoint(x, y); return e?.closest('.artm') ? 'pictures' : e?.closest('.lockpill') ? 'pill' : e?.closest('.restv') ? 'lock' : e?.closest('nav.dock, .body, header') ? 'page' : String(e?.className ?? ''); }, [x, y]);
+      await page.mouse.click(900, 500); await page.waitForTimeout(600);
+      const b = await state(page), words = (await pill().innerText().catch(() => '')).replace(/\s+/g, ' ').trim(), dock = await top(960, 1040);
+      ok('a touch on the locked pictures does not wake the page: the pictures stay, and “Locked. Tap here to open it” shows', b.art && b.rest && words === 'Locked. Tap here to open it' && dock === 'pictures' && !b.sheet, { ...b, words, dock });
+      await page.mouse.click(960, 1040); await page.waitForTimeout(500); const b2 = await state(page); ok('a press where the dock would be presses nothing (the planner is still the page underneath, and the pictures are still up)', b2.art && b2.page === 'planner' && !b2.sheet, b2);
+      await ahead(page, '00:09'); const gone = await pill().count(), b3 = await state(page); ok('the words go again after eight seconds, and the pictures stay', gone === 0 && b3.art && b3.rest, { gone, ...b3 });
+      await page.mouse.click(700, 400); await page.waitForTimeout(500); await pill().click(); await page.waitForTimeout(700);
+      const l = await state(page), lw = (await rest(page).innerText().catch(() => '')).replace(/\s+/g, ' '), under = await top(960, 1040);
+      ok('a tap on those words shows the lock: the resting screen, its alert button and “A parent opens it”, never the page', !l.art && l.rest && /The screen is resting/.test(lw) && /until a parent opens it/.test(lw) && /A parent opens it/.test(lw) && under === 'lock' && await rest(page).locator('.sosbtn').count() === 1, { ...l, lw, under });
+      await ahead(page, '00:09'); const c9 = await state(page); await ahead(page, '00:08'); const c17 = await state(page);
+      ok('left alone on the lock, the pictures come back after 15 seconds (not after 9)', !c9.art && c17.art && c17.rest, { c9, c17 });
+      await page.mouse.click(900, 500); await page.waitForTimeout(500); await pill().click(); await page.waitForTimeout(600); await rest(page).locator('[data-act="rest-open"]').click(); await page.waitForTimeout(500); await pinIn(page); await page.waitForTimeout(600);
+      const d0 = await state(page); await ahead(page, '00:25'); const d1 = await state(page), lifted = (await asks(page)).find((x) => x.startsWith('lock ')) ?? '';
+      ok('a parent opens it with the PIN: the lock is lifted everywhere, the page is back, and the pictures keep their usual three minutes', !d0.rest && !d0.art && await rest(page).count() === 0 && !d1.art && !d1.rest && /"until":-1/.test(lifted) && await top(960, 1040) === 'page', { d0, d1, lifted });
+      await page.mouse.click(1500, 600); await page.waitForTimeout(400);
+      await card(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(500); await C(page).locator('[data-act="rest"]').click(); await page.waitForTimeout(500);
+      ok('the sheet remembers the choice on this screen', await C(page).locator('[data-rest-show-set="art"]').getAttribute('aria-pressed') === 'true');
+      await C(page).locator('[data-rest-show-set="rest"]').click(); await page.waitForTimeout(300); await C(page).locator('[data-rest-for="30"]').click(); await page.waitForTimeout(500); if (await C(page).locator('fh-pin').count()) await pinIn(page); await page.waitForTimeout(1300);
+      const e0 = await state(page); await ahead(page, '00:25'); const e1 = await state(page), plain = (await asks(page)).find((x) => x.startsWith('lock ')) ?? '';
+      ok('Resting screen: the lock is as it was (no pictures at once or after 25 seconds, no mark on the shared line)', e0.rest && !e0.pics && !e0.art && !e1.art && await rest(page).count() === 1 && !/"art"/.test(plain) && await page.evaluate(() => localStorage.getItem('fh-rest-show')) === null, { e0, e1, plain });
+      await shut(page); }
+    { const page = await open('look=glass&page=planner&timer=0'); await page.evaluate(() => localStorage.setItem('fh-rest', JSON.stringify({ until: 0, at: 5, art: true }))); await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(2600);
+      const a = await state(page); ok('a screen that starts up locked to the screensaver (a reload in the night) goes straight to the pictures', a.art && a.rest && a.pics, a); await shut(page); }
+    { const page = await open('look=glass&page=planner'); await page.evaluate(() => localStorage.setItem('fh-rest', JSON.stringify({ until: 0, at: 5, art: true }))); await page.reload(); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(2600);
+      const t = await state(page), left = await card(page, (c) => c._timerLeft()); await ahead(page, '00:20'); const t2 = await state(page);
+      ok('a running kitchen timer keeps the locked pictures down: the resting screen stays, at once and after 20 seconds', left !== null && t.rest && t.pics && !t.art && !t2.art && await rest(page).count() === 1, { t, t2, left }); await shut(page); }
+  } catch (e) { ok(`lock to the screensaver: stopped: ${String(e?.message ?? e).slice(0, 700)}`, false); }
+}
+// ---- end 0.39.13 ----
 
 // ---- batch 50: a picture whose address will not load is asked for again (R-130) ----
 { // the one picture's first address is refused (as one signed before a restart): it is asked for once more and shown

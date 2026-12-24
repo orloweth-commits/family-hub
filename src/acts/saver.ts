@@ -127,11 +127,11 @@ const BALLOONS = P('balloons', [0, 0, 330, 270], balloon(110, 96, 48, '#7c3aed',
 for (const p of [BOW, TAIL, BOWG, TAILG, CONE, CANE, HOLLY]) p.z = 0.62;
 DRIFT.z = BALLOONS.z = 0.72;
 
-interface Hung { x: number; y: number; r: number; kind: number; ph: number; len: number; n: number; over: boolean }
+interface Hung { x: number; y: number; r: number; kind: number; ph: number; len: number; n: number; over: boolean; hit?: number }
 interface Bulb { x: number; y: number; c: number; n: number }
 interface Strip { a: Still; x: number; y: number; fx: number; fy: number }
 interface Bow { x: number; y: number; z: number; ph: number }
-interface Win { ny: boolean; todo: Todo; phase: number; strips: Strip[] | null; from: number; bulbs: Bulb[]; hung: Hung[]; bows: Bow[]; balls: Still[][]; lamps: Still[]; cols: readonly string[]; bow: Still | null; glint: Still; lantern: Still; duck: number; warm: number; tries: number }
+interface Win { ny: boolean; todo: Todo; phase: number; strips: Strip[] | null; from: number; bulbs: Bulb[]; hung: Hung[]; bows: Bow[]; balls: Still[][]; lamps: Still[]; cols: readonly string[]; bow: Still | null; glint: Still; lantern: Still; duck: number; warm: number; tries: number; rip: { n: number; at: number }; flare: number }
 
 /** a sprig of pine: a stem with needles both ways (`f`: how big) */
 const sprig = (g: G, r: () => number, x: number, y: number, a: number, len: number, c: string, snow: boolean, f = 1): void => {
@@ -210,7 +210,7 @@ const windowAct: Act<Win> = { id: 'sv-window', modes: ['art'], kind: 'both', ms:
     const q = s.k * Math.min(1.5, s.dpr), ny = s.fest.startsWith('ny'); ready(s, [BOW, TAIL, BOWG, TAILG, CONE, CANE, HOLLY, ny ? BALLOONS : DRIFT]);
     const kinds = ny ? [['#f0b92e', '#7d5a14', '#fff6d6'], ['#dfe6f2', '#66718a', '#7c3aed'], ['#3b2a8f', '#120b3d', '#ffd23f'], ['#ff5d8f', '#8d1748', '#ffffff']] : [['#e02b41', '#6b0718', '#ffd98a'], ['#f2b526', '#8a5a08', '#ffffff'], ['#1c6fd0', '#0a2a66', '#dff3ff'], ['#23a05a', '#0a4a26', '#ffe08a']];
     const cols = ny ? ['#ffd23f', '#ffffff', '#ffb02e', '#c9b6ff', '#ffe9a8'] : BRIGHT.slice(0, 5);
-    const st: Win = { ny, todo: [], phase: 0, strips: null, from: 0, bulbs: [], hung: [], bows: [], cols, bow: null, duck: 0, warm: 0, tries: 0, glint: glint(q), lantern: glow(q * 0.5, 92, [[0, 'rgba(255,214,120,.78)'], [0.4, 'rgba(255,170,60,.3)'], [1, 'rgba(255,150,40,0)']]), balls: [],
+    const st: Win = { ny, todo: [], phase: 0, strips: null, from: 0, bulbs: [], hung: [], bows: [], cols, bow: null, duck: 0, warm: 0, tries: 0, rip: { n: 0, at: -1e9 }, flare: -1e9, glint: glint(q), lantern: glow(q * 0.5, 92, [[0, 'rgba(255,214,120,.78)'], [0.4, 'rgba(255,170,60,.3)'], [1, 'rgba(255,150,40,0)']]), balls: [],
       lamps: cols.map((c) => still(64, 64, q, (g) => { const o = g.createRadialGradient(32, 32, 3, 32, 32, 32); o.addColorStop(0, `${c}f2`); o.addColorStop(0.34, `${c}70`); o.addColorStop(1, `${c}00`); g.fillStyle = o; g.fillRect(0, 0, 64, 64); g.fillStyle = c; g.beginPath(); g.ellipse(32, 32, 6, 8, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.86)'; g.beginPath(); g.ellipse(31.4, 31, 3.2, 4.8, 0, 0, TAU); g.fill(); })) };
     kinds.forEach(([a, b, c], i) => st.todo.push(() => { st.balls[i] = ballFrames(q * 0.8, a, b, c, i % 3); }));
     return st;
@@ -224,16 +224,17 @@ const windowAct: Act<Win> = { id: 'sv-window', modes: ['art'], kind: 'both', ms:
     g.translate(Math.sin(t / 53) * 3 + Math.sin(t / 17) * 1.2, Math.cos(t / 41) * 2.6);
     // the baubles along the top first: their threads go up behind the garland (those in the corners and down the sides hang in front of it)
     const hangAll = (over: boolean): void => { for (const h of st.hung) { const born = seg(a, 500 + h.n * 55, 1500 + h.n * 55); if (born <= 0 || h.over !== over) continue;
-      const sw = Math.sin(t * 1.15 + h.ph) * 0.055 + Math.sin(t * 0.47 + h.ph * 2) * 0.03 + (1 - born) * Math.sin(a / 110 + h.ph) * 0.4 + kn * Math.sin(ku * 7 + h.ph) * 0.3, fr = st.balls[h.kind], i = ((Math.floor(t * 4.4 + h.ph * 9 + Math.sin(t * 0.4 + h.ph) * 10) % 16) + 16) % 16;
+      const hu = h.hit === undefined ? 9 : (s.t - h.hit) / 1000, hk = hu >= 0 && hu < 4.5 ? Math.exp(-hu * 1.35) : 0; // (0.39.13) a touched bauble swings on its own
+      const sw = Math.sin(t * 1.15 + h.ph) * 0.055 + Math.sin(t * 0.47 + h.ph * 2) * 0.03 + (1 - born) * Math.sin(a / 110 + h.ph) * 0.4 + kn * Math.sin(ku * 7 + h.ph) * 0.3 + hk * Math.sin(hu * 8.5) * 0.62, fr = st.balls[h.kind], i = ((Math.floor(t * 4.4 + h.ph * 9 + Math.sin(t * 0.4 + h.ph) * 10) % 16) + 16) % 16;
       ball(g, fr[i], h.x, h.y - (1 - outBounce(born)) * 170, sw, h.r, h.len);
       const gl = (t * 0.19 + h.ph) % 3; if (gl < 0.2 && born >= 1) { const z = Math.sin((gl / 0.2) * Math.PI), dy = h.len + 42 * h.r; mid(g, st.glint, h.x - 12 * h.r - Math.sin(sw) * dy, h.y + Math.cos(sw) * dy, z * (0.5 + h.r * 0.6), 1); g.globalAlpha = 1; } } };
     hangAll(false); const strips = st.strips; if (!strips) return;
     for (const [i, p] of strips.entries()) { const e = i ? outBack(seg(a, 250, 1350)) : outBounce(seg(a, 0, 1300)); g.drawImage(p.a.c, p.x + p.fx * (1 - e), p.y + p.fy * (1 - e), p.a.w, p.a.h); }
     hangAll(true);
     // the lights: three slow patterns, one melting into the next (a wave along the garland, colour by colour, each to its own time)
-    const sc = (t / 28) % 3, s0 = Math.floor(sc), mix = smooth(seg(sc - s0, 0.86, 1)), flash = kn * (0.5 + 0.5 * Math.sin(ku * 14));
+    const sc = (t / 28) % 3, s0 = Math.floor(sc), mix = smooth(seg(sc - s0, 0.86, 1)), flash = kn * (0.5 + 0.5 * Math.sin(ku * 14)), ru = (s.t - st.rip.at) / 1000;
     const pat = (k: number, b: Bulb): number => (k === 0 ? Math.sin(t * 0.9 - b.n * 0.4) : k === 1 ? Math.sin(t * 0.75 + b.c * (TAU / 5)) : Math.sin(t * (0.5 + ((b.n * 7) % 5) * 0.13) + b.n * 2.4)) * 0.5 + 0.5;
-    for (const b of st.bulbs) { const born = seg(a, 1500 + b.n * 26, 1800 + b.n * 26); if (born <= 0) continue; let on = mix > 0 ? pat(s0, b) * (1 - mix) + pat((s0 + 1) % 3, b) * mix : pat(s0, b); on = Math.max(0.1 + 0.9 * on * on, flash); if (on * born > 0.06) mid(g, st.lamps[b.c], b.x, b.y, 0.8 + on * 0.26, born * on); }
+    for (const b of st.bulbs) { const born = seg(a, 1500 + b.n * 26, 1800 + b.n * 26); if (born <= 0) continue; let on = mix > 0 ? pat(s0, b) * (1 - mix) + pat((s0 + 1) % 3, b) * mix : pat(s0, b); on = Math.max(0.1 + 0.9 * on * on, flash); if (ru < 2.6) { const w = ru * 22 - Math.abs(b.n - st.rip.n); if (w > 0 && w < 7) on = Math.max(on, 1 - w / 7); } if (on * born > 0.06) mid(g, st.lamps[b.c], b.x, b.y, 0.8 + on * 0.26, born * on); }
     g.globalAlpha = 1;
     // now and then a line of glints runs round the lights
     const run = ((t % 47) - 42) / 3.4; if (run > 0 && run < 1) { for (const b of st.bulbs) { const d = 1 - Math.abs(b.n / st.bulbs.length - run) * 12; if (d > 0) mid(g, st.glint, b.x, b.y - 3, d * 0.8, 1); } g.globalAlpha = 1; }
@@ -241,9 +242,23 @@ const windowAct: Act<Win> = { id: 'sv-window', modes: ['art'], kind: 'both', ms:
     // the corner at the foot: a lantern in the snow (balloons at New Year), which steps aside for a performance
     st.duck += ((s.t < CORNER.until ? 1 : 0) - st.duck) * Math.min(1, s.dt * 4.5);
     const up = (1 - outBack(seg(a, 700, 1900))) * 250 + smooth(clamp(st.duck)) * 240;
-    if (up < 236) { const x = W - 244, y = H - 186 + up + (st.ny ? Math.sin(t * 0.8) * 4 : 0); put(s, C, x, y, st.ny ? Math.sin(t * 0.6) * 0.02 : 0, 0.72); if (!st.ny) { mid(g, st.lantern, x + 85, y + 78, 1 + 0.05 * Math.sin(t * 9) + 0.04 * Math.sin(t * 23), 0.78 + 0.12 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17)); g.globalAlpha = 1; } }
+    const fu = (s.t - st.flare) / 1000, fl = fu >= 0 && fu < 1.6 ? Math.exp(-fu * 2.4) : 0; // (0.39.13) touched, the corner hops and its lantern flares
+    if (up < 236) { const x = W - 244, y = H - 186 + up + (st.ny ? Math.sin(t * 0.8) * 4 : 0) - fl * 16 * Math.abs(Math.sin(fu * 9)); put(s, C, x, y, (st.ny ? Math.sin(t * 0.6) * 0.02 : 0) + fl * Math.sin(fu * 18) * 0.03, 0.72); if (!st.ny) { mid(g, st.lantern, x + 85, y + 78, (1 + 0.05 * Math.sin(t * 9) + 0.04 * Math.sin(t * 23)) * (1 + fl * 0.6), Math.min(1, 0.78 + 0.12 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17) + fl * 0.3)); g.globalAlpha = 1; } }
     // between whiles, the casts of the performances are made ready, one drawing at a time
     if (!s.phone && a > 2600) { const list = st.ny ? CAST_NY : CAST_XMAS; if (st.warm < list.length && (art(s, list[st.warm], 90_000) || ++st.tries > 240)) { st.warm++; st.tries = 0; } }
+  },
+  /** (0.39.13) A touch reaches the garland only on a screen locked to the screensaver (any other touch wakes the panel): a bauble swings on its own,
+   *  a lamp sends a wave of light both ways along the string, a bow or the greenery shakes the whole garland, and the corner at the foot hops. */
+  tap(s, x, y, _age, st) {
+    if (st.phase < 2) return false; const X = x / s.k, Y = y / s.k, W = s.w / s.k, H = s.h / s.k;
+    let best: Hung | null = null, bd = Infinity;
+    for (const h of st.hung) { const d = (X - h.x) ** 2 + (Y - (h.y + h.len + 30 * h.r)) ** 2; if (d < (38 * h.r + 18) ** 2 && d < bd) { bd = d; best = h; } }
+    if (best) { best.hit = s.t; s.dust(x, y, 8); s.sound('jingle'); return true; }
+    for (const b of st.bulbs) if ((X - b.x) ** 2 + (Y - b.y) ** 2 < 26 * 26) { st.rip = { n: b.n, at: s.t }; s.dust(x, y, 5); s.sound('found'); return true; }
+    if (X > W - 250 && Y > H - 190 && st.duck < 0.5) { st.flare = s.t; s.dust(x, y, 10); s.sound('pop'); return true; }
+    for (const b of st.bows) if ((X - b.x) ** 2 + (Y - (b.y + 30 * b.z)) ** 2 < (74 * b.z) ** 2) { knock(s, 0.9); s.dust(x, y, 8); s.sound('jingle'); return true; }
+    if (Y < 118 || X < 84 || X > W - 84) { knock(s, 0.5); s.dust(x, y, 4); s.sound('jingle'); return true; }
+    return false;
   } };
 
 /* ================================================================== *

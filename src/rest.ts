@@ -10,15 +10,22 @@ import { fmtTime } from './dates';
 export interface RestTime { start: string; end: string; name?: string; days?: number[] }
 /** A lock made now: `until` 0 means until a parent opens it; -1 is a lift (kept so that it beats an older lock). `at` is when it was made:
  *  the newest wins between this screen's own and the list's (a stale read never undoes a newer act). */
-export interface RestLock { until: number; at: number }
+/** `art` (0.39.13, the owner's ask of 24 Dec): locked to the screensaver. The pictures come up at once and stay up; a touch shows the resting screen for a moment. */
+export interface RestLock { until: number; at: number; art?: boolean }
 export const newest = (a: RestLock | null | undefined, b: RestLock | null | undefined): RestLock | null => (!a ? b ?? null : !b ? a : b.at >= a.at ? b : a);
-export interface Rest { on: boolean; until: number; name: string; key: string }
+export interface Rest { on: boolean; until: number; name: string; key: string; art?: boolean }
 
 export const REST_KEY = 'fh-rest';
 export const REST_OPEN_KEY = 'fh-rest-open';
 export const REST_PREFIX = 'lock ';
 export const REST_SUMMARY = 'Family Hub: the screen is resting';
 export const REST_FOR = [30, 60, 0] as const;
+/** what a lock made on this screen shows, as last chosen here: '' the resting screen, 'art' the screensaver */
+export const REST_SHOW_KEY = 'fh-rest-show';
+export const restShow = (): boolean => { try { return localStorage.getItem(REST_SHOW_KEY) === 'art'; } catch { return false; } };
+export const keepShow = (art: boolean): void => { try { if (art) localStorage.setItem(REST_SHOW_KEY, 'art'); else localStorage.removeItem(REST_SHOW_KEY); } catch { /* storage unavailable */ } };
+/** locked to the screensaver: the pictures come back this long after the last touch */
+export const REST_ART_IDLE_MS = 15_000;
 
 export const restMins = (hhmm: string): number => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm)); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
 const mins = restMins;
@@ -45,7 +52,7 @@ export const timeNow = (times: RestTime[] | undefined, now: Date): { t: RestTime
 /** Whether the screen rests now: a lock made now that has not run out, else a set time this screen has not opened. */
 export const restNow = (lock: RestLock | null, times: RestTime[] | undefined, now: Date, opened = openedTime()): Rest => {
   const t = now.getTime();
-  if (lock && lock.until !== -1 && (lock.until === 0 || lock.until > t)) return { on: true, until: lock.until, name: '', key: `now ${lock.at}` };
+  if (lock && lock.until !== -1 && (lock.until === 0 || lock.until > t)) return { on: true, until: lock.until, name: '', key: `now ${lock.at}`, art: lock.art === true };
   const s = timeNow(times, now);
   if (s && s.key !== opened) return { on: true, until: s.end, name: s.t.name ?? '', key: s.key };
   return { on: false, until: 0, name: '', key: '' };

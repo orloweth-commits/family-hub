@@ -650,6 +650,12 @@ export const styles = css`
   /* what is behind a resting screen is out of reach: not drawn, not in the tab order (a pad, a toast or a sheet opened before it waits there) */
   .fh[data-resting] > :is(header, .head, .body, nav.dock, .toasts, .scrim, .notchbg) { visibility: hidden; }
   :host([data-phone]) .restv { position: fixed; }
+  /* (0.39.13) locked to the screensaver: where to open it, shown for a few seconds after a touch (above the pictures and the celebration, under the show) */
+  .lockpill { position: absolute; left: 50%; bottom: max(28px, 3.4vh); transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 12px 24px; border-radius: 999px;
+    background: rgba(12, 16, 28, .78); color: #fff; font-size: var(--fs-3); font-weight: var(--w-bold, 700); white-space: nowrap; border: 1.5px solid rgba(255, 255, 255, .28); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); animation: lockpill var(--m-2) ease-out backwards; }
+  @keyframes lockpill { from { opacity: 0; transform: translate(-50%, 14px); } }
+  :host([data-phone]) .lockpill { position: fixed; font-size: var(--fs-2); padding: 10px 18px; }
+  @media (prefers-reduced-motion: reduce) { .lockpill { animation: none; } }
   .restv .rlock { opacity: .9; } .restv .rbtns { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; }
   .restv .pill { min-height: 56px; padding: 0 22px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
   .alarm { position: absolute; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff;

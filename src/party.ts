@@ -11,6 +11,9 @@ import { ACTS as FINALE_ACTS } from './acts/finale';
 import { ACTS as BETWEEN_ACTS } from './acts/between';
 import { ACTS as EVE_ACTS } from './acts/eve';
 import { ACTS as XDAY_ACTS } from './acts/xday';
+import { ACTS as XSAVER_ACTS } from './acts/xsaver';
+import { ACTS as FINALE2_ACTS } from './acts/finale2';
+import { ACTS as HIDE_ACTS } from './acts/hide';
 import { TRACKER, santaAt } from './acts/tracker';
 
 /* ------------------------------------------------------------------ *
@@ -40,6 +43,19 @@ const FESTS: Record<string, Fest> = {
 };
 export const festOn = (d: Date): Fest | null => FESTS[`${d.getMonth() + 1}-${d.getDate()}`] ?? null;
 /** Where Santa is, through Christmas Eve: from this minute of the day */
+/** (0.39.13) cracker jokes for the screensaver on Christmas Day and Boxing Day: the question for a minute, then its answer for a minute */
+export const CRACKERS: readonly [string, string][] = [
+  ['What do snowmen eat for breakfast?', 'Snowflakes!'], ['Where does Santa go swimming?', 'The North Pool!'], ['What do elves learn at school?', 'The elf-abet!'],
+  ['Why did the Christmas tree go to the barber?', 'It needed a trim!'], ['What do you call a crab at Christmas?', 'Sandy Claws!'], ['What kind of photos do elves take?', 'Elfies!'],
+  ['What do koalas hang on the tree?', 'Eucalyp-tinsel!'], ['Why did the magpie sit on top of the tree?', 'It wanted to be the star!'], ['What do reindeer hang on their tree?', 'Horn-aments!'],
+  ['How does Santa keep cool down under?', 'In his board shorts!'], ['What did the pavlova say to the spoon?', 'You crack me up!'], ['What falls at the North Pole and never gets hurt?', 'Snow!'],
+  ['Why does Santa have three gardens?', 'So he can ho, ho, ho!'], ['What do you get if you cross a snowman with a shark?', 'Frostbite!'], ['What do sheep say at Christmas?', 'Season’s bleatings!'],
+  ['Why was the snowman looking through the carrots?', 'He was picking his nose!'], ['What do you call a kangaroo that pulls a sleigh?', 'A hop-along helper!'], ['What is red and white and falls down the chimney?', 'Santa Klutz!'],
+  ['What do you call an elf who sings?', 'A wrapper!'], ['What does a wombat leave under the tree?', 'Square presents!'], ['Why is everyone thirsty at the North Pole?', 'No well, no well!'],
+  ['What is a quokka’s favourite carol?', 'Smile-ent Night!'], ['What do you call a frog at Christmas?', 'Mistle-toad!'], ['Who brings presents to baby sharks?', 'Santa Jaws!'],
+];
+/** the joke for this minute: a new one every two minutes, in a different order each day */
+export const crackerAt = (d: Date): string => { const m = Math.floor((d.getHours() * 60 + d.getMinutes()) / 2), j = CRACKERS[(m * 7 + d.getDate() * 5) % CRACKERS.length]!; return (d.getMinutes() % 2 ? `… ${j[1]}` : j[0]); };
 export const SANTA: readonly [number, string][] = [
   [0, 'One more sleep!'], [600, 'Santa is checking his list. Twice!'], [720, 'The elves are wrapping the last presents!'], [840, 'The kangaroos are having a big drink before the trip!'], [930, 'Santa is polishing his sunglasses!'],
   [990, 'The sleigh is full. One more sleep!'], [1050, 'Bells are ringing over the sea. Can you hear them?'], [1110, 'Santa has left the North Pole!'], [1170, 'He comes when everyone is asleep. Into bed!'], [1260, 'Shhh… listen for the bells.']
@@ -138,9 +154,11 @@ const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyAct = Act<any>;
 interface Playing { act: AnyAct; st: unknown; t0: number }
-const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS];
+const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS];
 /** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
-const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false, tap: undefined,
+const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false,
+  // (0.39.13) a touch reaches it only on a screen locked to the screensaver: it spins where it stands
+  tap: (s: Stage, x: number, y: number, age: number, st: unknown): boolean => { const z = 0.44 * miniScale; if (z < 0.2) return false; return !!(TRACKER as AnyAct).tap?.(s, (x - (s.w * 0.875 - s.w * 0.5 * z)) / z, (y - (s.h * 0.43 - s.h * 0.47 * z)) / z, age, st); },
   draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } };
 /** acts that darken the picture behind them are left out: the artwork is dimmed only at night (the owner, 24 Dec). None now: the two that
  *  laid a veil over it (the aurora and the midnight fireworks) were reworked for 0.39.5 to add light only */
@@ -156,6 +174,8 @@ const SANTA_ONLY = new Set(['sv-santa', 'sv-elves', 'pl-elf', 'abseil', 'loop', 
  *  minutes after the picture comes up, then every seven to thirteen minutes; a touch wakes the panel as it always does */
 const INTER_FIRST: [number, number] = [100_000, 200_000], INTER_GAP: [number, number] = [420_000, 780_000], INTER_GLOBE_MS = 28_000;
 /** the Christmas Eve show is where Santa is, on a globe: how long it stays by itself, and after a touch on the globe; the longest another show runs */
+/** the centre piece that opens the day when the first show is before noon */
+const MORNING_FIRST: Partial<Record<string, string>> = { xmas: 'fin-morning', nyd: 'fin-sunrise' };
 const GLOBE_MS = 45_000, GLOBE_MORE_MS = 20_000, SHOW_MAX_MS = 21_000, SLOW_MS = 30, HEADS_MS = 240, CAPS_MS = 420;
 const santaHat = (g: CanvasRenderingContext2D): void => {
   g.fillStyle = '#e02b41'; g.beginPath(); g.moveTo(-14, 8); g.quadraticCurveTo(-9, -14, 5, -15); g.quadraticCurveTo(15, -14, 18, -1); g.quadraticCurveTo(13, -7, 8, -6); g.quadraticCurveTo(13, 1, 13, 8); g.closePath(); g.fill();
@@ -222,7 +242,7 @@ export class FhParty extends LitElement {
   /** the last touch landed on something in an act, which makes its own sound */
   claimed = false;
   private _stay: Playing[] = []; private _turn: Playing | null = null; private _nextAct = 0; private _lately: string[] = []; private _dead = new Set<string>(); private _pics = new Map<string, CanvasImageSource | null>();
-  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
+  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _lastFin = ''; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
   /** the act that has the centre of this show (the globe on Christmas Eve, a finale on the other days), or none */
   private _stageAct: AnyAct | null = null; private _auto = false; private _nextInter = 0; private _mini = 1; private _caps: { x: number; y: number; w: number; r: number; born: number }[] = []; private _capsAt = 0;
 
@@ -258,7 +278,7 @@ export class FhParty extends LitElement {
     const staged = id === this.fest && this.look !== 'obsidian' && !this._still; this._globe = staged && this.fest === 'xeve'; this._mode = '';
     // (0.39.7) the globe is watched in quiet: no tune over it (the owner, 24 Dec); a touch on it still has its own small sound
     const heard = sound !== '' && !this._globe && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
-    this._auto = auto; this._stageAct = staged ? this._finale() : null; const sg = this._stageAct;
+    this._auto = auto; this._stageAct = staged ? this._finale() : null; const sg = this._stageAct; if (sg) this._lastFin = sg.id;
     this._pieces = []; this._ride = null; this._guest = null; this._nextRide = performance.now() + (sg ? 9e8 : 700); this._nextShell = performance.now() + 500;
     if (!this._still) window.setTimeout(() => this._cannons(sg ? 0.8 : 1.5), 350);
     const ms = this._globe ? (auto ? INTER_GLOBE_MS : GLOBE_MS) : sg ? sg.ms + 300 : this._still && !heard ? STILL_SHOW_MS : heard ? tuneLength(id) * 1000 + TAIL_MS : QUIET_SHOW_MS; this._showEnd = performance.now() + ms;
@@ -288,6 +308,12 @@ export class FhParty extends LitElement {
   private _tap(x: number, y: number): boolean {
     const s = this._stg; if (!s || this.hold || this._still) return false;
     for (const p of [this._turn, ...this._stay]) { if (!p?.act.tap) continue; this._touching = true; try { if (p.act.tap(s, x, y, s.t - p.t0, p.st)) { this._touching = false; this._go(); return true; } } catch { this._drop(p.act); } this._touching = false; }
+    return false;
+  }
+  /** (0.39.13) would a touch here (client px) be an act's alone? The card asks before it lets the page have the touch */
+  grabs(cx: number, cy: number): boolean {
+    const s = this._stg; if (!s || this.hold || this._still || this.showing) return false; const r = this.getBoundingClientRect();
+    for (const p of [this._turn, ...this._stay]) { if (!p?.act.owns) continue; try { if (p.act.owns(s, cx - r.left, cy - r.top, s.t - p.t0, p.st)) return true; } catch { this._drop(p.act); } }
     return false;
   }
   /** a touch on the show: on the globe it spins it (and the show stays a while longer); anywhere else it ends the show */
@@ -377,8 +403,10 @@ export class FhParty extends LitElement {
   /** the act that takes the centre of today's show: the globe on Christmas Eve, else one of the day's finales (the day's own first) */
   private _finale(): AnyAct | null {
     if (this.fest === 'xeve') return this._dead.has(TRACKER.id) ? null : (TRACKER as AnyAct);
-    const all = ACTS.filter((a) => a.stage && this._fits(a, 'show')), own = all.filter((a) => a.kind === this.fest);
-    return own.length ? pick(own) : all.length ? pick(all) : null;
+    const all = ACTS.filter((a) => a.stage && this._fits(a, 'show')), own = all.filter((a) => a.kind === this.fest || a.days?.includes(this.fest as FestId) || (a.kind === 'ny' && !a.days));
+    // (0.39.13) the day's own morning piece comes first (the toys waking on Christmas morning); after that no piece plays twice running
+    const from = own.length ? own : all, first = !this._lastFin && new Date().getHours() < 12 ? from.find((a) => a.id === MORNING_FIRST[this.fest]) : undefined, fresh = from.filter((a) => a.id !== this._lastFin);
+    return first ?? (fresh.length ? pick(fresh) : from.length ? pick(from) : null);
   }
   /** what could play now in a mode (the tests) */
   pool(mode: Mode): string[] { return ACTS.filter((a) => this._fits(a, mode)).map((a) => a.id); }
@@ -587,4 +615,4 @@ export class FhParty extends LitElement {
   }
 }
 if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
-try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, renderTune, TUNE_IDS, tuneLength, santaAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id] }; } catch { /* no window */ }
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id] }; } catch { /* no window */ }
