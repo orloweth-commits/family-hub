@@ -106,7 +106,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.2';
+const VERSION = '0.39.3';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -1110,7 +1110,7 @@ export class FamilyHubCard extends LitElement {
     if (ch.has('_sheet')) { if (this._sheet) this._use.open(`s-${this._sheet}`); if (this._sheet !== 'sitter' && this._wifiUntil) this._wifiUntil = 0; }
     // the nightly artwork reads its limit and its style from the record: keep that line in step with the card's configuration
     // (batch 50, R-104: never this screen's look or a child's own, which a pick or his page standing open would have written for every screen)
-    if (this.hass && this._config) { const key = `${JSON.stringify(this._config.art ?? {})}|${this._config.look ?? ''}|${!!this.hass.states[artListOf(this._config)]}`; if (key !== this._nightKey) { this._nightKey = key; void syncNightly(this.hass, this._config); } }
+    if (this.hass && this._config) { const key = `${JSON.stringify(this._config.art ?? {})}|${this._config.look ?? ''}|${!!this.hass.states[artListOf(this._config)]}|${(this._config.kids ?? []).map((k) => `${k.name}:${k.likes ?? ''}`).join('|')}`; if (key !== this._nightKey) { this._nightKey = key; void syncNightly(this.hass, this._config); } }
     if (ch.has('hass') || ch.has('_view') || ch.has('_anchor') || this._span !== this._spanWas) { this._spanWas = this._span; this._refresh(); }
     if (ch.has('hass')) this._checkAlarm();
     const root = this.renderRoot.querySelector('.fh');

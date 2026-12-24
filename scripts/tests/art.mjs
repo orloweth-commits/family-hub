@@ -97,7 +97,7 @@ await page.evaluate(async () => { const c = document.querySelector('family-hub-c
 await ahead(page, '01:10');
 await page.waitForFunction(() => (window.__calls ?? []).some((c) => /todo.update_item todo.family_hub_art.*_status/.test(c)), null, { timeout: 30000 }).catch(() => {});
 { const items = await page.evaluate(async () => (await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: 'todo.family_hub_art' })).items);
-  const kept = items.filter((i) => /^fhart-20261110-/.test(i.summary)), all = items.filter((i) => i.summary !== '_status' && i.summary !== '_settings');
+  const kept = items.filter((i) => /^fhart-20261110-/.test(i.summary)), all = items.filter((i) => !i.summary.startsWith('_'));
   const faces = await calls(page, 'ai_task\\.find_faces'), fixes = await calls(page, '"task_name":"Family Hub face');
   ok('each waiting picture has its faces found by the painter (which can see)', faces.length === 2 && faces.every((f) => /demo_painter/.test(f)), faces);
   ok('every face is asked who it is, with every portrait beside it', (await page.evaluate(() => window.__evals)) >= 4, await page.evaluate(() => window.__evals));
@@ -133,6 +133,8 @@ await page.close();
 page = await open('idle=1&artn=3', { time: '19:45' }); await ahead(page, '01:10');
 await page.waitForTimeout(600);
 ok('after the youngest’s bedtime it is the night level', await page.locator('family-hub-card .artm[data-night]').count() === 1);
+{ const fl = await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter).catch(() => '');
+  ok('0.39.3: only then is the picture dimmed: a low, warm print (under half as bright)', Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) < 0.5 && /sepia/.test(fl), fl); }
 ok('the pictures stay up at night', await page.locator('family-hub-card .artm img.aimg').count() >= 1);
 ok('and are dimmed', /brightness/.test(await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter)));
 await page.close();
@@ -333,7 +335,8 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
     ok(`${name}: the words sit low on a shade, in the lower half`, !!r && r.y > h * 0.5 && await page.locator('family-hub-card .artm[data-full] .ashade').count() === 1);
     ok(`${name}: two lines under the date at most`, await page.locator('family-hub-card .artm .ainfo').count() <= 2);
     { const fl = await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter);
-      ok(`${name}: by day the picture is a matte print, about a fifth darker (29 Nov: it was bright on the Planar)`, /brightness\(0\.8\)/.test(fl) && /saturate\(0\.82\)/.test(fl), fl); }
+      const sh = await page.locator('family-hub-card .artm[data-full] .ashade').evaluate((e) => getComputedStyle(e).backgroundImage);
+      ok(`${name}: by day the picture is bright, as it was painted or a touch lifted, with no darkened corners or side: only the shade under the words (the owner, 24 Dec: “make it much brighter during the day, and only dim it at night time”, in place of 29 Nov’s matte print)`, Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 1 && Number(/saturate\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 1 && !/sepia|contrast\(0/.test(fl) && !/radial-gradient|to right/.test(sh), { fl, sh: sh.slice(0, 120) }); }
   } else {
     const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
     ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
@@ -489,6 +492,34 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   const week = Array.from({ length: 7 }, (_, i) => night(base, [], `2026-12-${25 + i}T02:00:00+08:00`)), offers = week.map((w) => /Tonight’s Christmas scenes: (.*)\./.exec(w.words)?.[1]?.split('; ') ?? []), after = night(base, [], '2027-01-01T02:00:00+08:00');
   ok('0.39.2: each night from 25 to 31 December is asked for three Christmas pictures, on scenes of their own, with no calendar in the words', week.every((w) => !w.err && w.paints === 3 && /every picture is about Christmas and nothing else/.test(w.words) && /it may be empty\): nothing\./.test(w.words)) && offers.every((o) => o.length === 3) && new Set(offers.flat()).size === 21, { err: week.map((w) => w.err).filter(Boolean)[0], paints: week.map((w) => w.paints), scenes: new Set(offers.flat()).size, words: week[0].words.slice(0, 60) });
   ok('0.39.2: on 1 January the usual rules are back', !after.err && after.paints === 3 && !/Christmas/.test(after.words) && /Picture 2 is one of tonight’s adventures/.test(after.words), after.err);
+  // (0.39.3, the owner, 24 Dec: "Every time artwork is generated, the interests should be re-examined, with greater weight given to new ones.")
+  { const who = A.variables.boys.map((b) => b.name), lk = (o) => [{ uid: 'l', summary: '_likes', description: JSON.stringify(o) }];
+    const L = { [who[0]]: { kites: '', 'rock pools': '', drums: '', chess: '2026-11-08', robots: '2026-11-08', origami: '2026-11-05', 'model trains': '2026-09-01' }, [who[1]]: { 'yo-yos': '2026-11-09', 'puppet shows (with socks)': '' } };
+    const tonight = (w, n) => new RegExp(`${n} \\(([^;]*?)\\)(?:;|\\.)`).exec(w.words.split('\n')[1] ?? '')?.[1]?.split(', ') ?? [], fresh = ['chess', 'robots', 'origami'], older = ['kites', 'rock pools', 'drums', 'model trains'];
+    const n10 = night(base, lk(L)), t10 = tonight(n10, who[0]);
+    ok('0.39.3: the 2 am run reads the interests from the record’s “_likes” line: three for each boy tonight, two of his newest and one of the others, and the newest are named as the ones to lean on', !n10.err && n10.paints === 3 && t10.length === 3 && t10.slice(0, 2).every((i) => fresh.includes(i)) && older.includes(t10[2]) && new RegExp(`New lately, so lean on these the most: ${who[0]}: chess, robots, origami; ${who[1]}: yo-yos\\.`).test(n10.words) && /each boy in it is doing, holding, wearing or riding something from tonight’s interests of his own/.test(n10.words), { err: n10.err, t10, line: n10.words.split('\n')[1]?.slice(0, 260) });
+    const fort = Array.from({ length: 14 }, (_, i) => tonight(night(base, lk(L), at('02:00', String(10 + i))), who[0])), tally = {}; fort.flat().forEach((i) => { tally[i] = (tally[i] ?? 0) + 1; });
+    ok('0.39.3: over a fortnight every interest has its turn, and each new one comes round at least twice as often as any other', [...fresh, ...older].every((i) => tally[i] > 0) && Math.min(...fresh.map((i) => tally[i])) >= 2 * Math.max(...older.map((i) => tally[i] ?? 0)), tally);
+    const L2 = JSON.parse(JSON.stringify(L)); L2[who[0]].juggling = '2026-11-10'; delete L2[who[0]].chess; const n2 = night(base, lk(L2)), t2 = tonight(n2, who[0]), every = (w) => w.words.split('\n')[1] ?? '';
+    const n3 = night(base, lk(L2), at('02:00', '11'));
+    ok('0.39.3: the line is read afresh at every run: an interest added to it is first of tonight’s for that boy, that night and the next, and one taken out is gone, with the automation itself untouched', !n2.err && !n3.err && t2[0] === 'juggling' && tonight(n3, who[0])[0] === 'juggling' && !/chess/.test(every(n2)) && !/juggling/.test(every(n10)), { t2, t3: tonight(n3, who[0]), line: every(n2).slice(0, 200) });
+    const junk = night(base, lk({ [who[0]]: { kites: 7, drums: '', chess: '2026-13-45', robots: 'soon' }, [who[1]]: 'nonsense' })), junk2 = night(base, lk({ [who[0]]: { kites: null } })), junk3 = night(base, [{ uid: 'l', summary: '_likes', description: '{not json' }]);
+    ok('0.39.3: a line someone has typed nonsense into does not stop the night: three pictures are still planned and painted (a day that is no day, a number, a line that cannot be read at all)', !junk.err && junk.paints === 3 && tonight(junk, who[0]).length === 3 && !junk2.err && junk2.paints === 3 && !junk3.err && junk3.paints === 3, { err: junk.err || junk2.err || junk3.err, t: tonight(junk, who[0]), paints: [junk.paints, junk2.paints, junk3.paints] });
+    const late = night(base, lk(L), '2026-12-26T02:00:00+08:00'), tl = tonight(late, who[0]);
+    ok('0.39.3: an interest first seen more than 30 days ago is no longer new (26 December: nothing is named as new, and three interests are still offered); in Christmas week each boy brings one of them into his scene', !late.err && tl.length === 3 && !/New lately/.test(late.words) && /each boy brings one of tonight’s interests of his own/.test(late.words), { err: late.err, tl });
+    const twelveL = night({ ...base, more: 12, on: '2026-11-10' }, lk(L)), tt = tonight(twelveL, who[0]);
+    ok('0.39.3: on a night of twelve every interest is offered, the newest first', !twelveL.err && tt.length === 7 && tt.slice(0, 3).join() === 'chess,robots,origami', { err: twelveL.err, tt });
+    const bare = night(base);
+    ok('0.39.3: with no “_likes” line the run still plans and paints three (the copy in the automation is used; the sample family has none written, and the words say so)', !bare.err && bare.paints === 3 && /interests have not been written down yet/.test(bare.words) && !/New lately/.test(bare.words), { err: bare.err, line: every(bare).slice(0, 160) }); }
+  // the panel keeps the line: every interest in the configuration, each with the day it was first seen
+  { const likesNow = () => p.evaluate(async (l) => { try { return JSON.parse((await document.querySelector('family-hub-card').hass.callWS({ type: 'todo/item/list', entity_id: l })).items.find((i) => i.summary === '_likes')?.description ?? 'null'); } catch { return 'bad'; } }, list);
+    const setLikes = (v) => p.evaluate((v) => { const c = document.querySelector('family-hub-card'), n = JSON.parse(JSON.stringify(c._config)); n.kids[0].likes = v; c.setConfig(n); }, v);
+    const day = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }), k0 = await p.evaluate(() => document.querySelector('family-hub-card')._config.kids[0].name);
+    const l0 = await likesNow(); await setLikes('kites, rock pools'); await p.waitForTimeout(1200); const l1 = await likesNow();
+    await setLikes('rock pools, Kites, yo-yos, yo-yos'); await p.waitForTimeout(1200); const l2 = await likesNow();
+    await setLikes('yo-yos'); await p.waitForTimeout(1200); const l3 = await likesNow();
+    ok('0.39.3: an administrator’s screen keeps the “_likes” line: one entry for each child with a portrait; an interest new to the line is dated today, one already there keeps its day (whatever its capitals), a repeat is written once and one taken out is dropped', l0 && typeof l0 === 'object' && k0 in l0 && JSON.stringify(Object.keys(l1[k0])) === '["kites","rock pools"]' && Object.values(l1[k0]).every((d) => d === day) && JSON.stringify(Object.keys(l2[k0])) === '["rock pools","Kites","yo-yos"]' && JSON.stringify(l3[k0]) === JSON.stringify({ 'yo-yos': day }), { l0, l1: l1?.[k0], l2: l2?.[k0], l3: l3?.[k0], day });
+    await p.evaluate(() => { const c = document.querySelector('family-hub-card'), n = JSON.parse(JSON.stringify(c._config)); delete n.kids[0].likes; c.setConfig(n); }); await p.waitForTimeout(800); }
   const lots = Array.from({ length: 140 }, (_, i) => ({ uid: 'm' + i, summary: `fhart-old-${i}.jpg`, description: JSON.stringify({ d: '2026-11-0' + (1 + (i % 9)), kind: 'art' }) }));
   const full12 = night({ ...base, cap: 45, more: 12, on: '2026-11-10' }, lots), full3 = night({ ...base, cap: 45 }, lots);
   ok('batch 79: the monthly limit is read from the line (US$45, not the default 40) and counts tonight’s twelve (140 this month: twelve would pass it and stop; three would not)', full12.paints === 0 && full12.stopped && full3.paints === 3, { twelve: full12.paints, stopped: full12.stopped, three: full3.paints });
