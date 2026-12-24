@@ -174,6 +174,7 @@ A toast is a sentence and ends with a full stop. (Batch 55, the rest of R-135) T
 
 | Say | Not | Notes |
 |---|---|---|
+| Happy Boxing Day, Happy holidays | Season’s greetings | (0.39.5) 26 December, and 27 to 30 December. The banner under them: "Howzat! Time for backyard cricket." ("Leftovers for breakfast?" before 11 am) and "4 sleeps until the New Year!". |
 | Merry Christmas Eve, Merry Christmas, Happy New Year’s Eve, Happy New Year | Xmas, NYE | (0.39.1) The greeting, the header's chip and the planner's banner on 24, 25 and 31 December and 1 January. |
 | Play the show | Celebrate, Party mode | The banner's button. "Tap to go back" ends it, as any touch does. |
 | Where is Santa? | Santa tracker, Track Santa | (0.39.4) The banner's button on Christmas Eve: the show is a globe. Under it: "Santa is at the North Pole, packing the sleigh.", "Santa is delivering presents in <places>!", "About 5 hours until he gets to us. He only comes when everyone is asleep!", "Shhh… Santa is very close." (`santaAt` in `src/acts/tracker.ts`). "Spin the globe, or tap outside it to go back". On the other days the centre act's hint is "Touch it! Tap outside to go back". |

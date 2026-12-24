@@ -213,37 +213,85 @@ const cart = (s: Stage, t: number, roll: number, jolt: number): void => {
 };
 const WOM_ALL: readonly Bit[] = [W_BODY, W_LEG, W_HEAD, ANTLER, CART, WHEEL, QUO];
 
+
+/* ---------------- stagecraft that every act shares ---------------- */
+/** what an act keeps: which way round it plays, the last touch (when and where, in its own space) and the age at which its drawings were all in */
+interface Dir { flip: boolean; hit: number; hx: number; hy: number; t0: number }
+const dir = (): Dir => ({ flip: Math.random() < 0.5, hit: -1e9, hx: 0, hy: 0, t0: -1 });
+/** an act waits (a little over a second at most) until every drawing it uses has loaded, so nothing is seen half drawn. Gives the act's own clock, or -1 while it waits */
+const cue = (s: Stage, st: { t0: number }, age: number, bits: readonly Bit[]): number => {
+  if (st.t0 < 0) { if (age < 1300 && !bits.every((b) => s.pic(b[0], b[5], b[3], b[4], b[1], b[2]))) return -1; st.t0 = age; }
+  return age - st.t0;
+};
+/** the floor's own space: units of k, 0 at the left (or mirrored) and at the floor. Gives the width in those units */
+let FK = 1, FUP = 9, FFLIP = false;
+const floorOf = (s: Stage, flip: boolean, z = 1, up = 9): number => { const g = s.g, k = s.k * z; FK = k; FUP = up; FFLIP = flip; if (flip) { g.translate(s.w, 0); g.scale(-1, 1); } g.translate(0, s.h - up * s.k); g.scale(k, k); return s.w / k; };
+/** gold dust at a place in the floor's space */
+const gold = (s: Stage, X: number, Y: number, n: number): void => s.dust(FFLIP ? s.w - X * FK : X * FK, s.h - FUP * s.k + Y * FK, n);
+/** every other frame, for trails */
+const beat = (t: number): boolean => t % 64 < 33;
+/** from 0 to 1 over the `ms` after `a`, and -1 outside */
+const since = (t: number, a: number, ms: number): number => (t >= a && t < a + ms ? (t - a) / ms : -1);
+/** a jump over u from 0 to 1: a crouch, up and over, and a squash on landing. LEAP[0] is the height (0 to 1), LEAP[1] the stretch (minus: squashed) */
+const LEAP = [0, 0];
+const leap = (u: number): number[] => {
+  if (u <= 0 || u >= 1) { LEAP[0] = LEAP[1] = 0; } else if (u < 0.16) { LEAP[0] = 0; LEAP[1] = -sin((u / 0.16) * PI) * 0.17; } else if (u < 0.8) { const v = (u - 0.16) / 0.64; LEAP[0] = sin(v * PI); LEAP[1] = cos(v * PI) ** 2 * 0.11; } else { LEAP[0] = 0; LEAP[1] = -sin(((u - 0.8) / 0.2) * PI) * 0.15; }
+  return LEAP;
+};
+/** a puff of snow kicked up at x, y as u goes from 0 to 1 */
+const puff = (g: G, x: number, y: number, u: number, r = 1): void => {
+  if (u <= 0 || u >= 1) return; const a = g.globalAlpha, d = outE(u); g.fillStyle = '#fff'; g.strokeStyle = '#a9bfda'; g.lineWidth = 1.6; g.globalAlpha = a * (1 - u * u);
+  for (let i = 0; i < 5; i++) { const q = i / 2 - 1; g.beginPath(); g.arc(x + q * (14 + 30 * d) * r, y - 3 - (1 - q * q * 0.6) * 20 * d * r, (3.5 + (1 - abs(q)) * 6) * (1 - u * 0.45) * r, 0, TAU); g.fill(); g.stroke(); }
+  g.globalAlpha = a;
+};
+/** a four-pointed glint of light */
+const glint = (g: G, x: number, y: number, r: number, c = '#fffbe0'): void => { if (r < 0.4) return; g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); };
+/** a ring of rays thrown out from x, y as u goes from 0 to 1 */
+const flash = (g: G, x: number, y: number, u: number, r: number, c = '#ffd23f', n = 10): void => {
+  if (u <= 0 || u >= 1) return; const a = g.globalAlpha, d = outE(u); g.globalAlpha = a * (1 - u); g.strokeStyle = c; g.lineWidth = max(1.5, r * 0.09 * (1 - u)); g.lineCap = 'round'; g.beginPath();
+  for (let i = 0; i < n; i++) { const q = (i / n) * TAU + 0.3; g.moveTo(x + cos(q) * r * (0.25 + d * 0.45), y + sin(q) * r * (0.25 + d * 0.45)); g.lineTo(x + cos(q) * r * (0.45 + d * 0.6), y + sin(q) * r * (0.45 + d * 0.6)); }
+  g.stroke(); g.globalAlpha = a;
+};
 /* ================================================================== *
  * 1. The grand parade across the foot of the screen
  * ================================================================== */
-interface Dir { flip: boolean; hit: number }
-const dir = (hit = -1e9): Dir => ({ flip: Math.random() < 0.5, hit });
-/** the drawing's own space: units of k, 0 at the left (or mirrored) and at the floor. Gives the width in those units */
-const floorOf = (s: Stage, flip: boolean, z = 1, up = 9): number => { const g = s.g, k = s.k * z; if (flip) { g.translate(s.w, 0); g.scale(-1, 1); } g.translate(0, s.h - up * s.k); g.scale(k, k); return s.w / k; };
-const PLEN = 1420;
+const PLEN = 1420, PARADE_MS = 11_000, PARADE_Z = 0.7;
+const PARADE_ALL: readonly Bit[] = [...PEN_ALL, SCF_G, SCF_R, SCF_B, ...ROO_ALL, SHAKO, MACE, ...BAND_ALL, ...EMU_ALL, ...WOM_ALL];
 const parade: Act<Dir> = {
-  id: 'parade', modes: ['page', 'show'], kind: 'xmas', ms: 16_000, weight: 1.3,
-  start: (s) => { warm(s, [...PEN_ALL, SCF_G, SCF_R, SCF_B, ...ROO_ALL, SHAKO, MACE, ...BAND_ALL, ...EMU_ALL, ...WOM_ALL]); s.sound('jingle'); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.92 : 0.95), x = -110 + (t / 16_000) * (W + PLEN + 230), ph = t / 175, cheer = t - st.hit, joy = cheer < 900 ? sin((cheer / 900) * PI) : 0;
-    const on = (dx: number, f: () => void, hop = 0, z = 1): void => { const X = x - dx; if (X > -170 && X < W + 170) at(g, X, -hop - joy * 34 * abs(sin(cheer / 95 + dx)), 0, f, z); };
+  id: 'parade', modes: ['page', 'show'], kind: 'xmas', ms: 11_600, weight: 1.3,
+  start: (s) => { warm(s, PARADE_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, PARADE_ALL); if (t < 0 || t > PARADE_MS) return; if (t < 33) s.sound('jingle');
+    // (smaller, lower and quicker than it was: along the dock the children's faces stay in view over the marchers' heads, and no place is covered for long)
+    const g = s.g, W = floorOf(s, st.flip, s.mode === 'show' ? 0.95 : PARADE_Z, s.mode === 'show' ? 9 : 1), x = -110 + (t / PARADE_MS) * (W + PLEN + 230), ph = t / 130;
+    // a touch sends a wave of jumps down the line from the finger: a crouch, up, and a puff of snow where each one lands
+    const on = (dx: number, f: () => void, hop = 0, z = 1): void => {
+      const X = x - dx; if (X < -170 || X > W + 170) return;
+      const u = (t - st.hit - abs(X - st.hx) * 0.45) / 720, l = leap(u), up = l[0] * 58, q = l[1];
+      at(g, X, -hop - up, 0, f, z * (1 - q * 0.7), z * (1 + q)); if (u > 0.8 && u < 1.5) puff(g, X, 0, (u - 0.8) / 0.7, 0.8);
+    };
     // the straggler: looks about, sees it is alone, and catches up on its belly
-    const p = (x - 1300) / W, lag = io(seg(p, 0.16, 0.36)) * 250 * (1 - io(seg(p, 0.42, 0.64))), slide = hold(p, 0.4, 0.44, 0.64, 0.69), bump = p > 0.64 ? ring(p * 4000, 0.64 * 4000, 0.02, 0.009) : 0, stuck = p > 0.18 && p < 0.4;
+    const p = (x - 1300) / W, lag = io(seg(p, 0.16, 0.36)) * 250 * (1 - io(seg(p, 0.42, 0.64))), slide = hold(p, 0.4, 0.44, 0.64, 0.69), bump = p > 0.64 ? ring(p * 4000, 0.64 * 4000, 0.02, 0.009) : 0, stuck = p > 0.18 && p < 0.4, crouch = seg(p, 0.385, 0.4);
     on(1300 + lag, () => {
-      if (slide > 0.02) { at(g, -40 * slide, -42 * slide, slide * 1.42, () => at(g, 0, 0, 0, () => penguin(s, t, { ph: t / 60, wings: [1.7 + sin(t / 60) * 0.5, 1.7], hat: 'santa', scarf: SCF_B, open: 1, mouth: 1, feet: 0.8 }))); g.strokeStyle = 'rgba(120,160,210,.85)'; g.lineWidth = 3.4; g.lineCap = 'round'; g.globalAlpha = slide; g.beginPath(); for (let i = 0; i < 3; i++) { const q = (t / 7 + i * 31) % 60; g.moveTo(-40 - q, -12 - i * 15); g.lineTo(-72 - q, -12 - i * 15); } g.stroke(); g.globalAlpha = 1; }
-      else penguin(s, t, stuck ? { ph: 0, feet: 0, look: sin(t / 260), wings: [0.4, 0.4], hat: 'santa', scarf: SCF_B, open: p > 0.36 ? 1.25 : 1, mouth: p > 0.36 ? 1 : 0 } : { ph: ph * 1.15, hat: 'santa', scarf: SCF_B });
+      if (slide > 0.02) { at(g, -40 * slide, -42 * slide, slide * 1.42, () => at(g, 0, 0, 0, () => penguin(s, t, { ph: t / 60, wings: [1.7 + sin(t / 60) * 0.5, 1.7], hat: 'santa', scarf: SCF_B, open: 1, mouth: 1, feet: 0.8 }))); g.strokeStyle = 'rgba(120,160,210,.85)'; g.lineWidth = 3.4; g.lineCap = 'round'; g.globalAlpha = slide; g.beginPath(); for (let i = 0; i < 3; i++) { const q = (t / 7 + i * 31) % 60; g.moveTo(-40 - q, -12 - i * 15); g.lineTo(-72 - q, -12 - i * 15); } g.stroke(); g.globalAlpha = 1; puff(g, -66, 0, (t / 380) % 1, 0.7); }
+      else { at(g, 0, 0, 0, () => penguin(s, t, stuck ? { ph: 0, feet: 0, look: sin(t / 260), wings: p > 0.36 ? [2.2 + sin(t / 50) * 0.3, 2.2 - sin(t / 50) * 0.3] : [0.4, 0.4], hat: 'santa', scarf: SCF_B, open: p > 0.36 ? 1.25 : 1, mouth: p > 0.36 ? 1 : 0 } : { ph: ph * 1.15, hat: 'santa', scarf: SCF_B }), 1 + crouch * 0.12, 1 - crouch * 0.16); if (p > 0.355 && p < 0.4) flash(g, 6, -150, seg(p, 0.355, 0.395), 44, '#ff9f1c', 8); }
     });
-    const wx = 985; on(wx + 158, () => { g.strokeStyle = '#a5651f'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(74, -44); g.quadraticCurveTo(100, -30, 126, -42 + sin(ph * 2) * 3); g.stroke(); cart(s, t, x / 20, abs(bump)); });
+    const wx = 985; on(wx + 158, () => { g.strokeStyle = '#a5651f'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(74, -44); g.quadraticCurveTo(100, -30, 126, -42 + sin(ph * 2) * 3); g.stroke(); puff(g, -82, 0, (t / 520) % 1, 0.55); cart(s, t, x / 20, abs(bump)); });
+    if (beat(t) && x - wx - 158 > 0 && x - wx - 158 < W) gold(s, x - wx - 204 + sin(t / 90) * 16, -168, 1);
     on(wx, () => wombat(s, t, ph)); on(800, () => emu(s, t, ph * 0.9), 0, 0.92);
     on(655, () => player(s, t, 'echidna', ph), 0, 1.1); on(545, () => player(s, t, 'platypus', ph + 0.2), 0, 1.1); on(430, () => player(s, t, 'koala', ph + 0.4), 0, 1.1);
     [330, 240, 150].forEach((dx, i) => on(dx, () => penguin(s, t, { ph: ph + i * 0.25, drum: true, hat: 'santa', scarf: i % 2 ? SCF_G : SCF_R }), abs(sin(ph + i * 0.25)) * 4, 0.96));
-    // the drum major throws the mace, and catches it
-    const c = t % 4200, up = seg(c, 1500, 2700), air = up > 0 && up < 1, pump = sin(ph) * 0.35, wind = hold(c, 1150, 1450, 1500, 1600), a = air ? mix(-2.75, -2.3, up) : c > 2700 && c < 3000 ? -2.3 + (c - 2700) / 400 : -1.55 + pump + wind * 0.9;
-    on(20, () => { kanga(s, t, { ph, arms: [a, air ? -0.1 : -0.9 + wind * 0.4, 0.3 - pump * 0.8, -1.3], hat: SHAKO, head: air ? -0.32 * sin(up * PI) : 0, body: -0.05, near: air ? undefined : () => put(s, MACE, 0, 4, 1.9 + pump, 0.95) }); if (air) put(s, MACE, 24 + up * 6, -186 - sin(up * PI) * 74, up * TAU * 2 + 0.4, 0.95); }, abs(sin(ph)) * 5, 0.86);
+    // the drum major winds up, throws the mace (it leaves a trail of gold), and catches it with a flash
+    const c = t % 4200, up = seg(c, 1500, 2700), air = up > 0 && up < 1, pump = sin(ph) * 0.35, wind = hold(c, 1150, 1450, 1500, 1600), a = air ? mix(-2.75, -2.3, up) : c > 2700 && c < 3000 ? -2.3 + (c - 2700) / 400 : -1.55 + pump + wind * 0.9, my = -186 - sin(up * PI) * 96;
+    on(20, () => { puff(g, -14, 0, (ph / PI) % 1, 0.6); kanga(s, t, { ph, arms: [a, air ? -0.1 : -0.9 + wind * 0.4, 0.3 - pump * 0.8, -1.3], hat: SHAKO, head: air ? -0.32 * sin(up * PI) : wind * 0.1, body: -0.05 + wind * 0.06, near: air ? undefined : () => put(s, MACE, 0, 4, 1.9 + pump, 0.95), mouth: air ? 0.7 : 0 }); if (air) put(s, MACE, 24 + up * 6, my, up * TAU * 3 + 0.4, 0.95); if (c > 2700 && c < 3100) flash(g, 30, -176, (c - 2700) / 400, 46); }, abs(sin(ph)) * 5, 0.86);
+    if (air && beat(t) && x > 0 && x < W) gold(s, x - 20 + (24 + up * 6) * 0.86, my * 0.86, 2);
   },
-  tap: (s, x, y, t, st) => { if (y < s.h - 200 * s.k || t - st.hit < 900) return false; const k = s.k * 0.95, W = s.w / k, X = (st.flip ? s.w - x : x) / k, lead = -110 + (t / 16_000) * (W + PLEN + 230); if (X > lead + 60 || X < lead - PLEN) return false; st.hit = t; s.dust(x, y, 14); s.sound('found'); return true; }
+  tap: (s, x, y, age, st) => {
+    const t = age - st.t0; if (st.t0 < 0 || y < s.h - 170 * s.k || t - st.hit < 900) return false;
+    const k = s.k * (s.mode === 'show' ? 0.95 : PARADE_Z), W = s.w / k, X = (st.flip ? s.w - x : x) / k, lead = -110 + (t / PARADE_MS) * (W + PLEN + 230); if (X > lead + 90 || X < lead - PLEN - 90) return false;
+    st.hit = t; st.hx = X; s.dust(x, y - 30 * s.k, 22); s.sound('found'); return true;
+  }
 };
-
 
 /* ================================================================== *
  * 2. Elves abseil from the lights. One gets in a tangle, and the others haul it up
@@ -275,32 +323,43 @@ const ELF_ALL: readonly Bit[] = [EL_HEAD, EL_BACK, ...ELVES.flatMap((k) => [k.bo
 const ribbon = (g: G, x0: number, x: number, y: number, c: string, t: number, tail = 60): void => {
   g.lineCap = 'round'; for (const [w, q] of [[7, 'rgba(255,255,255,.75)'], [5, c]] as const) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(x0, -14); g.lineTo(x, y); if (tail) for (let i = 1; i <= 10; i++) g.lineTo(x + sin(t / 230 - i * 0.75) * i * 1.1, y + (i / 10) * tail); g.stroke(); }
 };
+const ABSEIL_ALL: readonly Bit[] = [...ELF_ALL, STAR], BOUNDS = [900, 1600, 2300];
 const abseil: Act<Dir> = {
-  id: 'abseil', modes: ['page', 'show'], kind: 'xmas', ms: 15_000,
-  start: (s) => { warm(s, ELF_ALL); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, z = s.phone ? 0.95 : 1.1, k = s.k * z; if (st.flip) { g.translate(s.w, 0); g.scale(-1, 1); } g.scale(k, k);
-    const W = s.w / k, xs = s.phone ? [0.17, 0.5, 0.83].map((u) => u * W) : [W - 400, W - 245, W - 90], wave = t - st.hit < 1500;
+  id: 'abseil', modes: ['page', 'show'], kind: 'xmas', ms: 15_500,
+  start: (s) => { warm(s, ABSEIL_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, ABSEIL_ALL); if (t < 0 || t > 15_000) return;
+    // (always on the right, in the header's gap: mirrored, they would hang over the clock)
+    const g = s.g, z = s.phone ? 0.95 : 1.1, k = s.k * z; g.scale(k, k);
+    const W = s.w / k, xs = s.phone ? [0.17, 0.5, 0.83].map((u) => u * W) : [W - 560, W - 420, W - 280], tw = since(t, st.hit, 800), wave = t - st.hit < 1700, spin = tw < 0 ? 0 : io(tw) * TAU, sx = cos(spin), far = sx < 0;
     // the two who can: down in bounds, a look at their friend, up hand over hand, then two pairs of hands and a tug
     for (const i of [0, 2]) {
-      const a = t - i * 260, deep = i ? 118 : 96; let y = -170 + 170 * outE(seg(a, 0, 600)); for (const b of [900, 1600, 2300]) y += (deep / 3) * outE(seg(a, b, b + 480)); y += ring(a, 480, 0.013, 0.004) * 12;
-      const hop = max(...[900, 1600, 2300].map((b) => sin(seg(a, b, b + 480) * PI))), look = seg(t, 5000, 5250), climb = seg(t, 7600, 9300), shock = t > 5150 && t < 6300, reach = climb * 6 % 1; y -= (y + 190) * (climb - sin(climb * 6 * TAU) / (6 * TAU) * 0.9);
-      if (climb < 1) { const sw = sin(t / 520 + i) * 0.05, X = xs[i] + sin(t / 520 + i) * 5; ribbon(g, xs[i], X, y + 20, ELVES[i].band, t + i * 900, 96); at(g, X - 17, y + 52, sw + hop * 0.12, () => elf(s, t, ELVES[i], { la: wave ? 2.5 + sin(t / 80) * 0.4 : climb ? -0.9 - reach * 1.6 : shock ? 2.1 : hop ? 1.1 : 0.5 + sin(t / 400) * 0.1, ra: climb ? -2.4 - (1 - reach) * 0.6 : -2.75, ll: 0.15 + hop * 0.9 + (climb ? reach * 0.6 : 0), rl: -0.15 - hop * 0.7 - (climb ? (1 - reach) * 0.6 : 0), look: look * (i ? -1 : 1), open: shock ? 1.2 : undefined, mouth: shock ? 0.9 : hop, tip: -hop * 0.9 + sin(t / 300) * 0.1 })); }
-      if (t > 9500) { const peek = over(seg(t, 9500, 10000)) * (1 - inE(seg(t, 13900, 14500))), tug = max(0, sin(seg(t, 10700, 13400) * 3 * TAU - 0.6)), X = xs[1] + (i ? 60 : -60);
-        at(g, X, -96 + peek * 104 - tug * 14, PI + (i ? 1 : -1) * -0.12 + tug * (i ? 0.12 : -0.12), () => { put(s, EL_HEAD); eye(g, -8, -18, 4, tug > 0.4 ? 0 : 1, i ? -0.4 : 0.4); eye(g, 8, -18, 4, tug > 0.4 ? 0 : 1, i ? -0.4 : 0.4); smile(g, 0, -7, 10, tug * 0.9); put(s, ELVES[i].hat, 0, -34); put(s, ELVES[i].arm, i ? 15 : -15, 0, i ? -2.35 + tug * 0.5 : 2.35 - tug * 0.5); }); }
+      const a = t - i * 260, deep = i ? 62 : 44; let y = -170 + 170 * outE(seg(a, 0, 600)), hop = 0; for (const b of BOUNDS) { y += (deep / 3) * outE(seg(a, b, b + 480)) + ring(a, b + 430, 0.03, 0.011) * 5; hop = max(hop, sin(seg(a, b, b + 480) * PI)); } y += ring(a, 480, 0.013, 0.004) * 12;
+      const look = seg(t, 5000, 5250), climb = seg(t, 7600, 9300), shock = t > 5150 && t < 6300, reach = climb * 6 % 1; y -= (y + 190) * (climb - sin(climb * 6 * TAU) / (6 * TAU) * 0.9);
+      if (climb < 1) { const sw = sin(t / 520 + i) * 0.05 + (tw < 0 ? ring(t, st.hit + 800, 0.012, 0.004) * 0.12 : 0), X = xs[i] + sin(t / 520 + i) * 5; ribbon(g, xs[i], X, y + 20, ELVES[i].band, t + i * 900, 96);
+        const u = ((t + i * 700) % 1900) / 1900; glint(g, mix(xs[i], X, u), mix(-10, y + 14, u), sin(u * PI) * 7);
+        at(g, X, y + 52, sw + hop * 0.12, () => at(g, far ? 17 : -17, 0, 0, () => elf(s, t, ELVES[i], { la: wave ? 2.5 + sin(t / 80) * 0.4 : climb ? -0.9 - reach * 1.6 : shock ? 2.1 : hop ? 1.1 : 0.5 + sin(t / 400) * 0.1, ra: climb ? -2.4 - (1 - reach) * 0.6 : -2.75, ll: 0.15 + hop * 0.9 + (climb ? reach * 0.6 : 0), rl: -0.15 - hop * 0.7 - (climb ? (1 - reach) * 0.6 : 0), look: look * (i ? -1 : 1), open: shock ? 1.2 : undefined, mouth: wave ? 1 : shock ? 0.9 : hop, happy: wave, back: far, tip: -hop * 0.9 + sin(t / 300) * 0.1 + (tw < 0 ? 0 : sin(tw * PI) * 1.1) })), max(0.14, abs(sx)), 1 + hop * 0.03);
+        if (shock) flash(g, X - 17, y - 44, seg(t, 5150, 5600), 40, '#ff9f1c', 7); }
+      if (t > 9500) { const peek = over(seg(t, 9500, 10_000)) * (1 - inE(seg(t, 14_150 + i * 60, 14_700 + i * 60))), tug = max(0, sin(seg(t, 10_700, 13_400) * 3 * TAU - 0.6)), cheer = hold(t, 13_500, 13_750, 14_100, 14_300), X = xs[1] + (i ? 66 : -66);
+        at(g, X, -96 + peek * 104 - tug * 14 + cheer * 10, PI + (i ? 1 : -1) * -0.12 + tug * (i ? 0.12 : -0.12), () => { put(s, EL_HEAD); eye(g, -8, -18, 4, tug > 0.4 ? 0 : 1, i ? -0.4 : 0.4, cheer > 0.5); eye(g, 8, -18, 4, tug > 0.4 ? 0 : 1, i ? -0.4 : 0.4, cheer > 0.5); smile(g, 0, -7, 10, max(tug * 0.9, cheer)); put(s, ELVES[i].hat, 0, -34); put(s, ELVES[i].arm, i ? 15 : -15, 0, cheer > 0.02 ? (i ? 1 : -1) * (2.5 + sin(t / 70) * 0.45) * cheer + (i ? -2.35 : 2.35) * (1 - cheer) : i ? -2.35 + tug * 0.5 : 2.35 - tug * 0.5); }); }
     }
     // the one who cannot: down in a rush, and the ribbon gets it by the ankle
-    const fall = seg(t, 1500, 4000), stop = 34, up = seg(t, 10700, 13400), step = up * 3, haul = (floor(step) + outE(cl((step % 1) * 1.6))) / 3, y = t < 4000 ? -190 + (stop + 224) * inE(cl(fall * 1.05 - 0.05)) : stop + ring(t, 4000, 0.014, 0.0022) * 46 - haul * 262;
+    const fall = seg(t, 1500, 4000), stop = 34, up = seg(t, 10_700, 13_400), step = up * 3, haul = (floor(step) + outE(cl((step % 1) * 1.6))) / 3, y = t < 4000 ? -190 + (stop + 224) * inE(cl(fall * 1.05 - 0.05)) : stop + ring(t, 4000, 0.014, 0.0022) * 46 - haul * 262;
     if (t > 1500 && t < 13_500) {
-      const flip = io(seg(t, 3700, 4250)), whirl = outE(seg(t, 4300, 9600)) * TAU * 6 + sin(t / 700) * 0.35 * seg(t, 9200, 9900), c = t > 4300 ? cos(whirl) : 1, back = c < 0, sx = abs(c) < 0.16 ? 0.16 : abs(c), dz = t > 6300 && t < 10_300, X = xs[1] + sin(t / 610) * 7 * flip;
+      const flip = io(seg(t, 3700, 4250)), whirl = outE(seg(t, 4300, 9600)) * TAU * 6 + sin(t / 700) * 0.35 * seg(t, 9200, 9900) + spin, c = t > 4300 ? cos(whirl) : sx, back = c < 0, wx = abs(c) < 0.16 ? 0.16 : abs(c), dz = t > 6300 && t < 10_300, X = xs[1] + sin(t / 610) * 7 * flip;
       ribbon(g, xs[1], X, y, ELVES[1].band, t, flip < 0.5 ? 70 : 0);
-      at(g, X, y, sin(t / 610 + 0.6) * 0.09 * flip, () => { const flail = sin(t / 65) * (t < 6300 ? 0.55 : 0.08); at(g, 0, 0, PI * flip, () => at(g, -17 * (1 - flip) - 9 * flip, 32 * (1 - flip) - 74 * flip, 0, () => elf(s, t, ELVES[1], { la: flip > 0.5 ? PI - 0.5 + flail + (up > 0 && up < 1 ? sin(t / 90) * 0.5 : 0) : 0.9, ra: flip > 0.5 ? PI + 0.5 + flail : -2.75, ll: flip > 0.5 ? 0.9 + sin(t / 300) * 0.25 : 0.7, rl: flip > 0.5 ? 0 : -0.8, open: t < 6300 && t > 3400 ? 1.2 : undefined, mouth: t < 6300 ? 0.95 : dz ? 0.1 : 0.7, dizzy: dz, back, happy: t > 10_600, tip: flip * 0.4 + sin(t / 260) * 0.2, head: flip * sin(t / 400) * 0.1 })), sx * 1, 1);
+      at(g, X, y, sin(t / 610 + 0.6) * 0.09 * flip, () => { const flail = sin(t / 65) * (t < 6300 ? 0.55 : 0.08); at(g, 0, 0, PI * flip, () => at(g, -17 * (1 - flip) - 9 * flip, 32 * (1 - flip) - 74 * flip, 0, () => elf(s, t, ELVES[1], { la: flip > 0.5 ? PI - 0.5 + flail + (up > 0 && up < 1 ? sin(t / 90) * 0.5 : 0) : 0.9, ra: flip > 0.5 ? PI + 0.5 + flail : -2.75, ll: flip > 0.5 ? 0.9 + sin(t / 300) * 0.25 : 0.7, rl: flip > 0.5 ? 0 : -0.8, open: t < 6300 && t > 3400 ? 1.2 : undefined, mouth: t < 6300 ? 0.95 : wave ? 1 : dz ? 0.1 : 0.7, dizzy: dz && !wave, back, happy: t > 10_600 || wave, tip: flip * 0.4 + sin(t / 260) * 0.2, head: flip * sin(t / 400) * 0.1 })), wx, 1);
         if (flip > 0.5) { g.strokeStyle = ELVES[1].band; g.lineWidth = 5; g.beginPath(); g.ellipse(0, 3, 11, 4.500, 0.2, 0, TAU); g.ellipse(-1, 11, 10, 4, -0.2, 0, TAU); g.stroke(); at(g, 11, 2, 0.5 + sin(t / 300) * 0.2, () => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(16, -14, 26, 2, 0, 0); g.bezierCurveTo(10, 14, 24, 18, 26, 26); g.stroke(); }); } });
+      if (t > 3950 && t < 4500) flash(g, X, y + 6, seg(t, 3950, 4500), 54, '#fff', 9);
       if (dz) for (let i = 0; i < 4; i++) { const a = t / 260 + (i / 4) * TAU; put(s, STAR, X + cos(a) * 40, y + 136 + sin(a) * 10, a, 0.26); }
     }
-    if (t > 5000 && t < 5040) s.sound('jingle');
+    // home and dry: the third face looks down between the other two, a wave all round, and away
+    if (t > 13_400) { const peek = over(seg(t, 13_400, 13_800)) * (1 - inE(seg(t, 14_180, 14_720))), cheer = hold(t, 13_600, 13_800, 14_100, 14_300);
+      at(g, xs[1], -100 + peek * 112, PI + sin(t / 150) * 0.1 * cheer, () => { put(s, EL_HEAD); eye(g, -8, -18, 4, 1, 0, true); eye(g, 8, -18, 4, 1, 0, true); smile(g, 0, -7, 10, 0.3 + cheer * 0.7); put(s, ELVES[1].hat, 0, -34); put(s, ELVES[1].arm, -15, 0, -(2.5 + sin(t / 70 + 1) * 0.45)); put(s, ELVES[1].arm, 15, 0, 2.5 + sin(t / 70) * 0.45); });
+      if (beat(t) && t > 13_650 && t < 14_150) s.dust(xs[1] * k + sin(t) * 90 * k, 70 * k, 2); }
+    if (t > 5000 && t < 5040 || t > 13_620 && t < 13_660) s.sound('jingle');
   },
-  tap: (s, x, y, t, st) => { if (y > 260 * s.k || (st.flip ? s.w - x : x) < (s.phone ? 0 : s.w - 520 * s.k)) return false; st.hit = t; s.dust(x, y, 10); s.sound('jingle'); return true; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0, k = s.k * 1.1; if (st.t0 < 0 || t - st.hit < 800 || y > 300 * s.k || (!s.phone && (x < s.w - 650 * k || x > s.w - 190 * k))) return false; st.hit = t; s.dust(x, y, 18); s.sound('jingle'); return true; }
 };
 
 /* ================================================================== *
@@ -310,42 +369,57 @@ const BALL: Bit = ['pg-ball', -54, -54, 108, 108, `<circle r="50" fill="#f7fbff"
 const CARROT: Bit = ['pg-carrot', -8, -12, 54, 24, `<path d="M-3 -9 C10 -11 30 -5 43 2 C28 7 10 11 -3 9 C-7 4 -7 -4 -3 -9Z" fill="#ff8a1f"/><path d="M8 -8 L10 -2 M18 -6 L19 0 M12 8 L13 4 M25 5 L26 2" stroke="#d9650a" stroke-width="2" stroke-linecap="round"/>`];
 const TWIG: Bit = ['pg-twig', -8, -34, 84, 60, `<path d="M0 0 C18 -2 34 2 50 -4 M48 -4 L66 -20 M50 -4 L70 -6 M49 -3 L64 8 M26 0 L34 -12" stroke="#7a4a22" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M2 -2 C18 -4 34 0 48 -6" stroke="#a5713f" stroke-width="2" fill="none"/>`];
 const TOPPER: Bit = ['pg-topper', -44, -62, 88, 74, `<ellipse cx="0" cy="0" rx="40" ry="9" fill="#2b3444" stroke="#7d90ad" stroke-width="2"/><path d="M-25 -1 L-28 -48 C-14 -56 14 -56 28 -48 L25 -1 C12 5 -12 5 -25 -1Z" fill="#2b3444" stroke="#7d90ad" stroke-width="2"/><path d="M-26 -16 C-12 -9 12 -9 26 -16 L25 -2 C12 4 -12 4 -25 -2Z" fill="#d7263d"/><path d="M12 -14 q8 -14 18 -8 q-4 9 -13 10 q8 4 5 10 q-10 0 -10 -12z" fill="#2fb06a"/><circle cx="13" cy="-10" r="4" fill="#ffd23f"/>`];
+const SNOW_ALL: readonly Bit[] = [BALL, CARROT, TWIG, TOPPER, SCF_R];
+/** where the snowman's bottom ball is, in the floor's units: it rolls in, rolls on slowly the whole time (a sneeze knocks it back), and at the end is off */
+const snowX = (t: number, W: number): number => { const X0 = min(215, W * 0.2), e = max(0, t - 12_700) / 1000, kick = t >= 8000 ? (1 - exp(-(t - 8000) / 70)) * exp(-(t - 8000) / 520) * 64 : 0; return X0 + ((W * 0.7 - X0) / 11_000) * max(0, t - 900) - kick + 112 * e * e; };
 const snowman: Act<Dir> = {
-  id: 'snowman', modes: ['page', 'show'], kind: 'xmas', ms: 15_000,
-  start: (s) => { warm(s, [BALL, CARROT, TWIG, TOPPER, SCF_R]); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.82 : 0.9), X = s.phone ? W * 0.3 : 215, tick = t - st.hit < 900 ? sin((t - st.hit) / 45) * 0.05 * (1 - (t - st.hit) / 900) : 0;
-    // the way out: a crouch, then three hops
-    const h = (t - 12_300) / 620, n = floor(cl(h, 0, 3.999)), v = h <= 0 ? 0 : h % 1, fly = h > 0 ? cl((v - 0.22) / 0.62) : 0, off = h > 0 ? (n + io(fly)) * -((X + 250) / 4) : 0, lift = sin(fly * PI) * 70, sq = h > 0 ? (v < 0.22 ? -sin((v / 0.22) * PI) * 0.16 : sin(fly * PI) * 0.1) : 0;
-    const bow = hold(t, 5000, 5500, 5900, 6400), windA = t > 6900 && t < 8000 ? (floor((t - 6900) / 370) + io(cl((((t - 6900) % 370) / 370) * 2))) / 3 : 0, snz = t >= 8000 ? exp(-(t - 8000) / 260) : 0, lean = bow * 0.42 - windA * 0.3 + (t > 8000 ? snz * 0.75 : 0) + tick;
-    // a ball that rolls in and hops up to its place
-    const ball = (a: number, b: number, r: number, y1: number, jump: number): [number, number, number, number] => { const u = seg(t, a, b), j = seg(t, b + 90, b + 90 + jump), x = mix(-90 - r, y1 ? X - 118 : X, outE(u)), r0 = r * mix(0.45, 1, u); return [y1 ? mix(x, X, j) : x, -r0 - (y1 - r) * j * (y1 ? 1 : 0) - sin(j * PI) * 74, (outE(u) * (X + 90)) / r + j * 1.4, r0]; };
-    const A = ball(0, 1300, 60, 0, 0), B = ball(1100, 2300, 45, 156, 420), C = ball(2400, 3300, 35, 226, 460), land = ring(t, 2810, 0.02, 0.008) * 0.12, land2 = ring(t, 3850, 0.02, 0.008) * 0.12;
-    const b1 = (b: [number, number, number, number], q: number, x = b[0], y = b[1]): void => put(s, BALL, x, y, b[2], b[3] / 50 * (1 - q), b[3] / 50 * (1 + q));
-    at(g, off, -lift, 0, () => at(g, X, 0, 0, () => at(g, -X, 0, 0, () => {
-      b1(A, -land); if (t < 2810) b1(B, 0);
-      else at(g, X, -96, lean * 0.45, () => at(g, -X, 96, 0, () => {
-        const wv = hold(t, 10_600, 10_900, 11_900, 12_200), arm1 = boing(t, 4250, 0.02, 0.006), grab = hold(t, 8600, 9000, 9900, 10_100), pop = seg(t, 9450, 9800);
-        const la = -0.35 - bow * 0.2 + windA * 0.8 - snz * 0.9 - wv * 0.2, near = mix(mix(-0.35 + snz * 0.6 + bow * 1.1, -0.55 - sin(pop * PI) * 0.3, grab), -0.85 + sin(t / 95) * 0.3, wv);
-        if (arm1) at(g, X - 38, -164, la, () => put(s, TWIG), -arm1, arm1);
-        b1(B, -land2); g.fillStyle = '#2b3444'; if (t > 4250) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(X + 14 - i * i, -172 + i * 21, 4.6 * min(1, boing(t, 4250 + i * 120)), 0, TAU); g.fill(); }
-        if (t < 3850) b1(C, 0);
-        else at(g, X, -196, lean * 0.7, () => {
-          b1([0, 0, 0, C[3]], land2, 0, -30); if (t > 4000) put(s, SCF_R, 2, 0, 0, boing(t, 4000, 0.02, 0.007) * 0.98);
-          const e = seg(t, 4100, 4250) * blink(t, 7), puzzled = t > 8350 && t < 9700, tight = t > 7600 && t < 8250; if (t > 4100) { if (tight) { g.strokeStyle = INK; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-9, -44); g.lineTo(-1, -40); g.lineTo(-9, -36); g.moveTo(23, -44); g.lineTo(15, -40); g.lineTo(23, -36); g.stroke(); } else { eye(g, -6 + (puzzled ? 3 : 0), -42, 5, e, 0.4, wv > 0.5); eye(g, 20 + (puzzled ? 3 : 0), -42, 5, e, 0.4, wv > 0.5); }
-            if (windA > 0 || snz > 0.3) { g.fillStyle = '#7a1f2b'; g.beginPath(); g.ellipse(8, -14, 5 + windA * 3, 3 + windA * 7 + snz * 5, 0, 0, TAU); g.fill(); } else if (puzzled) { g.fillStyle = '#7a1f2b'; g.beginPath(); g.ellipse(9, -15, 4, 3.4, 0, 0, TAU); g.fill(); } else smile(g, 7, -17, 20, wv * 0.8); g.fillStyle = 'rgba(255,120,130,.5)'; g.beginPath(); g.ellipse(-13, -24, 5, 4, 0, 0, TAU); g.ellipse(27, -24, 5, 4, 0, 0, TAU); g.fill(); }
+  id: 'snowman', modes: ['page', 'show'], kind: 'xmas', ms: 15_600,
+  start: (s) => { warm(s, SNOW_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, SNOW_ALL); if (t < 0 || t > 15_100) return;
+    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.82 : 0.9), X = snowX(t, W), X0 = min(215, W * 0.2);
+    // a touch: a crouch, a jump with both arms up, and its hat turns a somersault
+    const hopU = since(t, st.hit, 800), lp = leap(hopU), lift = lp[0] * 66, sq = lp[1], cheer = hopU < 0 ? 0 : sin(hopU * PI), hatU = since(t, st.hit + 110, 760);
+    const bow = hold(t, 5000, 5500, 5900, 6400), windA = t > 6900 && t < 8000 ? (floor((t - 6900) / 370) + io(cl((((t - 6900) % 370) / 370) * 2))) / 3 : 0, snz = t >= 8000 ? exp(-(t - 8000) / 260) : 0, brace = hold(t, 12_250, 12_600, 12_700, 12_950), away = io(seg(t, 12_700, 13_300));
+    const lean = bow * 0.42 - windA * 0.3 + snz * 0.75 + away * 0.28 - brace * 0.2 + sin(t / 420) * 0.014;
+    // a ball that rolls in beside the bottom one, crouches, and hops up to its place: [x, y, turn, radius, squash]
+    const ball = (a: number, b: number, r: number, y1: number, jump: number): number[] => { const u = seg(t, a, b), j = seg(t, b + 110, b + 110 + jump), r0 = r * mix(0.45, 1, u); return [mix(mix(-150 - X, -118, outE(u)), 0, j), -r0 - (y1 - r) * j - sin(j * PI) * 74, (outE(u) * (X0 + 90)) / r + j * 1.4, r0, t > b && j <= 0 ? sin(seg(t, b, b + 110) * PI) * 0.16 : j > 0 && j < 1 ? -sin(j * PI) * 0.08 : 0]; };
+    const A0 = seg(t, 0, 1300), xa = mix(-150 - X, 0, outE(A0)), ra = 60 * mix(0.45, 1, A0), B = ball(1100, 2300, 45, 156, 420), C = ball(2400, 3300, 35, 226, 460), land = ring(t, 2830, 0.02, 0.008) * 0.12, land2 = ring(t, 3870, 0.02, 0.008) * 0.12;
+    const b1 = (b: number[], q: number, x = b[0], y = b[1]): void => put(s, BALL, x, y, b[2], (b[3] / 50) * (1 - q), (b[3] / 50) * (1 + q));
+    at(g, X, -lift, 0, () => {
+      if (t > 500 && t < 12_700) puff(g, xa - 50, lift, (t / 640) % 1, 0.5); if (away > 0) puff(g, -60, lift, (t / 260) % 1, 0.95);
+      if (hopU > 0.8) puff(g, 0, 0, (hopU - 0.8) / 0.2 * 0.6, 1.1); else if (t - st.hit >= 800 && t - st.hit < 1100) puff(g, 0, 0, 0.6 + (t - st.hit - 800) / 750, 1.1);
+      put(s, BALL, xa, -ra, (X + xa + 150) / 60, (ra / 50) * (1 + land), (ra / 50) * (1 - land));
+      if (t < 2830) b1(B, -B[4]);
+      else at(g, 0, -96, lean * 0.45, () => at(g, 0, 96, 0, () => {
+        const wv = max(hold(t, 10_600, 10_900, 11_900, 12_200), away), arm1 = boing(t, 4250, 0.02, 0.006), grab = hold(t, 8600, 9000, 9900, 10_100), pop = seg(t, 9450, 9800);
+        const la = -0.35 - bow * 0.2 + windA * 0.8 - snz * 0.9 - wv * 0.2 + cheer * 1.25 + away * 0.5, near = mix(mix(mix(-0.35 + snz * 0.6 + bow * 1.1, -0.55 - sin(pop * PI) * 0.3, grab), -0.85 + sin(t / 95) * 0.3, wv), -1.25, cheer);
+        if (arm1) at(g, -38, -164, la, () => put(s, TWIG), -arm1, arm1);
+        b1(B, -land2); g.fillStyle = '#2b3444'; if (t > 4250) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(14 - i * i, -172 + i * 21, 4.6 * min(1, boing(t, 4250 + i * 120)), 0, TAU); g.fill(); }
+        if (t >= 3870) at(g, 0, -196, lean * 0.7 + cheer * sin(hopU * TAU) * 0.08, () => {
+          b1([0, 0, 0, C[3]], land2, 0, -30); if (t > 4000) put(s, SCF_R, 2, 0, away * 0.25 + sin(t / 130) * away * 0.06, boing(t, 4000, 0.02, 0.007) * 0.98);
+          const e = seg(t, 4100, 4250) * blink(t, 7), puzzled = t > 8350 && t < 9700, tight = t > 7600 && t < 8250, glad = wv > 0.5 || cheer > 0.2;
+          if (t > 4100) { if (tight) { g.strokeStyle = INK; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-9, -44); g.lineTo(-1, -40); g.lineTo(-9, -36); g.moveTo(23, -44); g.lineTo(15, -40); g.lineTo(23, -36); g.stroke(); } else { eye(g, -6 + (puzzled ? 3 : 0), -42, 5, e, 0.4, glad); eye(g, 20 + (puzzled ? 3 : 0), -42, 5, e, 0.4, glad); }
+            if (windA > 0 || snz > 0.3) { g.fillStyle = '#7a1f2b'; g.beginPath(); g.ellipse(8, -14, 5 + windA * 3, 3 + windA * 7 + snz * 5, 0, 0, TAU); g.fill(); } else if (puzzled) { g.fillStyle = '#7a1f2b'; g.beginPath(); g.ellipse(9, -15, 4, 3.4, 0, 0, TAU); g.fill(); } else smile(g, 7, -17, 20, max(wv * 0.8, cheer)); g.fillStyle = 'rgba(255,120,130,.5)'; g.beginPath(); g.ellipse(-13, -24, 5, 4, 0, 0, TAU); g.ellipse(27, -24, 5, 4, 0, 0, TAU); g.fill(); }
           const nose = t < 8000 ? boing(t, 4550) : boing(t, 9800, 0.02, 0.006), gone = t > 8000 && t < 9800; if (gone) { g.fillStyle = '#c9dcf1'; g.beginPath(); g.ellipse(9, -30, 5, 5, 0, 0, TAU); g.fill(); } else if (nose) at(g, 9, -28, windA * -0.5, () => put(s, CARROT, 0, 0, sin(t / 50) * windA * 0.12), nose * 0.84);
-          const drop = seg(t, 3950, 4300), hy = -57 - (1 - inE(drop)) * 330, tip = bow * 0.5; if (t > 3950) at(g, -2 + bow * 6, hy - snz * 46 - lift * 0.18 - windA * 3, -0.08 - tip + snz * 0.5, () => put(s, TOPPER, 0, 0, 0, 1 + ring(t, 4300, 0.022, 0.008) * 0.2, 1 - ring(t, 4300, 0.022, 0.008) * 0.25), 0.92);
+          if (t > 9800 && t < 10_250) flash(g, 30, -28, seg(t, 9800, 10_250), 34, '#ff9f1c', 8);
+          const drop = seg(t, 3950, 4300), hy = -57 - (1 - inE(drop)) * 330, tip = bow * 0.5, hu = hatU < 0 ? 0 : hatU, sit = ring(t, 4300, 0.022, 0.008); if (t > 3950) at(g, -2 + bow * 6, hy - snz * 46 - windA * 3 - sin(hu * PI) * 58 - away * 5, -0.08 - tip + snz * 0.5 - io(hu) * TAU - away * 0.22, () => put(s, TOPPER, 0, 0, 0, 1 + sit * 0.2, 1 - sit * 0.25), 0.92);
+          if (t > 4300 && t < 4700) { const u = seg(t, 4300, 4700); glint(g, -34 - u * 14, -70 - u * 10, sin(u * PI) * 9); glint(g, 36 + u * 14, -76 - u * 8, sin(u * PI) * 8); }
         });
-        if (arm1) at(g, X + 36, -166, near, () => { put(s, TWIG); if (t > 9000 && t < 9800) put(s, CARROT, 52, -8, 0.4 - pop * 1.6); }, arm1);
+        if (arm1) at(g, 36, -166, near, () => { put(s, TWIG); if (t > 9000 && t < 9800) put(s, CARROT, 52, -8, 0.4 - pop * 1.6); }, arm1);
       }));
-      if (t < 3850 && t > 2400) b1(C, 0);
-      // the nose: out, round and back to the hand, like a boomerang
-      if (t > 8000 && t < 9000) { const u = (t - 8000) / 1000, far = min(430, W * 0.52); put(s, CARROT, mix(X + 34, X + 82, u) + sin(u * PI) * far, -214 + u * 26 - sin(u * TAU) * 62, u * TAU * 4); }
-      if (t > 8000 && t < 8900) { const u = (t - 8000) / 900; g.strokeStyle = '#8fb0d6'; g.fillStyle = '#fff'; g.lineWidth = 2; g.globalAlpha = 1 - inE(u); for (let i = 0; i < 12; i++) { const a = -0.42 + i * 0.075, d = (90 + ((i * 47) % 80)) * outE(u); g.beginPath(); g.arc(X + 34 + cos(a) * d, -206 + sin(a) * d + u * u * 70, 3 + (i % 3) * 2, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; }
-    }), 1 - sq * 0.7, 1 + sq));
+      if (t >= 2400 && t < 3870) b1(C, -C[4]);
+      puff(g, 0, -118, seg(t, 2830, 3250), 0.7); puff(g, 0, -200, seg(t, 3870, 4250), 0.55);
+      // the nose: out, round and back to the hand, like a boomerang, with gold behind it
+      if (t > 8000 && t < 9000) { const u = (t - 8000) / 1000, far = min(430, W * 0.52), cx = mix(34, 82, u) + sin(u * PI) * far, cy = -214 + u * 26 - sin(u * TAU) * 62; put(s, CARROT, cx, cy, u * TAU * 4); if (beat(t)) gold(s, X + cx, cy, 2); }
+      if (t > 8000 && t < 8900) { const u = (t - 8000) / 900; g.strokeStyle = '#8fb0d6'; g.fillStyle = '#fff'; g.lineWidth = 2; g.globalAlpha = 1 - inE(u); for (let i = 0; i < 12; i++) { const a = -0.42 + i * 0.075, d = (90 + ((i * 47) % 80)) * outE(u); g.beginPath(); g.arc(34 + cos(a) * d, -206 + sin(a) * d + u * u * 70, 3 + (i % 3) * 2, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; }
+    }, 1 - sq * 0.7, 1 + sq);
+    if (abs(t - 8000) < 17) s.sound('pop');
   },
-  tap: (s, x, y, t, st) => { const X = st.flip ? s.w - x : x; if (y < s.h - 280 * s.k || X > (s.phone ? s.w * 0.55 : 330 * s.k)) return false; st.hit = t; s.dust(x, y, 12); s.sound('jingle'); return true; }
+  tap: (s, x, y, age, st) => {
+    const t = age - st.t0, k = s.k * (s.phone ? 0.82 : 0.9); if (st.t0 < 0 || t < 1300 || t > 13_300 || t - st.hit < 800 || y < s.h - 330 * k || abs((st.flip ? s.w - x : x) / k - snowX(t, s.w / k)) > 125) return false;
+    st.hit = t; s.dust(x, y, 18); s.sound('jingle'); return true;
+  }
 };
 
 /* ================================================================== *
@@ -355,28 +429,48 @@ const SLEIGH: Bit = ['pg-sleigh', -14, -22, 214, 162, sleigh], ROO_L: Bit = ['pg
 const CHUTE = (a: string, b: string): Bit => [`pg-chute${a.slice(1)}`, -48, -104, 96, 82, `<path d="M-42 -58 L-3 -24 M42 -58 L3 -24 M-15 -54 L-1 -24 M15 -54 L1 -24" stroke="#5b6b85" stroke-width="1.800"/><path d="M-44 -56 C-44 -88 -22 -102 0 -102 C22 -102 44 -88 44 -56 C36 -63 23 -63 15 -56 C8 -62 -8 -62 -15 -56 C-23 -63 -36 -63 -44 -56Z" fill="${a}"/><path d="M-15 -56 C-17 -80 -8 -98 0 -102 C8 -98 17 -80 15 -56 C8 -62 -8 -62 -15 -56Z" fill="${b}"/><path d="M-36 -74 C-30 -88 -20 -94 -12 -97" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>`];
 const GIFT = (i: number, c: string, r: string): Bit => [`pg-gift${i}`, -26, -36, 52, 64, box(-19, -16, 38, 36, c, r)];
 const CHUTES = [CHUTE('#e63946', '#ffffff'), CHUTE('#1f9d57', '#ffd23f'), CHUTE('#3a86ff', '#ffffff')], GIFTS = [GIFT(0, '#2a9d8f', '#ffd23f'), GIFT(1, '#e63946', '#ffffff'), GIFT(2, '#7c3aed', '#ffd23f')];
-interface Drop { at: number; vx: number; ph: number; hit: number }
-const loop: Act<{ flip: boolean; drops: Drop[]; px: number[] }> = {
-  id: 'loop', modes: ['page', 'show'], kind: 'xmas', ms: 12_000,
-  start: (s) => { warm(s, [SLEIGH, ROO_L, ROO_A, ...CHUTES, ...GIFTS]); s.sound('jingle'); return { flip: Math.random() < 0.5, px: [], drops: Array.from({ length: s.phone ? 4 : 7 }, (_, i) => ({ at: i, vx: [60, -130, 205, -35, 120, -225, 300][i], ph: i * 1.7, hit: -1 })) }; },
-  draw: (s, t, st) => {
+const LOOP_ALL: readonly Bit[] = [SLEIGH, ROO_L, ROO_A, ...CHUTES, ...GIFTS];
+interface Drop { vx: number; ph: number; hit: number; len: number }
+interface LoopSt { flip: boolean; t0: number; top: number; drops: Drop[]; px: number[] }
+const loop: Act<LoopSt> = {
+  id: 'loop', modes: ['page', 'show'], kind: 'xmas', ms: 13_800,
+  // (on a wide screen the loop is always on the right: mirrored, it would be flown over the clock)
+  start: (s) => { warm(s, LOOP_ALL); return { flip: s.phone && Math.random() < 0.5, t0: -1, top: -1, px: [], drops: Array.from({ length: s.phone ? 4 : 7 }, (_, i) => ({ vx: [60, -130, 205, -35, 120, -225, 300][i], ph: i * 1.7, hit: -1, len: 4300 + ((i * 3) % 7) * 115 })) }; },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, LOOP_ALL); if (t < 0 || t > 13_300) return; if (t < 33) s.sound('jingle');
     const g = s.g, { w: W, h: H, k } = s; if (st.flip) { g.translate(W, 0); g.scale(-1, 1); }
-    const z = k * 0.74, R = min(H * 0.145, W * 0.3), cx = s.phone ? W * 0.5 : W * 0.78, yl = H * 0.37, y0 = H * 0.15, S1 = cx + 620 * z, C = TAU * R, S2 = W - cx + 640 * z;
+    const z = k * 0.86, R = min(H * 0.15, W * 0.3), cx = s.phone ? W * 0.5 : W * 0.78, yl = H * 0.385, y0 = H * 0.16, S1 = cx + 620 * z, C = TAU * R, S2 = W - cx + 640 * z;
     const pos = (d: number): [number, number] => { if (d < S1) { const u = cl(1 - (S1 - d) / (cx * 0.62)); return [cx - (S1 - d), mix(y0 + sin(d / (130 * k)) * 9 * k, yl, io(u))]; } if (d < S1 + C) { const a = (d - S1) / R; return [cx + sin(a) * R, yl - R + cos(a) * R]; } const e = d - S1 - C; return [cx + e, yl - io(cl(e / (W - cx + 260 * k))) * H * 0.3]; };
-    const run = (a: number): number => (cl(a / 6900) + (-0.045 * sin(cl(a / 6900) * TAU))) * (S1 + C + S2), d0 = run(t);
-    const ride = (b: Bit, back: number, lift: number, rock: number): void => { const d = d0 - back * z, p = pos(d), q = pos(d + 4), a = Math.atan2(q[1] - p[1], q[0] - p[0]); if (p[0] < -200 * z || p[0] > W + 200 * z) return; at(g, p[0], p[1], a, () => put(s, b, -b[3] / 2 - b[1], -b[4] - b[2] - lift, 0), z); if (rock && t % 64 < 33) { const x = p[0] - cos(a) * 90 * z, y = p[1] - sin(a) * 90 * z; s.dust(st.flip ? W - x : x, y, 2); } };
-    g.strokeStyle = '#d9a520'; g.lineWidth = 2.6 * k; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 14; i++) { const d = d0 - (390 - i * 26) * z, p = pos(d), q = pos(d + 4), a = Math.atan2(q[1] - p[1], q[0] - p[0]), u = (52 + sin(i * 0.22 * PI) * 5) * z; g.lineTo(p[0] + sin(a) * u, p[1] - cos(a) * u); } if (d0 > 0 && pos(d0 - 390 * z)[0] < W) g.stroke();
-    ride(SLEIGH, 465, sin(t / 240) * 3, 1); ride(ROO_A, 290, max(0, sin(t / 105)) * 13, 0); ride(ROO_A, 165, max(0, sin(t / 105 + 1.7)) * 13, 0); ride(ROO_L, 40, max(0, sin(t / 105 + 3.2)) * 13, 0);
-    // each present falls out at the top of the loop, tumbles, and its parachute opens
-    const topAt = S1 + C * 0.36 + 465 * z; let t0 = 0; for (let i = 0; i < 24; i++) if (run((i / 24) * 6900) < topAt) t0 = (i / 24) * 6900;
+    const d0 = (cl(t / 6900) - 0.045 * sin(cl(t / 6900) * TAU)) * (S1 + C + S2);
+    const ride = (b: Bit, back: number, lift: number, rock: number): void => { const d = d0 - back * z, p = pos(d), q = pos(d + 4), a = Math.atan2(q[1] - p[1], q[0] - p[0]); if (p[0] < -200 * z || p[0] > W + 200 * z) return; at(g, p[0], p[1], a, () => put(s, b, -b[3] / 2 - b[1], -b[4] - b[2] - lift, 0), z); if (rock && beat(t)) { const x = p[0] - cos(a) * 90 * z, y = p[1] - sin(a) * 90 * z; s.dust(st.flip ? W - x : x, y, 2); } };
+    if (t < 7300) {
+      // the air it has come through: a ribbon of light that thins out behind the sleigh
+      g.lineCap = 'round'; for (let j = 0; j < 12; j++) { const d = d0 - (585 + j * 36) * z; if (d < 0) break; const p = pos(d), q = pos(d - 36 * z); if (p[0] > W + 60 || q[0] < -60) continue; const a = Math.atan2(p[1] - q[1], p[0] - q[0]), u = 46 * z; g.globalAlpha = 0.6 * (1 - j / 12); g.strokeStyle = j % 2 ? '#fff6c8' : '#ffd23f'; g.lineWidth = (7 - j * 0.45) * k; g.beginPath(); g.moveTo(p[0] + sin(a) * u, p[1] - cos(a) * u); g.lineTo(q[0] + sin(a) * u, q[1] - cos(a) * u); g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = '#d9a520'; g.lineWidth = 2.6 * k; g.beginPath(); for (let i = 0; i <= 14; i++) { const d = d0 - (390 - i * 26) * z, p = pos(d), q = pos(d + 4), a = Math.atan2(q[1] - p[1], q[0] - p[0]), u = (52 + sin(i * 0.22 * PI) * 5) * z; g.lineTo(p[0] + sin(a) * u, p[1] - cos(a) * u); } if (d0 > 0 && pos(d0 - 390 * z)[0] < W) g.stroke();
+      ride(SLEIGH, 465, sin(t / 240) * 3, 1); ride(ROO_A, 290, max(0, sin(t / 105)) * 13, 0); ride(ROO_A, 165, max(0, sin(t / 105 + 1.7)) * 13, 0); ride(ROO_L, 40, max(0, sin(t / 105 + 3.2)) * 13, 0);
+    }
+    // upside down at the top of the loop, the presents fall out one by one: a tumble, a parachute that snaps open, a slow way down,
+    // a soft landing in the snow at the foot of the screen, and each one is gone in a ring of stars
+    const topAt = S1 + C * 0.36 + 465 * z; if (st.top < 0 && d0 >= topAt) st.top = t;
     st.drops.forEach((q, i) => {
-      const a = t - t0 - i * 150; if (a < 0 || q.hit > 0 && t - q.hit > 420) { st.px[i * 2] = -999; return; } const p = pos(topAt - 465 * z + i * 26 * z), open = boing(a, 620 + i * 60, 0.014, 0.005), e = max(0, a - 620 - i * 60), dn = min(a, 620 + i * 60) / 1000, sw = sin(e / 520 + q.ph) * 0.24 * min(1, e / 500);
-      const slow = e / 1000, x = p[0] + (s.phone ? 0.58 : 0.72) * q.vx * k * (outE(cl(a / 2600)) * 1.35) - sw * 60 * k, y = p[1] + 60 * z + 330 * k * dn * dn * 1.5 + slow * H * (0.122 + ((i * 3) % 7) * 0.0085) + (1 - exp(-slow * 5)) * 70 * k, z2 = k * 1.02;
-      st.px[i * 2] = st.flip ? W - x : x; st.px[i * 2 + 1] = y; if (y > H + 130 * k) return; const pop = q.hit > 0 ? cl((t - q.hit) / 420) : 0; g.globalAlpha = 1 - inE(pop);
-      at(g, x, y, open ? sw : a / 110 + i, () => { if (open) at(g, 0, 0, 0, () => put(s, CHUTES[i % 3]), open, open * (1 + sin(e / 260) * 0.03)); put(s, GIFTS[(i + 1) % 3], 0, 0, open ? -sw * 0.6 : 0); }, z2 * (1 + pop * 0.6)); g.globalAlpha = 1;
+      const a = st.top < 0 ? -1 : t - st.top - i * 150; st.px[i * 2] = -999; if (a < 0) return;
+      const p = pos(topAt - 465 * z + i * 26 * z), wait = 620 + i * 60, e = a - wait, dn = min(a, wait) / 1000, y1 = p[1] + 60 * z + 495 * k * dn * dn, yF = H - 38 * k, fl = e / q.len, la = e - q.len, landed = la >= 0;
+      const pop = q.hit > 0 ? cl((t - q.hit) / 420) : 0, gone = la > 560 ? cl((la - 560) / 300) : 0; if (pop >= 1 || gone >= 1) return;
+      const sw = landed || e < 0 ? 0 : sin(e / 520 + q.ph) * 0.24 * min(1, e / 500) * min(1, (1 - fl) * 6), x = p[0] + (s.phone ? 0.58 : 0.72) * q.vx * k * outE(cl(a / 2600)) * 1.35 - sw * 60 * k;
+      const y = e < 0 ? y1 : landed ? yF : y1 + 110 * k * (1 - exp(-e / 180)) + (yF - y1 - 110 * k) * fl, sx = st.flip ? W - x : x;
+      const open = e < 0 ? 0 : boing(e, 0, 0.014, 0.005), fold = landed ? outE(cl(la / 380)) : 0, thud = landed ? ring(la, 0, 0.03, 0.01) * 0.2 : 0, r0 = ((wait / 110 + i + PI) % TAU) - PI, rot = e < 0 ? a / 110 + i : sw + r0 * (1 - outE(cl(e / 260)));
+      st.px[i * 2] = sx; st.px[i * 2 + 1] = y; g.globalAlpha = (1 - inE(pop)) * (1 - gone);
+      at(g, x, y, rot, () => {
+        if (open && fold < 1) at(g, 0, -pop * pop * 260, fold * (i % 2 ? 0.9 : -0.9), () => put(s, CHUTES[i % 3]), open * (1 - fold * 0.2), open * (1 + sin(e / 260) * 0.03) * (1 - fold * 0.85));
+        put(s, GIFTS[(i + 1) % 3], 0, 0, open ? -sw * 0.6 : 0, 1 + thud + gone * 0.5, 1 - thud + gone * 0.5);
+      }, k * 1.02 * (1 + pop * 0.6));
+      g.globalAlpha = 1;
+      if (pop > 0) flash(g, x, y, pop, 84 * k, '#ffd23f', 12); if (gone > 0) flash(g, x, y, gone, 60 * k, '#fff6c8', 10);
+      if (landed && la < 420) at(g, x, yF + 22 * k, 0, () => puff(g, 0, 0, la / 420, 1), k);
+      if (abs(la - 575) < 17) s.dust(sx, y, 10); if (i === 0 && abs(e) < 17) s.sound('pop');
     });
   },
-  tap: (s, x, y, t, st) => { let got = false; st.drops.forEach((q, i) => { if (!got && q.hit < 0 && Math.hypot(x - st.px[i * 2], y - st.px[i * 2 + 1] + 30 * s.k) < 66 * s.k) { q.hit = t; got = true; s.dust(x, y, 26); s.sound('found'); } }); return got; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0; if (st.t0 < 0) return false; for (let i = 0; i < st.drops.length; i++) { const q = st.drops[i]; if (q.hit < 0 && st.px[i * 2] > -900 && Math.hypot(x - st.px[i * 2], y - st.px[i * 2 + 1] + 30 * s.k) < 70 * s.k) { q.hit = t; s.dust(x, y, 28); s.sound('found'); return true; } } return false; }
 };
 
 /* ================================================================== *
@@ -384,32 +478,37 @@ const loop: Act<{ flip: boolean; drops: Drop[]; px: number[] }> = {
  * ================================================================== */
 const SOCK: Bit = ['pg-sock', -62, -12, 136, 192, `<path d="M-42 8 L-36 92 C-38 116 -34 140 -6 146 L34 150 C62 152 72 132 60 114 C50 100 36 98 37 84 L42 8Z" fill="#d7263d"/><path d="M-42 8 L-36 92 C-38 116 -34 140 -6 146 C-18 126 -22 100 -22 80 L-26 8Z" fill="#b51d32"/><path d="M34 150 C62 152 72 132 60 114 C54 106 46 103 41 98 C30 112 26 134 34 150Z" fill="#1f9d57"/><path d="M-37 100 C-37 120 -34 141 -6 146 C-4 124 -14 104 -37 100Z" fill="#1f9d57"/><g stroke="#fff" stroke-width="3.400" stroke-linecap="round"><path d="M4 52 v28 M-8 59 l24 14 M16 59 l-24 14"/></g><path d="M-26 44 h.1 M26 46 h.1 M-20 88 h.1 M20 92 h.1 M8 118 h.1" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/><rect x="-52" y="-6" width="104" height="30" rx="15" fill="#fff" stroke="#aebfd6" stroke-width="2"/><path d="M-36 6 q5 6 10 0 M-14 12 q5 6 10 0 M10 6 q5 6 10 0 M30 12 q5 6 10 0" stroke="#cfdcec" stroke-width="2.600" fill="none" stroke-linecap="round"/>`];
 const K_PAW: Bit = ['pg-kpaw', -14, -10, 28, 62, `<path d="M-8 -2 C-10 14 -10 28 -9 36 H9 C10 28 10 14 8 -2 C6 -9 -6 -9 -8 -2Z" fill="#8593a3"/><circle cx="0" cy="40" r="10.500" fill="#8593a3"/><circle cx="0" cy="42" r="5" fill="#f6d9dc"/><circle cx="-7" cy="36" r="2.200" fill="#f6d9dc"/><circle cx="0" cy="33" r="2.200" fill="#f6d9dc"/><circle cx="7" cy="36" r="2.200" fill="#f6d9dc"/>`];
+const KOALA_ALL: readonly Bit[] = [SOCK, K_PAW, K_HEAD, K_EAR, HAT, TIP];
 const koala: Act<Dir> = {
-  id: 'koala', modes: ['page', 'show'], kind: 'xmas', ms: 14_500,
-  start: (s) => { warm(s, [SOCK, K_PAW, K_HEAD, K_EAR, HAT, TIP]); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, k = s.k * (s.phone ? 0.98 : 1.12); if (st.flip) { g.translate(s.w, 0); g.scale(-1, 1); } g.scale(k, k); const X = s.w / k - (s.phone ? 88 : 130);
-    const len = -250 + 392 * boing(t, 0, 0.0075, 0.0032) + hold(t, 13_000, 13_350, 13_400, 13_500) * 22 - inE(seg(t, 13_400, 14_300)) * 390, poke = t - st.hit < 700 ? sin((t - st.hit) / 60) * 0.06 * (1 - (t - st.hit) / 700) : 0, wake = t > 5000, jump = sin(seg(t, 5000, 5500) * PI);
-    const sway = sin(t / 760) * 0.055 * (1 + ring(t, 5000, 0.006, 0.001) * 0.6) + poke, wave = hold(t, 7300, 7700, 10_400, 10_800), yawn = hold(t, 11_000, 11_500, 12_200, 12_600), doze = wake ? seg(t, 11_900, 12_900) : 1, br = sin(t / 620 - 0.6), rise = wake ? mix(26, 15, doze) + jump * 20 : 15;
+  id: 'koala', modes: ['page', 'show'], kind: 'xmas', ms: 14_900,
+  start: (s) => { warm(s, KOALA_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, KOALA_ALL); if (t < 0 || t > 14_500) return;
+    // (always in the header's gap on the right, on a short ribbon: mirrored, it would hang over the clock)
+    const g = s.g, k = s.k * (s.phone ? 0.98 : 1); g.scale(k, k); const X = s.phone ? s.w / k - 88 : (s.w / k) * 0.81;
+    const len = -250 + 346 * boing(t, 0, 0.0075, 0.0032) + hold(t, 13_000, 13_350, 13_400, 13_500) * 22 - inE(seg(t, 13_400, 14_300)) * 390, wake = t > 5000, jump = sin(seg(t, 5000, 5500) * PI);
+    // a touch: the stocking swings, and whoever is in it sits bolt upright, eyes like saucers
+    const sc = since(t, st.hit, 1200), startle = sc < 0 ? 0 : outE(cl(sc * 5)) * (1 - io(seg(sc, 0.62, 1))), swing = ring(t, st.hit, 0.0105, 0.0026) * 0.36;
+    const sway = sin(t / 760) * 0.055 * (1 + ring(t, 5000, 0.006, 0.001) * 0.6) + swing, wave = hold(t, 7300, 7700, 10_400, 10_800), yawn = hold(t, 11_000, 11_500, 12_200, 12_600) * (1 - startle), doze = wake ? seg(t, 11_900, 12_900) : 1, br = sin(t / 620 - 0.6), rise = (wake ? mix(26, 15, doze) + jump * 20 : 15) + startle * 13;
     at(g, X, -10, sway, () => {
       g.strokeStyle = '#1f9d57'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(-44, len + 12); g.quadraticCurveTo(-34, len - 52, 0, len - 70); g.quadraticCurveTo(34, len - 52, 44, len + 12); g.moveTo(0, -20); g.lineTo(0, len - 70); g.stroke();
       g.fillStyle = '#e63946'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(0, len - 70); g.quadraticCurveTo(q * 26, len - 94, q * 26, len - 68); g.quadraticCurveTo(q * 20, len - 56, 0, len - 70); g.fill(); }
-      at(g, 0, len + 14 - rise, 0, () => {
-        const tilt = wake ? sin(seg(t, 5900, 7100) * TAU) * 0.16 * (1 - doze) + 0.2 * doze + wave * sin(t / 240) * 0.07 : 0.2 + br * 0.03;
+      at(g, 0, len + 14 - rise, -swing * 0.5, () => {
+        const tilt = (wake ? sin(seg(t, 5900, 7100) * TAU) * 0.16 * (1 - doze) + 0.2 * doze + wave * sin(t / 240) * 0.07 : 0.2 + br * 0.03) * (1 - startle);
         if (wave > 0.02 || yawn > 0.02) at(g, -32, 2, 0, () => put(s, K_PAW, 0, 0, max(yawn * 2.45, wave * (2.6 + sin(t / 105) * 0.42)), 1));
         at(g, 0, 0, tilt, () => {
-          const op = !wake ? 0 : t < 6100 ? 1.3 : (1 - doze) * blink(t, 8) * (1 - yawn * 0.9); koalaHead(s, t, { open: op, ear: wake ? -0.25 * jump + ring(t, 5000, 0.02, 0.003) * 0.4 + doze * 0.35 : 0.35 + br * 0.05, mouth: yawn > 0.1 ? yawn * 1.5 : wave * 0.9, happy: wave > 0.6 && op > 0.5, look: wake && t < 7200 ? sin(seg(t, 5900, 7100) * TAU) : 0 });
-          santaHat(s, 1, -48 - jump * 16 - (wake ? ring(t, 5400, 0.02, 0.006) * 4 : 0), 0.1 + jump * 0.14, 1.02, 0.35 - tilt * 2 + sin(t / 400) * 0.1);
-          if (wake && t < 5300) { const u = (t - 5000) / 300; g.strokeStyle = '#4d93c8'; g.lineWidth = 3 * (1 - u); g.beginPath(); for (let i = 0; i < 9; i++) { const q = (i / 9) * TAU; g.moveTo(22 + cos(q) * (16 + u * 14), 0 + sin(q) * (16 + u * 14)); g.lineTo(22 + cos(q) * (22 + u * 26), sin(q) * (22 + u * 26)); } g.stroke(); }
-        });
+          const op = max(startle * 1.3, !wake ? 0 : t < 6100 ? 1.3 : (1 - doze) * blink(t, 8) * (1 - yawn * 0.9)); koalaHead(s, t, { open: op, ear: (wake ? -0.25 * jump + ring(t, 5000, 0.02, 0.003) * 0.4 + doze * 0.35 : 0.35 + br * 0.05) - startle * 0.55 + ring(t, st.hit, 0.03, 0.005) * 0.25, mouth: startle > 0.3 ? 0.5 : yawn > 0.1 ? yawn * 1.5 : wave * 0.9, happy: wave > 0.6 && op > 0.5 && startle < 0.1, look: wake && t < 7200 ? sin(seg(t, 5900, 7100) * TAU) : 0 });
+          santaHat(s, 1, -48 - jump * 16 - startle * 12 - (wake ? ring(t, 5400, 0.02, 0.006) * 4 : 0) - ring(t, st.hit + 200, 0.024, 0.006) * 5, 0.1 + jump * 0.14 + startle * 0.1, 1.02, 0.35 - tilt * 2 + sin(t / 400) * 0.1 - swing * 2.4);
+          if (wake && t < 5450) flash(g, 22, 0, seg(t, 5000, 5450), 52, '#4d93c8', 9); if (sc >= 0 && sc < 0.3) flash(g, 0, -30, sc / 0.3, 70, '#ffd23f', 11);
+        }, 1, 1 + (wake ? 0 : br * 0.012));
       });
       const sq = ring(t, 420, 0.014, 0.004) * 0.05; at(g, 0, len, 0, () => { put(s, SOCK, 0, 0, 0, 1 - sq, 1 + sq); for (const q of [-1, 1]) if (!(q < 0 && (wave > 0.02 || yawn > 0.02))) put(s, K_PAW, q * 31, -10 - rise * 0.35, q * -0.1, 0.8, 0.62); });
       // the bubble at its nose grows and shrinks with each breath, and pops
-      if (!wake && t > 1300) at(g, 0, len + 14 - rise, 0.2 + br * 0.03, () => { const q = (0.55 + 0.45 * br) * min(1, (t - 1300) / 600) * (1 + seg(t, 4100, 5000) * 0.9), R = 4 + q * 15; g.globalAlpha = 0.82; g.fillStyle = '#c5e8ff'; g.strokeStyle = '#4d93c8'; g.lineWidth = 2; g.beginPath(); g.arc(7 + R * 0.75, -13 + R * 0.6, R, 0, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(7 + R * 0.45, -13 + R * 0.25, R * 0.2, R * 0.3, 0.6, 0, TAU); g.fill(); });
+      if (!wake && t > 1300 && startle < 0.05 && t - st.hit > 1700) at(g, 0, len + 14 - rise, 0.2 + br * 0.03, () => { const q = (0.55 + 0.45 * br) * min(1, (t - max(1300, st.hit + 1700)) / 600) * (1 + seg(t, 4100, 5000) * 0.9), R = 4 + q * 15; g.globalAlpha = 0.82; g.fillStyle = '#c5e8ff'; g.strokeStyle = '#4d93c8'; g.lineWidth = 2; g.beginPath(); g.arc(7 + R * 0.75, -13 + R * 0.6, R, 0, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(7 + R * 0.45, -13 + R * 0.25, R * 0.2, R * 0.3, 0.6, 0, TAU); g.fill(); });
     });
     if (abs(t - 5000) < 17) s.sound('pop');
   },
-  tap: (s, x, y, t, st) => { if (y > 370 * s.k || (st.flip ? s.w - x : x) < s.w - 250 * s.k) return false; st.hit = t; s.dust(x, y, 12); s.sound('jingle'); return true; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0, k = s.k * (s.phone ? 0.98 : 1), X = s.phone ? s.w - 88 * k : s.w * 0.81; if (st.t0 < 0 || t < 600 || t > 13_300 || t - st.hit < 700 || y > 300 * k || abs(x - X) > 110 * k) return false; st.hit = t; s.dust(x, y, 16); s.sound('jingle'); return true; }
 };
 
 /* ================================================================== *
@@ -440,22 +539,32 @@ const puppy = (s: Stage, t: number, ph: number, o: { mouth: number; load?: () =>
     });
   });
 };
+const CHASE_ALL: readonly Bit[] = [G_BODY, G_LIMB, P_BODY, P_LEG, P_HEAD, P_EAR, P_TAIL, HAT, TIP];
 const chase: Act<Dir> = {
-  id: 'gingerbread', modes: ['page', 'show'], kind: 'xmas', ms: 12_500,
-  start: (s) => { warm(s, [G_BODY, G_LIMB, P_BODY, P_LEG, P_HEAD, P_EAR, P_TAIL, HAT, TIP]); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.95 : 1.12), hop = t - st.hit < 600 ? sin(((t - st.hit) / 600) * PI) * 60 : 0, puff = (x: number, seed: number): void => { g.fillStyle = '#fff'; g.strokeStyle = '#a9bfda'; g.lineWidth = 1.8; for (let i = 0; i < 3; i++) { const u = (t / 420 + i / 3 + seed) % 1; g.globalAlpha = (1 - u) * 0.9; g.beginPath(); g.arc(x - u * 52, -5 - u * 15, 4 + u * 9, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; };
+  id: 'gingerbread', modes: ['page', 'show'], kind: 'xmas', ms: 12_900,
+  start: (s) => { warm(s, CHASE_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, CHASE_ALL); if (t < 0 || t > 12_400) return;
+    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.95 : 1.12), trail = (x: number, seed: number): void => { g.fillStyle = '#fff'; g.strokeStyle = '#a9bfda'; g.lineWidth = 1.8; for (let i = 0; i < 3; i++) { const u = (t / 420 + i / 3 + seed) % 1; g.globalAlpha = (1 - u) * 0.9; g.beginPath(); g.arc(x - u * 52, -5 - u * 15, 4 + u * 9, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; };
+    // a touch: the biscuit turns a somersault, and the puppy jumps for joy a moment after
+    const u1 = since(t, st.hit, 760), l1 = leap(u1), up1 = l1[0] * 96, q1 = l1[1], turn = u1 < 0.16 ? 0 : -io(cl((u1 - 0.16) / 0.64)) * TAU, u2 = since(t, st.hit + 140, 700), l2 = leap(u2), up2 = l2[0] * 58, q2 = l2[1], yap = u2 < 0 ? 0 : sin(u2 * PI);
     if (t < 6600) {
       // the chase: a stop to catch its breath in the middle, a look behind, and off with its legs spinning
       const u = t / 1000, m = min(W * 0.56, W - 170), go = (q: number): number => q < 2.2 ? mix(-90, m, 1 - (1 - q / 2.2) ** 1.6) : q < 3.75 ? m : q < 4.15 ? m - sin(((q - 3.75) / 0.4) * PI) * 16 : m + (q - 4.15) ** 1.7 * 330, x = go(u), stop = u > 2.1 && u < 3.7, spin = u > 3.55 && u < 4.4, ph = spin ? t / 32 : t / 62, saw = u > 3.05;
       const px = u < 4.15 ? -230 + inE(seg(u, 1.2, 4.3)) * (m + 40) + seg(u, 0.4, 4.2) * 50 : -230 + inE((4.15 - 1.2) / 3.1) * (m + 40) + 49 + (u - 4.15) * 760;
-      if (x < W + 100) { if (!stop) puff(x - 20, 0.2); at(g, x, -30 - hop - (stop ? 0 : abs(cos(ph)) * 11) - (saw && u < 3.5 ? sin(seg(u, 3.05, 3.45) * PI) * 30 : 0), stop ? (saw ? -0.08 : 0.16) : spin ? -0.16 : 0.13, () => ginger(s, t, stop ? { ph: t / 260, run: 0.16, look: saw ? -1 : u > 2.75 ? mix(0.6, -1, seg(u, 2.75, 2.95)) : 0.3, open: saw ? 1.2 : 0.75, mouth: saw ? 1.2 : 0.4 + sin(t / 110) * 0.2 } : { ph, run: 1, look: u > 4.2 ? -0.8 : 0.7, mouth: 0.8 }), 1, stop && !saw ? 1 + sin(t / 110) * 0.025 : 1); }
-      const pp = min(px, x - 185); if (pp < W + 150) { puff(pp - 40, 0.6); at(g, pp, -hop, 0, () => puppy(s, t, t / 82, { mouth: 0.6 })); }
+      if (x < W + 100) { if (!stop) trail(x - 20, 0.2); if (spin) puff(g, x - 10, 0, (t / 240) % 1, 0.8);
+        at(g, x, -30 - up1 - (stop ? 0 : abs(cos(ph)) * 11) - (saw && u < 3.5 ? sin(seg(u, 3.05, 3.45) * PI) * 30 : 0), stop ? (saw ? -0.08 : 0.16) : spin ? -0.16 : 0.13, () => at(g, 0, -50, turn, () => at(g, 0, 50, 0, () => ginger(s, t, u1 >= 0 ? { ph: t / 40, run: 0.5, look: 0.2, open: 1.15, mouth: 1.2 } : stop ? { ph: t / 260, run: 0.16, look: saw ? -1 : u > 2.75 ? mix(0.6, -1, seg(u, 2.75, 2.95)) : 0.3, open: saw ? 1.2 : 0.75, mouth: saw ? 1.2 : 0.4 + sin(t / 110) * 0.2 } : { ph, run: 1, look: u > 4.2 ? -0.8 : 0.7, mouth: 0.8 }))), 1 - q1 * 0.7, (1 + q1) * (stop && !saw ? 1 + sin(t / 110) * 0.025 : 1));
+        // out of breath: beads of sweat fly off; then it sees who is behind it
+        if (stop && !saw && u1 < 0) { g.fillStyle = '#8fd0ff'; g.strokeStyle = '#4d93c8'; g.lineWidth = 1.4; for (let i = 0; i < 3; i++) { const v = (t / 520 + i / 3) % 1, a = -2.2 + i * 0.55; g.globalAlpha = 1 - v; g.beginPath(); g.ellipse(x + cos(a) * (30 + v * 26), -112 + sin(a) * (20 + v * 22) + v * v * 26, 3.4, 5, a + PI / 2, 0, TAU); g.fill(); g.stroke(); } g.globalAlpha = 1; }
+        if (saw && u < 3.6) flash(g, x - 4, -150, seg(u, 3.05, 3.55), 46, '#ff9f1c', 8); if (u > 4.15 && beat(t)) gold(s, x - 34, -62, 1); }
+      const pp = min(px, x - 185); if (pp < W + 150) { trail(pp - 40, 0.6); at(g, pp, -up2, 0, () => puppy(s, t, t / 82, { mouth: max(0.6, yap), happy: yap > 0.3 }), 1 - q2 * 0.7, 1 + q2); if (u2 > 0.8) puff(g, pp, 0, (u2 - 0.8) / 0.4, 0.9); }
     } else {
-      const u = seg(t, 6900, 12_300), x = W + 130 - u * (W + 280); g.save(); g.translate(x, 0); g.scale(-1, 1); puff(-48, 0.4); at(g, 0, -hop, 0, () => puppy(s, t, t / 92, { mouth: 0.9, happy: true, load: () => at(g, 0, -6 - max(0, cos(t / 92 - 0.6)) * 9, 0, () => ginger(s, t, { ph: 0, run: 0, ride: true, look: 0.5, open: blink(t, 10), mouth: 1.1 }), 0.86) })); g.restore();
+      const u = seg(t, 6900, 12_300), x = W + 130 - u * (W + 280); if (beat(t) && x > 0 && x < W) gold(s, x + 74, -48 - sin(t / 70) * 14, 1);
+      g.save(); g.translate(x, 0); g.scale(-1, 1); trail(-48, 0.4); if (u2 > 0.8) puff(g, 0, 0, (u2 - 0.8) / 0.4, 0.9);
+      at(g, 0, -up2, 0, () => puppy(s, t, t / 92, { mouth: max(0.9, yap), happy: true, load: () => at(g, 0, -6 - max(0, cos(t / 92 - 0.6)) * 9 - up1 * 0.5, 0, () => at(g, 0, -50, turn, () => at(g, 0, 50, 0, () => ginger(s, t, { ph: 0, run: 0, ride: turn === 0, look: 0.5, open: u1 >= 0 ? 1.15 : blink(t, 10), mouth: 1.1 }))), 0.86) }), 1 - q2 * 0.7, 1 + q2); g.restore();
     }
   },
-  tap: (s, x, y, t, st) => { if (y < s.h - 200 * s.k || t - st.hit < 600) return false; st.hit = t; s.dust(x, y, 10); s.sound('jingle'); return true; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0; if (st.t0 < 0 || y < s.h - 230 * s.k || t - st.hit < 850) return false; st.hit = t; s.dust(x, y - 20 * s.k, 16); s.sound('jingle'); return true; }
 };
 
 /* ================================================================== *
@@ -467,26 +576,38 @@ const GA_BODY: Bit = ['pg-gabody', -52, -84, 92, 88, `<path d="M-24 -20 L-50 2 L
 const GA_CREST: Bit = ['pg-gacrest', -22, -28, 36, 34, `<path d="M8 2 C4 -12 -4 -20 -14 -25 C-14 -14 -11 -8 -6 -3 C-12 -7 -16 -8 -20 -8 C-17 0 -8 6 4 5Z" fill="#ffd3dd" stroke="#f29ab0" stroke-width="1.600"/>`];
 const GA_WING: Bit = ['pg-gawing', -16, -10, 34, 66, `<path d="M-10 -4 C-18 18 -10 44 4 53 C4 46 8 46 10 40 C10 34 14 32 14 24 C16 10 14 0 9 -5 C4 -10 -7 -10 -10 -4Z" fill="#9aa5b7"/><path d="M-6 12 C-6 28 0 42 4 53 C4 46 8 46 10 40 C10 34 14 32 14 24 C8 28 -2 22 -6 12Z" fill="#78849a"/>`];
 const GA_LEG: Bit = ['pg-galeg', -8, -4, 24, 28, `<path d="M0 0 V17 M-5 19 H12 M0 17 L9 13" stroke="#6b7486" stroke-width="5" stroke-linecap="round" fill="none"/>`];
+const GALAH_ALL: readonly Bit[] = [GLOBE, GLOSS, GA_BODY, GA_CREST, GA_WING, GA_LEG, SCF_G], GALAH_MS = 11_500, BUMP = 5200;
+/** where the bauble is, in the floor's units */
+const galahX = (t: number, W: number): number => { const u = t / GALAH_MS; return -110 + (W + 240) * (u + 0.028 * sin(u * TAU * 2)); };
+/** three feathers let go at x, floating down as e (seconds) goes on */
+const feathers = (g: G, e: number, x: number): void => { if (e <= 0 || e > 4.2) return; for (let i = 0; i < 3; i++) { const fx = x + (i - 1) * 46 + sin(e * 2.6 + i * 2) * 26, fy = -230 - sin(min(1, e * 1.6) * PI * 0.5) * 34 + e * (54 + i * 9); if (fy < 14) { g.globalAlpha = 1 - seg(fy, -26, 10); at(g, fx, fy, sin(e * 2.6 + i * 2 + 1) * 0.9 + 0.6, () => { g.fillStyle = i % 2 ? '#9aa5b7' : '#ec6f8e'; g.beginPath(); g.ellipse(0, 0, 11, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-14, 0); g.lineTo(9, 0); g.stroke(); }); g.globalAlpha = 1; } } };
 const galah: Act<Dir> = {
-  id: 'galah', modes: ['page', 'show'], kind: 'xmas', ms: 11_500,
-  start: (s) => { warm(s, [GLOBE, GLOSS, GA_BODY, GA_CREST, GA_WING, GA_LEG, SCF_G]); return dir(); },
-  draw: (s, t, st) => {
-    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.8 : 0.96, 6), u = t / 11_500, bumpA = 5200, x = -110 + (W + 240) * (u + 0.028 * sin(u * TAU * 2)), roll = x / 72;
-    const fly = seg(t, bumpA, bumpA + 1500), tapU = seg(t - st.hit, 0, 700), up = sin(fly * PI) * 74 + (tapU < 1 ? sin(tapU * PI) * 50 : 0), air = up > 3, bb = t > bumpA - 40 ? abs(sin(cl((t - bumpA + 40) / 620) * PI)) * 34 + abs(sin(seg(t, bumpA + 580, bumpA + 900) * PI)) * 10 : 0;
+  id: 'galah', modes: ['page', 'show'], kind: 'xmas', ms: 12_000,
+  start: (s) => { warm(s, GALAH_ALL); return dir(); },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, GALAH_ALL); if (t < 0 || t > GALAH_MS) return;
+    const g = s.g, W = floorOf(s, st.flip, s.phone ? 0.8 : 0.96, 6), x = galahX(t, W), roll = x / 72, bx = galahX(BUMP, W) + 62;
+    // a touch: the bauble bounces, and the bird goes up, right over in a loop, and comes down in a flurry of feathers
+    const tu = since(t, st.hit, 900), loopU = tu < 0 ? 0 : io(cl(tu * 1.15)), tb = tu < 0 ? 0 : abs(sin(cl(tu * 1.6) * PI)) * 26;
+    const fly = seg(t, BUMP, BUMP + 1500), up = sin(fly * PI) * 74 + (tu < 0 ? 0 : sin(tu * PI) * 92), air = up > 3, bb = (t > BUMP - 40 ? abs(sin(cl((t - BUMP + 40) / 620) * PI)) * 34 + abs(sin(seg(t, BUMP + 580, BUMP + 900) * PI)) * 10 : 0) + tb, squash = (bb < 6 && (t > BUMP + 560 && t < BUMP + 720 || tu > 0.6 && tu < 0.78) ? 0.1 : 0);
     // on its toes: a wobble that grows till it nearly tips off, and a save
     const nerve = hold(t, 7600, 8300, 8900, 9300), off = sin(t / 330) * 0.1 - nerve * 0.36 + sin(t / 120) * nerve * 0.07, flap = air ? sin(t / 38) : sin(t / 60) * (0.18 + nerve * 0.9);
+    // the lump of snow it does not see coming
+    if (t < BUMP + 500) { const flat = seg(t, BUMP - 60, BUMP + 120); g.fillStyle = '#fff'; g.strokeStyle = '#a9bfda'; g.lineWidth = 2; g.globalAlpha = seg(t, 600, 1200) * (1 - seg(t, BUMP + 200, BUMP + 500)); g.beginPath(); g.ellipse(bx, 4, 30 + flat * 16, 20 * (1 - flat * 0.75), 0, PI, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; } puff(g, bx, 0, seg(t, BUMP - 40, BUMP + 520), 1.3);
+    puff(g, x - 66, 0, (t / 460) % 1, 0.6);
     at(g, x, -72 - bb, 0, () => {
-      at(g, 0, 0, 0, () => put(s, GLOBE, 0, 0, roll)); put(s, GLOSS);
-      at(g, 0, 0, off, () => at(g, 0, -70 - up, -off * 0.6 + (air ? sin(fly * TAU) * 0.18 : 0.06), () => {
+      at(g, 0, 0, 0, () => put(s, GLOBE, 0, 0, roll), 1 + squash, 1 - squash); put(s, GLOSS); glint(g, -34, -40, (0.5 + 0.5 * sin(t / 170)) * 12); glint(g, 30, 22, max(0, sin(t / 230 + 2)) * 8);
+      at(g, 0, 0, off, () => at(g, 0, -70 - up, -off * 0.6 + (air ? sin(fly * TAU) * 0.18 : 0.06), () => at(g, 0, -40, -loopU * TAU, () => at(g, 0, 40, 0, () => {
         const ph = t / 58, l = air ? 0.5 : 0; put(s, GA_WING, 8, -44, -(1.5 + flap * 0.9)); for (const q of [0, PI]) put(s, GA_LEG, q ? 6 : -4, -20 - (air ? 0 : max(0, sin(ph + q)) * 7), air ? l + sin(t / 45 + q) * 0.5 : sin(ph + q) * 0.75, 1);
         at(g, 0, -16, 0, () => { put(s, GA_CREST, 4, -62, -0.5 + (air || nerve > 0.4 ? 0.85 : 0.15) + sin(t / 130) * 0.14, 1.15); put(s, GA_BODY, 0, 0, 0, 1, 1 + sin(ph * 2) * 0.03); goggle(g, 14, -62, 6.4, air || nerve > 0.4 ? 1.2 : blink(t, 11), nerve > 0.4 ? -0.2 : 0.7, nerve > 0.4 || air ? 0.7 : 0); put(s, SCF_G, 6, -44, 0.1, 0.72); }, 1.12);
         put(s, GA_WING, -14, -50, 1.5 + flap * 0.9, 1.1);
-      }, 1.12));
+      })), 1.12));
     });
-    if (fly > 0 && t < bumpA + 4200) for (let i = 0; i < 3; i++) { const e = (t - bumpA) / 1000, fx = -110 + (W + 240) * (bumpA / 11_500) + (i - 1) * 46 + sin(e * 2.6 + i * 2) * 26, fy = -230 - sin(min(1, e * 1.6) * PI * 0.5) * 34 + e * (54 + i * 9); if (fy < 14) { g.globalAlpha = 1 - seg(fy, -26, 10); at(g, fx, fy, sin(e * 2.6 + i * 2 + 1) * 0.9 + 0.6, () => { g.fillStyle = i % 2 ? '#9aa5b7' : '#ec6f8e'; g.beginPath(); g.ellipse(0, 0, 11, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-14, 0); g.lineTo(9, 0); g.stroke(); }); g.globalAlpha = 1; } }
-    if (abs(t - bumpA) < 17) s.sound('pop');
+    feathers(g, (t - BUMP) / 1000, galahX(BUMP, W)); if (st.hit > 0) feathers(g, (t - st.hit - 150) / 1000, st.hx);
+    if (tu > 0 && tu < 0.5) flash(g, x, -150, tu * 2, 80, '#ffd23f', 12);
+    if (abs(t - BUMP) < 17) s.sound('pop');
   },
-  tap: (s, x, y, t, st) => { if (y < s.h - 270 * s.k || t - st.hit < 700) return false; const u = t / 11_500, W = s.w, X = -110 * s.k + (W + 240 * s.k) * u; if (abs((st.flip ? W - x : x) - X) > 150 * s.k) return false; st.hit = t; s.dust(x, y, 12); s.sound('pop'); return true; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0, k = s.k * (s.phone ? 0.8 : 0.96), X = galahX(t, s.w / k); if (st.t0 < 0 || y < s.h - 300 * k || t - st.hit < 900 || t > BUMP - 950 && t < BUMP + 1500 || abs((st.flip ? s.w - x : x) / k - X) > 150) return false; st.hit = t; st.hx = X; s.dust(x, y, 16); s.sound('pop'); return true; }
 };
 
 /* ================================================================== *
@@ -526,25 +647,36 @@ const aurora: Act<Sky> = {
  * ================================================================== */
 const MIRROR: Bit = ['pg-mirror', -66, -80, 132, 146, `<rect x="-9" y="-78" width="18" height="18" rx="4" fill="#ffd23f" stroke="#b97f00" stroke-width="2"/><circle r="62" fill="#5d6b91"/>${Array.from({ length: 9 }, (_, j) => { const y0 = -58 + j * 13, w = Math.sqrt(max(0, 61 * 61 - (y0 + 6) ** 2)), n = max(3, Math.round(w / 6.5)); return Array.from({ length: n }, (_, i) => { const a = -PI / 2 + (i / n) * PI, b = -PI / 2 + ((i + 1) / n) * PI, x = Math.sin(a) * w, x2 = Math.sin(b) * w; return `<rect x="${(x + 0.8).toFixed(1)}" y="${y0}" width="${max(0.6, x2 - x - 1.6).toFixed(1)}" height="11" rx="1.500" fill="${['#dfe8ff', '#a9b8e0', '#ffc6e2', '#8ea0d0', '#bff0ff', '#fff3b0', '#c9b6ff'][(i * 3 + j * 5) % 7]}"/>`; }).join(''); }).join('')}<circle r="62" fill="none" stroke="#3a4468" stroke-width="3"/><ellipse cx="-22" cy="-26" rx="12" ry="19" transform="rotate(40 -22 -26)" fill="#fff" opacity=".5"/>`];
 const DISCO = ['#ff5d8f', '#ffd23f', '#5cc8ff', '#a78bfa', '#5fe39a', '#ff9f43'];
-const disco: Act<Dir> = {
-  id: 'mirrorball', modes: ['page', 'show'], kind: 'ny', ms: 15_000, weight: 1.3,
-  start: (s) => { warm(s, [MIRROR, PARTY1, PARTY2, PARTY3, ...PEN_ALL, ...ROO_ALL, SCF_R, SCF_B, STAR, ...BAND_ALL]); return dir(); },
-  draw: (s, t, st) => {
-    const { g, k } = s, on = hold(t, 900, 1900, 13_000, 13_900), bx = s.phone ? s.w * 0.5 : s.w * (st.flip ? 0.24 : 0.76), Z = k * (s.phone ? 0.8 : 1), by = (-110 + 196 * boing(t, 0, 0.008, 0.0034) - inE(seg(t, 13_500, 14_600)) * 230) * Z;
+const DISCO_ALL: readonly Bit[] = [MIRROR, PARTY1, PARTY2, PARTY3, ...PEN_ALL, ...ROO_ALL, SCF_R, SCF_B, ...BAND_ALL];
+interface DiscoSt extends Dir { beams: HTMLCanvasElement[] }
+/** one beam of coloured light, drawn once: brightest by the ball, thinning out to nothing (it points along +x from 0, 50) */
+const beamOf = (c: string): HTMLCanvasElement => { const e = document.createElement('canvas'); e.width = 340; e.height = 100; const q = e.getContext('2d'); if (q) { q.fillStyle = c; q.globalAlpha = 0.075; for (let j = 0; j < 9; j++) { const r = 340 * (0.36 + j * 0.08); q.beginPath(); q.moveTo(50, 50); q.arc(0, 50, r, -0.13, 0.13); q.closePath(); q.fill(); } } return e; };
+const disco: Act<DiscoSt> = {
+  id: 'mirrorball', modes: ['page', 'show'], kind: 'ny', ms: 15_300, weight: 1.3,
+  start: (s) => { warm(s, DISCO_ALL); return { ...dir(), beams: DISCO.map(beamOf) }; },
+  draw: (s, age, st) => {
+    const t = cue(s, st, age, DISCO_ALL); if (t < 0 || t > 14_800) return;
+    // (the ball always hangs in the header's gap on the right: mirrored, it would come down beside the clock)
+    const { g, k } = s, on = hold(t, 900, 1900, 13_000, 13_900), bx = s.w * (s.phone ? 0.5 : 0.76), Z = k * (s.phone ? 0.8 : 1), by = (-110 + 196 * boing(t, 0, 0.008, 0.0034) - inE(seg(t, 13_500, 14_600)) * 230) * Z;
+    const tu = since(t, st.hit, 800), lp = leap(tu), jump = lp[0] * 64, jq = lp[1], tw0 = tu < 0.16 ? 1 : cos(io(cl((tu - 0.16) / 0.64)) * TAU), twirl = abs(tw0) < 0.14 ? (tw0 < 0 ? -0.14 : 0.14) : tw0, knock = ring(t, st.hit, 0.012, 0.003);
     // spots of light sweep round the edges
     for (let i = 0; i < (s.phone ? 14 : 30); i++) { const a = (i / 30) * TAU * 2.3 + t / 1500, top = i % 3 === 0, x = s.w * (0.5 + 0.6 * sin(a)), y = top ? s.h * (0.03 + ((i * 7) % 10) * 0.011) : s.h * (0.86 + ((i * 5) % 9) * 0.013); g.globalAlpha = on * 0.42 * (0.45 + 0.55 * cos(a) ** 2); g.fillStyle = DISCO[i % 6]; g.beginPath(); g.ellipse(x, y, (17 + (i % 4) * 6) * k * (0.5 + 0.5 * abs(cos(a))), (12 + (i % 3) * 4) * k, 0.2, 0, TAU); g.fill(); }
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t / 1900, r = (300 + sin(t / 400 + i) * 40) * Z; g.globalAlpha = on * 0.075; g.fillStyle = DISCO[i]; for (let j = 0; j < 9; j++) { const q = r * (0.36 + j * 0.08); g.beginPath(); g.moveTo(bx + cos(a) * 50 * Z, by + sin(a) * 50 * Z); g.arc(bx, by, q, a - 0.13, a + 0.13); g.closePath(); g.fill(); } }
-    g.globalAlpha = 1; g.strokeStyle = '#8b95b5'; g.lineWidth = 5 * Z; g.beginPath(); g.moveTo(bx, -10); g.lineTo(bx, by - 74 * Z); g.stroke(); put(s, MIRROR, bx, by, sin(t / 800) * 0.04, Z);
+    // six beams turn about the ball (each one a picture made beforehand)
+    g.globalAlpha = on; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t / 1900 + knock * 0.5, r = ((300 + sin(t / 400 + i) * 40) / 340) * Z; g.save(); g.translate(bx, by); g.rotate(a); g.scale(r, r); g.drawImage(st.beams[i], 0, -50); g.restore(); }
+    g.globalAlpha = 1; g.strokeStyle = '#8b95b5'; g.lineWidth = 5 * Z; g.beginPath(); g.moveTo(bx, -10); g.lineTo(bx, by - 74 * Z); g.stroke(); put(s, MIRROR, bx, by, sin(t / 800) * 0.04 + knock * 0.22, Z * (1 + (tu < 0 ? 0 : sin(tu * PI) * 0.08)));
     // the tiles flash as it turns
-    for (let i = 0; i < 6; i++) { const u = (t / 900 + i * 0.37) % 1, a = i * 2.2 + floor(t / 900 + i * 0.37), q = sin(u * PI); put(s, STAR, bx + cos(a) * 44 * Z, by + sin(a) * 40 * Z, u * 1.4, q * 0.34 * Z); }
-    const W = floorOf(s, st.flip, s.phone ? 0.86 : 1), B = t / 250, step = abs(sin(B)), xs = s.phone ? [0.24, 0.76] : [0.09, 0.2, 0.31];
-    const who = (i: number, f: (b: number) => void): void => { if (i >= xs.length) return; const a = t - 1300 - i * 260, u = seg(a, 0, 1500), v = seg(t, 12_700 + i * 220, 14_300 + i * 220), X = -140 + u * (xs[i] * W + 140) - v * (xs[i] * W + 180), walk = (u > 0 && u < 1) || (v > 0 && v < 1); if (a < 0) return; const lift = walk ? abs(sin(t / 110)) * 30 : t - st.hit < 700 ? sin(((t - st.hit) / 700) * PI) * 60 : step * 7; at(g, X, -lift, v > 0 ? -0.08 : walk ? 0.08 : 0, () => f(B + i * 0.4), (v > 0 ? -1 : 1) * (1 + (1 - step) * 0.03), 1 - (1 - step) * 0.05); };
-    who(0, (b) => penguin(s, t, { ph: b, wings: [2.35 + sin(b) * 0.4, 2.3 - sin(b) * 0.4], hat: PARTY2, scarf: SCF_B, mouth: 0.5 + sin(b * 2) * 0.4, look: sin(b / 2), held: () => sparkler(s, t, 0.6) }));
-    who(1, (b) => kanga(s, t, { ph: b, step: 0.35, body: sin(b) * 0.12, head: -sin(b) * 0.16, arms: [-2.5 + sin(b) * 0.35, -0.5 + cos(b) * 0.4, -2 - sin(b) * 0.5, -0.8], hat: PARTY1, happy: sin(b / 4) > 0.2, mouth: 0.8, near: () => sparkler(s, t, 0) }));
-    who(2, (b) => { put(s, BOOT, 10, -27 - max(0, sin(b)) * 14, -max(0, sin(b)) * 0.6, 1.1); put(s, BOOT, -10, -27 - max(0, -sin(b)) * 14, -max(0, -sin(b)) * 0.6, 1.1); at(g, 0, -28, sin(b) * 0.14, () => { const p = PL.koala; arm(s, p.slv, p.cuf, 14, -38, -2.4 - cos(b) * 0.3, -0.4, () => sparkler(s, t, 0)); put(s, p.coat); at(g, 0, -45, -sin(b) * 0.2, () => { koalaHead(s, t, { open: blink(t, 1), ear: sin(b * 2 - 0.8) * 0.2, mouth: 0.9, happy: sin(b / 4 + 2) > 0.2, look: sin(b / 3) }); put(s, PARTY3, 0, -50, 0, 1.05); }); arm(s, p.slv, p.cuf, -14, -38, 2.4 + sin(b) * 0.4, 0.4); }, 1.15); });
+    for (let i = 0; i < 6; i++) { const u = (t / 900 + i * 0.37) % 1, a = i * 2.2 + floor(t / 900 + i * 0.37); glint(g, bx + cos(a) * 44 * Z, by + sin(a) * 40 * Z, sin(u * PI) * 15 * Z, '#fff'); }
+    if (tu >= 0) { flash(g, st.hx, st.hy, tu, 110 * k, '#fff3b0', 14); flash(g, bx, by, tu, 150 * Z, '#ffd23f', 16); }
+    // a conga line with sparklers, all the way across the foot of the screen: nobody stands still over the dock
+    const W = floorOf(s, st.flip, s.phone ? 0.86 : 1), B = t / 250, step = abs(sin(B)), gap = s.phone ? 150 : 190, lead = -150 + ((t - 1300) / 11_600) * (W + 300 + gap * 2) + sin(B * 2) * 14;
+    const who = (i: number, f: (b: number) => void): void => { const X = lead - i * gap; if (t < 1300 || X < -170 || X > W + 170) return; at(g, X, -step * 9 - jump, sin(B + i) * 0.05, () => f(B + i * 0.4), (1 + (1 - step) * 0.03) * twirl * (1 - jq * 0.7), (1 - (1 - step) * 0.05) * (1 + jq)); if (tu > 0.8) puff(g, X, 0, (tu - 0.8) / 0.2 * 0.5, 0.8); };
+    who(0, (b) => kanga(s, t, { ph: b, step: 0.6, body: sin(b) * 0.12, head: -sin(b) * 0.16, arms: [-2.5 + sin(b) * 0.35, -0.5 + cos(b) * 0.4, -2 - sin(b) * 0.5, -0.8], hat: PARTY1, happy: sin(b / 4) > 0.2 || tu >= 0, mouth: 0.8, near: () => sparkler(s, t, 0) }));
+    who(1, (b) => { put(s, BOOT, 10, -27 - max(0, sin(b)) * 14, -max(0, sin(b)) * 0.6, 1.1); put(s, BOOT, -10, -27 - max(0, -sin(b)) * 14, -max(0, -sin(b)) * 0.6, 1.1); at(g, 0, -28, sin(b) * 0.14, () => { const p = PL.koala; arm(s, p.slv, p.cuf, 14, -38, -2.4 - cos(b) * 0.3, -0.4, () => sparkler(s, t, 0)); put(s, p.coat); at(g, 0, -45, -sin(b) * 0.2, () => { koalaHead(s, t, { open: blink(t, 1), ear: sin(b * 2 - 0.8) * 0.2, mouth: 0.9, happy: sin(b / 4 + 2) > 0.2 || tu >= 0, look: sin(b / 3) }); put(s, PARTY3, 0, -50, 0, 1.05); }); arm(s, p.slv, p.cuf, -14, -38, 2.4 + sin(b) * 0.4, 0.4); }, 1.15); });
+    who(2, (b) => penguin(s, t, { ph: b, wings: [2.35 + sin(b) * 0.4, 2.3 - sin(b) * 0.4], hat: PARTY2, scarf: SCF_B, mouth: 0.5 + sin(b * 2) * 0.4, look: sin(b / 2), held: () => sparkler(s, t, 0.6) }));
+    if (beat(t) && lead > 0 && lead < W) gold(s, lead + 34, -214 - step * 9, 1);
     if (abs(t - 1900) < 17) s.sound('pop');
   },
-  tap: (s, x, y, t, st) => { const low = y > s.h - 220 * s.k && (st.flip ? s.w - x : x) < s.w * (s.phone ? 1 : 0.4); if ((!low && y > 170 * s.k) || t < 1500 || t - st.hit < 700) return false; if (!low && abs(x - (s.phone ? s.w * 0.5 : s.w * (st.flip ? 0.24 : 0.76))) > 90 * s.k) return false; st.hit = t; s.dust(x, y, 20); s.sound('pop'); return true; }
+  tap: (s, x, y, age, st) => { const t = age - st.t0; if (st.t0 < 0 || t < 1500 || t > 13_400 || t - st.hit < 800) return false; const low = y > s.h - 240 * s.k, ball = y < 175 * s.k && abs(x - s.w * (s.phone ? 0.5 : 0.76)) < 95 * s.k; if (!low && !ball) return false; st.hit = t; st.hx = x; st.hy = y; s.dust(x, y, 22); s.sound('pop'); return true; }
 };
 /** a sparkler in a hand, pointing up at 0 */
 const sparkler = (s: Stage, t: number, r: number): void => at(s.g, 0, 0, r + PI, () => { const g = s.g; g.strokeStyle = '#8b95b5'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 6); g.lineTo(0, -34); g.stroke(); fizz(g, t, 0, -38, 24); });

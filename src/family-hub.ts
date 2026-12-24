@@ -107,7 +107,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.4';
+const VERSION = '0.39.5';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -2637,7 +2637,8 @@ export class FamilyHubCard extends LitElement {
         const pub = evs.filter((e) => !this._private(e)), priv = evs.filter((e) => this._private(e));
         const key = ymd(d), clip = this._clip[key], hidden = clip ? clip.e + clip.m : 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
         // (0.38.56) a day of a family holiday wears its theme: the scene on the column's floor, a strip under the date, and the trip itself in the strip rather than as a card each day
-        const hol = holOn(this._hols, d), fest = this._config.party === false ? null : festOn(d), shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
+        // (0.39.5: a festive day with no strip of its own, the holiday days from the 27th to the 30th, is an ordinary column)
+        const hol = holOn(this._hols, d), fest0 = this._config.party === false ? null : festOn(d), fest = fest0?.strip ? fest0 : null, shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
         return html`<div class="col ${isToday ? 'today' : ''} ${hol || fest ? 'holi' : ''}" data-fest=${fest?.id ?? nothing} style=${hol ? this._holVars(hol) : fest ? `--h1:${fest.c1};--h2:${fest.c2};--hink:${fest.ink}` : ''}>
           ${hol ? html`<div class="holfloor" aria-hidden="true">${holScene(hol.theme, 'col', holNow(hol, d).day - 1)}</div>` : fest ? html`<div class="holfloor" aria-hidden="true">${festFloor(fest)}</div>` : nothing}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${fmtDow(d)}</span><span class="num">${d.getDate()}</span>${lookArt(this._lk, 'day', { now: d, arcs: this._arcs(pub) })}${priv.length ? (ownDevice() ? html`<button class="pchip tap" aria-label=${`Private event${priv.length > 1 ? 's' : ''}. Open the day`} title="Private" @click=${() => { this._anchor = d; this._view = 'day'; }}>${art('lock', 17)}</button>` : html`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${art('lock', 17)}</span>`) : nothing}${binNight ? html`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${bn!.bins.join(' and ')} bin${bn!.bins.length > 1 ? 's go' : ' goes'} out`} title="Bin night">${icon('bin', 16)}${this._binDots(bn!.bins)}</span>` : nothing}</div>
