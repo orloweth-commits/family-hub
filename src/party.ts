@@ -149,6 +149,8 @@ const VEILED = new Set<string>();
 const NEAR_GLOBE = new Set(['sv-santa', 'sv-elves', 'sv-aurora', 'sv-frost']);
 let miniScale = 1;
 /** acts with Santa, his elves or his sleigh in them: for Christmas Eve and Christmas Day only (he is home at the North Pole after that) */
+/** (0.39.11) acts that hang in the header's gap, right of centre, without looking for a clear place themselves: they wait while a chip of the page's own is there */
+const TOP_ACTS = new Set(['abseil', 'koala', 'mirrorball', 'ev-letter', 'ev-stockings', 'xd-carols']);
 const SANTA_ONLY = new Set(['sv-santa', 'sv-elves', 'pl-elf', 'abseil', 'loop', 'sv-night']);
 /** (0.39.5) now and then, over the screensaver by day, the day's centre act plays full screen by itself, without a sound: the first a couple of
  *  minutes after the picture comes up, then every seven to thirteen minutes; a touch wakes the panel as it always does */
@@ -380,6 +382,14 @@ export class FhParty extends LitElement {
   }
   /** what could play now in a mode (the tests) */
   pool(mode: Mode): string[] { return ACTS.filter((a) => this._fits(a, mode)).map((a) => a.id); }
+  /** (0.39.11) something of the page's own (a timer, a medicine, the next event) reaches into the stretch of the header where some acts hang: those acts wait */
+  private _topBusy(): boolean {
+    try { const root = this.getRootNode() as ShadowRoot, me = this.getBoundingClientRect(); for (const c of Array.from(root.querySelectorAll?.('header .cap:not(.fpcap)') ?? [])) { const b = c.getBoundingClientRect(); if (b.width > 0 && b.right > me.left + me.width * 0.58 && b.left < me.left + me.width * 0.88) return true; } } catch { /* nothing to measure: nothing waits */ }
+    return false;
+  }
+  /** what could start on a page this minute: the pool, less the acts that would hang over a chip (the tests) */
+  pickable(): string[] { const busy = this._topBusy(); return ACTS.filter((a) => a.ms !== Infinity && !a.stage && this._fits(a, 'page') && !(busy && TOP_ACTS.has(a.id))).map((a) => a.id); }
+  get topBusy(): boolean { return this._topBusy(); }
   private _stage(t: number, dt: number, mode: Mode): Stage {
     const s = this._stg ?? (this._stg = {
       pic: (id: string, svg: string, w: number, h: number, x = 0, y = 0) => this._pic(id, svg, w, h, x, y),
@@ -414,7 +424,7 @@ export class FhParty extends LitElement {
     if (this._turn && t - this._turn.t0 >= this._turn.act.ms) { this._turn = null; this._nextAct = t + (mode === 'show' ? 9e11 : mode === 'art' ? rnd(3_500, 8_000) : mode === 'night' ? rnd(15_000, 30_000) : rnd(5_000, 11_000)); }
     // one performance at a time, never over the visitor who peeks in or the sleigh going by, and none beside the globe
     if (!this._turn && t >= this._nextAct && !this._guest && !this._ride && !(mode === 'show' && this._stageAct)) {
-      const pool = ACTS.filter((a) => a.ms !== Infinity && !a.stage && this._fits(a, mode)), fresh = pool.filter((a) => !this._lately.includes(a.id)), from = fresh.length ? fresh : pool;
+      const busy = mode === 'page' && this._topBusy(), pool = ACTS.filter((a) => a.ms !== Infinity && !a.stage && this._fits(a, mode) && !(busy && TOP_ACTS.has(a.id))), fresh = pool.filter((a) => !this._lately.includes(a.id)), from = fresh.length ? fresh : pool;
       if (from.length) {
         let r = Math.random() * from.reduce((n, a) => n + this._weight(a), 0); const a = from.find((x) => (r -= this._weight(x)) <= 0) ?? from[0];
         this._turn = this._begin(a, s); this._lately = [...this._lately, a.id].slice(-Math.max(0, Math.min(6, pool.length - 1)));
