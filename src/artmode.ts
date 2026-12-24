@@ -222,7 +222,7 @@ export const artView = (m: ArtMode, v: ArtView): TemplateResult => {
     <div class="acap afull" style="transform:translateX(${((fx - 0.5) * 24).toFixed(1)}px)">
       <span class="aline1"><span class="atime"><span class="display big">${v.hm}</span><span class="aampm">${v.ampm}</span></span></span>
       <span class="adate">${v.date}</span>
-      ${v.lines.slice(0, 2).map((l) => html`<span class="ainfo">${l}</span>`)}</div>
+      ${v.lines.slice(0, 2).map((l) => html`<span class="ainfo" ?data-wrap=${l.startsWith('🎅')}>${l}</span>`)}</div>
   </div>`;
   if (pics) return html`<div class="artm" role="button" tabindex="0" aria-label="Screensaver. Touch to use the panel" ?data-night=${v.night} ?data-closing=${v.closing} data-mat
       @pointerdown=${v.onWake} @keydown=${v.onWake}>
@@ -354,6 +354,8 @@ export const artCss = `
   .acap.afull .adate { font-size: var(--fs-6); font-weight: 600; margin-top: 2px; opacity: .95; }
   .acap.afull .ainfo { font-size: var(--fs-5); font-weight: 600; margin-top: 6px; opacity: .95; max-width: 32em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .acap.afull .ainfo + .ainfo { margin-top: 0; opacity: .8; }
+  /* (0.39.4) where Santa is, on Christmas Eve: a long line that may run to two, clear of the little globe on the right */
+  .acap.afull .ainfo[data-wrap] { white-space: normal; max-width: min(40em, 74%); text-wrap: balance; }
   /* at night the picture is a low, warm print and the words dim amber, the shade deeper */
   .artm[data-full][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
   .artm[data-full][data-night] .ashade { background: linear-gradient(to top, rgba(0,0,0,.8), rgba(0,0,0,.4) 30%, transparent 52%); }

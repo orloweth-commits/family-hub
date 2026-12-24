@@ -1,0 +1,43 @@
+import type { FestId } from '../partyart';
+
+/* ------------------------------------------------------------------ *
+ * Christmas and New Year: an act is one small performance on the celebration's canvas (party.ts draws it, 30 frames a second).
+ * An act draws only what it is; when it comes, how many at once and the quiet rules are the stage manager's (party.ts).
+ * ------------------------------------------------------------------ */
+/** where it plays: over a page in use, over the screensaver's picture by day, faintly over it at night, or in the big show */
+export type Mode = 'page' | 'art' | 'night' | 'show';
+export interface Stage {
+  g: CanvasRenderingContext2D;
+  /** the screen in CSS px, and the size factor: 1 at 1920 x 1080, about 0.62 on a phone. Every length is multiplied by k */
+  w: number; h: number; k: number;
+  /** now, and the seconds since the last frame (both from performance.now) */
+  t: number; dt: number;
+  mode: Mode; look: string; fest: FestId; phone: boolean; dpr: number;
+  /** where the house is, for the globe (Home Assistant's own place); absent when it is not known */
+  home?: { lon: number; lat: number };
+  /** a sprite from SVG text, made once and kept: null until it has loaded. `w`, `h` are the drawing's own size (its viewBox starts at x, y) */
+  pic(id: string, svg: string, w: number, h: number, x?: number, y?: number): CanvasImageSource | null;
+  /** gold dust at a place (screen px), n specks */
+  dust(x: number, y: number, n?: number): void;
+  /** a small sound, where sounds are allowed: 'found' (rising bells), 'jingle' (sleigh bells), 'pop' */
+  sound(id: 'found' | 'jingle' | 'pop'): void;
+}
+export interface Act<S = Record<string, never>> {
+  id: string;
+  modes: readonly Mode[];
+  /** Christmas ('xmas'), New Year ('ny') or both */
+  kind: 'xmas' | 'ny' | 'both';
+  /** how long it lasts in ms (Infinity: it stays, as a garland does) */
+  ms: number;
+  /** how likely beside the others (1 is usual); a staying act ignores it */
+  weight?: number;
+  phone?: boolean;
+  /** a show-mode act that takes the centre of the show: the day's words move to the top and the foot, and the show lasts as long as it does */
+  stage?: boolean;
+  /** what it keeps while it plays */
+  start(s: Stage): S;
+  /** draw it at `age` ms. The canvas's state is saved before and restored after */
+  draw(s: Stage, age: number, st: S): void;
+  /** a touch at x, y (screen px): true when it hit something in the act (the page still gets the touch) */
+  tap?(s: Stage, x: number, y: number, age: number, st: S): boolean;
+}

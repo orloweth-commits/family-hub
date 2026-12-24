@@ -3,6 +3,11 @@ import { keyed } from 'lit/directives/keyed.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { bannerScene, floorScene, possum, quokka, roo, sleigh, tune, tuneLength, TUNE_GAIN, renderTune, TUNE_IDS, type FestId, type TuneId } from './partyart';
 import { playTune, stopTune } from './sound';
+import type { Act, Mode, Stage } from './acts/types';
+import { ACTS as PAGE_ACTS } from './acts/pages';
+import { ACTS as PLAY_ACTS } from './acts/play';
+import { ACTS as SAVER_ACTS } from './acts/saver';
+import { TRACKER, santaAt } from './acts/tracker';
 
 /* ------------------------------------------------------------------ *
  * Christmas Eve, Christmas Day, New Year's Eve and New Year's Day (the owner, 24 Dec 2026): "a big celebration on the planner and all over
@@ -34,7 +39,7 @@ export const SANTA: readonly [number, string][] = [
 ];
 /** the line under the big words: where Santa is, the hours or the year */
 export const festSub = (f: Fest, now: Date): string => {
-  if (f.id === 'xeve') { const m = now.getHours() * 60 + now.getMinutes(); return [...SANTA].reverse().find((x) => m >= x[0])![1]; }
+  if (f.id === 'xeve') { const sa = santaAt(now); if (sa.phase !== 'pole') return sa.line; const m = now.getHours() * 60 + now.getMinutes(); return [...SANTA].reverse().find((x) => m >= x[0])![1]; }
   if (f.id === 'xmas') return now.getHours() < 11 ? 'Santa has been!' : 'The big day is here!';
   if (f.id === 'nyd') return `Hello, ${now.getFullYear()}!`;
   const mins = Math.ceil((new Date(now.getFullYear() + 1, 0, 1).getTime() - now.getTime()) / 60_000), h = Math.floor(mins / 60), y = now.getFullYear() + 1;
@@ -103,6 +108,8 @@ interface Shell { x: number; y: number; ty: number; vy: number; c: [string, stri
 interface Guest { kind: 'quokka' | 'possum'; t: number; ms: number; x: number; found: number }
 interface Ride { t: number; ms: number; dir: 1 | -1; y: number; k: number; kind: 'sleigh' | 'roo' }
 
+/** each look dresses in its own colours: crayons on the fridge, neon in orbit, club colours at the ground */
+const DRESS: Record<string, string[]> = { fridge: ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#ec4899'], orbit: ['#7dd3fc', '#f0abfc', '#fde047', '#86efac', '#ffffff'], sports: ['#ffd23f', '#1f9d57', '#ffffff', '#e63946'] };
 const XMAS = ['#e63946', '#ffd23f', '#1f9d57', '#ffffff', '#5cc8ff'], NY = ['#ffd23f', '#ff5d8f', '#5cc8ff', '#a78bfa', '#7dffa8', '#ff9f43'], OBS = ['#ffb02e', '#38bdf8', '#ffe3ad', '#7dd3fc'];
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -117,6 +124,28 @@ const paper = (c: string) => (g: CanvasRenderingContext2D): void => { g.fillStyl
 const curl = (c: string) => (g: CanvasRenderingContext2D): void => { g.strokeStyle = c; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(Math.sin(i * 0.8) * 5, -16 + i * 1.35); g.stroke(); };
 const picture = (inner: string, w: number, h: number): HTMLImageElement => { const i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -22 ${w} ${h}" width="${w * 2}" height="${h * 2}">${inner}</svg>`)}`; return i; };
 const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && i.naturalWidth > 0;
+
+/* ---------------- the acts (acts/*.ts): what stays, and one small performance at a time ---------------- */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyAct = Act<any>;
+interface Playing { act: AnyAct; st: unknown; t0: number }
+const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS];
+/** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
+const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false, tap: undefined,
+  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44, g = s.g; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } };
+/** acts that darken the picture behind them are left out: the artwork is dimmed only at night (the owner, 24 Dec) */
+const VEILED = new Set(['sv-aurora', 'sv-midnight']);
+/** the Christmas Eve show is where Santa is, on a globe: how long it stays by itself, and after a touch on the globe; the longest another show runs */
+const GLOBE_MS = 45_000, GLOBE_MORE_MS = 20_000, SHOW_MAX_MS = 21_000, SLOW_MS = 30, HEADS_MS = 240, CAPS_MS = 420;
+const santaHat = (g: CanvasRenderingContext2D): void => {
+  g.fillStyle = '#e02b41'; g.beginPath(); g.moveTo(-14, 8); g.quadraticCurveTo(-9, -14, 5, -15); g.quadraticCurveTo(15, -14, 18, -1); g.quadraticCurveTo(13, -7, 8, -6); g.quadraticCurveTo(13, 1, 13, 8); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(110,8,28,.28)'; g.beginPath(); g.moveTo(8, -6); g.quadraticCurveTo(13, 1, 13, 8); g.lineTo(5, 8); g.quadraticCurveTo(8, 0, 3, -9); g.closePath(); g.fill();
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(38,98,170,.5)'; g.lineWidth = 1; g.beginPath(); if (g.roundRect) g.roundRect(-17, 5, 33, 9, 4.5); else g.rect(-17, 5, 33, 9); g.fill(); g.stroke(); g.beginPath(); g.arc(17.5, -0.5, 4.8, 0, 7); g.fill(); g.stroke();
+};
+const partyHat = (g: CanvasRenderingContext2D): void => {
+  g.save(); g.beginPath(); g.moveTo(-11, 13); g.lineTo(0, -14); g.lineTo(11, 13); g.closePath(); g.clip(); g.fillStyle = '#a78bfa'; g.fillRect(-12, -15, 24, 29); g.strokeStyle = '#ffd23f'; g.lineWidth = 3.2; for (let i = -3; i < 5; i++) { g.beginPath(); g.moveTo(-14, i * 7); g.lineTo(14, i * 7 - 9); g.stroke(); } g.restore();
+  g.fillStyle = '#ff5d8f'; g.beginPath(); g.arc(0, -14, 4.2, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); if (g.roundRect) g.roundRect(-13, 10.5, 26, 5, 2.5); else g.rect(-13, 10.5, 26, 5); g.fill();
+};
 
 /** how long the show's last words stay after the tune */
 const TAIL_MS = 1_200, QUIET_SHOW_MS = 9_000, STILL_SHOW_MS = 6_000, FRAME_MS = 32;
@@ -145,6 +174,11 @@ export class FhParty extends LitElement {
     .sub { position: relative; z-index: 2; font-size: min(4.6vw, 8vh); font-weight: 800; color: #ffe08a; text-shadow: 0 3px 10px rgba(0,0,20,.7); animation: fpin var(--m-5, 900ms) ease backwards; animation-delay: var(--m-5, 900ms); }
     .sub[data-long] { font-size: min(3.3vw, 6vh); } .sub { max-width: 92%; }
     :host([phone]) .sub[data-long] { font-size: 5.6vw; }
+    .show[data-globe] { justify-content: space-between; gap: 0; padding: 2vh 0 8vh; box-sizing: border-box; background: radial-gradient(circle at 50% 46%, rgba(16,42,104,.94), rgba(3,7,28,.98)); }
+    .show[data-globe] .big { font-size: min(5vw, 8.6vh); filter: drop-shadow(0 5px 0 rgba(0,0,20,.45)); }
+    .where { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .7vh; max-width: 94%; text-shadow: 0 3px 10px rgba(0,0,20,.85); animation: fpin var(--m-5, 900ms) ease backwards; }
+    .where b { font-size: min(2.1vw, 3.3vh); font-weight: 800; color: #ffe08a; text-wrap: balance; } .where span { font-size: min(1.5vw, 2.2vh); font-weight: 600; text-wrap: balance; }
+    :host([phone]) .show[data-globe] .big { font-size: 9vw; } :host([phone]) .where b { font-size: 5.2vw; } :host([phone]) .where span { font-size: 3.9vw; }
     .hint { position: absolute; z-index: 2; bottom: 4%; font-size: var(--fs-3); font-weight: 600; opacity: .85; }
     .count { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: rgba(12,6,40,.82); }
     .count b { font-family: var(--font-display, sans-serif); font-size: min(46vw, 62vh); line-height: .9; font-weight: 800; color: #ffd23f; font-variant-numeric: tabular-nums; animation: fpbeat var(--m-5, 900ms) ease-out both; }
@@ -161,10 +195,18 @@ export class FhParty extends LitElement {
   private _sprites: { fall: HTMLCanvasElement[]; bits: HTMLCanvasElement[]; gifts: HTMLCanvasElement[] } | null = null; private _key = '';
   private _pieces: Piece[] = []; private _dots: Dot[] = []; private _shells: Shell[] = []; private _ride: Ride | null = null; private _guest: Guest | null = null; private _nextGuest = 0; private _nextRide = 0; private _dustAt = 0; private _nextShell = 0; private _showT = 0; private _shutT = 0; private _countT = 0; private _burstAt = 0;
   private _img: Record<string, HTMLImageElement> = {}; private _ro?: ResizeObserver;
+  /** where the house is (the card gives Home Assistant's own place), for the globe */
+  home: { lon: number; lat: number } | null = null;
+  /** the last touch landed on something in an act, which makes its own sound */
+  claimed = false;
+  private _stay: Playing[] = []; private _turn: Playing | null = null; private _nextAct = 0; private _lately: string[] = []; private _dead = new Set<string>(); private _pics = new Map<string, CanvasImageSource | null>();
+  private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
+  /** the act that has the centre of this show (the globe on Christmas Eve, a finale on the other days), or none */
+  private _stageAct: AnyAct | null = null; private _caps: { x: number; y: number; w: number; r: number; born: number }[] = []; private _capsAt = 0;
 
   private get _ny(): boolean { return this.fest === 'nye' || this.fest === 'nyd'; }
   private get _still(): boolean { return this.calm || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
-  private get _colours(): string[] { return this.look === 'obsidian' ? OBS : this._ny ? NY : XMAS; }
+  private get _colours(): string[] { return this.look === 'obsidian' ? OBS : this._ny ? NY : DRESS[this.look] ?? XMAS; }
   /** the show is up */
   get showing(): boolean { return !!this._show && !this._show.closing; }
 
@@ -176,7 +218,7 @@ export class FhParty extends LitElement {
     this.toggleAttribute('data-show', !!this._show || this._count !== null);
     if (ch.has('fest') || ch.has('look') || ch.has('dark')) { this._key = ''; this._pieces = []; this._ride = null; }
     // (a sheet, the PIN pad or the alarm came up: the show gives way at once)
-    if (ch.has('hold') && this.hold) { this._shells = []; this._ride = null; this._guest = null; this.shut(); }
+    if (ch.has('hold') && this.hold) { this._shells = []; this._ride = null; this._guest = null; this._mode = ''; this._stay = []; this._turn = null; this.shut(); }
     if (ch.has('hush') || ch.has('art')) { this._guest = null; this._ride = null; this._nextRide = Math.min(this._nextRide, performance.now() + 9_000); }
     this._go();
   }
@@ -187,9 +229,14 @@ export class FhParty extends LitElement {
     clearTimeout(this._showT); clearTimeout(this._shutT);
     const heard = sound !== '' && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
     this._show = { words, sub, closing: false };
-    this._pieces = []; this._ride = null; this._nextRide = performance.now() + 700; this._nextShell = performance.now() + 500;
-    if (!this._still) window.setTimeout(() => this._cannons(1.5), 350);
-    this._showT = window.setTimeout(() => this.shut(true), this._still && !heard ? STILL_SHOW_MS : heard ? tuneLength(id) * 1000 + TAIL_MS : QUIET_SHOW_MS);
+    // (0.39.4) Christmas Eve's show is where Santa is, on a globe; the other days have one of the acts behind the words
+    const staged = id === this.fest && this.look !== 'obsidian' && !this._still; this._globe = staged && this.fest === 'xeve'; this._mode = '';
+    const finales = staged && !this._globe ? ACTS.filter((a) => a.stage && this._fits(a, 'show')) : [];
+    this._stageAct = this._globe ? (TRACKER as AnyAct) : finales.length ? pick(finales) : null; const sg = this._stageAct;
+    this._pieces = []; this._ride = null; this._guest = null; this._nextRide = performance.now() + (sg ? 9e8 : 700); this._nextShell = performance.now() + 500;
+    if (!this._still) window.setTimeout(() => this._cannons(sg ? 0.8 : 1.5), 350);
+    const ms = this._globe ? GLOBE_MS : sg ? sg.ms + 300 : this._still && !heard ? STILL_SHOW_MS : heard ? tuneLength(id) * 1000 + TAIL_MS : QUIET_SHOW_MS; this._showEnd = performance.now() + ms;
+    this._showT = window.setTimeout(() => this.shut(true), ms);
     window.addEventListener('keydown', this._esc, { capture: true });
     this._go();
   }
@@ -205,10 +252,23 @@ export class FhParty extends LitElement {
   burst(cx: number, cy: number, n = 9): boolean {
     const t = performance.now(); if (this._still || this.hold || t - this._burstAt < 90 || !this._ensure()) return false; this._burstAt = t;
     const r = this.getBoundingClientRect(), s = this._sprites!, v = this._guest, k = this._k;
+    this.claimed = this._tap(cx - r.left, cy - r.top);
     const found = !!v && !v.found && Math.abs(cx - r.left - v.x) < 75 * k && (v.kind === 'possum' ? cy - r.top < 190 * k : cy - r.top > this._h - 150 * k);
     if (found) { v!.found = t; n = 34; }
     for (let i = 0; i < n; i++) { const a = rnd(-Math.PI, 0), v = rnd(120, 330) * this._k; this._add(pick(this._ny || i % 3 ? s.bits : s.fall), { x: cx - r.left, y: cy - r.top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620 * this._k, life: rnd(0.8, 1.3), k: rnd(0.4, 0.75), vr: rnd(-7, 7) }); }
     this._go(); return found;
+  }
+  /** a touch at x, y on the layer: true when it landed on something in an act (which then does what it does) */
+  private _tap(x: number, y: number): boolean {
+    const s = this._stg; if (!s || this.hold || this._still) return false;
+    for (const p of [this._turn, ...this._stay]) { if (!p?.act.tap) continue; try { if (p.act.tap(s, x, y, s.t - p.t0, p.st)) { this._go(); return true; } } catch { this._drop(p.act); } }
+    return false;
+  }
+  /** a touch on the show: on the globe it spins it (and the show stays a while longer); anywhere else it ends the show */
+  private _showTap(e: PointerEvent): boolean {
+    const r = this.getBoundingClientRect(); if (!this.showing || !this._tap(e.clientX - r.left, e.clientY - r.top)) return false;
+    if (this._globe && this._showEnd - performance.now() < GLOBE_MORE_MS) { clearTimeout(this._showT); this._showEnd = performance.now() + GLOBE_MORE_MS; this._showT = window.setTimeout(() => this.shut(true), GLOBE_MORE_MS); }
+    return true;
   }
   /** fairy dust behind a finger that is sliding */
   dust(cx: number, cy: number): void {
@@ -228,6 +288,7 @@ export class FhParty extends LitElement {
   private _second(): void {
     const d = new Date(), left = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() === 59 ? 60 - d.getSeconds() : null;
     const show = this.hold ? null : left;
+    if (this._show && this._globe) this.requestUpdate();
     if (show !== this._count) { const was = this._count; this._count = show; if (show !== null && this._show) this.shut(); if (was !== null && left === null && d.getMonth() === 0) this.dispatchEvent(new CustomEvent('midnight')); }
     this._go();
   }
@@ -236,7 +297,7 @@ export class FhParty extends LitElement {
   private _size(): void {
     const c = this._g?.canvas, r = this.getBoundingClientRect(); if (!c || !r.width || !r.height) return;
     this._w = r.width; this._h = r.height; this._dpr = Math.min(1.5, globalThis.devicePixelRatio || 1); this._k = Math.max(0.62, Math.min(1.25, Math.sqrt((r.width * r.height) / (1920 * 1080))));
-    c.width = Math.round(r.width * this._dpr); c.height = Math.round(r.height * this._dpr); this._key = ''; this._pieces = []; this._go();
+    c.width = Math.round(r.width * this._dpr); c.height = Math.round(r.height * this._dpr); this._key = ''; this._pieces = []; this._mode = ''; this._go();
   }
   private _ensure(): boolean {
     if (!this._g || !this._w) return false;
@@ -258,12 +319,135 @@ export class FhParty extends LitElement {
     this._last = t;
     const g = this._g!, still = this._still; g.setTransform(this._dpr, 0, 0, this._dpr, 0, 0); g.clearRect(0, 0, this._w, this._h);
     if (this.art && this.night && !this.hush) { this._pieces = []; this._dots = []; this._shells = []; this._ride = null; return; } // the night's dimmed picture stays as it is (the card lets the last hour of the year through)
-    const dim = this.art && this.night; if (dim) { g.globalAlpha = 1; this._canvasDim(0.42); } else this._canvasDim(1);
-    if (!dim) this._lights(g, still || this.hold ? 0 : t);
-    if (!this.phone && !dim) this._drift(g);
+    // (0.39.4) on the night Santa comes the acts draw themselves faint, so the layer is not dimmed as a whole; New Year's last hour still is
+    const dim = this.art && this.night; if (dim && this._ny) { g.globalAlpha = 1; this._canvasDim(0.42); } else this._canvasDim(1);
+    const mode: Mode = this.showing ? 'show' : dim ? 'night' : this.art ? 'art' : 'page', acts = !still && !this.hold && this.look !== 'obsidian';
+    if (!acts || mode !== this._mode) this._cast(acts ? mode : '', t, dt);
+    // the screensaver's window (an act that stays) has a garland and a sill of its own
+    const framed = this._stay.some((p) => p.act.id === 'sv-window');
+    if (!dim && !framed) this._lights(g, still || this.hold ? 0 : t);
+    if (!this.phone && !dim && !framed) this._drift(g);
+    if (acts && mode === 'page') this._snowcaps(g, t);
+    if (acts) this._acts(g, t, dt, mode);
     if (!still) this._move(g, t, dt);
+    if (acts && mode === 'page') this._wear(g, t);
     if (!still && (!this.hold || this._pieces.length || this._dots.length)) this._raf = requestAnimationFrame(this._frame);
   };
+  /* ---------------- the acts ---------------- */
+  private _drop(a: AnyAct): void { this._dead.add(a.id); if (this._turn?.act === a) this._turn = null; this._stay = this._stay.filter((p) => p.act !== a); }
+  private _fits(a: AnyAct, mode: Mode): boolean { return a.modes.includes(mode) && (a.kind === 'both' || (a.kind === 'ny') === this._ny) && !this._dead.has(a.id) && !VEILED.has(a.id) && (!this.phone || a.phone !== false); }
+  private _stage(t: number, dt: number, mode: Mode): Stage {
+    const s = this._stg ?? (this._stg = {
+      pic: (id: string, svg: string, w: number, h: number, x = 0, y = 0) => this._pic(id, svg, w, h, x, y),
+      dust: (x: number, y: number, n = 3) => { if (this._dots.length > 560) return; for (let i = 0; i < n; i++) this._dots.push({ x, y, vx: rnd(-48, 48), vy: rnd(-52, 40), age: 0, life: rnd(0.6, 1.2), c: i % 3 ? '#ffd23f' : pick(this._colours), w: rnd(3, 5.5) * this._k, g: 60 }); },
+      sound: (id: 'found' | 'jingle' | 'pop') => { const n = performance.now(); if (n - this._soundAt < 700) return; this._soundAt = n; this.dispatchEvent(new CustomEvent('party-sound', { detail: id })); }
+    } as Stage);
+    return Object.assign(s, { g: this._g!, w: this._w, h: this._h, k: this._k, t, dt, mode, look: this.look, fest: this.fest, phone: this.phone, dpr: this._dpr, home: this.home ?? undefined });
+  }
+  /** a drawing an act asks for by name: made once, then kept as a bitmap (a vector picture drawn afresh every frame is slow) */
+  private _pic(id: string, inner: string, w: number, h: number, x: number, y: number): CanvasImageSource | null {
+    const have = this._pics.get(id); if (have !== undefined) return have;
+    this._pics.set(id, null); const i = new Image();
+    i.onload = () => { let out: CanvasImageSource = i; if (!this.phone) { try { const c = document.createElement('canvas'); c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2); const g = c.getContext('2d'); if (g) { g.drawImage(i, 0, 0, c.width, c.height); out = c; } } catch { out = i; } } this._pics.set(id, out); this._go(); };
+    i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w * 2}" height="${h * 2}">${inner}</svg>`)}`;
+    return null;
+  }
+  private _begin(a: AnyAct, s: Stage): Playing | null { try { return { act: a, st: a.start(s) as unknown, t0: s.t }; } catch { this._drop(a); return null; } }
+  /** the stage is set again: for a page, for the picture, for the night, for the show (or cleared: `mode` empty) */
+  private _cast(mode: Mode | '', t: number, dt: number): void {
+    if (mode === this._mode && mode !== '') return;
+    this._mode = mode; this._stay = []; this._turn = null; this._slow = 0; if (!mode) return;
+    const s = this._stage(t, dt, mode);
+    this._nextAct = t + (mode === 'show' ? 250 : mode === 'art' ? 2_500 : mode === 'night' ? 4_000 : 6_000);
+    const sg = mode === 'show' ? this._stageAct : null;
+    if (sg && sg.ms !== Infinity) { this._turn = this._begin(sg, s); this._nextAct = 9e11; }
+    const stay = mode === 'show' ? (sg && sg.ms === Infinity ? [sg] : []) : ACTS.filter((x) => x.ms === Infinity && this._fits(x, mode));
+    if (mode === 'art' && this.fest === 'xeve' && !this.phone && !this._dead.has(MINI.id)) stay.push(MINI);
+    for (const a of stay) { const p = this._begin(a, s); if (p) this._stay.push(p); }
+  }
+  private _acts(g: CanvasRenderingContext2D, t: number, dt: number, mode: Mode): void {
+    const s = this._stage(t, dt, mode);
+    if (this._turn && t - this._turn.t0 >= this._turn.act.ms) { this._turn = null; this._nextAct = t + (mode === 'show' ? 9e11 : mode === 'art' ? rnd(3_500, 8_000) : mode === 'night' ? rnd(15_000, 30_000) : rnd(5_000, 11_000)); }
+    // one performance at a time, never over the visitor who peeks in or the sleigh going by, and none beside the globe
+    if (!this._turn && t >= this._nextAct && !this._guest && !this._ride && !(mode === 'show' && this._stageAct)) {
+      const pool = ACTS.filter((a) => a.ms !== Infinity && this._fits(a, mode)), fresh = pool.filter((a) => !this._lately.includes(a.id)), from = fresh.length ? fresh : pool;
+      if (from.length) {
+        let r = Math.random() * from.reduce((n, a) => n + (a.weight ?? 1), 0); const a = from.find((x) => (r -= x.weight ?? 1) <= 0) ?? from[0];
+        this._turn = this._begin(a, s); this._lately = [...this._lately, a.id].slice(-Math.max(0, Math.min(6, pool.length - 1)));
+        // the show waits for its act to finish (within reason)
+        if (this._turn && mode === 'show') { const ms = Math.min(SHOW_MAX_MS, Math.max(this._showEnd - performance.now(), a.ms + 600)); clearTimeout(this._showT); this._showEnd = performance.now() + ms; this._showT = window.setTimeout(() => this.shut(true), ms); }
+      } else this._nextAct = t + 30_000;
+    }
+    const t0 = performance.now(); let n = 0;
+    for (const p of [this._turn, ...this._stay]) {
+      if (!p) continue; n++; g.save();
+      try { p.act.draw(s, t - p.t0, p.st); g.restore(); }
+      catch { for (let i = 0; i < 24; i++) g.restore(); g.setTransform(this._dpr, 0, 0, this._dpr, 0, 0); this._drop(p.act); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0; g.shadowColor = 'transparent';
+    }
+    // a performance that keeps the frames late on this screen is not asked for again (the lights and the snow carry on)
+    if (n && performance.now() - t0 > SLOW_MS) { if (++this._slow >= 10 && this._turn) { this._drop(this._turn.act); this._slow = 0; } } else if (this._slow) this._slow--;
+  }
+  /** a touch-free way to see one act now (the tests, and `?act=` in the preview) */
+  rehearse(id: string): boolean {
+    const a = [...ACTS, TRACKER as AnyAct].find((x) => x.id === id), s = this._stg; if (!a || !s || !this._ensure()) return false;
+    const p = this._begin(a, { ...s, t: performance.now() }); if (!p) return false; if (a.ms === Infinity) this._stay = [...this._stay.filter((x) => x.act !== a), p]; else this._turn = p; this._go(); return true;
+  }
+  /** what is playing now (the tests) */
+  get playing(): string[] { return [this._turn, ...this._stay].filter(Boolean).map((p) => p!.act.id); }
+  get dropped(): string[] { return [...this._dead]; }
+  /** Christmas only: snow settled along the top of the page's panels, deeper as Christmas Eve goes on (found again a couple of times a second) */
+  private _snowcaps(g: CanvasRenderingContext2D, t: number): void {
+    if (this._ny || this.phone) return;
+    if (t - this._capsAt > CAPS_MS) {
+      this._capsAt = t; const root = this.getRootNode() as ShadowRoot | Document, r0 = this.getBoundingClientRect(), body = root.querySelector('.fh > .body'), out: typeof this._caps = [], seen: Element[] = [];
+      for (const c of body ? [...body.children] : []) {
+        const sc: ParentNode = (c as HTMLElement).shadowRoot ?? c, all = [...(c.matches('.glass, .card, section') ? [c] : []), ...sc.querySelectorAll('.glass, .card, section')];
+        for (const n of all) {
+          if (out.length >= 8) break; const b = n.getBoundingClientRect();
+          if (b.width < 170 || b.height < 60 || b.width * b.height < this._w * this._h * 0.012 || seen.some((p) => p.contains(n))) continue; seen.push(n);
+          const x = b.left - r0.left, y = b.top - r0.top; if (y < 44 * this._k || y > this._h - 70 * this._k) continue;
+          const was = this._caps.find((q) => Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 2 && Math.abs(q.w - b.width) < 2);
+          out.push({ x, y, w: b.width, r: Math.min(40, parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0), born: was?.born ?? t });
+        }
+      }
+      this._caps = out;
+    }
+    if (!this._caps.length) return;
+    const d = new Date(), k = this._k, deep = this.fest === 'xmas' ? 1 : Math.max(0.62, Math.min(1, (d.getHours() + d.getMinutes() / 60 - 5) / 15));
+    g.lineJoin = 'round'; g.lineWidth = 1.2;
+    for (const c of this._caps) {
+      const a = Math.min(1, (t - c.born) / 800); if (a <= 0) continue;
+      const x0 = c.x + c.r * 0.42, x1 = c.x + c.w - c.r * 0.42, n = Math.max(5, Math.round((x1 - x0) / (40 * k))), hgt = 25 * k * deep * a, y0 = c.y + 2, sd = c.x * 0.013 + c.y * 0.007, step = (x1 - x0) / n;
+      const top = (i: number): [number, number] => { const u = i / n, lip = Math.min(1, Math.sin(u * Math.PI) * 4); return [x0 + u * (x1 - x0), y0 - hgt * lip * (0.6 + 0.27 * Math.sin(i * 1.7 + sd) + 0.13 * Math.sin(i * 3.3 + sd * 2))]; };
+      const trace = (dy: number): void => {
+        g.beginPath(); g.moveTo(x0, y0 + dy); let p = top(0);
+        for (let i = 1; i <= n; i++) { const q = top(i); g.quadraticCurveTo(p[0], p[1] + dy, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + dy); p = q; }
+        g.lineTo(x1, y0 + dy);
+        // the underside: the panel's edge, with a soft lip of snow hanging over it here and there
+        for (let i = n - 1; i >= 0; i--) { const x = x0 + i * step, hang = (Math.sin(i * 2.3 + sd * 3) > 0.2 ? 7 : 2) * k * deep * a; g.quadraticCurveTo(x + step / 2, y0 + dy + hang, x, y0 + dy + 0.5); }
+        g.closePath();
+      };
+      // a blue shade under it, so white snow reads on a white panel; then the snow; then a glint or two
+      g.globalAlpha = 0.55 * a; g.fillStyle = this.dark ? 'rgba(10,20,50,.8)' : 'rgba(108,160,224,.85)'; trace(3.2 * k); g.fill();
+      g.globalAlpha = a; g.fillStyle = this.dark ? '#e6efff' : '#ffffff'; g.strokeStyle = this.dark ? 'rgba(20,40,80,.55)' : 'rgba(84,132,196,.6)'; trace(0); g.fill(); g.stroke();
+      for (let i = 1; i < n; i += 3) { const q = top(i), tw = Math.sin(t / 700 + i * 2.1 + sd * 5); if (tw < 0.55) continue; const z = (tw - 0.55) * 9 * k; g.globalAlpha = a * 0.9; g.fillStyle = this.dark ? '#ffffff' : '#bfe0ff'; g.beginPath(); g.moveTo(q[0], q[1] - 3 * k - z); g.lineTo(q[0] + z * 0.28, q[1] - 3 * k); g.lineTo(q[0] + z, q[1] - 3 * k + 0.01); g.lineTo(q[0] + z * 0.28, q[1] - 3 * k + z * 0.28); g.lineTo(q[0], q[1] - 3 * k + z); g.lineTo(q[0] - z * 0.28, q[1] - 3 * k + z * 0.28); g.lineTo(q[0] - z, q[1] - 3 * k); g.lineTo(q[0] - z * 0.28, q[1] - 3 * k - z * 0.28); g.closePath(); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  }
+  /** Santa hats (party hats at New Year) on the children's faces in the dock and on a child's own page: found again a few times a second */
+  private _wear(g: CanvasRenderingContext2D, t: number): void {
+    if (t - this._headsAt > HEADS_MS) {
+      this._headsAt = t; const root = this.getRootNode() as ShadowRoot | Document, r0 = this.getBoundingClientRect(), out: { x: number; y: number; w: number }[] = [];
+      const els: Element[] = [...root.querySelectorAll('nav.dock .kidbtn .avatar')]; const hero = root.querySelector('fh-kid')?.shadowRoot?.querySelector('.avbtn svg, .avbtn .avwrap'); if (hero) els.push(hero);
+      for (const e of els) { const r = e.getBoundingClientRect(); if (r.width > 8 && r.height > 8 && r.bottom > r0.top && r.top < r0.bottom) out.push({ x: r.left - r0.left + r.width / 2, y: r.top - r0.top, w: Math.min(r.width, r.height) }); }
+      this._heads = out;
+    }
+    if (!this._heads.length) return;
+    if (!this._hats.length) this._hats = [sprite(96, this._dpr, santaHat), sprite(96, this._dpr, partyHat)];
+    const hat = this._hats[this._ny ? 1 : 0];
+    for (const [i, h] of this._heads.entries()) { const w = Math.max(26, Math.min(150, h.w * 0.98)), big = h.w > 90; g.save(); g.translate(h.x + h.w * (this._ny ? 0 : 0.03), h.y + h.w * (big ? 0.2 : 0.05)); g.rotate((this._ny ? -0.12 : -0.2) + Math.sin(t / 900 + i * 1.7) * 0.035); g.drawImage(hat, -w / 2, -w * (this._ny ? 0.86 : 0.74), w, w); g.restore(); }
+  }
   /** over the night's dimmed picture the whole layer is faint */
   private _canvasDim(a: number): void { const c = this._g!.canvas, v = a === 1 ? '' : String(a); if (c.style.opacity !== v) c.style.opacity = v; }
   /** Christmas only: snow that gathers along the foot of the screen, a little deeper every hour of Christmas Eve, clear of the dock's words */
@@ -275,8 +459,14 @@ export class FhParty extends LitElement {
   /** a string of coloured lights looped along the top edge, and down the sides during the show */
   private _lights(g: CanvasRenderingContext2D, t: number): void {
     const k = this._k, span = 176 * k, n = Math.max(2, Math.round(this._w / span)), sp = this._w / n, drop = 20 * k, c = this._colours, top = this.phone ? (parseFloat(getComputedStyle(this).getPropertyValue('--sat')) || 0) : 0;
-    g.strokeStyle = this.look === 'obsidian' ? 'rgba(255,176,46,.45)' : '#14532d'; g.lineWidth = 2 * k; g.beginPath(); for (let i = 0; i < n; i++) { g.moveTo(i * sp, top - 1); g.quadraticCurveTo((i + 0.5) * sp, top + drop * 2, (i + 1) * sp, top - 1); } g.stroke();
+    const kind = this.look === 'fridge' || this.look === 'sports' ? 'flag' : this.look === 'orbit' ? 'orb' : 'bulb';
+    g.strokeStyle = this.look === 'obsidian' ? 'rgba(255,176,46,.45)' : kind === 'flag' ? '#8a5a2b' : kind === 'orb' ? 'rgba(125,211,252,.6)' : '#14532d'; g.lineWidth = 2 * k; g.beginPath(); for (let i = 0; i < n; i++) { g.moveTo(i * sp, top - 1); g.quadraticCurveTo((i + 0.5) * sp, top + drop * 2, (i + 1) * sp, top - 1); } g.stroke();
     for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = (i + u) * sp, y = top - 1 + 4 * u * (1 - u) * drop, on = t ? 0.55 + 0.45 * Math.sin(t / 420 + (i * 5 + j) * 2.1) : 1, col = c[(i * 5 + j) % c.length];
+      if (kind === 'flag') { // paper pennants that flutter
+        g.save(); g.translate(x, y); g.rotate(t ? Math.sin(t / 520 + (i * 5 + j) * 1.3) * 0.17 : 0); g.fillStyle = col; g.beginPath(); g.moveTo(-10 * k, -1); g.lineTo(10 * k, -1); g.lineTo(0, 19 * k); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; g.stroke(); g.restore(); continue; }
+      if (kind === 'orb') { // glowing orbs, each with a ring
+        g.globalAlpha = 0.22 * on; g.fillStyle = col; g.beginPath(); g.arc(x, y + 8 * k, 13 * k, 0, 7); g.fill(); g.globalAlpha = 0.6 + 0.4 * on; g.beginPath(); g.arc(x, y + 8 * k, 5.2 * k, 0, 7); g.fill();
+        g.strokeStyle = col; g.lineWidth = 1.2 * k; g.globalAlpha = 0.5 * on; g.beginPath(); g.ellipse(x, y + 8 * k, 9.5 * k, 3 * k, -0.4, 0, 7); g.stroke(); g.globalAlpha = 1; continue; }
       g.globalAlpha = 0.28 * on; g.fillStyle = col; g.beginPath(); g.arc(x, y + 7 * k, 11 * k, 0, 7); g.fill();
       g.globalAlpha = 0.55 + 0.45 * on; g.beginPath(); g.ellipse(x, y + 7 * k, 4.4 * k, 6.6 * k, 0, 0, 7); g.fill(); if (col === '#ffffff') { g.strokeStyle = 'rgba(38,98,170,.55)'; g.lineWidth = 1; g.stroke(); }
       g.globalAlpha = 1; g.fillStyle = '#14532d'; g.fillRect(x - 2.4 * k, y - 1 * k, 4.8 * k, 3.6 * k); }
@@ -285,21 +475,21 @@ export class FhParty extends LitElement {
   private _move(g: CanvasRenderingContext2D, t: number, dt: number): void {
     const s = this._sprites!, W = this._w, H = this._h, k = this._k, show = this.showing, live = !this.hold, dim = this.art && this.night;
     // what falls: a scattering over the page, a proper fall in the show
-    const falling = this._pieces.filter((p) => p.life === Infinity).length, want = !live ? 0 : show ? (this.phone ? 26 : 70) : dim ? 12 : this.phone ? 12 : this.art ? 26 : 34;
-    if (falling < want && Math.random() < (show ? 0.9 : 0.35)) { const gift = show && !this._ny && this.look !== 'obsidian' && Math.random() < 0.2; this._add(pick(gift ? s.gifts : dim && !this._ny ? s.fall.slice(0, 4) : s.fall), { x: rnd(-0.02, 1.02) * W, y: -40 * k, vy: rnd(38, 82) * k * (show ? 2.1 : dim ? 0.5 : 1), sway: rnd(10, 34) * k, vr: rnd(-1.1, 1.1), k: rnd(0.55, 1), a: show ? 1 : 0.88, r: gift ? rnd(-0.4, 0.4) : rnd(0, 6.3), flip: this._ny }); }
+    const falling = this._pieces.filter((p) => p.life === Infinity).length, want = !live ? 0 : show ? (this._stageAct ? 20 : this.phone ? 26 : 70) : dim ? 12 : this.phone ? 12 : this.art ? 26 : 34;
+    if (falling < want && Math.random() < (show ? 0.9 : 0.35)) { const gift = show && !this._stageAct && !this._ny && this.look !== 'obsidian' && Math.random() < 0.2; this._add(pick(gift ? s.gifts : dim && !this._ny ? s.fall.slice(0, 4) : s.fall), { x: rnd(-0.02, 1.02) * W, y: -40 * k, vy: rnd(38, 82) * k * (show ? 2.1 : dim ? 0.5 : 1), sway: rnd(10, 34) * k, vr: rnd(-1.1, 1.1), k: rnd(0.55, 1), a: show ? (this._stageAct ? 0.8 : 1) : dim && !this._ny ? 0.3 : 0.88, r: gift ? rnd(-0.4, 0.4) : rnd(0, 6.3), flip: this._ny }); }
     for (const p of this._pieces) { p.age += dt; p.vy += p.g * dt; if (p.g) p.vx *= 1 - 0.9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (!live && p.life === Infinity) p.life = p.age + 0.35; }
     this._pieces = this._pieces.filter((p) => p.age < p.life && p.y < H + 60 * k);
     // who goes by: the sleigh or a firework (and at New Year a kangaroo in a party hat), every half-minute or so
-    if (live && t > this._nextRide && !this._ride) {
+    if (live && t > this._nextRide && !this._ride && !this._turn && !(dim && !this._ny)) {
       const chars = this.look !== 'obsidian';
       if (chars && (!this._ny || (!show && Math.random() < 0.35))) this._ride = { t, ms: show ? 6_500 : dim ? 24_000 : 10_500, dir: 1, y: show ? H * 0.17 : dim ? rnd(0.1, 0.22) * H : rnd(0.2, 0.42) * H, k: k * (show ? 1.75 : dim ? 0.42 : 1.15), kind: this._ny ? 'roo' : 'sleigh' };
       else if (!show) { const n = this.phone ? 2 : 4; for (let i = 0; i < n; i++) window.setTimeout(() => this._launch(1), i * 480); }
       this._nextRide = t + (show ? 60_000 : dim ? 150_000 : this.art ? 75_000 : 38_000) + Math.random() * 12_000;
     }
     // someone peeks in: a quokka over the foot of the screen, or a possum down from the lights (Christmas, on the pages, not under the show)
-    if (live && !show && !this.art && !this._ny && this.look !== 'obsidian' && t > this._nextGuest && !this._guest) { const q = !this.phone && Math.random() < 0.5; this._guest = { kind: q ? 'quokka' : 'possum', t, ms: 8_500, x: q ? (Math.random() < 0.5 ? 62 * k : W - 62 * k) : W * (this.phone ? 0.52 : rnd(0.57, 0.66)), found: 0 }; this._nextGuest = t + rnd(24_000, 44_000); }
+    if (live && !show && !this.art && !this._ny && this.look !== 'obsidian' && t > this._nextGuest && !this._guest && !this._turn) { const q = !this.phone && Math.random() < 0.5; this._guest = { kind: q ? 'quokka' : 'possum', t, ms: 8_500, x: q ? (Math.random() < 0.5 ? 62 * k : W - 62 * k) : W * (this.phone ? 0.52 : rnd(0.57, 0.66)), found: 0 }; this._nextGuest = t + rnd(24_000, 44_000); }
     if (this._guest) { if (show) this._guest = null; else this._drawGuest(g, t); }
-    if (live && show && (this._ny || this.look === 'obsidian') && t > this._nextShell) { this._launch(1.35); this._nextShell = t + rnd(260, 620); }
+    if (live && show && !this._stageAct && (this._ny || this.look === 'obsidian') && t > this._nextShell) { this._launch(1.35); this._nextShell = t + rnd(260, 620); }
     if (this._shells.length) { g.lineCap = 'round'; for (const q of this._shells) { q.y += q.vy * dt; q.vy += H * 0.75 * dt; g.strokeStyle = q.c[0]; g.lineWidth = 3.5 * k; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y + 20 * k); g.stroke(); if (q.vy > -H * 0.14 || q.y < q.ty) { q.vy = 1e6; this._blow(q); } } this._shells = this._shells.filter((q) => q.vy < 1e5); }
     if (this._dots.length) { g.lineCap = 'round'; const drag = 1 - 1.5 * dt; for (const d of this._dots) { d.age += dt; d.vx *= drag; d.vy = d.vy * drag + d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; const u = d.age / d.life; if (u >= 1) continue; g.globalAlpha = u < 0.55 ? 1 : (1 - u) / 0.45; g.strokeStyle = d.c; g.lineWidth = d.w * (1 - u * 0.5); g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - d.vx * 0.05, d.y - d.vy * 0.05); g.stroke(); } g.globalAlpha = 1; this._dots = this._dots.filter((d) => d.age < d.life); }
     if (this._ride) this._drawRide(g, t);
@@ -333,13 +523,13 @@ export class FhParty extends LitElement {
   render(): TemplateResult {
     const s = this._show, c = this.look === 'obsidian' ? ['#ffb02e', '#ffe3ad'] : this._ny ? NY : ['#ff5a66', '#ffd23f', '#5fe39a', '#ffffff']; let i = 0;
     // (LIVE: what the panel raises by itself runs on an untouched panel, and over the screensaver)
-    const run = 'animation-play-state: running !important';
+    const run = 'animation-play-state: running !important', globe = !!s && !!this._stageAct, sa = s && this._globe ? santaAt(new Date()) : null;
     return html`<canvas aria-hidden="true"></canvas>
-      ${s ? html`<div class="show" ?data-closing=${s.closing} role="status" aria-label=${`${s.words} ${s.sub}`} style=${run} @pointerdown=${(e: Event) => { e.stopPropagation(); this.shut(); }} @click=${(e: Event) => e.stopPropagation()}>
+      ${s ? html`<div class="show" ?data-closing=${s.closing} ?data-globe=${globe} role="status" aria-label=${`${s.words} ${sa ? `${sa.line} ${sa.sub}` : s.sub}`} style=${run} @pointerdown=${(e: PointerEvent) => { e.stopPropagation(); if (!this._showTap(e)) this.shut(); }} @click=${(e: Event) => e.stopPropagation()}>
         <p class="big" ?data-long=${s.words.length > 16} aria-hidden="true">${s.words.split(' ').map((w) => html`<span class="w">${[...w].map((l) => { const n = i++; return html`<span class="l" style=${`--i:${n};--c:${c[n % c.length]};${run}`}>${l}</span>`; })}</span>`)}</p>
-        <span class="sub" ?data-long=${s.sub.length > 30} aria-hidden="true" style=${run}>${s.sub}</span><span class="hint" aria-hidden="true">Tap to go back</span></div>` : nothing}
+        ${sa ? html`<span class="where" aria-hidden="true" style=${run}><b>${sa.line}</b><span>${sa.sub}</span></span>` : globe ? html`<span class="where" aria-hidden="true" style=${run}><b>${s.sub}</b></span>` : html`<span class="sub" ?data-long=${s.sub.length > 30} aria-hidden="true" style=${run}>${s.sub}</span>`}<span class="hint" aria-hidden="true">${sa ? 'Spin the globe, or tap outside it to go back' : globe ? 'Touch it! Tap outside to go back' : 'Tap to go back'}</span></div>` : nothing}
       ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} aria-hidden="true">${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>seconds to go!</span>` : nothing}</div>` : nothing}`;
   }
 }
 if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
-try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, renderTune, TUNE_IDS, tuneLength }; } catch { /* no window */ }
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, renderTune, TUNE_IDS, tuneLength, santaAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id] }; } catch { /* no window */ }
