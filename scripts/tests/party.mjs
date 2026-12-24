@@ -270,7 +270,18 @@ for (const [w, h] of [[1920, 1080], [1180, 820], [390, 844]]) for (const at of [
   await page.evaluate(() => { delete window.__fhSlow; }); await page.clock.fastForward(31_000); await calm(page); await touch(page, 900, 520); await page.clock.runFor(900); const again = await rate(page);
   ok('half a minute later it tries 60 again', again.fps === 60 && again.rate > 45, again);
   await page.evaluate(() => { window.__fhSlow = 40; }); for (let i = 0; i < 3; i++) { await page.clock.runFor(3000); await page.clock.fastForward(31_000); await touch(page, 900, 520); await page.clock.runFor(300); } await page.evaluate(() => { delete window.__fhSlow; }); await page.clock.fastForward(31_000); await touch(page, 900, 520); await page.clock.runFor(900); const stays = await rate(page);
-  ok('after three such falls it stays at 30', stays.fps === 30 && stays.lively && stays.rate <= 36, stays); await shut(page);
+  ok('after three such falls inside five minutes it rests at 30', stays.fps === 30 && stays.lively && stays.rate <= 36, stays);
+  // (0.39.16) and no screen is held for good: ten minutes on it starts afresh
+  await page.clock.fastForward(600_000); await calm(page); await touch(page, 900, 520); await page.clock.runFor(900); const fresh = await rate(page);
+  ok('ten minutes later it tries 60 again', fresh.fps === 60 && fresh.rate > 45, fresh); await shut(page);
+  // (0.39.16) a stumble while the page is still settling is not counted: slow from the very start, the first fall comes only after the ten seconds
+  const st = await open('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { init: () => { window.__fhSlow = 40; } }); await st.clock.pauseAt(new Date(await st.evaluate(() => Date.now()) + 500)); await touch(st, 900, 520); await st.clock.runFor(4000); const early = await R(st, (c, r) => ({ fps: r.querySelector('fh-party').fps, falls: r.querySelector('fh-party')._falls }));
+  await st.clock.runFor(11_000); const later = await R(st, (c, r) => ({ fps: r.querySelector('fh-party').fps, falls: r.querySelector('fh-party')._falls }));
+  ok('late frames in the first ten seconds are not counted against the screen; after that they are', early.falls === 0 && early.fps === 60 && later.falls >= 1 && later.fps === 30, { early, later }); await shut(st);
+  // (0.39.16) the screensaver by day is the showpiece: 60 with nothing else about; the night's dimmed picture stays at 30
+  const sv = await held('look=glass&page=planner&timer=0&art=1&artn=3', '2026-12-25T10:00:00'); await sv.clock.runFor(4000); const day = await rate(sv); await shut(sv);
+  const nt = await held('look=glass&page=planner&timer=0&art=1', '2026-12-24T22:20:00'); await nt.clock.runFor(4000); const night = await rate(nt); await shut(nt);
+  ok('the screensaver by day runs at 60, the night’s dimmed picture at 30', day.fps === 60 && day.rate > 45 && night.fps === 30 && night.rate <= 36, { day, night });
   const ph = await held('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { w: 390, h: 844 }); await touch(ph, 200, 420); await ph.clock.runFor(900); const small = await rate(ph);
   ok('a phone-shaped screen stays at 30, touched or not', small.phone === true && small.fps === 30 && small.rate <= 36, small); await shut(ph); }
 // 17. (0.39.15) real snow, paper, lights and fireworks (src/fx), each let go for good if it throws
