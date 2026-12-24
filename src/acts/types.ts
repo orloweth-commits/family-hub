@@ -1,7 +1,7 @@
 import type { FestId } from '../partyart';
 
 /* ------------------------------------------------------------------ *
- * Christmas and New Year: an act is one small performance on the celebration's canvas (party.ts draws it, 30 frames a second).
+ * Christmas and New Year: an act is one small performance on the celebration's canvas (party.ts draws it, 30 or 60 frames a second: `s.dt` is the time since the last frame, and nothing may count frames).
  * An act draws only what it is; when it comes, how many at once and the quiet rules are the stage manager's (party.ts).
  * ------------------------------------------------------------------ */
 /** where it plays: over a page in use, over the screensaver's picture by day, faintly over it at night, or in the big show */
@@ -44,4 +44,6 @@ export interface Act<S = Record<string, never>> {
   tap?(s: Stage, x: number, y: number, age: number, st: S): boolean;
   /** (0.39.13) a touch here is this act's alone: the page under it is not pressed (the hide-and-seek elf while he peeks). A pure test: it changes nothing */
   owns?(s: Stage, x: number, y: number, age: number, st: S): boolean;
+  /** (0.39.15) a staying act that is moving quickly just now: the layer draws 60 frames a second while it says so, else 30. A pure test: it changes nothing */
+  lively?(s: Stage, age: number, st: S): boolean;
 }

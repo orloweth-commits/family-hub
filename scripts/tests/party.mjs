@@ -46,7 +46,7 @@ for (const [at, id, label, greet] of DAYS) { const page = await open('look=glass
 
 // 4. the day's first touch starts it once; a touch that opens a sheet does not; nor in a sheet, and nothing falls while one is open
 { const page = await open('look=glass&page=planner&timer=0', DAYS[1][0]); await page.locator('family-hub-card [data-act="more"]').click(); await page.waitForTimeout(1500);
-  ok('a first touch that opens More starts no show', (await showing(page)) === ''); await page.waitForTimeout(1200); const ink = await inkOf(page); ok('nothing falls while a sheet is open; the lights and the settled snow stay', !(await R(page, (c, r) => r.querySelector('fh-party')._pieces.length)) && ink.lights > 200, ink);
+  ok('a first touch that opens More starts no show', (await showing(page)) === ''); await page.waitForTimeout(1200); const ink = await inkOf(page); ok('nothing falls while a sheet is open; the lights and the settled snow stay', !(await R(page, (c, r) => r.querySelector('fh-party')._pieces.length + r.querySelector('fh-party').air.n)) && ink.lights > 200, ink);
   await page.keyboard.press('Escape'); await page.waitForTimeout(500); await page.mouse.click(960, 1070); await page.waitForTimeout(1300); ok('the next touch does', (await showing(page)) === DAYS[1][2]);
   await page.mouse.click(960, 1070); await page.waitForTimeout(600); await page.mouse.click(960, 1070); await page.waitForTimeout(1500); ok('and it does not start again that day', (await showing(page)) === ''); await shut(page); }
 
@@ -84,8 +84,8 @@ for (const [at, id, label, greet] of DAYS) { const page = await open('look=glass
   await page.evaluate(() => { const c = document.querySelector('family-hub-card'); const e = (t) => c.shadowRoot.querySelector('header').dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, clientX: 1100, clientY: 80, pointerType: 'touch', isPrimary: true })); e('pointerdown'); }); await page.waitForTimeout(200);
   { const t = await tunes(page); ok('touching the possum rings the little bells, and it goes', t.slice(t0).some((x) => x.s === 'party:found'), t); } await page.waitForTimeout(1000); ok('(it has gone)', await R(page, (c) => !c._party._guest));
   const d0 = await R(page, (c) => { c._party._dots = []; c._party.dust(700, 600); return c._party._dots.length; }); ok('a sliding finger leaves dust', d0 === 3, d0); await shut(page); }
-{ const page = await open('look=glass&page=planner&timer=0&art=1', '2026-12-24T22:20:00'); await page.waitForTimeout(6000); const n = await R(page, (c, r) => ({ faint: c._party._pieces.every((p) => p.a <= 0.35), play: c._party.playing, drop: c._party.dropped, cap: r.querySelector('.artm .adate').textContent, n: c._party._pieces.length })); const i = await inkOf(page);
-  ok('the night he comes: a faint, slow snow and the night’s own act over the dimmed picture, no garland, and the caption whispers', n.faint && n.n > 0 && n.n <= 14 && n.play.join() === 'sv-night' && !n.drop.length && /^Shhh… Santa is on his way ·/.test(n.cap), { ...n, ...i }); await shut(page); }
+{ const page = await open('look=glass&page=planner&timer=0&art=1', '2026-12-24T22:20:00'); await page.waitForTimeout(6000); const n = await R(page, (c, r) => ({ faint: c._party._pieces.every((p) => p.a <= 0.35) && c._party.air.a > 0 && c._party.air.a <= 0.36, play: c._party.playing, drop: c._party.dropped, cap: r.querySelector('.artm .adate').textContent, n: c._party.air.n })); const i = await inkOf(page);
+  ok('the night he comes: a faint, slow snow and the night’s own act over the dimmed picture, no garland, and the caption whispers', n.faint && n.n > 0 && n.n <= 70 && n.play.join() === 'sv-night' && !n.drop.length && /^Shhh… Santa is on his way ·/.test(n.cap), { ...n, ...i }); await shut(page); }
 
 // 9d. (0.39.4) the acts: every one can be rehearsed without a fault; hats on the children's faces; snow on the panels; each look's own dress
 { const page = await open('look=glass&page=planner&timer=0', DAYS[0][0]); await page.waitForTimeout(1500); await R(page, (c) => { c._playedAt = Date.now(); }); // (the day's show has been: these touches start nothing)
@@ -245,6 +245,61 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) for (cons
 for (const [w, h] of [[1920, 1080], [1180, 820], [390, 844]]) for (const at of ['2026-12-31T19:10:00', '2026-12-31T21:10:00', '2026-12-31T22:10:00']) { const page = await open('look=glass&page=planner&timer=0', at, { w, h }); await page.waitForTimeout(900);
   const n = await R(page, (c, r) => { const b = r.querySelector('.fpban'), t = b.querySelector('.fpw').getBoundingClientRect(), g = b.querySelector('.fpgo').getBoundingClientRect(), q = b.getBoundingClientRect(), s2 = b.querySelector('.fps2'); return { over: t.right > g.left + 1, out: t.left < q.left - 1 || g.right > q.right + 1, cut: s2.scrollWidth > s2.clientWidth + 1 || s2.scrollHeight > s2.clientHeight + 1, sub: s2.textContent.trim() }; });
   ok(`${w}x${h} ${at.slice(11, 16)}: the banner's longer New Year line fits beside its button`, !n.over && !n.out && !n.cut, n); await shut(page); }
+
+// 16. (0.39.15) the frame rate follows need and ability: 30 a second at rest, 60 while something lively is on, 30 on a phone, and 30 by itself on a screen that cannot keep up
+// (the clock is held and run by hand here, so a busy test machine cannot make a frame late)
+{ const rate = (page) => R(page, (c, r) => { const p = r.querySelector('fh-party'); return { fps: p.fps, rate: p.rate, lively: p.lively, phone: p.phone, elf: window.__fhHide?.phase ?? -1, drop: p.dropped }; });
+  // nothing of its own is about: no act, no sleigh, no visitor, no sparks, the elf away (`elf`: he may come out now)
+  const calm = (page, elf = false) => R(page, (c, r, elf) => { const p = r.querySelector('fh-party'); p._nextAct = p._nextRide = p._nextGuest = 9e11; p._turn = null; p._ride = null; p._guest = null; p._dots = []; p._shells = []; p._pieces = p._pieces.filter((x) => x.life === Infinity); p._finite = 0; for (const q of p._stay) if (q.act.id === 'xd-hide') { q.st.phase = 0; q.st.fx.length = 0; q.st.next = elf ? 0 : 9e11; } }, elf);
+  // a finger on a quiet part of the page (a mouse makes no sparks): the card's own handler tells the layer
+  const touch = (page, x, y) => R(page, (c, r, at) => { let e = r.elementFromPoint(at[0], at[1]) ?? c; for (let i = 0; e.shadowRoot && i < 5; i++) e = e.shadowRoot.elementFromPoint(at[0], at[1]) ?? e; e.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', isPrimary: true, pointerId: 7, clientX: at[0], clientY: at[1], bubbles: true, composed: true })); }, [x, y]);
+  const held = async (qs, at, o) => { const page = await open(qs, at, o); await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 3000)); return page; };
+  const page = await held('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { init: () => { window.__fhHide = { gap: 400, place: 1 }; } });
+  await calm(page); await page.clock.runFor(1500); const rest = await rate(page);
+  ok('at rest on a Christmas page the layer aims at 30 frames a second', rest.fps === 30 && !rest.lively && rest.rate >= 24 && rest.rate <= 36, rest);
+  await touch(page, 900, 520); await page.clock.runFor(900); const touched = await rate(page);
+  ok('within a second of a touch it aims at 60 and draws more than 45', touched.fps === 60 && touched.lively && touched.rate > 45 && touched.rate <= 64, touched);
+  await calm(page); await page.clock.fastForward(61_000); await calm(page); await page.clock.runFor(1200); const after = await rate(page);
+  ok('a minute after the last touch, with nothing else about, it is back at 30', after.fps === 30 && !after.lively && after.rate <= 36, after);
+  const went = await R(page, (c, r) => r.querySelector('fh-party').rehearse('parade')); await page.clock.runFor(900); const act = await rate(page);
+  ok('within a second of an act taking its turn it aims at 60 and draws more than 45', went && act.fps === 60 && act.rate > 45 && !act.drop.length, act);
+  await calm(page); await page.clock.runFor(1200); const rest2 = await rate(page); await calm(page, true); await page.clock.runFor(1500); const elf = await rate(page);
+  ok('the elf peeking in makes the layer lively: 60 while he is out, 30 while he hides', rest2.fps === 30 && !rest2.lively && elf.elf === 1 && elf.lively && elf.fps === 60 && elf.rate > 45, { rest2, elf });
+  await page.evaluate(() => { window.__fhSlow = 40; }); await page.clock.runFor(3000); const slow = await rate(page);
+  ok('a screen that cannot keep up (every gap 40 ms) falls to 30 by itself within three seconds, still lively', slow.fps === 30 && slow.lively && slow.rate <= 36, slow);
+  await page.evaluate(() => { delete window.__fhSlow; }); await page.clock.fastForward(31_000); await calm(page); await touch(page, 900, 520); await page.clock.runFor(900); const again = await rate(page);
+  ok('half a minute later it tries 60 again', again.fps === 60 && again.rate > 45, again);
+  await page.evaluate(() => { window.__fhSlow = 40; }); for (let i = 0; i < 3; i++) { await page.clock.runFor(3000); await page.clock.fastForward(31_000); await touch(page, 900, 520); await page.clock.runFor(300); } await page.evaluate(() => { delete window.__fhSlow; }); await page.clock.fastForward(31_000); await touch(page, 900, 520); await page.clock.runFor(900); const stays = await rate(page);
+  ok('after three such falls it stays at 30', stays.fps === 30 && stays.lively && stays.rate <= 36, stays); await shut(page);
+  const ph = await held('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { w: 390, h: 844 }); await touch(ph, 200, 420); await ph.clock.runFor(900); const small = await rate(ph);
+  ok('a phone-shaped screen stays at 30, touched or not', small.phone === true && small.fps === 30 && small.rate <= 36, small); await shut(ph); }
+// 17. (0.39.15) real snow, paper, lights and fireworks (src/fx), each let go for good if it throws
+{ const page = await open('look=glass&page=planner&timer=0', '2026-12-25T10:00:00'); await page.waitForTimeout(3500);
+  const a = await R(page, (c) => ({ air: c._party.air, lamp: !!c._party._lamp && !c._party._lampOff, old: c._party._pieces.length, fps: c._party.fps }));
+  ok('Christmas Day: real snow is falling, a few ornaments among it, under a string of real lights', a.air.kind === 'snow' && a.air.n > 50 && a.air.a > 0.9 && a.lamp && a.old <= 9, a);
+  const b = await R(page, (c) => { const p = c._party; p.dust(600, 500); p._dustAt = 0; p._stirAt[2] -= 40; p.dust(660, 520); p._burstAt = 0; const hit = p.burst(900, 14, 4); return { stirred: !!p._stirAt, air: p.air.n, hit }; });
+  ok('a sliding finger stirs the air and a touch throws up a puff, with no error', b.stirred && b.air > 50 && !errs.length, { ...b, errs: errs.slice(0, 2) });
+  await R(page, (c) => { c._party._air.draw = () => { throw new Error('test: the air broke'); }; }); await page.waitForTimeout(4500);
+  const d = await R(page, (c) => ({ off: c._party._airOff, air: c._party.air, old: c._party._pieces.length }));
+  ok('snow that throws is let go, and the old flakes fall in its place', d.off && d.air.n === 0 && d.air.kind === '' && d.old > 9 && !errs.length, { ...d, errs: errs.slice(0, 2) });
+  await R(page, (c) => { c._party._lamp.draw = () => { throw new Error('test: the lights broke'); }; }); await page.waitForTimeout(600); const ink = await inkOf(page);
+  ok('lights that throw are let go, and the old string is drawn in their place', (await R(page, (c) => c._party._lampOff)) && ink.lights > 200 && !errs.length, ink); await shut(page); }
+{ const page = await open('look=glass&page=planner&timer=0', '2026-12-31T15:00:00'); await page.waitForTimeout(2500);
+  const a = await R(page, (c) => { const p = c._party; p._nextRide = 9e12; p._launch(1); p._launch(0.8); return { air: p.air, up: p.fireworks, real: !!p._fw }; }); await page.waitForTimeout(2600);
+  const b = await R(page, (c) => ({ n: c._party.fireworks, busy: c._party.lively, fps: c._party.fps }));
+  ok('New Year’s Eve: paper in the air, and real fireworks go up and break', a.air.kind === 'confetti' && a.air.n > 40 && a.real && a.up > 0 && b.n > 40 && b.busy, { ...a, ...b });
+  await page.locator('family-hub-card [data-act="more"]').click(); await page.waitForTimeout(1100);
+  const h = await R(page, (c) => ({ hold: c._party.hold, n: c._party.fireworks, air: c._party.air }));
+  ok('a sheet over the page: the sky clears and nothing falls', h.hold && h.n === 0 && h.air.n === 0, h); await shut(page); }
+{ const page = await open('look=glass&page=planner&timer=0', '2026-12-26T10:00:00'); await page.waitForTimeout(3000);
+  const a = await R(page, (c) => ({ air: c._party.air, old: c._party._pieces.length }));
+  ok('Boxing Day, a summer day: no snow and no paper, its own few pieces as before', a.air.kind === '' && a.air.n === 0 && a.old > 3, a); await shut(page); }
+{ const page = await open('look=obsidian&page=planner&timer=0', '2026-12-25T20:00:00'); await page.waitForTimeout(2500);
+  const a = await R(page, (c) => ({ air: c._party.air, lamp: !!c._party._lamp && !c._party._lampOff, drop: c._party.dropped }));
+  ok('Obsidian: amber lights and a quiet snow, nothing dropped', a.air.kind === 'snow' && a.air.n > 20 && a.lamp && !a.drop.length, a); await shut(page); }
+{ const page = await open('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { w: 390, h: 844 }); await page.waitForTimeout(2500);
+  const a = await R(page, (c) => ({ air: c._party.air, lamp: !!c._party._lamp && !c._party._lampOff }));
+  ok('a phone: a lighter snow under the lights', a.air.kind === 'snow' && a.air.n > 5 && a.air.n < 60 && a.lamp, a); await shut(page); }
 
 ok('no page errors', !errs.length, errs.slice(0, 4).join(' | '));
 console.log(`\n${pass} passed, ${fails.length} failed`); if (fails.length) console.log(fails.map((f) => ' - ' + f).join('\n'));

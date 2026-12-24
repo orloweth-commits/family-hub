@@ -18,6 +18,8 @@ const at = (g: G, x: number, y: number, rot: number, sx: number, sy: number, fn:
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, PI } = Math;
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+/** a chance that was `p` a frame at 30 frames a second, whatever the frame rate is now (the same number a second) */
+const odds = (p: number, dt: number): boolean => Math.random() < p * dt * 30;
 const cl = (v: number, a = 0, b = 1): number => min(b, max(a, v));
 const smooth = (v: number): number => { const c = cl(v); return c * c * (3 - 2 * c); };
 const back = (v: number): number => { const c = cl(v) - 1; return 1 + 2.4 * c * c * c + 1.4 * c * c; };
@@ -184,13 +186,13 @@ const baubles: Act<BaubSt> = {
     });
     for (let i = st.pals.length - 1; i >= 0; i--) { const p = st.pals[i]; p.a += dt; const f = p.a / p.dur; if (f >= 1) { st.pals.splice(i, 1); continue; } spring(p.q, 0, 210, 11, dt); const z = k * 1.25 * min(1, 0.35 + p.a * 4);
       if (p.kind === 0) { // the chick: a surprised drop, then flapping off in loops
-        const e = smooth(p.a / 0.9), x = p.x + (s.w + 90 * k - p.x) * f * f * e + sin(p.a * 2.6) * 46 * k * (1 - f), y = p.y0 + 95 * k * sin(min(1, p.a / 0.9) * PI) + (sin(p.a * 3.1) * 34 - 30 * f) * k * e; chick(s, x, y, z * 1.25, sin(p.a * 2.6) * 0.22, sin(p.a * 34) * 0.85); if (Math.random() < 0.2 && st.bits.length < 60) burst(s, st.bits, x, y, 1, 60, GOLD, ['dot'], { life: 0.8 }); }
+        const e = smooth(p.a / 0.9), x = p.x + (s.w + 90 * k - p.x) * f * f * e + sin(p.a * 2.6) * 46 * k * (1 - f), y = p.y0 + 95 * k * sin(min(1, p.a / 0.9) * PI) + (sin(p.a * 3.1) * 34 - 30 * f) * k * e; chick(s, x, y, z * 1.25, sin(p.a * 2.6) * 0.22, sin(p.a * 34) * 0.85); if (odds(0.2, dt) && st.bits.length < 60) burst(s, st.bits, x, y, 1, 60, GOLD, ['dot'], { life: 0.8 }); }
       else if (p.kind === 1) { // the star: down to the foot of the screen, and away in bounces
         p.vy += 1500 * k * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vx * dt / (34 * k) * 0.6; const floor = s.h - 34 * k; if (p.y > floor && p.vy > 0) { p.y = floor; p.vy *= -0.66; p.vx = max(p.vx, (s.w + 80 * k - p.x) / max(0.5, p.dur - p.a - 0.15)); p.q.v = 5.5; burst(s, st.bits, p.x, s.h - 6 * k, 5, 260, GOLD, ['star', 'dot'], { dir: -PI / 2, fan: 1.1, life: 0.9 }); }
         star(s, p.x, p.y, z * 1.1, p.rot, cl(p.q.p, -0.3, 0.35), 0.8); }
       else { const sw = sin(p.a * 2.1) * 0.3, open = back(p.a * 2.2); at(g, p.x + sin(p.a * 2.1 + 0.6) * 60 * k * min(1, p.a), p.y0 + (s.h + 120 * k - p.y0) * (0.12 * f + 0.88 * f * f * (1.5 - 0.5 * f)) - 24 * k, sw, z * open, z * (0.6 + 0.4 * open), () => put(s, SNOW)); } }
     if (!st.win && st.b.every((o) => o.gone)) st.win = age;
-    if (st.win && age - st.win < 1500 && age < BAUB_MS - 2200 && Math.random() < 0.6) burst(s, st.bits, rnd(st.b[0].x - 40 * k, st.b[st.b.length - 1].x + 40 * k), -10, 2, 120, PARTY, ['star', 'strip', 'dot'], { dir: PI / 2, fan: 0.7 });
+    if (st.win && age - st.win < 1500 && age < BAUB_MS - 2200 && odds(0.6, dt)) burst(s, st.bits, rnd(st.b[0].x - 40 * k, st.b[st.b.length - 1].x + 40 * k), -10, 2, 120, PARTY, ['star', 'strip', 'dot'], { dir: PI / 2, fan: 0.7 });
     drawBits(s, st.bits, dt, cl((BAUB_MS - age - 60) / 400));
   },
   tap(s, x, y, now, st) {
@@ -243,7 +245,7 @@ const present: Act<GiftSt> = {
       at(g, 0, y, lean, 0.88 * (1 - st2), 0.88 * (1 + st2), () => {
         if (st.cur === 0) { put(s, WOMBAT); g.translate(0, -40); eyes(g, 23, 0, 4.6, blink(s.t, 1), sin(s.t / 900)); mouth(g, 26, 7, cl(st.laugh, 0, 0.8)); }
         else if (st.cur === 1) { const flap = cl(st.up.v * 0.16, -0.5, 1.7) + sin(s.t / 170) * 0.12; at(g, -27, -52, 0.25 + flap, 1, 1, () => put(s, PUP_EAR)); at(g, 27, -52, -0.25 - flap, -1, 1, () => put(s, PUP_EAR)); put(s, PUP); g.translate(0, -39); eyes(g, 12, 0, 4.8, blink(s.t, 2), sin(s.t / 800)); mouth(g, 20, 6.5, max(0.55, cl(st.laugh))); }
-        else { const r = sin(s.t / 260) * 0.16; at(g, 0, -34, r, 1.12, 1.12, () => { put(s, STAR); eyes(g, 8, -4, 3.8, blink(s.t, 3), sin(s.t / 700)); mouth(g, 4, 5.5, max(0.4, cl(st.laugh))); }); if (st.want && up > 0.7 && Math.random() < 0.45 && st.bits.length < 60) burst(s, st.bits, st.x, (RIM + y0) * k, 2, 760, GOLD, ['star', 'star', 'dot'], { dir: -PI / 2, fan: 0.65, life: 1.5 }); }
+        else { const r = sin(s.t / 260) * 0.16; at(g, 0, -34, r, 1.12, 1.12, () => { put(s, STAR); eyes(g, 8, -4, 3.8, blink(s.t, 3), sin(s.t / 700)); mouth(g, 4, 5.5, max(0.4, cl(st.laugh))); }); if (st.want && up > 0.7 && odds(0.45, dt) && st.bits.length < 60) burst(s, st.bits, st.x, (RIM + y0) * k, 2, 760, GOLD, ['star', 'star', 'dot'], { dir: -PI / 2, fan: 0.65, life: 1.5 }); }
       });
       g.restore();
     }
@@ -304,7 +306,7 @@ const bonbon: Act<CrackSt> = {
       for (const d of [-1, 1]) { const o = d < 0 ? st.l : st.r, nx = st.x + d * 92 * k, ny = (y - 14) * k, fall = smooth(old / 520), a = -d * 1.4 * fall + o.p * 0.8; cord(g, [[nx, -12], [nx, ny]], 3.4 * k);
         at(g, nx, ny, a, k * -d, k, () => { g.translate(72, 0); put(s, HALF); });
         if (d < 0 && st.mouse.p > 0.02) { const m = st.mouse.p, hop = abs(sin(s.t / 130)) * (st.cheer > 0 ? 9 : 0); at(g, nx, ny + (4 - hop) * k, sin(s.t / 400) * 0.05, k * 0.86 * m, k * 0.86 * m, () => { at(g, 11, -20, -0.9 + sin(s.t / 95) * 0.45, 1, 1, () => put(s, ARM)); at(g, -11, -20, st.cheer > 0 ? 0.9 - sin(s.t / 95) * 0.45 : -0.6, -1, 1, () => put(s, ARM)); put(s, MOUSE); eyes(g, 6, -34, 2.7, blink(s.t, 1)); mouth(g, -23.500, 3.6, st.cheer > 0 ? 0.8 : 0); }); }
-        if (old < 2600 && Math.random() < 0.22 && st.bits.length < 60) burst(s, st.bits, nx + d * -14 * k, ny + 70 * k, 1, 90, PARTY, ['strip', 'star'], { dir: PI / 2, fan: 0.6 }); }
+        if (old < 2600 && odds(0.22, dt) && st.bits.length < 60) burst(s, st.bits, nx + d * -14 * k, ny + 70 * k, 1, 90, PARTY, ['strip', 'star'], { dir: PI / 2, fan: 0.6 }); }
     }
     drawBits(s, st.bits, dt, cl((CRACK_MS - age - 60) / 400));
   },
@@ -350,7 +352,7 @@ const hideSeek: Act<ElfSt> = {
     const age = cue(s, st, now, ELF_ALL); if (age < 0 || age > ELF_MS) return;
     const { g, k } = s, dt = dtOf(s), a = age - st.now.from, lastCall = age > ELF_MS - 5200;
     if (st.roll) { // found: head over heels, with sparkles behind
-      const r = st.roll; r.a += dt; r.vy += 1350 * k * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.r += r.w * dt; if (Math.random() < 0.8) burst(s, st.bits, r.x, r.y, 2, 90, GOLD, ['star', 'dot'], { life: 1.1 });
+      const r = st.roll; r.a += dt; r.vy += 1350 * k * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.r += r.w * dt; if (odds(0.8, dt)) burst(s, st.bits, r.x, r.y, 2, 90, GOLD, ['star', 'dot'], { life: 1.1 });
       at(g, r.x, r.y, r.r, r.z, r.z, () => { g.translate(0, 28); elf(s, { armL: -0.9 + sin(r.a * 20) * 0.5, armR: -0.9 - sin(r.a * 20) * 0.5, legL: 0.6 + sin(r.a * 17) * 0.5, legR: -0.6 + sin(r.a * 17) * 0.5, bend: 0, head: sin(r.a * 9) * 0.15, tip: sin(r.a * 15) * 0.7 - 0.6, open: 1.15, laugh: 1, look: 0 }); });
       if (r.y > s.h + 150 * k) { st.roll = null; if (st.found >= 3 && age < ELF_MS - 5000) { st.bow = age; st.bx = perch(s, s.w * 0.713, 190 * k, 150 * k) ?? s.w * 0.836; } else st.now = spot(s, st.now.side, age + 260); }
     } else if (st.bow) { // three times found: down on a star he comes, and takes his bow
@@ -358,7 +360,7 @@ const hideSeek: Act<ElfSt> = {
       if (b < 5000) { const bw = smooth((b - 1250) / 420) - smooth((b - 2250) / 380), cheer = b > 2600 && b < 4100 ? 1 : 0, hop = cheer * abs(sin(b / 135)) * 9; spring(st.tip, bw * 0.9 - cheer * sin(b / 135) * 0.7, 90, 6, dt); const jump = cheer * abs(sin(b / 135));
         g.save(); g.translate(x, y); g.rotate(sway); cord(g, [[-34 * k, -y - 20], [-34 * k, 34 * k]], 3 * k); cord(g, [[34 * k, -y - 20], [34 * k, 34 * k]], 3 * k); at(g, 0, 32 * k, 0, k * 1.5, k * 0.42, () => put(s, STAR));
         at(g, 0, (1 - hop) * k, 0, k * 0.82, k * 0.82 * (1 + jump * 0.04), () => elf(s, { armL: bw > 0.05 ? 0.9 - bw * 0.2 : -0.7 * cheer - sin(b / 95) * 0.3 * cheer + 0.7 * (1 - cheer), armR: bw > 0.05 ? 0.7 + bw * 1.7 : -0.7 * cheer + sin(b / 95) * 0.3 * cheer + 0.7 * (1 - cheer), legL: 0.05 + jump * 0.35, legR: -0.05 - jump * 0.35, bend: bw * 0.85, head: bw * 0.35 + (cheer ? sin(b / 180) * 0.12 : 0), tip: st.tip.p, open: bw > 0.4 ? 0 : blink(s.t, 1), laugh: cheer ? 1 : 0.4, look: 0 })); g.restore();
-        if (cheer && Math.random() < 0.55 && st.bits.length < 56) burst(s, st.bits, x + rnd(-150, 150) * k, 4, 2, 200, PARTY, ['strip', 'star'], { dir: PI / 2, fan: 1 }); }
+        if (cheer && odds(0.55, dt) && st.bits.length < 56) burst(s, st.bits, x + rnd(-150, 150) * k, 4, 2, 200, PARTY, ['strip', 'star'], { dir: PI / 2, fan: 1 }); }
       if (bwOnce(st, b)) burst(s, st.bits, x, 70 * k, 34, 560, PARTY, ['strip', 'star', 'dot'], { dir: -PI / 2, fan: 1.5, life: 1.6 });
     } else if (!(lastCall && a <= 0) && a > 0 && age < ELF_MS - 250) { // hiding, and not very well
       const out = a > PEEK || age > ELF_MS - 1300, giggle = a > 1150 && a < 2300 ? 1 : 0, target = out ? 0 : a < 620 ? 0.42 : 1; spring(st.peep, target, 190, out ? 26 : 13, dt); spring(st.tip, giggle * sin(s.t / 50) * 0.4 - st.peep.v * 0.16, 120, 7, dt);
@@ -407,7 +409,7 @@ const cockatoo: Act<CockSt> = {
     else if (st.phase === 'dance') { const b = a / 1000 * PI * 2.1; crest = 0.75 + 0.25 * sin(b * 2); head = sin(b) * 0.3; neck = 4 + sin(b * 2) * 5; x = sin(b / 2) * 7; y = -abs(sin(b)) * 5; wing = max(0, sin(b)) * 0.5; look = sin(b / 2); }
     else if (st.phase === 'oops') { crest = a < 700 ? 1.15 : 0.1; jaw = a < 600 ? 0.8 : 0; head = a < 600 ? -0.1 : -0.42; neck = a < 600 ? 7 : -4; wing = a < 650 ? 0.9 + sin(a / 40) * 0.4 : 0; look = a < 700 ? -1 : sin(a / 260); if (a > 1500) { if (st.hits >= 3) go('loop'); else { st.c = (st.c + 1 + Math.floor(rnd(0, 3))) % 5; st.left = true; go('steal'); st.from = age - 700; } } }
     else if (st.phase === 'loop') { // no more bulbs: he shows off instead, twice round the bar
-      const f = cl((a - 300) / 1900); turn = -(f * f * (3 - 2 * f)) * TAU * 2 + (a < 300 ? sin(a / 300 * PI) * 0.3 : 0); crest = 1; wing = f < 1 ? 1.1 : 1.3 + sin(s.t / 60) * 0.5; jaw = 0.6; if (f < 1 && Math.random() < 0.5) burst(s, st.bits, st.x, bar * k, 1, 330, PARTY, ['star', 'strip']); if (f >= 1 && a < 2240) burst(s, st.bits, st.x, 50 * k, 24, 560, PARTY, ['star', 'strip', 'dot'], { dir: -PI / 2, fan: 1.4 }); if (a > 3300) { if (age > COCK_MS - 5200) go('go'); else { st.left = true; st.hits = 0; st.c = (st.c + 2) % 5; go('steal'); } } }
+      const f = cl((a - 300) / 1900); turn = -(f * f * (3 - 2 * f)) * TAU * 2 + (a < 300 ? sin(a / 300 * PI) * 0.3 : 0); crest = 1; wing = f < 1 ? 1.1 : 1.3 + sin(s.t / 60) * 0.5; jaw = 0.6; if (f < 1 && odds(0.5, dt)) burst(s, st.bits, st.x, bar * k, 1, 330, PARTY, ['star', 'strip']); if (f >= 1 && a < 2240) burst(s, st.bits, st.x, 50 * k, Math.round(24 * dt * 30) /* (24 a frame at 30 a second) */, 560, PARTY, ['star', 'strip', 'dot'], { dir: -PI / 2, fan: 1.4 }); if (a > 3300) { if (age > COCK_MS - 5200) go('go'); else { st.left = true; st.hits = 0; st.c = (st.c + 2) % 5; go('steal'); } } }
     else { const f = a / 1500; if (f < 0.2) { y = 6 * sin(f / 0.2 * PI); neck = -6; } else { fly = 1; const e = (f - 0.2) / 0.8; x = -e * e * 760; y = -e * e * 210 - sin(min(1, e * 2) * PI) * 6; } crest = 0.8; }
     if (st.flap > 0) { st.flap -= dt; wing = max(wing, 0.9 + sin(s.t / 40) * 0.45); crest = 1.1; jaw = max(jaw, 0.7); y -= abs(sin(st.flap * 14)) * 7; }
     spring(st.crest, crest, 150, 10, dt); spring(st.head, head, 190, 14, dt); spring(st.neck, neck, 210, 14, dt); spring(st.sq, 0, 300, 10, dt); pend(st.sw, 126, 0.8, dt);
@@ -454,7 +456,7 @@ const balloons: Act<BallSt> = {
     const { g, k } = s, dt = dtOf(s), rise = (s.h + 330 * k) / 10.2;
     for (const o of st.b) { if (age < o.from || o.gone) continue; spring(o.q, 0, 260, 7, dt); o.wow = max(0, o.wow - dt); if (o.wow < 0.5) o.y -= rise * dt; const [cx, cy] = ballAt(s, o, age), tilt = cos(age / 900 + o.seed) * 0.12 * (o.side ? -1 : 1);
       if (o.lvl > 2) { // the last thing inside: a star, that spins a moment and shoots up
-        o.fly += dt; o.up += (o.fly > 0.55 ? 1700 : 0) * k * dt; o.y -= o.up * dt; star(s, cx, cy, k * 1.3 * back(o.fly * 3), o.fly * 7 * smooth(1 - o.fly), o.fly > 0.4 && o.fly < 0.6 ? 0.2 : -min(0.2, o.up / 6000), 0.9); if (o.fly > 0.55 && Math.random() < 0.7) burst(s, st.bits, cx, cy + 30 * k, 1, 80, GOLD, ['star', 'dot'], { life: 0.8 }); if (cy < -80 * k) o.gone = true; continue; }
+        o.fly += dt; o.up += (o.fly > 0.55 ? 1700 : 0) * k * dt; o.y -= o.up * dt; star(s, cx, cy, k * 1.3 * back(o.fly * 3), o.fly * 7 * smooth(1 - o.fly), o.fly > 0.4 && o.fly < 0.6 ? 0.2 : -min(0.2, o.up / 6000), 0.9); if (o.fly > 0.55 && odds(0.7, dt)) burst(s, st.bits, cx, cy + 30 * k, 1, 80, GOLD, ['star', 'dot'], { life: 0.8 }); if (cy < -80 * k) o.gone = true; continue; }
       if (o.y < -120 * k) { o.gone = true; continue; }
       const z = SIZE[o.lvl] * k, bx = cx, q = cl(o.q.p, -0.3, 0.3); g.strokeStyle = '#7d8ea3'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(bx, o.y); for (let i = 1; i <= 8; i++) g.lineTo(bx + sin(i * 0.8 - age / 210 + o.seed) * i * 1.1 * k, o.y + i * 10 * k); g.stroke();
       at(g, bx, o.y, tilt, z * (1 + q), z * (1 - q), () => { put(s, BALLOON[o.c]); g.translate(0, -56); const w = o.wow > 0; eyes(g, 12, 0, w ? 6.4 : 5.2, blink(s.t, 1 + (o.seed % 3)), o.side ? -0.6 : 0.6); mouth(g, 11, 7.5, w ? 1 : 0.3 + 0.2 * sin(s.t / 400 + o.seed)); });
