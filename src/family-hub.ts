@@ -2336,10 +2336,12 @@ export class FamilyHubCard extends LitElement {
     return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: this._fest ? `${night && santaNight(now) ? 'Shhh… Santa is on his way' : this._fest.greet} · ${fmtLongDate(now)}` : fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
-  /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
+  /** Night: a parent chose "Night" after dark, or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
   private _isNight(): boolean {
     const n = this._config.night;
-    return this._nightManual || (!!n && inWindow(this._now, n.start, n.end)) || artNight(this._config.kids, this._config.quiet, this._now);
+    // (0.39.4, the owner, 24 Dec: "ensure that pressing 'More / Night' doesn't dim the screen in the day time when it displays artwork") a parent's
+    // "Night" brings the pictures up at once, and they are dimmed only once the sun is down
+    return (this._nightManual && !this._sunUp()) || (!!n && inWindow(this._now, n.start, n.end)) || artNight(this._config.kids, this._config.quiet, this._now);
   }
 
   /**
@@ -2962,7 +2964,7 @@ export class FamilyHubCard extends LitElement {
         ${c.meds?.length || c.med_log ? go('meds', 'pill', 'Medicine', 'Given today, and the record', () => { this._sheet = 'meds'; }) : nothing}
         ${go('info', 'info', 'House info', 'For babysitters and visitors', () => { this._sheet = 'sitter'; })}
         ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
-        ${go('night', 'moon', 'Night', 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
+        ${go('night', 'moon', 'Night', this._sunUp() ? 'Show the pictures now' : 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
       </div>
       ${tracked.length && this._whoShown() ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
         <span class="phome" aria-hidden="true">${icon('home', 18)}</span>${tracked.map((p) => this._face(p, h?.states[p.entity!]?.state === 'home'))}</button>` : nothing}`;

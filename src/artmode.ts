@@ -279,7 +279,7 @@ export const artCss = `
   .ainfo + .ainfo { margin-top: 4px; opacity: .8; }
   /* night: the same pictures, dimmer and warmer, never a black screen; the clock and its lines in dim amber */
   .artm[data-night] { background: #000; --ink: #ffb26b; --ink2: rgba(255,178,107,.75); --ink3: rgba(255,178,107,.5); --track: rgba(255,178,107,.2); --accent: #ffb26b; --danger: #ffb26b; --ground: #000; color: #ffb26b; }
-  .artm[data-night] .aimg { filter: brightness(.42) sepia(.45) saturate(.75); }
+  .artm[data-night] .aimg { filter: brightness(.5) sepia(.45) saturate(.75); }
   .artm[data-night] .aplate { background: rgba(0,0,0,.5); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; opacity: .8; }
   /* with no picture to show at night there is only the clock, on black */
   .artm[data-night][data-bare] .aplate { background: none; opacity: .72; }
@@ -299,8 +299,8 @@ export const artCss = `
       0 0 0 8px rgba(201,178,130,.3), 0 18px 46px 10px rgba(0,0,0,.55); }
   .aframe::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 2px 8px rgba(0,0,0,.42), inset 0 0 1px rgba(0,0,0,.6); pointer-events: none; }
   /* (24 Dec, the owner: "The artwork is really dim in the daytime - make it much brighter during the day, and only dim it at night time") by day
-     the picture is as it was painted, a touch lifted; the matte print (14 Nov) is for the night alone, further down */
-  .artm[data-mat] .aimg { filter: brightness(1.04) saturate(1.04); }
+     the picture is as it was painted, a touch under full; the matte print (14 Nov) is for the night alone, further down */
+  .artm[data-mat] .aimg { filter: brightness(.96) saturate(1.02); }
   /* (4e, backlog 114) the dark mat is cut with a bevel, as a real one is: the lip catches the light along its top and left and falls into shade along its bottom and right */
   /* the caption is a gallery label: the time light and quiet, the date in small spaced capitals, warm grey on the charcoal */
   .artm[data-mat] .acap .atime .big { font-weight: 300; letter-spacing: .01em; }
@@ -343,9 +343,10 @@ export const artCss = `
      read as art"): about a fifth darker, less saturated, softer, with the corners falling away, so a white sky does not glare across a sunny kitchen.
      The screen's own brightness (art.backlight, hardware week) is the stronger lever once it is set.
      (24 Dec, the owner: "The artwork is really dim in the daytime - make it much brighter during the day, and only dim it at night time") That
-     ruling is replaced for the day: the picture is shown as it was painted, a touch lifted, with no darkened corners or side, and only the
+     ruling is replaced for the day: the picture is shown as it was painted, with no darkened corners or side, and only the
      shade the words need at the foot. The low, warm print is for the night alone (from the earliest bedtime: artNight) */
-  .artm[data-full] .aimg { filter: brightness(1.06) saturate(1.06); }
+  /* (the same day, 3:55 pm: "the bright daylight mode is slightly too bright and the night mode is slightly too dim": a touch under full by day, and the night's print lifted from .36 to .46) */
+  .artm[data-full] .aimg { filter: brightness(.96) saturate(1.03); }
   .artm[data-full] .ashade { background: linear-gradient(to top, rgba(4,6,10,.64) 0%, rgba(4,6,10,.4) 13%, rgba(4,6,10,.12) 26%, transparent 36%); }
   .acap.afull { position: absolute; left: 64px; bottom: 52px; right: 64px; z-index: 2; display: flex; flex-direction: column; gap: 4px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.55); pointer-events: none; transition: transform calc(15s * var(--m-d, 1)) linear; }
   .acap.afull .atime { gap: 10px; }
@@ -357,12 +358,12 @@ export const artCss = `
   /* (0.39.4) where Santa is, on Christmas Eve: a long line that may run to two, clear of the little globe on the right */
   .acap.afull .ainfo[data-wrap] { white-space: normal; max-width: min(40em, 74%); text-wrap: balance; }
   /* at night the picture is a low, warm print and the words dim amber, the shade deeper */
-  .artm[data-full][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
+  .artm[data-full][data-night] .aimg { filter: brightness(.46) sepia(.42) saturate(.72) contrast(.92); }
   .artm[data-full][data-night] .ashade { background: linear-gradient(to top, rgba(0,0,0,.8), rgba(0,0,0,.4) 30%, transparent 52%); }
   .artm[data-full][data-night] .acap.afull { color: rgba(255,178,107,.82); text-shadow: none; }
   /* night: the room is dark, so the mat is too; the picture is a low, warm print and the caption dim amber */
   .artm[data-mat][data-night] { background: var(--mat-night, #050505); color: rgba(255,178,107,.6); --mat-lip: #0d0c0b; }
-  .artm[data-mat][data-night] .aimg { filter: brightness(.36) sepia(.42) saturate(.7) contrast(.9); }
+  .artm[data-mat][data-night] .aimg { filter: brightness(.46) sepia(.42) saturate(.72) contrast(.92); }
   .artm[data-mat][data-night] .agrain { opacity: .08; mix-blend-mode: screen; }
   .artm[data-mat][data-night] .aframe { box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 0 0 7px #0d0c0b, 0 0 0 8px rgba(255,178,107,.07); }
   .artm[data-mat][data-night] .acap .adate, .artm[data-mat][data-night] .acap .ainfo { opacity: .8; }

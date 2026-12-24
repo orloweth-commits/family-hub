@@ -266,7 +266,8 @@ export class FhParty extends LitElement {
   }
   /** a touch on the show: on the globe it spins it (and the show stays a while longer); anywhere else it ends the show */
   private _showTap(e: PointerEvent): boolean {
-    const r = this.getBoundingClientRect(); if (!this.showing || !this._tap(e.clientX - r.left, e.clientY - r.top)) return false;
+    // (only the act that has the centre of the show takes a touch: with none, any touch ends the show, as it always has)
+    const r = this.getBoundingClientRect(); if (!this.showing || !this._stageAct || !this._tap(e.clientX - r.left, e.clientY - r.top)) return false;
     if (this._globe && this._showEnd - performance.now() < GLOBE_MORE_MS) { clearTimeout(this._showT); this._showEnd = performance.now() + GLOBE_MORE_MS; this._showT = window.setTimeout(() => this.shut(true), GLOBE_MORE_MS); }
     return true;
   }

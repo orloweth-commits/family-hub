@@ -134,7 +134,7 @@ page = await open('idle=1&artn=3', { time: '19:45' }); await ahead(page, '01:10'
 await page.waitForTimeout(600);
 ok('after the youngest’s bedtime it is the night level', await page.locator('family-hub-card .artm[data-night]').count() === 1);
 { const fl = await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter).catch(() => '');
-  ok('0.39.3: only then is the picture dimmed: a low, warm print (under half as bright)', Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) < 0.5 && /sepia/.test(fl), fl); }
+  const nb = Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1); ok('0.39.3: only then is the picture dimmed: a low, warm print (under half as bright; 0.39.4: and not under two-fifths, “the night mode is slightly too dim”)', nb < 0.5 && nb >= 0.4 && /sepia/.test(fl), fl); }
 ok('the pictures stay up at night', await page.locator('family-hub-card .artm img.aimg').count() >= 1);
 ok('and are dimmed', /brightness/.test(await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter)));
 await page.close();
@@ -336,7 +336,7 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
     ok(`${name}: two lines under the date at most`, await page.locator('family-hub-card .artm .ainfo').count() <= 2);
     { const fl = await page.locator('family-hub-card .artm img.aimg').last().evaluate((e) => getComputedStyle(e).filter);
       const sh = await page.locator('family-hub-card .artm[data-full] .ashade').evaluate((e) => getComputedStyle(e).backgroundImage);
-      ok(`${name}: by day the picture is bright, as it was painted or a touch lifted, with no darkened corners or side: only the shade under the words (the owner, 24 Dec: “make it much brighter during the day, and only dim it at night time”, in place of 29 Nov’s matte print)`, Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 1 && Number(/saturate\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 1 && !/sepia|contrast\(0/.test(fl) && !/radial-gradient|to right/.test(sh), { fl, sh: sh.slice(0, 120) }); }
+      ok(`${name}: by day the picture is bright, as it was painted (a touch under full: “slightly too bright”, 3:55 pm), with no darkened corners or side: only the shade under the words (the owner, 24 Dec: “make it much brighter during the day, and only dim it at night time”, in place of 29 Nov’s matte print)`, Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 0.92 && Number(/brightness\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) <= 1 && Number(/saturate\(([\d.]+)\)/.exec(fl)?.[1] ?? 1) >= 1 && !/sepia|contrast\(0/.test(fl) && !/radial-gradient|to right/.test(sh), { fl, sh: sh.slice(0, 120) }); }
   } else {
     const f = await page.locator('family-hub-card .artm .aframe').boundingBox();
     ok(`${name}: the picture is whole, in a mat, with the caption under it`, !!f && !!r && f.x >= 15 && f.y >= 15 && f.x + f.width <= w - 15 && Math.abs(f.width / f.height - 1.5) < 0.02 && r.y >= f.y + f.height - 1, f && [Math.round(f.x), Math.round(f.y), Math.round(f.width), Math.round(f.height)]);
