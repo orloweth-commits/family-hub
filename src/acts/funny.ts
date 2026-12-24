@@ -175,13 +175,13 @@ const rexAct = act<Rex>({
     if (isNaN(st.px)) st.px = x; const v = abs(x - st.px) / dt; st.ph += (x - st.px) * face / 21; st.px = x; const step = cl(v / 90);
     const O: RexO = { ph: st.ph, step };
     O.bob = hopY - 6 * abs(sin(st.ph)) * step + (clap > 0.5 ? 5 * abs(sin(t / 95)) : 0);
-    O.sy = 1 + 0.13 * reach - 0.13 * wind + 0.1 * hump(seg(t, TOSS, TOSS + 260)) + land * 0.05 + (hopY > 0 ? 0.05 : 0) + 0.05 * roB - 0.05 * antB + (reach > 0.9 ? sin(t / 23) * 0.006 : 0);
+    O.sy = 1 + sin(t / 430) * 0.008 + 0.13 * reach - 0.13 * wind + 0.1 * hump(seg(t, TOSS, TOSS + 260)) + land * 0.05 + (hopY > 0 ? 0.05 : 0) + 0.05 * roB - 0.05 * antB + (reach > 0.9 ? sin(t / 23) * 0.006 : 0);
     O.lean = 0.5 * bite - 0.14 * lift + 0.06 * poke - 0.1 * reach + 0.22 * wind - 0.16 * watch + 0.12 * glare - 0.06 * idea - 0.2 * antB + 0.3 * roB + 0.05 * step * face;
     O.head = 0.35 * bite - 0.3 * lift - 0.34 * reach - 0.22 * hopping + 0.22 * wind - 0.5 * watch + 0.52 * glare - 0.3 * idea + 0.1 * bonk - 0.32 * antB - 0.08 * roB + (roB > 0.3 ? sin(r / 26) * 0.05 : 0) - 0.12 * clap;
     O.sq = bonk * hold(t, BONK, BONK + 40, BONK + 500, BONK + 800);
     O.jaw = max(0.05 + 0.12 * reach + 0.32 * watch + 0.3 * idea + 0.3 * clap * (0.6 + 0.4 * sin(t / 95)), 0.78 * hold(t, LUNGE + 80, BITE - 150, BITE - 50, BITE + 30) + 0.2 * (t >= BITE && t < UPR + 40 ? 1 : 0) + 0.6 * hold(t, UPR + 40, UPR + 140, UPR + 260, UPR + 420), roB);
     let arm = t < TOSS ? -1 - 1.7 * max(reach, hopping) + 0.8 * wind : -2.9 * (1 - seg(t, BONK, BONK + 160));
-    if (t >= BONK) arm = mix(0.15, -1.25 + sin(t / 52) * 0.5, wig) - 0.8 * idea + 0.3 * cl(bite + lift + poke) - 2.3 * max(roB, ro * 0.4);
+    if (t >= BONK) arm = mix(0.15, -0.72 + sin(t / 52) * 0.42, wig) - 0.8 * idea + 0.3 * cl(bite + lift + poke) - 2.3 * max(roB, ro * 0.4);
     O.armA = clap > 0 ? mix(arm, -1.3 + 0.42 * sin(t / 47), clap) : arm; O.armB = clap > 0 ? mix(arm, -1.3 - 0.42 * sin(t / 47), clap) : arm + (wig > 0 ? sin(t / 52 + 1.6) * 0.4 * wig : 0);
     O.tail = sin(t / 330) * 0.05 + sin(st.ph) * 0.1 * step + ring(t, RX.IN, 0.012, 0.004) * 0.18 - 0.28 * idea + clap * sin(t / 75) * 0.24 - 0.3 * max(ro, ant) + 0.2 * glare + land * 0.1;
     O.hatR = ring(t, RX.IN, 0.02, 0.005) * 0.3 + ring(t, BONK, 0.03, 0.005) * 0.5 - hopY / 110 + land * 0.2 + 0.25 * roB + sin(st.ph * 2) * 0.05 * step;
@@ -222,6 +222,7 @@ const rexAct = act<Rex>({
     if (dizzy > 0.02) { g.globalAlpha = dizzy; for (let j = 0; j < 3; j++) { const a = t / 120 + (j * TAU) / 3; g.fillStyle = GOLD[j]; starPath(g, wx(hx) + cos(a) * 40, hy - 14 + sin(a) * 10, 8, a); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 1.4; g.stroke(); } g.globalAlpha = 1; }
     if (idea > 0.02) { const z = cl(over(seg(t, IDEA, IDEA + 230)), 0, 2) * (1 - seg(t, LUNGE - 150, LUNGE + 60)); g.fillStyle = '#ffb300'; twinkle(g, wx(hx + 18), hy - 46, 30 * z); g.fillStyle = '#fff6c8'; twinkle(g, wx(hx + 18), hy - 46, 17 * z); g.fillStyle = '#ffd23f'; twinkle(g, wx(hx + 46), hy - 74, 11 * z); twinkle(g, wx(hx - 8), hy - 76, 9 * z); }
     if (ro > 0.15 && big) { g.strokeStyle = '#ff7a1a'; g.lineCap = 'round'; for (let j = 0; j < 3; j++) { const u = ((r - 140) / 420 + j / 3) % 1, d = face >= 0 ? 0 : PI; g.globalAlpha = (1 - u) * ro; g.lineWidth = 7 - 3 * u; g.beginPath(); g.arc(wx(mx - 20), my, 46 + u * 130, d - 0.5, d + 0.5); g.stroke(); } g.globalAlpha = 1; }
+    if (wig > 0.3 && floor(t / 90) % 2 === 0) { g.globalAlpha = wig; g.strokeStyle = RO; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (let j = 0; j < 3; j++) { const a = -0.5 + j * 0.55; g.moveTo(wx(ax + 6 + cos(a) * 15), ay + 4 + sin(a) * 15); g.lineTo(wx(ax + 6 + cos(a) * 25), ay + 4 + sin(a) * 25); } g.stroke(); g.globalAlpha = 1; }
     if (on(BONK)) fx(F, STAR, X + T1X, T1Y - 10, 6, 300, GOLD, { life: 0.6, r: 7 });
     if (on(LAND)) fx(F, PUFF, STAR_X, -4, 4, 70, DUST, { life: 0.5, r: 8 });
     if (on(GLARE + 1000)) fx(F, PUFF, wx(mx + 22), my - 22, 2, 40, ['#ffffff', '#dfe9f2'], { dir: 0.4, fan: 0.4, life: 0.7, r: 7 });
@@ -272,7 +273,7 @@ const gift = (g: G, x: number, y: number, w: number, h: number, r: number, c: nu
 };
 /** the load showing over the tray's rim, in the tray's own units */
 const LOAD: readonly (readonly [number, number, number, number, number, number])[] = [[22, -72, 40, 34, 0.1, 0], [60, -76, 44, 40, -0.12, 1], [100, -72, 40, 34, 0.08, 2], [133, -73, 34, 36, -0.1, 3], [42, -101, 36, 30, -0.2, 4], [82, -108, 40, 32, 0.15, 5], [114, -101, 34, 30, -0.05, 0]];
-interface TkO { x: number; roll: number; tray?: number; bob?: number; wheelie?: number; look?: readonly [number, number]; open?: number; lamp?: boolean; ant?: number; glum?: boolean; load?: number }
+interface TkO { x: number; roll: number; tray?: number; bob?: number; wheelie?: number; look?: readonly [number, number]; open?: number; lamp?: boolean; ant?: number; glum?: boolean; load?: number; sweat?: number }
 const truck = (s: Stage, t: number, o: TkO): void => {
   const g = s.g, bob = o.bob ?? 0, tr = o.tray ?? 0;
   at(g, o.x, 0, 0, () => {
@@ -284,6 +285,7 @@ const truck = (s: Stage, t: number, o: TkO): void => {
         const a = o.ant ?? 0; put(s, TK_ANT, 70, -153, -0.3 + a); put(s, TK_ANT, 98, -153, 0.3 + a * 1.2, -1, 1);
         const [lx, ly] = o.look ?? [0, 0], op = o.open ?? blink(t, 4); eye(g, 78, -124, 10.5, op, lx, ly, false, TKO); eye(g, 101, -124, 10.5, op, lx, ly, false, TKO);
         g.strokeStyle = TKO; g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath(); if (o.glum) g.arc(104, -80, 9, PI * 1.2, PI * 1.8); else g.arc(104, -94, 9, PI * 0.15, PI * 0.85); g.stroke();
+        if ((o.sweat ?? 0) > 0) { const u = o.sweat ?? 0, dy = -150 + u * 34; g.globalAlpha = sin(u * PI); g.fillStyle = '#8fd3ff'; g.strokeStyle = '#2f7fc4'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(54, dy - 9); g.quadraticCurveTo(61, dy + 2, 54, dy + 5); g.quadraticCurveTo(47, dy + 2, 54, dy - 9); g.fill(); g.stroke(); g.globalAlpha = 1; }
         if (o.lamp) { g.fillStyle = 'rgba(255,70,60,.28)'; g.beginPath(); g.arc(151, -92, 25, 0, TAU); g.fill(); }
         g.fillStyle = o.lamp ? '#ff4136' : '#b3202e'; g.strokeStyle = TKO; g.lineWidth = 2.8; g.beginPath(); g.arc(151, -92, 11.5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.globalAlpha = o.lamp ? 0.9 : 0.5; g.beginPath(); g.arc(147.5, -96, 3.4, 0, TAU); g.fill(); g.globalAlpha = 1;
       });
@@ -338,12 +340,12 @@ const truckAct = act<Trk>({
     O.lamp = t < IN && floor(t / 240) % 2 === 0;
     O.ant = ring(t, IN, 0.02, 0.004) * 0.3 + ring(t, GUILT + 200, 0.03, 0.005) * 0.3 + ring(r, 100, 0.03, 0.006) * 0.4 + 0.3 * seg(t, AVAL + 900, DOWN) * (1 - seg(t, SNEAK + 1000, SNEAK + 1400)) + ring(t, SH, 0.04, 0.008) * 0.2;
     O.look = t < IN ? [-1, 0.2] : t < TINY + 300 ? [-0.9, -0.6] : t < WAVE ? [-1, 0.9] : t < AVAL ? [-1, 0] : t < SHIFTY ? [-1, 0.5] : t < SNEAK ? [sin((t - SHIFTY) / 95), 0.1] : [-0.9, 0.3];
-    O.open = t > AVAL + 250 && t < SHIFTY ? 1.25 : undefined; O.glum = t > AVAL + 300; O.load = 1 - seg(t, AVAL, AVAL + 550);
+    O.open = t > AVAL + 250 && t < SHIFTY ? 1.25 : undefined; O.glum = t > AVAL + 300; O.load = 1 - seg(t, AVAL, AVAL + 550); O.sweat = seg(t, DOWN - 200, SHIFTY + 250) < 1 ? seg(t, DOWN - 200, SHIFTY + 250) : 0;
     /* ---- the kangaroo ---- */
     const hin = seg(t, 0, 800), hout = seg(t, HOP, HOP + 1300), th = t - st.th, kx = mix(-130, KX, hin) - (KX + 160) * hout, ky = -34 * abs(sin(hin * TAU)) - 42 * abs(sin(hout * PI * 3)) - 30 * hump(seg(th, 0, 380));
     const split = t >= BUR - 100 && t < CLEAR + 500, beck = -PI - 0.2 + 0.5 * sin(t / 125), w1 = hold(t, 800, 1000, IN - 150, IN) + hold(t, WAVE, WAVE + 200, HEAD - 150, HEAD), w2 = hold(t, IN - 150, IN, IN + 350, IN + 650), w3 = hold(t, HEAD - 150, HEAD + 100, CLEAR + 300, CLEAR + 700), shock = hold(t, AVAL + 150, AVAL + 280, BUR, BUR + 100);
     const K: RooO = { hat: t >= HEAD };
-    K.sy = 1 - 0.2 * seg(t, AVAL + 420, AVAL + 800) + 0.48 * io(seg(t, BUR + 150, BUR + 450)) - 0.28 * io(seg(t, CLEAR + 300, CLEAR + 650)) + ring(t, CLEAR + 650, 0.03, 0.008) * 0.06 + ring(t, 800, 0.03, 0.009) * 0.06 + (ky < -2 ? 0.06 : 0) + ring(th, 380, 0.03, 0.01) * 0.05;
+    K.sy = 1 + sin(t / 410) * 0.008 - 0.2 * seg(t, AVAL + 420, AVAL + 800) + 0.48 * io(seg(t, BUR + 150, BUR + 450)) - 0.28 * io(seg(t, CLEAR + 300, CLEAR + 650)) + ring(t, CLEAR + 650, 0.03, 0.008) * 0.06 + ring(t, 800, 0.03, 0.009) * 0.06 + (ky < -2 ? 0.06 : 0) + ring(th, 380, 0.03, 0.01) * 0.05;
     K.armA = -0.25 + (beck - 0.3 + 0.25) * w1 + (-PI - 0.28 + 0.25) * w2 + (-PI - 0.95 + 0.25 + ring(t, HEAD, 0.02, 0.004) * 0.3) * w3;
     K.armB = -0.15 + (beck + 0.6 + 0.3 * cos(t / 125) + 0.15) * w1 + (-PI + 0.3 + 0.15) * w2 + (-PI + 0.9 + 0.15 - ring(t, HEAD, 0.02, 0.004) * 0.3) * w3;
     K.head = -0.08 - 0.25 * hold(t, UP + 200, UP + 600, TINY + 350, TINY + 600) + 0.42 * hold(t, TINY + 500, TINY + 800, WAVE - 100, WAVE + 150) - 0.3 * shock + (t >= HEAD ? ring(t, HEAD, 0.025, 0.005) * 0.25 - 0.1 * seg(t, HEAD + 900, HEAD + 1200) : 0);
@@ -487,13 +489,13 @@ const dragonAct = act<Drg>({
     Q.lean = (cl2 > 0 && cl2 < 520 ? sin(cl2 / 28 + 1) * 0.14 : 0) - 0.08 * stun * (1 - seg(t, OUT, OUT + 400));
     Q.look = t < QIN ? [0.7, 0.2] : t < FIRE ? [0.9, t > HIC + 150 && t < HIC + 900 ? -0.6 : 0.2] : t < WHIS + 700 ? [0.2, 0] : [1, -0.1];
     Q.open = t >= FIRE && t < OUT ? 1.2 : sooty ? ((t > OUT + 500 && t < OUT + 640) || (t > OUT + 1150 && t < OUT + 1290) || (t > WHIS + 900 && t < WHIS + 1040) ? 0 : 1.15) : undefined;
-    Q.hatR = ring(t, QIN, 0.02, 0.005) * 0.2 + ring(qh, 380, 0.03, 0.006) * 0.3 - 0.3 * hump(seg(qh, 0, 380)); Q.sy = 1 + ring(qh, 380, 0.03, 0.01) * 0.06 + (cl2 > 0 ? ring(cl2, 520, 0.03, 0.008) * 0.05 : 0);
+    Q.hatR = ring(t, QIN, 0.02, 0.005) * 0.2 + ring(qh, 380, 0.03, 0.006) * 0.3 - 0.3 * hump(seg(qh, 0, 380)); Q.sy = 1 + sin(t / 390) * 0.008 + ring(qh, 380, 0.03, 0.01) * 0.06 + (cl2 > 0 ? ring(cl2, 520, 0.03, 0.008) * 0.05 : 0);
     const qy = -28 * hump(seg(qh, 0, 380));
     /* ---- the dragon ---- */
     const din = seg(t, 1300, DIN), dout = seg(t, EXIT + 300, EXIT + 1700), dface = cos(PI * io(seg(t, EXIT + 80, EXIT + 330))), dx = mix(-130, DX, io(din)) - (DX + 150) * pace(dout) - 16 * fire;
     const trot = (din > 0 && din < 1 ? abs(sin(din * PI * 4)) : 0) + (dout > 0 && dout < 1 ? abs(sin(dout * PI * 5)) : 0), in1 = hold(t, IN1, IN1 + 800, HIC - 20, HIC + 70), in2 = hold(t, IN2, IN2 + 650, FIRE - 20, FIRE + 90), hic = hump(seg(t, HIC, HIC + 260)), oops = hold(t, OUT + 150, OUT + 350, WHIS - 100, WHIS + 150), whis = hold(t, WHIS, WHIS + 300, EXIT - 100, EXIT + 100), shy = hold(t, HIC + 350, HIC + 600, IN2 - 150, IN2 + 50), ach = hold(sn, 0, 140, 150, 230), choo = hold(sn, 160, 230, 420, 700);
     const D: DrO = {};
-    D.puff = in1 + 1.3 * in2 - 0.2 * hic; D.sy = 1 + 0.05 * in1 + 0.09 * in2 - 0.07 * hic + ring(t, DIN, 0.03, 0.009) * 0.05 + 0.04 * ach - 0.05 * choo + (in1 + in2 > 0.95 ? sin(t / 21) * 0.006 : 0);
+    D.puff = in1 + 1.3 * in2 - 0.2 * hic + 0.06 * sin(t / 450); D.sy = 1 + 0.05 * in1 + 0.09 * in2 - 0.07 * hic + ring(t, DIN, 0.03, 0.009) * 0.05 + 0.04 * ach - 0.05 * choo + (in1 + in2 > 0.95 ? sin(t / 21) * 0.006 : 0);
     D.lean = -0.2 * in1 - 0.3 * in2 + 0.14 * hic - 0.1 * fire + 0.07 * sin(t / 260) * whis - 0.15 * ach + 0.2 * choo + (fire > 0.5 ? sin(t / 24) * 0.012 : 0);
     D.head = -0.3 * in1 - 0.4 * in2 + 0.2 * hic + 0.12 * fire + 0.16 * hump(seg(t, POINT + 250, POINT + 600)) - 0.55 * whis + 0.12 * shy - 0.35 * ach + 0.3 * choo;
     D.jaw = max(0.55 * hold(t, IN1, IN1 + 200, IN1 + 650, IN1 + 780) + 0.6 * hold(t, IN2, IN2 + 150, IN2 + 520, IN2 + 640), 0.4 * hump(seg(t, HIC, HIC + 200)), 0.75 * fire, 0.25 * oops, 0.5 * choo, 0.04);
@@ -538,4 +540,215 @@ const dragonAct = act<Drg>({
   },
 });
 
-export const ACTS: Act<any>[] = [rexAct, truckAct, dragonAct];
+/* ================================================================== *
+ * 4. The snowman builder
+ *    A little excavator builds a snowman from a heap of snow, ever so carefully: a scoop for the body and two pats, a scoop for the middle and one pat,
+ *    a scoop for the head... and one pat far too hard. Flat. It looks at the mess. Then it scoops the lot up, tips it over itself, and is the snowman:
+ *    two coal eyes and a carrot on its cab, its bucket arm waving.
+ *    Touch it: the bucket waves, and once it is a snowman the carrot falls off (and hops back on).
+ * ================================================================== */
+const XO = '#141821', ICE = '#5f82ad';
+const X_TRACK = part('xtrack', -76, -40, 152, 44, `<rect x="-72" y="-36" width="144" height="36" rx="18" fill="#2a2d36" stroke="#0e1016" stroke-width="3"/><g fill="#6b7386" stroke="#0e1016" stroke-width="2"><circle cx="-52" cy="-18" r="10"/><circle cx="-18" cy="-18" r="8"/><circle cx="18" cy="-18" r="8"/><circle cx="52" cy="-18" r="10"/></g>`);
+const X_BODY = part('xbody', -68, -146, 130, 106, `<rect x="-54" y="-58" width="108" height="14" rx="5" fill="#3a4152" stroke="${XO}" stroke-width="3"/><rect x="-52" y="-114" width="9" height="20" rx="3" fill="#6b7386" stroke="${XO}" stroke-width="2.400"/><path d="M-62 -56 L-62 -88 C-62 -96 -56 -100 -48 -100 L-10 -100 L-10 -56Z" fill="#ff9f1a" stroke="${XO}" stroke-width="3" stroke-linejoin="round"/><path d="M-54 -78 H-22 M-54 -68 H-22" stroke="#c96f00" stroke-width="3.500" stroke-linecap="round"/><path d="M-14 -56 L-14 -130 C-14 -138 -8 -142 0 -142 L34 -142 C42 -142 46 -138 48 -130 L56 -56Z" fill="#ffc21a" stroke="${XO}" stroke-width="3" stroke-linejoin="round"/><path d="M-4 -132 L36 -132 C40 -132 41 -130 42 -126 L47 -88 L-4 -88Z" fill="#eaf6ff" stroke="${XO}" stroke-width="2.600" stroke-linejoin="round"/>`);
+const X_BUCKET = part('xbucket', -10, -10, 84, 54, `<path d="M-3 0 L6 34 L46 34 L60 0Z" fill="#4a5163" stroke="${XO}" stroke-width="3" stroke-linejoin="round"/><path d="M5 9 H51" stroke="#7a8296" stroke-width="4" stroke-linecap="round"/><path d="M60 0 l9 -3 M57 8 l9 -1" stroke="#c5ccd8" stroke-width="4.500" stroke-linecap="round"/>`);
+const DIG_ALL: readonly Part[] = [X_TRACK, X_BODY, X_BUCKET];
+const XPX = 40, XPY = -80, XL1 = 118, XL2 = 104;
+/** the boom's and the stick's angles that put the bucket's pin at x, y (in the digger's own units) */
+const ik = (x: number, y: number, sgn = -1): [number, number] => { const dx = x - XPX, dy = y - XPY, d0 = Math.hypot(dx, dy) || 1, d = cl(d0, abs(XL1 - XL2) + 2, XL1 + XL2 - 2), a = Math.atan2(dy, dx), b = Math.acos(cl((XL1 * XL1 + d * d - XL2 * XL2) / (2 * XL1 * d), -1, 1)), th1 = a + sgn * b, ex = XL1 * cos(th1), ey = XL1 * sin(th1); return [th1, Math.atan2((dy * d) / d0 - ey, (dx * d) / d0 - ex)]; };
+const SNX = 228, HPX = 134;
+/** the arm's poses in time: when, the angles, the bucket's tilt, and whether it comes down hard */
+const XK: readonly (readonly [number, number, number, number, number])[] = ((): [number, number, number, number, number][] => {
+  const k = (t: number, x: number, y: number, r: number, hard = 0, sgn = -1): [number, number, number, number, number] => { const [a, b] = ik(x, y, sgn); return [t, a, b, r, hard]; };
+  const dig = (t: number): [number, number, number, number, number][] => [k(t, 100, -46, 0.75), k(t + 150, 98, -62, 0.05)];
+  return [k(0, 92, -96, 0), k(1200, 92, -96, 0), ...dig(1500), k(2050, 205, -100, 0), k(2250, 205, -100, 1.5), k(2400, 198, -120, 0), k(2500, 198, -98, 0), k(2620, 198, -120, 0), k(2740, 198, -98, 0), k(2860, 198, -122, 0),
+    ...dig(3150), k(3650, 205, -150, 0), k(3850, 205, -150, 1.5), k(4000, 198, -166, 0), k(4130, 198, -146, 0), k(4260, 198, -168, 0),
+    ...dig(4500), k(5000, 203, -190, 0), k(5200, 203, -190, 1.5), k(5450, 150, -172, 0), k(5850, 186, -214, 0), k(6000, 186, -216, 0), k(6110, 198, -50, 0, 1), k(6700, 198, -50, 0), k(7100, 160, -128, 0), k(7600, 160, -128, 0),
+    k(7850, 236, -46, 0.85), k(8250, 150, -64, -0.1), k(8850, -4, -200, -0.15, 0, 1), k(9000, -4, -202, -0.15, 0, 1), k(9250, -4, -200, -2.3, 0, 1), k(9600, -4, -200, -2.3, 0, 1), k(9950, 120, -176, -0.5)];
+})();
+const XT = { X: 190, IN: 1200, B1: 2200, B2: 3800, B3: 5150, SPLAT: 6110, IDEA: 7500, SWEEP: 7850, DUMP: 9120, COAT: 9450, EXIT: 11300, MS: 13500 } as const;
+const snowball = (g: G, x: number, y: number, rx: number, ry: number): void => { g.fillStyle = '#fff'; g.strokeStyle = ICE; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#d5e6f7'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, y, rx * 0.72, ry * 0.72, 0, 0.25, 1.3); g.stroke(); };
+const coal = (g: G, x: number, y: number, r: number): void => { if (r <= 0.2) return; g.fillStyle = '#1c1a20'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, TAU); g.fill(); };
+const carrot = (g: G, x: number, y: number, r: number, z: number): void => { if (z <= 0.02) return; g.save(); g.translate(x, y); g.rotate(r); g.scale(z, z); g.fillStyle = '#f58a1f'; g.strokeStyle = '#a8500a'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -7); g.lineTo(40, 2); g.lineTo(0, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+interface Dig { flip: boolean; fx: Fx[]; prev: number; px: number; roll: number; tw: number; tc: number; dx: number }
+const digAct = act<Dig>({
+  id: 'fy-digger', kind: 'xmas', modes: ['page'], ms: XT.MS, phone: false,
+  start: (s) => { warm(s, DIG_ALL); const seed = reseed(); return { flip: (seed & 1) === 1, fx: [], prev: -1, px: NaN, roll: 0, tw: -1e9, tc: -1e9, dx: NaN }; },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s); ground(s, st.flip); const was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { X, IN, B1, B2, B3, SPLAT, IDEA, SWEEP, DUMP, COAT, EXIT } = XT; st.prev = t;
+    const out = seg(t, EXIT, EXIT + 2000), x = mix(-190, X, io(seg(t, 0, IN))) - (X + 220) * pace(out), tw = t - st.tw, snowy = t >= COAT;
+    if (isNaN(st.px)) st.px = x; st.roll += x - st.px; const moving = abs(x - st.px) / dt > 20; st.px = x; st.dx = x;
+    /* ---- the arm ---- */
+    let i = 0; while (i < XK.length - 2 && t >= XK[i + 1][0]) i++;
+    const A = XK[i], B = XK[min(i + 1, XK.length - 1)], u0 = seg(t, A[0], B[0]), u = B[4] ? inE(u0) : io(u0), wave = snowy ? 1 : 0, wv = hold(tw, 0, 120, 700, 1000);
+    const th1 = mix(A[1], B[1], u) + (t > 5850 && t < 6000 ? sin(t / 17) * 0.012 : 0) + ring(t, SPLAT, 0.05, 0.008) * 0.03 + wave * sin(t / 210) * 0.1 * seg(t, 9950, 10200) - 0.12 * wv * (snowy ? 0 : 1);
+    const th2 = mix(A[2], B[2], u) + wave * sin(t / 105) * 0.3 * seg(t, 9950, 10200) + wv * sin(tw / 55) * 0.3, br = mix(A[3], B[3], u) + wv * sin(tw / 40) * 0.5 + wave * sin(t / 105 + 1) * 0.25 * seg(t, 9950, 10200);
+    const ex = XPX + XL1 * cos(th1), ey = XPY + XL1 * sin(th1), bx = ex + XL2 * cos(th2), by = ey + XL2 * sin(th2);
+    /* ---- the snow: the heap, the three balls, and what is left of them ---- */
+    const heap = cl(over(seg(t, 60, 460)), 0, 1.3) * (1 - 0.28 * io(seg(t, 1500, 1680)) - 0.3 * io(seg(t, 3150, 3330)) - 0.42 * io(seg(t, 4500, 4680)));
+    const n = t >= B3 ? 3 : t >= B2 ? 2 : t >= B1 ? 1 : 0, full = [0, 72, 118, 150][n], level = abs(br) < 0.3 && abs(bx + 29 - SNX) < 46;
+    const H = t >= SPLAT ? 15 : level ? min(full, -(by + 34)) : full, f = full ? max(0.09, H / full) : 1, gone = io(seg(t, SWEEP + 60, SWEEP + 400)), load = hold(t, 1560, 1650, B1 - 60, B1) + hold(t, 3210, 3300, B2 - 60, B2) + hold(t, 4560, 4650, B3 - 60, B3), big = hold(t, SWEEP + 100, SWEEP + 400, DUMP - 40, DUMP + 120);
+    const wxs = X + SNX;
+    if (heap > 0.02) { shade(g, X + HPX, 46 * heap); g.fillStyle = '#fff'; g.strokeStyle = ICE; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X + HPX - 48 * heap, 0); g.bezierCurveTo(X + HPX - 40 * heap, -40 * heap, X + HPX + 20 * heap, -52 * heap, X + HPX + 46 * heap, 0); g.closePath(); g.fill(); g.stroke(); }
+    if (n > 0 && gone < 1) {
+      shade(g, wxs, 40 + 30 * (1 - f));
+      const R = [36, 27, 19], CY = [-36, -92, -132], T0 = [B1, B2, B3], wide = 1 + (1 - f) * 0.85, z = 1 - gone;
+      for (let j = 0; j < n; j++) { const fall = seg(t, T0[j], T0[j] + 170), sq = ring(t, T0[j] + 170, 0.045, 0.012) * 0.12, cx = mix(wxs - 16, wxs, fall) - gone * 40, cy = (mix(CY[j] - 44, CY[j], fall * fall)) * f;
+        snowball(g, cx, cy * z - 3 * gone, R[j] * wide * (1 + sq) * mix(0.7, 1, fall) * z, max(3, R[j] * f * (1 + (1 - f) * 0.7) * (1 - sq) * mix(0.7, 1, fall)) * z); }
+      if (t >= SPLAT) for (let j = 0; j < 6; j++) { const a = seg(t, SPLAT, SPLAT + 300 + j * 30), lx = wxs + (j - 2.5) * 34 * outE(a) + (j % 2 ? 9 : -6); snowball(g, lx - gone * (lx - wxs + 40), -6 - 30 * hump(a) * (1 + (j % 3) * 0.3), (7 + (j % 3) * 2) * z, (6 + (j % 3) * 1.6) * z); }
+    }
+    /* ---- the digger ---- */
+    const coat = cl(over(seg(t, DUMP + 130, COAT + 120)), 0, 1.25), idea = hold(t, IDEA, IDEA + 120, SWEEP - 80, SWEEP + 60), shockd = hold(t, SPLAT, SPLAT + 60, 6900, 7150), care = (t > 1500 && t < 5450 ? 1 : 0), proud = hold(t, 5200, 5350, 5900, 6000);
+    const lean = ring(t, SPLAT, 0.035, 0.007) * 0.07 + ring(t, IN, 0.025, 0.006) * 0.04 + 0.03 * (ring(t, 2500, 0.05, 0.012) + ring(t, 2740, 0.05, 0.012) + ring(t, 4130, 0.05, 0.012)) + 0.05 * hump(seg(t, 5850, 6110)) * -1 + ring(tw, 0, 0.04, 0.008) * 0.05 + (snowy ? sin(t / 210) * 0.03 : 0);
+    const hop = 14 * hump(seg(tw, 0, 300)) + 8 * hump(seg(t, IDEA, IDEA + 240)) + (snowy && out <= 0 ? 4 * abs(sin(t / 210)) : 0) + (moving ? abs(sin(st.roll / 9)) * 1.6 : 0);
+    shade(g, x, 84, hop, 0.2);
+    at(g, x, -hop, 0, () => {
+      put(s, X_TRACK); g.strokeStyle = '#555b69'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); const off = ((st.roll % 16) + 16) % 16; for (let q = -64 + off; q <= 60; q += 16) { g.moveTo(q, -36); g.lineTo(q + 4, -36); g.moveTo(-q, 0); g.lineTo(-q - 4, 0); } g.stroke();
+      at(g, 0, -50, lean, () => at(g, 0, 50, 0, () => {
+        put(s, X_BODY);
+        if (coat < 0.6) { const look: readonly [number, number] = t < IN ? [0.8, 0] : shockd > 0.3 ? [0.9, 0.6] : t >= SPLAT && t < IDEA ? [0.9, 0.9] : [cl((bx - 20) / 150, -1, 1), cl((by + 110) / 90, -1, 1)], op = shockd > 0.4 || idea > 0.4 ? 1.25 : t >= SPLAT && t < IDEA ? ((t > 7080 && t < 7210) || (t > 7330 && t < 7460) ? 0 : 1) : undefined;
+          eye(g, 11, -110, 10, op ?? blink(t, 6), look[0], look[1], proud > 0.5, XO); eye(g, 32, -110, 10, op ?? blink(t, 6), look[0], look[1], proud > 0.5, XO);
+          g.strokeStyle = XO; g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath(); if (shockd > 0.3) { g.fillStyle = '#7a1f2b'; g.ellipse(22, -70, 6, 7, 0, 0, TAU); g.fill(); } else if (t >= SPLAT + 800 && t < IDEA) g.arc(22, -62, 9, PI * 1.2, PI * 1.8); else g.arc(22, -76, 9, PI * 0.15, PI * 0.85); g.stroke();
+          if (care && proud < 0.3 && shockd <= 0) { g.fillStyle = '#ff7a9a'; g.strokeStyle = '#a8324f'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(29, -66, 4.5, 5.5, 0.3, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = XO; g.lineWidth = 3.6; g.beginPath(); g.moveTo(3, -125); g.lineTo(18, -122); g.moveTo(40, -124); g.lineTo(26, -122); g.stroke(); }
+        }
+        if (coat > 0.02) { g.fillStyle = '#fff'; g.strokeStyle = ICE; g.lineWidth = 3; g.beginPath(); g.ellipse(-4, -64, 68 * coat, 48 * coat, 0, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#d5e6f7'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.ellipse(-4, -64, 52 * coat, 35 * coat, 0, 0.3, 1.3); g.stroke(); }
+        /* the arm: boom, stick, and the bucket with whatever is in it */
+        const limb = (x0: number, y0: number, x1: number, y1: number, w: number, c: string): void => { g.lineCap = 'round'; g.strokeStyle = XO; g.lineWidth = w + 6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+        limb(XPX + 4, XPY + 14, mix(XPX, ex, 0.55), mix(XPY, ey, 0.55), 4, '#c5ccd8'); limb(XPX, XPY, ex, ey, 13, '#ffb41f'); limb(ex, ey, bx, by, 10, '#ffc94d');
+        g.fillStyle = '#6b7386'; g.strokeStyle = XO; g.lineWidth = 2.4; g.beginPath(); g.arc(ex, ey, 6.5, 0, TAU); g.moveTo(XPX + 7, XPY); g.arc(XPX, XPY, 7, 0, TAU); g.fill(); g.stroke();
+        at(g, bx, by, br, () => { const l = max(load, big * 1.5); if (l > 0.03) snowball(g, 28, 4 - 4 * big, 25 * min(1, l) + 7 * big, 17 * min(1, l) + 12 * big); put(s, X_BUCKET); });
+        if (coat > 0.02) {
+          g.fillStyle = '#fff'; g.strokeStyle = ICE; g.lineWidth = 3; g.beginPath(); g.arc(18, -122, 44 * coat, 0, TAU); g.fill(); g.stroke();
+          const pe = cl(over(seg(t, COAT, COAT + 220)), 0, 1.3), pc = cl(over(seg(t, COAT + 260, COAT + 480)), 0, 1.3), tc = t - st.tc, fell = tc >= 0 && tc < 2300;
+          coal(g, 6, -130, 6 * pe); coal(g, 32, -131, 6 * pe); for (let q = 0; q < 4; q++) coal(g, 4 + q * 10, -100 + [0, 4, 4, 0][q], 3 * pe); coal(g, -10, -78, 5 * pe); coal(g, -8, -56, 5 * pe);
+          if (!fell) carrot(g, 20, -116, 0.1 + ring(t, COAT + 480, 0.03, 0.006) * 0.3, pc);
+          else { const d = seg(tc, 0, 520), back = seg(tc, 1700, 2150), cx = mix(mix(20, 74, d), 20, io(back)), cy = mix(mix(-116, -8 - hop * -1, d * d) - 24 * abs(sin(seg(tc, 520, 900) * PI)) * (1 - seg(tc, 520, 900)), -116, io(back)) - 60 * hump(back); carrot(g, cx, cy, mix(0.1 + d * 2.6, 0.1 + TAU, back), 1); }
+        }
+      }));
+    });
+    /* ---- puffs ---- */
+    for (const T of [B1, B2, B3]) if (on(T + 170)) fx(F, PUFF, wxs, -8 - (T === B1 ? 0 : T === B2 ? 60 : 110), 4, 80, SNOW, { life: 0.5, r: 8 });
+    if (on(SPLAT)) { fx(F, PUFF, wxs, -10, 18, 330, SNOW, { dir: -PI / 2, fan: 1.6, life: 0.8, r: 14 }); fx(F, SPARK, wxs, -14, 8, 300, SNOW, { dir: -PI / 2, fan: 1.4, life: 0.6, r: 6 }); }
+    if (on(DUMP + 60)) fx(F, PUFF, x + 10, -150, 20, 240, SNOW, { life: 0.9, r: 15 });
+    if (on(COAT) || on(COAT + 260)) fx(F, SPARK, x + 20, -124, 6, 220, GOLD, { life: 0.5, r: 6 });
+    if (on(st.tc + 10)) fx(F, PUFF, x + (st.flip ? 30 : 30), -118, 3, 60, SNOW, { life: 0.4, r: 6 });
+    if (idea > 0.05) { const z = cl(over(seg(t, IDEA, IDEA + 220)), 0, 2) * (1 - seg(t, SWEEP - 120, SWEEP + 40)); g.fillStyle = '#ffb300'; twinkle(g, x + 22, -178, 28 * z); g.fillStyle = '#fff6c8'; twinkle(g, x + 22, -178, 15 * z); }
+    if (moving && floor(t / 170) !== floor(was / 170)) fx(F, PUFF, x - 48, -118 - hop, 1, 50, ['#b9b3c4', '#d9d4e0'], { dir: -PI / 2, fan: 0.4, life: 0.6, r: 6, cap: 40 });
+    if (snowy && moving && floor(t / 120) !== floor(was / 120)) fx(F, PUFF, x + rnd(-50, 60), -rnd(10, 60), 1, 40, SNOW, { dir: 0, fan: 0.5, life: 0.6, r: 7, cap: 60 });
+    drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    if (isNaN(st.dx)) return false; const [X, Y] = toFloor(s, x, y, st.flip);
+    if (near(X, Y, st.dx + 10, -85, 115)) { if (t - st.tw > 900 && !(t > 5700 && t < 6800) && !(t > XT.SWEEP - 100 && t < XT.COAT)) st.tw = t; if (t >= XT.COAT + 500 && t - st.tc > 2300) { st.tc = t; s.sound('pop'); } else s.sound('jingle'); return true; }
+    return false;
+  },
+});
+
+/* ================================================================== *
+ * 5. Carols
+ *    Three small feathered dinosaurs in scarves stand in a row with their song books, and a pterodactyl conducts them from a perch.
+ *    They open their mouths for a sweet carol... and the smallest lets out an enormous roar: the conductor is blown off its perch and the others' scarves stand straight out.
+ *    Silence; one feather comes down. The small one hides behind its book. The conductor climbs back, and they try again, very, very quietly.
+ *    Touch a singer: it roars, and the others jump. Touch the conductor: it hops.
+ * ================================================================== */
+const RO2 = '#2a1a12', PT = '#7d8fb3', PTO = '#1f2a44';
+const rapSkin = (id: string, c: string, b: string, f: string): { body: Part; head: Part; jaw: Part } => ({
+  body: part(`rpb${id}`, -100, -108, 144, 112, `<path d="M-20 -50 C-50 -58 -74 -74 -94 -102 C-70 -62 -48 -38 -22 -30Z" fill="${c}" stroke="${RO2}" stroke-width="3" stroke-linejoin="round"/><path d="M-94 -102 L-76 -92 L-84 -84 L-66 -80 L-72 -70Z" fill="${f}" stroke="${RO2}" stroke-width="2.400" stroke-linejoin="round"/><path d="M-8 -30 L-12 -12 L-4 -3 L10 -3 M8 -28 L10 -12 L16 -3 L30 -3" fill="none" stroke="${RO2}" stroke-width="8.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M-8 -30 L-12 -12 L-4 -3 L10 -3 M8 -28 L10 -12 L16 -3 L30 -3" fill="none" stroke="#f0b44a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-30 -44 C-30 -70 10 -78 26 -62 C36 -50 30 -30 12 -26 C-6 -22 -28 -26 -30 -44Z" fill="${c}" stroke="${RO2}" stroke-width="3"/><path d="M-6 -27 C8 -26 26 -34 29 -50 C20 -40 6 -32 -6 -27Z" fill="${b}"/><path d="M10 -54 C22 -52 32 -44 32 -34 L25 -40 L26 -30 L19 -38 L18 -28 C12 -36 9 -46 10 -54Z" fill="${f}" stroke="${RO2}" stroke-width="2.400" stroke-linejoin="round"/>`),
+  head: part(`rph${id}`, -20, -66, 86, 80, `<path d="M4 -38 L-14 -54 L0 -45 L-6 -62 L10 -46Z" fill="${f}" stroke="${RO2}" stroke-width="2.400" stroke-linejoin="round"/><path d="M-8 8 C-10 -10 -4 -30 6 -38 C14 -46 30 -46 40 -40 C52 -36 60 -30 58 -22 C56 -16 44 -16 30 -16 C22 -14 16 -6 12 8Z" fill="${c}" stroke="${RO2}" stroke-width="3" stroke-linejoin="round"/><circle cx="53" cy="-25" r="1.800" fill="${RO2}"/>`),
+  jaw: part(`rpj${id}`, -6, -8, 44, 20, `<path d="M-2 -2 L30 -4 C34 -2 34 3 30 5 C20 9 6 8 -2 4Z" fill="${c}" stroke="${RO2}" stroke-width="3" stroke-linejoin="round"/>`),
+});
+const RAPS = [rapSkin('a', '#e8643c', '#ffd9a8', '#2f8dff'), rapSkin('b', '#8a5cd6', '#e6d4ff', '#ffd23f'), rapSkin('c', '#f2b21a', '#fff3c4', '#e63946')], SCARF = ['#e63946', '#1f9d57', '#2f8dff'];
+const P_BODY = part('ptb', -24, -52, 48, 60, `<path d="M-6 -4 L-8 5 M6 -4 L6 5" stroke="${PTO}" stroke-width="3.400" stroke-linecap="round"/><path d="M-14 -4 C-20 -24 -10 -44 4 -46 C16 -44 20 -22 12 -4Z" fill="${PT}" stroke="${PTO}" stroke-width="3" stroke-linejoin="round"/><path d="M2 -8 C12 -18 12 -34 6 -42 C0 -30 -2 -18 2 -8Z" fill="#dfe6f5"/>`);
+const P_HEAD = part('pth', -40, -40, 100, 50, `<path d="M2 -18 L-34 -34 L-6 -6Z" fill="#e63946" stroke="${PTO}" stroke-width="2.600" stroke-linejoin="round"/><path d="M-6 0 C-10 -12 -2 -22 10 -22 L54 -9 L12 -1 C6 1 -2 2 -6 0Z" fill="${PT}" stroke="${PTO}" stroke-width="3" stroke-linejoin="round"/><path d="M22 -13 L54 -9 L22 -5Z" fill="#f0b44a" stroke="${PTO}" stroke-width="2" stroke-linejoin="round"/>`);
+const P_WING = part('ptw', -50, -58, 58, 66, `<path d="M0 0 L-10 -40 L-40 -52 C-34 -40 -36 -30 -44 -22 C-32 -22 -26 -14 -28 -4 C-18 -10 -8 -6 0 0Z" fill="#a9b7d6" stroke="${PTO}" stroke-width="2.600" stroke-linejoin="round"/><path d="M0 0 L-10 -40" stroke="${PTO}" stroke-width="2.400"/>`);
+const CHOIR_ALL: readonly Part[] = [...RAPS.flatMap((r) => [r.body, r.head, r.jaw]), P_BODY, P_HEAD, P_WING];
+interface RpO { lean?: number; head?: number; jaw?: number; big?: number; look?: readonly [number, number]; open?: number; blow?: number; puff?: number; hide?: number; lift?: number }
+const raptor = (s: Stage, t: number, k: number, o: RpO): void => {
+  const g = s.g, P = RAPS[k], bl = o.blow ?? 0, ab = abs(bl), sg = bl < 0 ? -1 : 1, j = o.jaw ?? 0, hd = o.hide ?? 0;
+  at(g, 0, 0, o.lean ?? 0, () => {
+    put(s, P.body, 0, 0, 0, 1 + (o.puff ?? 0) * 0.14, 1 + (o.puff ?? 0) * 0.06);
+    const ex = mix(8 + sin(t / 300 + k) * 2, 20 + sg * 52, ab), ey = mix(-28, -64 + sin(t / 34 + k) * 4, ab);
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = RO2; g.lineWidth = 12; g.beginPath(); g.moveTo(18, -58); g.quadraticCurveTo(mix(8, 20 + sg * 26, ab), mix(-46, -62, ab), ex, ey); g.stroke(); g.strokeStyle = SCARF[k]; g.lineWidth = 7; g.stroke();
+    at(g, 20, -64, o.head ?? 0, () => {
+      if (j > 0.05) { const [lx, ly] = rot2(32, 0, j); g.fillStyle = '#8f1d2c'; g.beginPath(); g.moveTo(24, -18); g.lineTo(56, -18); g.lineTo(26 + lx, -18 + ly); g.closePath(); g.fill(); }
+      put(s, P.jaw, 26, -18, j); put(s, P.head); const [lx, ly] = o.look ?? [0.7, 0]; eye(g, 30, -32, 7, o.open ?? blink(t, k + 2), lx, ly, false, RO2);
+      if (hd > 0.3) { g.fillStyle = 'rgba(255,90,120,.5)'; g.beginPath(); g.arc(20, -22, 6, 0, TAU); g.fill(); }
+    }, 1 + (o.big ?? 0) * 0.75);
+    g.strokeStyle = RO2; g.lineWidth = 13; g.beginPath(); g.moveTo(11, -60); g.lineTo(27, -55); g.stroke(); g.strokeStyle = SCARF[k]; g.lineWidth = 8; g.stroke();
+    at(g, mix(40, 66, hd), mix(-44, -84, hd) - (o.lift ?? 0) * 8, -0.25 + 0.15 * hd, () => { g.fillStyle = '#c62f3c'; g.strokeStyle = RO2; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.rect(-13, -10, 26, 20); g.fill(); g.stroke(); g.fillStyle = '#fff6dc'; g.fillRect(-10, -12, 20, 3); g.fillStyle = '#ffd23f'; starPath(g, 0, 0, 6); g.fill(); });
+  });
+};
+interface PtO { head?: number; wingA?: number; wingB?: number; open?: number; look?: readonly [number, number] }
+const ptero = (s: Stage, t: number, o: PtO): void => {
+  const g = s.g; put(s, P_WING, -2, -36, o.wingB ?? -0.4); put(s, P_BODY);
+  at(g, 4, -44, o.head ?? 0, () => { put(s, P_HEAD); const [lx, ly] = o.look ?? [0.7, 0.2]; eye(g, 9, -13, 5.2, o.open ?? blink(t, 7), lx, ly, false, PTO); });
+  g.fillStyle = '#e63946'; g.strokeStyle = PTO; g.lineWidth = 1.8; g.lineJoin = 'round'; g.beginPath(); g.moveTo(8, -38); g.lineTo(-1, -44); g.lineTo(-1, -32); g.closePath(); g.moveTo(8, -38); g.lineTo(17, -44); g.lineTo(17, -32); g.closePath(); g.fill(); g.stroke();
+  at(g, 6, -34, o.wingA ?? 0, () => { g.lineCap = 'round'; g.strokeStyle = PTO; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, -40); g.lineTo(-20, -72); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.stroke(); put(s, P_WING); }, -1, 1);
+};
+const CH = { X: [128, 276, 404], Z: [1.3, 1.1, 0.82], PX: 560, PH: 108, IN: 1500, SING: 2200, ROAR: 3400, HUSH: 4500, HIDE: 4750, BACK: 6100, AGAIN: 7300, BOW: 9100, EXIT: 9800, MS: 12200 } as const;
+interface Chr { flip: boolean; fx: Fx[]; prev: number; tr: number[]; tc: number; ok: boolean }
+const choirAct = act<Chr>({
+  id: 'fy-raptors', kind: 'xmas', modes: ['page'], ms: CH.MS, phone: false,
+  start: (s) => { warm(s, CHOIR_ALL); const seed = reseed(); return { flip: (seed & 1) === 1, fx: [], prev: -1, tr: [-1e9, -1e9, -1e9], tc: -1e9, ok: false }; },
+  draw(s, t, st) {
+    const g = s.g, dt = dtOf(s); ground(s, st.flip); const was = st.prev, on = (T: number): boolean => was < T && t >= T, F = st.fx, { X, Z, PX, PH, IN, SING, ROAR, HUSH, HIDE, BACK, AGAIN, BOW, EXIT } = CH; st.prev = t; st.ok = true;
+    const roar = hold(t, ROAR, ROAR + 90, HUSH - 150, HUSH), gulp = hold(t, SING + 100, ROAR - 200, ROAR - 40, ROAR + 40), sing1 = hold(t, SING, SING + 200, ROAR - 60, ROAR + 30), sing2 = hold(t, AGAIN, AGAIN + 300, BOW - 200, BOW), hush = hold(t, HUSH, HUSH + 150, AGAIN - 300, AGAIN), hide = hold(t, HIDE, HIDE + 180, AGAIN - 250, AGAIN + 100), bow = hump(seg(t, BOW, BOW + 650)), ready = hold(t, IN, IN + 200, SING - 100, SING + 100);
+    const mouthX = X[2] + Z[2] * 70, mouthY = -Z[2] * 86;
+    /* ---- the perch and its conductor ---- */
+    const up = cl(over(seg(t, 150, 600)), 0, 1.2) * (1 - inE(seg(t, EXIT + 900, EXIT + 1400))), wob = ring(t, ROAR + 60, 0.03, 0.004) * 0.12, tcr = t - st.tc;
+    if (up > 0.02) { shade(g, PX, 26); at(g, PX, 0, wob, () => { g.lineCap = 'round'; g.strokeStyle = '#4a2c10'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -PH * up); g.moveTo(-24, -PH * up); g.lineTo(24, -PH * up); g.moveTo(-16, -2); g.lineTo(16, -2); g.stroke(); g.strokeStyle = '#a9773f'; g.lineWidth = 6.5; g.stroke(); }); }
+    const bl = seg(t, ROAR + 60, ROAR + 640), lying = t >= ROAR + 640 && t < BACK, bk = seg(t, BACK, BACK + 560);
+    let cx: number = PX, cy = -PH * up - 6, cr = 0;
+    if (t >= ROAR + 60 && t < BACK) { cx = PX + 150 * outE(bl); cy = mix(-PH - 6, -14, bl * bl) - 70 * sin(bl * PI); cr = bl < 1 ? -bl * TAU * 1.5 : -1.35; }
+    else if (t >= BACK && bk < 1) { cx = mix(PX + 150, PX, io(bk)); cy = mix(-14, -PH - 6, io(bk)) - 60 * sin(bk * PI); cr = -1.35 * (1 - outE(bk)); }
+    cy -= 16 * hump(seg(tcr, 0, 320)) * (lying ? 0 : 1);
+    const C: PtO = {}; const beat = sin(t / 165);
+    C.wingA = lying ? -1.9 : -0.25 * ready + sing1 * beat * 0.55 + sing2 * beat * 0.16 - 1.2 * roar * (bl > 0 ? 1 : 0) + 0.5 * hump(seg(t, IN + 150, IN + 400)) + 0.5 * hump(seg(t, IN + 400, IN + 650)) + bow * 0.6 + ring(tcr, 0, 0.04, 0.006) * 0.5;
+    C.wingB = lying ? 1.2 : -0.4 - 0.3 * ready - sing1 * beat * 0.3 - sing2 * beat * 0.1 + 0.9 * roar;
+    C.head = lying ? 0.2 : sing1 * sin(t / 330) * 0.1 + 0.3 * bow + (t >= BACK + 560 && t < AGAIN ? 0.12 : 0) + 0.1 * sing2;
+    C.open = lying ? 0 : roar > 0.2 ? 1.4 : undefined; C.look = t >= BACK && t < BOW ? [1, 0.5] : [0.8, 0.3];
+    if (up > 0.5 || t < EXIT) { if (t >= ROAR + 60 && t < BACK + 560) shade(g, cx, 22, -cy); at(g, cx, cy, cr, () => ptero(s, t, C), -(up > 0 ? min(1, up) : 1), min(1, max(up, 0.01))); }
+    if (lying) { g.globalAlpha = cl((BACK - t) / 200); for (let j = 0; j < 3; j++) { const a = t / 130 + (j * TAU) / 3; g.fillStyle = GOLD[j]; starPath(g, cx - 10 + cos(a) * 26, cy - 34 + sin(a) * 7, 6, a); g.fill(); } g.globalAlpha = 1; }
+    /* ---- the three singers ---- */
+    const tr = st.tr, mini = (i: number): number => hold(t - tr[i], 0, 80, 520, 720);
+    for (let i = 0; i < 3; i++) {
+      const inn = seg(t, i * 90, IN - 200 + i * 90), outt = seg(t, EXIT + (2 - i) * 120, EXIT + 1800 + (2 - i) * 120), face = cos(PI * io(seg(t, EXIT - 250 + (2 - i) * 120, EXIT + (2 - i) * 120))), m = mini(i);
+      let jump = 0, shove = 0; for (let q = 0; q < 3; q++) if (q !== i) { jump = max(jump, hump(seg(t - tr[q] - 70, 0, 380))); shove += mini(q) * (i < q ? -1 : 1); }
+      const x = X[i] - 460 * (1 - io(inn)) - 500 * pace(outt), y = -13 * abs(sin(inn * PI * 5)) * (inn < 1 ? 1 : 0) - 15 * abs(sin(outt * PI * 6)) * (outt > 0 && outt < 1 ? 1 : 0) - 26 * jump - (i < 2 ? 20 * hump(seg(t, ROAR + 20, ROAR + 330)) : 0);
+      const O: RpO = {}, sway = sin(t / 400 + i * 1.3), la = 0.5 + 0.5 * sin(t / 150 + i * 2);
+      if (i < 2) {
+        O.jaw = 0.38 * sing1 * (0.45 + 0.55 * la) + 0.13 * sing2 * (0.4 + 0.6 * la) + 0.25 * roar + m; O.head = -0.14 * sing1 + sway * 0.06 * sing1 + 0.12 * sing2 - 0.22 * roar + 0.5 * bow - 0.2 * m; O.lean = sway * 0.04 * sing1 - 0.2 * roar + 0.3 * bow + 0.05 * sing2 + 0.2 * m;
+        O.blow = cl(-roar * (1 - seg(t, HUSH - 150, HUSH)) + shove, -1, 1); O.open = roar > 0.2 || jump > 0.1 ? 1.35 : hush > 0.5 ? 0.62 : m > 0.3 ? 0 : undefined; O.look = hush > 0.3 ? [1, 0.5] : gulp > 0.6 ? [1, 0.3] : [0.8, -0.1]; O.lift = sing1 + sing2 * 0.4; O.big = m * 0.6;
+      } else {
+        O.puff = 1.3 * gulp; O.jaw = 0.3 * sing1 * (1 - gulp) * la + roar + 0.1 * sing2 * la + m; O.big = max(roar, m * 0.6); O.lean = -0.3 * gulp + 0.3 * roar + 0.3 * bow + 0.08 * sing2 + 0.2 * m; O.head = -0.42 * gulp + 0.05 * roar + (roar > 0.5 ? sin(t / 22) * 0.04 : 0) + 0.2 * hide + 0.5 * bow + 0.12 * sing2 - 0.2 * m;
+        O.open = gulp > 0.5 || roar > 0.3 || m > 0.3 ? 0 : hush > 0.3 || jump > 0.1 ? 1.35 : undefined; O.look = hide > 0.5 ? [floor(t / 420) % 2 ? -1 : 1, 0.1] : [0.8, -0.1]; O.hide = hide; O.lift = sing1 * (1 - gulp) + sing2 * 0.4; O.blow = cl(shove, -1, 1);
+      }
+      shade(g, x, 40 * Z[i], -y);
+      at(g, x, y, 0, () => raptor(s, t, i, O), Z[i] * face, Z[i]);
+      /* its notes: sweet ones, and then very small ones */
+      const mx = x + Z[i] * 74, my = y - Z[i] * 88, vol = i < 2 ? sing1 : sing1 * (1 - gulp);
+      if (vol > 0.2 || sing2 > 0.2) for (let q = 0; q < 2; q++) { const big = vol > 0.2, u = ((t - SING) / (big ? 1300 : 1000) + q / 2 + i * 0.31) % 1, z = big ? 1 : 0.5; g.globalAlpha = sin(u * PI) * (big ? vol : sing2); at(g, mx + (10 + u * 26 + sin(u * 6 + i) * 8) * z, my - u * (big ? 86 : 44), sin(u * 5 + q) * 0.2, () => note(g, 0, 0, z * (1 + 0.12 * q), ['#e63946', '#2f8dff', '#1fae6a'][(i + q) % 3], q === 1), st.flip ? -1 : 1, 1); }
+      g.globalAlpha = 1;
+      if (m > 0.15) { g.strokeStyle = '#ff7a1a'; g.lineCap = 'round'; const u = seg(t - tr[i], 60, 520); g.globalAlpha = (1 - u) * 0.9; g.lineWidth = 6 - 3 * u; g.beginPath(); g.arc(mx, my, 30 + u * 90, -0.7, 0.7); g.moveTo(mx + cos(0.6) * (20 + u * 60), my + sin(0.6) * (20 + u * 60)); g.arc(mx, my, 20 + u * 60, 0.6, -0.6, true); g.stroke(); g.globalAlpha = 1; }
+    }
+    /* ---- the roar itself, and the feather that comes down afterwards ---- */
+    if (roar > 0.05) {
+      g.strokeStyle = '#ff7a1a'; g.lineCap = 'round';
+      for (let q = 0; q < 3; q++) { const u = ((t - ROAR) / 520 + q / 3) % 1; g.globalAlpha = (1 - u) * roar; g.lineWidth = 9 - 5 * u; g.beginPath(); g.arc(mouthX, mouthY, 62 + u * 160, 0, TAU); g.stroke(); }
+      g.globalAlpha = roar; g.strokeStyle = RO2; g.lineWidth = 4.5; g.beginPath(); const k = floor(t / 70) % 2; for (let q = 0; q < 10; q++) { const a = (q / 10) * TAU + k * 0.3, r0 = 78 + (q % 2) * 14, r1 = r0 + 26 + k * 10; g.moveTo(mouthX + cos(a) * r0, mouthY + sin(a) * r0 * 0.8); g.lineTo(mouthX + cos(a) * r1, mouthY + sin(a) * r1 * 0.8); } g.stroke(); g.globalAlpha = 1;
+    }
+    if (t > HUSH - 200 && t < BACK + 300) { const u = seg(t, HUSH - 200, BACK + 100); g.globalAlpha = 1 - seg(t, BACK + 100, BACK + 300); at(g, PX + 40 + sin(u * 10) * 26, mix(-210, -7, u), sin(u * 10 + 1) * 0.7, () => { g.fillStyle = '#e63946'; g.strokeStyle = PTO; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, 0, 13, 4.5, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-15, 0); g.lineTo(11, 0); g.stroke(); }); g.globalAlpha = 1; }
+    if (on(ROAR)) fx(F, CONF, mouthX + 30, mouthY, 14, 520, PAPER, { dir: 0, fan: 1.2, life: 1, r: 5 });
+    if (on(ROAR + 80)) fx(F, CONF, PX, -PH - 30, 5, 260, ['#e63946', '#a9b7d6', '#7d8fb3'], { dir: -0.6, fan: 0.8, life: 1.2, r: 6 });
+    if (on(ROAR + 640)) fx(F, PUFF, PX + 150, -6, 6, 110, DUST, { dir: -PI / 2, fan: 1.4, life: 0.6, r: 9 });
+    if (on(EXIT + 1300)) fx(F, SPARK, PX, -PH * 0.6, 8, 220, GOLD, { life: 0.6, r: 7 });
+    drawFx(g, F, dt);
+  },
+  tap(s, x, y, t, st) {
+    if (!st.ok || t < CH.IN || t > CH.EXIT) return false; const [X, Y] = toFloor(s, x, y, st.flip);
+    for (let i = 2; i >= 0; i--) if (near(X, Y, CH.X[i] + 12 * CH.Z[i], -62 * CH.Z[i], 62 * CH.Z[i] + 16)) { if (t - st.tr[i] > 800 && !(t > CH.ROAR - 400 && t < CH.HUSH + 200)) st.tr[i] = t; s.sound('pop'); return true; }
+    if (near(X, Y, CH.PX, -CH.PH - 30, 60) && !(t > CH.ROAR - 100 && t < CH.BACK + 600)) { st.tc = t; s.sound('jingle'); return true; }
+    return false;
+  },
+});
+
+export const ACTS: Act<any>[] = [rexAct, truckAct, dragonAct, digAct, choirAct];
