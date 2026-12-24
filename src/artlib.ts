@@ -106,6 +106,12 @@ export const monthSpend = (items: ArtItem[], cost = ART_DEFAULTS.cost, now = new
 export const looksToday = (items: ArtItem[], who: string, now = new Date()): number => items.filter((i) => i.kind === 'look' && i.d === ymdOf(now) && i.who.includes(who)).length;
 
 /** The pictures the screensaver may show: the artwork (not the children's looks), none hidden. */
+/** (0.39.2, the owner, 24 Dec: "replace all artwork between now and new years eve with exclusively christmas themed pics") A Christmas picture
+ *  says so in its record's event. From 24 to 31 December the screensaver draws from those alone (once there are three: until then, from all);
+ *  on every other day it draws from all the rest. Nothing is hidden or deleted: the others are back by themselves on 1 January. */
+export const CHRISTMAS = 'Christmas';
+export const christmasWeek = (d = new Date()): boolean => d.getMonth() === 11 && d.getDate() >= 24;
+export const seasonArt = (art: ArtItem[], now = new Date()): ArtItem[] => { const x = art.filter((i) => i.event === CHRISTMAS), rest = art.filter((i) => i.event !== CHRISTMAS); return christmasWeek(now) ? (x.length >= 3 ? x : art) : rest.length ? rest : art; };
 export const showableArt = (items: ArtItem[]): ArtItem[] => items.filter((i) => i.kind === 'art' && !i.hidden && !i.chk);
 /**
  * (2 Dec, Oliver: "ensure screensaver artwork is always presented in a random order") the next picture, drawn at random each time:

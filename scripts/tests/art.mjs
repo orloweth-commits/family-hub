@@ -295,7 +295,7 @@ await page.locator('fh-settings [data-act="night-setup"]').click(); await page.w
     'calendar.riley': { events: [ev('Physio for a sore knee'), ev('See Dr Lee'), ev('Swimming lesson')] }
   };
   const states = Object.fromEntries(['family', 'riley', 'charlie', 'max', 'alex', 'sam'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n[0].toUpperCase() + n.slice(1) } }]));
-  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items: [] } }, rec2: { [list]: { items: [] } }, cal } }] }), encoding: 'utf8' });
+  const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: when, states, responses: { rec: { [list]: { items: [] } }, rec2: { [list]: { items: [] } }, cal } }] }), encoding: 'utf8' });
   let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
   const why = r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 200) : '');
   const sent = (r?.asked ?? []).find((a) => a.action === 'ai_task.generate_data')?.data?.instructions ?? '', read = (r?.asked ?? []).find((a) => a.action === 'calendar.get_events')?.target?.entity_id ?? [];
@@ -475,16 +475,20 @@ for (const [name, w, h, full] of [['wall panel', 1920, 1080, true], ['iPad', 118
   const A = await p.evaluate(() => window.__apiBody), list = A?.variables?.list ?? 'todo.family_hub_art';
   const at = (h, d = '10') => `2026-11-${d}T${h}:00+08:00`;
   const states = Object.fromEntries(['family', 'riley', 'charlie', 'max'].map((n) => [`calendar.${n}`, { state: 'off', attributes: { friendly_name: n } }]));
-  const night = (sdesc, extra = []) => { const items = [{ uid: 's', summary: '_settings', description: JSON.stringify(sdesc) }, ...extra];
+  const night = (sdesc, extra = [], when = at('02:00')) => { const items = [{ uid: 's', summary: '_settings', description: JSON.stringify(sdesc) }, ...extra];
     const py = spawnSync('python3', [path.join(ROOT, 'scripts/tests/digest_render.py')], { input: JSON.stringify({ automation: A, scenarios: [{ name: 'night', now: at('02:00'), states, responses: { rec: { [list]: { items } }, rec2: { [list]: { items } }, cal: {} } }] }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     let r = null; try { r = JSON.parse(py.stdout)[0]; } catch { /* below */ }
     const asked = r?.asked ?? [], plan = asked.find((a) => a.action === 'ai_task.generate_data')?.data ?? {};
-    return { err: r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 160) : ''), paints: asked.filter((a) => a.action === 'ai_task.generate_image').length, words: String(plan.instructions ?? ''), fields: Object.keys(plan.structure ?? {}).filter((k) => /^scene/.test(k)).length, stopped: /limit/i.test(String(r?.stopped ?? '')) }; };
+    return { err: r?.error || (py.status !== 0 ? String(py.stderr || py.error).slice(0, 160) : ''), paints: asked.filter((a) => a.action === 'ai_task.generate_image').length, words: String(plan.instructions ?? ''), lines: asked.filter((a) => a.action === 'todo.add_item').map((a) => a.data?.description ?? ''), fields: Object.keys(plan.structure ?? {}).filter((k) => /^scene/.test(k)).length, stopped: /limit/i.test(String(r?.stopped ?? '')) }; };
   const base = { cap: 40, cost: 0.3, style: 'glass' };
   const twelve = night({ ...base, more: 12, on: '2026-11-10' });
   ok('batch 79: with “more”: 12 set for tonight, the plan is asked for twelve pictures made from the boys’ interests, and twelve are painted', !twelve.err && twelve.paints === 12 && /12 cheerful pictures/.test(twelve.words) && /made from the boys’ interests/.test(twelve.words) && twelve.fields >= 12, { err: twelve.err, paints: twelve.paints, fields: twelve.fields, first: twelve.words.split('\n')[0].slice(0, 80) });
   const plain = night(base), other = night({ ...base, more: 12, on: '2026-11-11' });
   ok('batch 79: an ordinary night, or twelve set for another night, paints three with the usual rules', !plain.err && plain.paints === 3 && other.paints === 3 && /three cheerful pictures/.test(plain.words) && /Picture 2 is one of tonight’s adventures/.test(plain.words), { plain: plain.paints, other: other.paints, err: plain.err || other.err });
+  // (0.39.2, the owner, 24 Dec) from 24 to 31 December every picture is a Christmas one, no scene twice in the week
+  const week = Array.from({ length: 7 }, (_, i) => night(base, [], `2026-12-${25 + i}T02:00:00+08:00`)), offers = week.map((w) => /Tonight’s Christmas scenes: (.*)\./.exec(w.words)?.[1]?.split('; ') ?? []), after = night(base, [], '2027-01-01T02:00:00+08:00');
+  ok('0.39.2: each night from 25 to 31 December is asked for three Christmas pictures, on scenes of their own, with no calendar in the words', week.every((w) => !w.err && w.paints === 3 && /every picture is about Christmas and nothing else/.test(w.words) && /it may be empty\): nothing\./.test(w.words)) && offers.every((o) => o.length === 3) && new Set(offers.flat()).size === 21, { err: week.map((w) => w.err).filter(Boolean)[0], paints: week.map((w) => w.paints), scenes: new Set(offers.flat()).size, words: week[0].words.slice(0, 60) });
+  ok('0.39.2: on 1 January the usual rules are back', !after.err && after.paints === 3 && !/Christmas/.test(after.words) && /Picture 2 is one of tonight’s adventures/.test(after.words), after.err);
   const lots = Array.from({ length: 140 }, (_, i) => ({ uid: 'm' + i, summary: `fhart-old-${i}.jpg`, description: JSON.stringify({ d: '2026-11-0' + (1 + (i % 9)), kind: 'art' }) }));
   const full12 = night({ ...base, cap: 45, more: 12, on: '2026-11-10' }, lots), full3 = night({ ...base, cap: 45 }, lots);
   ok('batch 79: the monthly limit is read from the line (US$45, not the default 40) and counts tonight’s twelve (140 this month: twelve would pass it and stop; three would not)', full12.paints === 0 && full12.stopped && full3.paints === 3, { twelve: full12.paints, stopped: full12.stopped, three: full3.paints });
