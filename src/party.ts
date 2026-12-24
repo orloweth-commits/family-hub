@@ -36,7 +36,7 @@ import { Fireworks } from './fx/fireworks';
  * It never takes a touch, but for the show, which any touch ends. It lies under every sheet and the PIN pad, and nothing falls while one is
  * open (`hold`): a dose or a setting is read with nothing in front of it. Calm mode and reduced motion keep the lights and the words, still.
  * Obsidian, the parents' evening look, gets the lights, the snow and the fireworks in its own amber and blue, and none of the characters.
- * One canvas at 30 frames a second, with every piece drawn once beforehand.
+ * One canvas at 30 frames a second at rest and 60 while something lively is on, with every piece drawn once beforehand.
  * ------------------------------------------------------------------ */
 export type { FestId };
 export interface Fest { id: FestId; kind: 'xmas' | 'ny'; title: string; greet: string; emoji: string; /** the day's strip in the week */ strip: string; c1: string; c2: string; ink: string }
@@ -207,8 +207,11 @@ const partyHat = (g: CanvasRenderingContext2D): void => {
 /** how long the show's last words stay after the tune */
 const TAIL_MS = 1_200, QUIET_SHOW_MS = 9_000, STILL_SHOW_MS = 6_000, FRAME_MS = 32;
 /** (0.39.15) the frame rate follows need and ability: 60 a second while something lively is on (never more, whatever the display), else 30. While it aims
- *  at 60, more than a quarter of the last 120 gaps longer than 24 ms means this screen cannot keep up: 30 for half a minute, then another try; three such falls and it stays at 30 */
+ *  at 60, more than a quarter of the last 120 gaps longer than 24 ms means this screen cannot keep up: 30 for half a minute, then another try (since 0.39.16 three falls rest it for ten minutes; it is never held for good) */
 const FAST_MS = 1000 / 60, GAP_N = 120, GAP_SLOW_MS = 24, GAP_SKIP_MS = 120, FALL_MS = 30_000, FALLS_MAX = 3, TOUCH_LIVELY_MS = 60_000;
+/** (0.39.16) a stumble while the page is still loading, or as the screensaver or a sheet comes and goes, says nothing about the screen: gaps are not counted for ten seconds after the layer
+ *  connects or its tab is shown again, nor for two and a half after such a change. And no screen is held at 30 for good: three falls inside five minutes rest it for ten, then it starts afresh */
+const SETTLE_MS = 10_000, CHANGE_MS = 2_500, FALLS_IN_MS = 5 * 60_000, REST_MS = 10 * 60_000;
 /** a chance that was `p` a frame at 30 frames a second, whatever the frame rate is now (the same number a second) */
 const odds = (p: number, dt: number): boolean => Math.random() < p * dt * 30;
 
@@ -267,7 +270,7 @@ export class FhParty extends LitElement {
   /** the last touch landed on something in an act, which makes its own sound */
   claimed = false;
   private _stay: Playing[] = []; private _turn: Playing | null = null; private _nextAct = 0; private _lately: string[] = []; private _dead = new Set<string>(); private _pics = new Map<string, CanvasImageSource | null>();
-  private _fps = 30; private _touchAt = -1e9; private _gaps = new Uint8Array(GAP_N); private _gapI = 0; private _gapBad = 0; private _falls = 0; private _fallUntil = 0; private _drawn = new Float64Array(64); private _drawnI = 0; private _finite = 0; private _sat = 0; private _bank: { key: string; c: HTMLCanvasElement; pad: number } | null = null;
+  private _fps = 30; private _touchAt = -1e9; private _gaps = new Uint8Array(GAP_N); private _gapI = 0; private _gapBad = 0; private _falls = 0; private _fallUntil = 0; private _fallAt: number[] = []; private _settle = 0; private _seen = ''; private _drawn = new Float64Array(64); private _drawnI = 0; private _finite = 0; private _sat = 0; private _bank: { key: string; c: HTMLCanvasElement; pad: number } | null = null;
   private _slow = 0; private _stg: Stage | null = null; private _mode: Mode | '' = ''; private _globe = false; private _soundAt = 0; private _touching = false; private _turned = -1; private _world = false; private _lastFin = ''; private _kid = false; private _kidAt = -1e9; private _kidWhere = ''; private _kidYear = 0; private _showEnd = 0; private _heads: { x: number; y: number; w: number }[] = []; private _headsAt = 0; private _hats: HTMLCanvasElement[] = [];
   /** the act that has the centre of this show (the globe on Christmas Eve, a finale on the other days), or none */
   private _stageAct: AnyAct | null = null; private _auto = false; private _nextInter = 0; private _mini = 1; private _caps: { x: number; y: number; w: number; r: number; born: number }[] = []; private _capsAt = 0;
@@ -281,14 +284,17 @@ export class FhParty extends LitElement {
   /** the show is up */
   get showing(): boolean { return !!this._show && !this._show.closing; }
 
-  connectedCallback(): void { super.connectedCallback(); this._falls = 0; this._fallUntil = 0; this._gaps.fill(0); this._gapBad = 0; if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); }
+  connectedCallback(): void { super.connectedCallback(); this._falls = 0; this._fallUntil = 0; this._fallAt = []; this._settle = performance.now() + SETTLE_MS; this._gaps.fill(0); this._gapBad = 0; if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); }
   disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._raf); this._raf = 0; clearInterval(this._countT); clearTimeout(this._showT); clearTimeout(this._shutT); if (this._show) stopTune(); this._show = null; document.removeEventListener('visibilitychange', this._vis); }
-  private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else this._go(); };
+  private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else { this._calm(SETTLE_MS); this._go(); } };
+  /** for this long, a late frame is no sign of a slow screen: something has just come up or gone */
+  private _calm(ms: number): void { this._settle = Math.max(this._settle, performance.now() + ms); this._gaps.fill(0); this._gapBad = 0; }
   firstUpdated(): void { this._g = this.renderRoot.querySelector('canvas')?.getContext('2d') ?? null; this._nextRide = performance.now() + 3_500; this._nextGuest = performance.now() + 16_000; this._size(); }
   updated(ch: PropertyValues): void {
     this.toggleAttribute('data-show', !!this._show || this._count !== null);
     if (ch.has('fest') || ch.has('look') || ch.has('dark')) { this._key = ''; this._pieces = []; this._finite = 0; this._ride = null; }
     // (a sheet, the PIN pad or the alarm came up: the show gives way at once)
+    if (ch.has('hold') || ch.has('art')) this._calm(CHANGE_MS);
     if (ch.has('hold') && this.hold) { this._shells = []; this._fw?.clear(); this._ride = null; this._guest = null; this._mode = ''; this._stay = []; this._turn = null; this.shut(); }
     if (ch.has('art') && !this.art && this._show && this._auto) this.shut();
     if (ch.has('hush') || ch.has('art')) { this._guest = null; this._ride = null; this._nextRide = Math.min(this._nextRide, performance.now() + 9_000); }
@@ -427,24 +433,24 @@ export class FhParty extends LitElement {
   /** how much is in the air, and how strongly it shows, 0 to 1 (the tests) */
   get air(): { n: number; a: number; kind: string } { return { n: this._air && this._airA > 0 ? this._air.count : 0, a: this._airA, kind: !this._airy ? '' : this._ny ? 'confetti' : 'snow' }; }
   private _go(): void { if (!this._raf && this.isConnected && !document.hidden) { this._last = performance.now(); this._raf = requestAnimationFrame(this._frame); } }
-  /** is something on that deserves 60 frames a second: the show, an act with its turn, someone going by or peeking in, sparks, a burst, the countdown, a finger in the last minute, or a staying act that says so */
+  /** is something on that deserves 60 frames a second: the show, the screensaver by day (0.39.16), an act with its turn, someone going by or peeking in, sparks, a burst, the countdown, a finger in the last minute, or a staying act that says so */
   private _busy(t: number): boolean {
-    if (this.showing || this._turn || this._ride || this._guest || this._dots.length || this._shells.length || !!this._fw?.busy || this._finite > 0 || this._count !== null || t - this._touchAt < TOUCH_LIVELY_MS) return true;
+    if (this.showing || (this.art && !this.night) || this._turn || this._ride || this._guest || this._dots.length || this._shells.length || !!this._fw?.busy || this._finite > 0 || this._count !== null || t - this._touchAt < TOUCH_LIVELY_MS) return true;
     const s = this._stg; if (!s) return false;
     for (const p of this._stay) { const f = p.act.lively; if (!f) continue; try { if (f(s, t - p.t0, p.st)) return true; } catch { /* an act that cannot say is not lively */ } }
     return false;
   }
-  /** the frame rate to aim at now: a phone and the night's dimmed picture stay at 30, and so does a screen that could not keep up */
-  private _pace(t: number): number { return this.phone || (this.art && this.night) || this._falls >= FALLS_MAX || t < this._fallUntil ? 30 : this._busy(t) ? 60 : 30; }
+  /** the frame rate to aim at now: a phone and the night's dimmed picture stay at 30, and so does a screen that could not keep up, for as long as its rest lasts */
+  private _pace(t: number): number { return this.phone || (this.art && this.night) || t < this._fallUntil ? 30 : this._busy(t) ? 60 : 30; }
   /** the frame rate aimed at now, 30 or 60; the frames drawn in the last second; whether something lively is on (the tests) */
   get fps(): number { return this._pace(performance.now()); }
   get rate(): number { const t = performance.now(); let n = 0; for (const x of this._drawn) if (x > 0 && t - x < 1000) n++; return n; }
   get lively(): boolean { return this._busy(performance.now()); }
   /** one more gap between two frames at 60: too many long ones and the layer falls back to 30 by itself */
   private _gap(ms: number, t: number): void {
-    const fake = (globalThis as { __fhSlow?: unknown }).__fhSlow; if (typeof fake === 'number') ms = fake; if (!(ms <= GAP_SKIP_MS)) return; // (a hidden tab or a pause is not a slow screen)
+    const fake = (globalThis as { __fhSlow?: unknown }).__fhSlow; if (typeof fake === 'number') ms = fake; if (!(ms <= GAP_SKIP_MS) || t < this._settle) return; // (a hidden tab or a pause is not a slow screen, nor is a page still settling)
     const i = this._gapI, bad = ms > GAP_SLOW_MS ? 1 : 0; this._gapBad += bad - this._gaps[i]; this._gaps[i] = bad; this._gapI = (i + 1) % GAP_N;
-    if (this._gapBad > GAP_N / 4) { this._falls++; this._fallUntil = t + FALL_MS; this._gaps.fill(0); this._gapBad = 0; }
+    if (this._gapBad > GAP_N / 4) { this._falls++; this._fallAt = this._fallAt.filter((x) => t - x < FALLS_IN_MS); this._fallAt.push(t); const rest = this._fallAt.length >= FALLS_MAX; if (rest) this._fallAt = []; this._fallUntil = t + (rest ? REST_MS : FALL_MS); this._gaps.fill(0); this._gapBad = 0; }
   }
   private _frame = (t: number): void => {
     this._raf = 0; if (!this.isConnected || document.hidden || !this._ensure()) return;
@@ -458,6 +464,7 @@ export class FhParty extends LitElement {
     // (0.39.4) on the night Santa comes the acts draw themselves faint, so the layer is not dimmed as a whole; New Year's last hour still is
     const dim = this.art && this.night; if (dim && this._ny) { g.globalAlpha = 1; this._canvasDim(0.42); } else this._canvasDim(1);
     const mode: Mode = this.showing ? 'show' : dim ? 'night' : this.art ? 'art' : 'page', acts = !still && !this.hold && this.look !== 'obsidian';
+    if (mode !== this._seen) { this._seen = mode; this._calm(CHANGE_MS); }
     if (!acts || mode !== this._mode) this._cast(acts ? mode : '', t, dt);
     // (0.39.5) over the picture by day, now and then, the day's centre act by itself
     if (acts && mode === 'art') { if (!this._nextInter) this._nextInter = t + rnd(...INTER_FIRST); else if (t > this._nextInter && !this._turn && !this._ride && this._count === null) { this._nextInter = t + rnd(...INTER_GAP); this._interlude(); } }
