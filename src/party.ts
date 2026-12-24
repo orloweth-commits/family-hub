@@ -16,6 +16,8 @@ import { ACTS as FINALE2_ACTS } from './acts/finale2';
 import { ACTS as HIDE_ACTS } from './acts/hide';
 import { ACTS as NYE_ACTS } from './acts/nye';
 import { ACTS as NYD_ACTS } from './acts/nyd';
+import { ACTS as FUNNY_ACTS } from './acts/funny';
+import { ACTS as FUNNY2_ACTS } from './acts/funny2';
 import { TRACKER, santaAt } from './acts/tracker';
 import { NYGLOBE, yearAt } from './acts/newyear';
 
@@ -159,7 +161,7 @@ const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyAct = Act<any>;
 interface Playing { act: AnyAct; st: unknown; t0: number }
-const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS, ...NYE_ACTS, ...NYD_ACTS];
+const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS, ...NYE_ACTS, ...NYD_ACTS, ...FUNNY_ACTS, ...FUNNY2_ACTS];
 /** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
 const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false,
   // (0.39.13) a touch reaches it only on a screen locked to the screensaver: it spins where it stands
