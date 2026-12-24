@@ -6,6 +6,9 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
+import { FhParty, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, type Fest } from './party';
+import { playTune } from './sound';
+import { TUNE_GAIN, tune } from './partyart';
 import { OnePress } from './onepress';
 import './groceries';
 import './kid';
@@ -103,7 +106,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.0';
+const VERSION = '0.39.1';
 setStampVersion(VERSION);
 /** (batch 31) a failure a child's page handed on when it went (kid.ts `_handOn`) */
 type Lost = { kid: string; id: string; m: string; list?: string; uid?: string; want?: string };
@@ -124,10 +127,13 @@ const COND: Record<string, string> = {
 const CHILD_TAGS = 'fh-kid,fh-home,fh-music,fh-groceries,fh-doodle,fh-morning,fh-weather,fh-add-event,fh-chat';
 
 
+/** (Christmas and New Year) when the show last played on this screen; how long after a touch it starts; how soon a waking touch may start it again; how often a touch may ring the bells */
+const PARTY_KEY = 'fh-party', PARTY_WAIT_MS = 900, PARTY_AGAIN_MS = 3 * 3_600_000, JINGLE_MS = 5_000;
+
 export class FamilyHubCard extends LitElement {
   readonly fitCtl = new FitController(this as never);
   readonly lookCtl = new LookController(this);
-  static styles = [styles, keysCss, css`${unsafeCSS(avatarCss)}`, css`${unsafeCSS(artCss)}`, holidayCss];
+  static styles = [styles, keysCss, css`${unsafeCSS(avatarCss)}`, css`${unsafeCSS(artCss)}`, holidayCss, partyCss];
   static properties = {
     hass: { attribute: false },
     _config: { state: true }, _notesDraft: { state: true }, _evNotes: { state: true }, _holidays: { state: true }, _holPick: { state: true }, _holBusy: { state: true }, _holOpen: { state: true }, _view: { state: true }, _anchor: { state: true }, _events: { state: true }, _soon: { state: true },
@@ -663,7 +669,7 @@ export class FamilyHubCard extends LitElement {
     window.removeEventListener('resize', this._onResize); this._ro?.disconnect(); window.removeEventListener('keydown', this._keys);
     for (const un of this._lostSubs.values()) un(); this._lostSubs.clear();
     clearInterval(this._tick); clearInterval(this._poll); clearInterval(this._photoTimer); clearInterval(this._alarmRep); this._alarmRep = 0; // (batch 48b) a card that is gone asks for no further round
-    clearTimeout(this._toastTimer); clearTimeout(this._dinner?.timer); clearTimeout(this._off?.timer);
+    clearTimeout(this._partyT); clearTimeout(this._toastTimer); clearTimeout(this._dinner?.timer); clearTimeout(this._off?.timer);
     this._photoTimer = undefined; this._photos = [];
     this.removeEventListener('pointerdown', this._touched, { capture: true });
     document.removeEventListener('visibilitychange', this._vis);
@@ -717,12 +723,67 @@ export class FamilyHubCard extends LitElement {
     const at = new Date(asAt()), when = sameDay(at, new Date()) ? fmtTime(at) : `${fmtDow(at)} ${fmtTime(at)}`;
     return html`<div class="capsule" aria-live="polite"><button class="cap tap house" data-kind="house" data-p="0" @click=${() => this._say(DOWN_MORE, 9000)}>${icon('alert', 20)}<span>${downLine(when)}</span></button></div>`;
   }
+  /* ---------------- Christmas and New Year (party.ts): the four days, and nothing on any other ---------------- */
+  /** today's celebration, or null: another day, or `party: false` in the card's settings */
+  private get _fest(): Fest | null { return this._config?.party === false ? null : festOn(this._now); }
+  private get _party(): FhParty | null { return this._fest ? this.renderRoot?.querySelector('fh-party') as FhParty | null : null; }
+  private _jingleAt = 0; private _partyT = 0; private _playedAt = 0;
+  /** What a tune may do now. By itself (`auto`) only on a shared screen, by day, with no music on: never from a phone in a pocket, nor before
+   *  the house is up on Christmas morning. A press on the banner always plays, softly in quiet hours. */
+  private _partySound(auto: boolean): '' | 'soft' | 'full' {
+    const quiet = isQuiet(new Date(), this._config.quiet?.start ?? '20:00', this._config.quiet?.end ?? '06:30');
+    return !auto ? (quiet ? 'soft' : 'full') : quiet || getShape() === 'phone' || ownDevice() || this._musicPlaying() ? '' : 'full';
+  }
+  /** something is up that the show must not cover, or somebody is in the middle of something */
+  private _partyBusy(): boolean { return !!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold() || document.visibilityState !== 'visible' || !!this._focused()?.matches('input, textarea, select'); }
+  /** The first touch of each of the four days, and a touch that wakes the screensaver three hours or more after the last show, starts it. The
+   *  touch itself does what it always does; if that opens something, the show waits for another. */
+  private _partyWake(woke: boolean): void {
+    if (this._party?.showing || this._calmNow) return;
+    let was: { d?: string; at?: number } = {}; try { was = JSON.parse(localStorage.getItem(PARTY_KEY) ?? '{}') as typeof was; } catch { /* storage unavailable */ }
+    const at = Math.max(Number(was.at) || 0, this._playedAt); if ((was.d === ymd(new Date()) || (this._playedAt && sameDay(new Date(this._playedAt), new Date()))) && !(woke && Date.now() - at > PARTY_AGAIN_MS)) return;
+    clearTimeout(this._partyT); this._partyT = window.setTimeout(() => { if (this._fest && !this._partyBusy() && !this._fingerDown && !this._art.on) this._partyShow(true); }, PARTY_WAIT_MS);
+  }
+  private _partyShow(auto = false): void {
+    const f = this._fest, p = this._party; if (!f || !p) return;
+    clearTimeout(this._partyT); // (a press on the banner is a first touch too: ended early, the show does not start again)
+    this._playedAt = Date.now(); try { localStorage.setItem(PARTY_KEY, JSON.stringify({ d: ymd(new Date()), at: this._playedAt })); } catch { /* storage unavailable */ }
+    p.show(f.title, festSub(f, new Date()), this._partySound(auto));
+  }
+  /** midnight: the year turns with the page (or the picture) on screen; heard only where somebody has touched it in the last quarter-hour */
+  private _partyMidnight = (): void => {
+    this._now = new Date(); this._playedAt = Date.now();
+    void this.updateComplete.then(() => { const f = this._fest, p = this._party; if (!f || !p || this._partyBusy()) return; p.show(f.title, festSub(f, this._now), Date.now() - this._lastTouch < 15 * 60_000 && getShape() !== 'phone' && !ownDevice() ? 'soft' : '', 'midnight'); });
+  };
+  private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
+    const f = this._fest; if (!f) return nothing;
+    return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)}
+      .hold=${!!(this._sheet || this._pinAsk || this._alarm || this._dinner || this._off || this._rest.on) || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} @midnight=${this._partyMidnight}></fh-party>`;
+  }
+  /** across the top of the planner, on the day itself: a tap plays the show again */
+  private _festBan(): TemplateResult | typeof nothing {
+    const f = this._fest; if (!f) return nothing;
+    return html`<button class="fpban tap" data-hush data-act="party" data-fest=${f.id} aria-label=${`${f.title} ${festSub(f, this._now)} Play the show`} @click=${() => this._partyShow()}>
+      <span class="fpbg" aria-hidden="true">${festBanner(f)}</span><span class="fpem" aria-hidden="true">${f.emoji}</span>
+      <span class="fpw"><b class="fpt">${f.title}</b><span class="fps2">${festSub(f, this._now)}</span></span>
+      <span class="fpgo" aria-hidden="true">${solid('play', 20)}<span>Play the show</span></span></button>`;
+  }
+  /** on every other page, a child's too: the day in the header, after everything the header needs to say */
+  private _festChip(): TemplateResult | typeof nothing {
+    const f = this._fest; if (!f || this._page === 'planner') return nothing;
+    return html`<button class="cap tap fpcap" data-hush data-kind="party" data-kind2=${f.kind} data-p="7" data-act="party" aria-label=${`${f.title} Play the show`} @click=${() => this._partyShow()}><span class="fce" aria-hidden="true">${f.emoji}</span><span style="white-space:nowrap">${f.greet}</span></button>`;
+  }
+  /** a festive day in the week: its strip under the date (any year, any week) */
+  private _festStrip(f: Fest, today: boolean): TemplateResult {
+    return html`<button class="holstrip fest tap" style=${`--h1:${f.c1};--h2:${f.c2};--hink:${f.ink}`} data-act="fest-strip" aria-label=${f.strip} @click=${(e: MouseEvent) => { if (today) { this._partyShow(); return; } const b = (e.currentTarget as Element).getBoundingClientRect(); this._party?.burst(b.left + b.width / 2, b.top, 16); }}><span class="hse" aria-hidden="true">${f.emoji}</span><span class="hsw fpsw">${f.strip}</span></button>`;
+  }
   private _touched = (ev?: Event): void => {
     this._fingerDown = true;
     this._lastTouch = Date.now(); if (this._idle) this._idle = false;
     this._use.tap(this._sheet ? `s-${this._sheet}` : this._page);
     if (this._page === 'music') this._musicAt = Date.now();
     // the touch that wakes the panel from its artwork does only that: whatever lies under the finger is not pressed
+    if (this._fest) this._partyWake(this._art.on);
     if (this._art.on) { this._wakeDown = true; this._art.wake(); return; }
     // (batch 61, R-098) a touch that goes down while what is under it has only just arrived is dropped whole, however late it lifts:
     // nothing under it hears it go down, its click is swallowed (`_swallow`), it draws the soft bloom and asks for no sound
@@ -755,6 +816,8 @@ export class FamilyHubCard extends LitElement {
     // (batch 27) and a press the morning board will drop
     const kidPage = hit('fh-kid, fh-morning') as (Element & { isDeaf?: (uid: string | null) => boolean }) | undefined, deaf = !!kidPage?.isDeaf?.(hit('[data-uid]')?.getAttribute('data-uid') ?? null);
     spark('touch', { x: pe.clientX, y: pe.clientY }, { variant, soft: !press || deaf || this._dropped || !!hit('[data-sosrest]') /* (batch 44) the alert button resting: the press is dropped */ || !!hit('[data-wait]') /* (batch 48a) a control whose request is still out: the press is dropped */ });
+    // (Christmas and New Year) and a few flakes or bits of confetti with it; three sleigh bells (or a popper) now and then, on a shared screen
+    const pt = this._party; if (pt && !this._dropped && !pt.showing) { pt.burst(pe.clientX, pe.clientY, press ? 10 : 6); if (press && !deaf && Date.now() - this._jingleAt > JINGLE_MS && this._partySound(true) === 'full') { this._jingleAt = Date.now(); const id = this._fest?.kind === 'ny' ? 'pop' : 'jingle'; playTune(id, tune(id), TUNE_GAIN * 0.6); } }
     // a place in the dock hops as it is chosen
     const dock = hit('nav.dock .item');
     const pic = this._dropped ? null : dock?.querySelector('svg'); // (batch 61) a dropped press chooses nothing, so nothing hops
@@ -1041,6 +1104,7 @@ export class FamilyHubCard extends LitElement {
     if (ch.has('_page') && ch.get('_page') !== undefined && this._page !== 'kid') this._move(this.renderRoot.querySelector('.dock .item[aria-current="page"]:not(.kidbtn)'), 'data-arrive', 900);
     if (ch.has('hass')) this._watchJar();
     if (ch.has('_page')) this._use.open(this._page);
+    if (ch.has('_page') && ch.get('_page') !== undefined && !this._idle && !this._art.on && Date.now() - this._handAt < 2_000) this._party?.pop();
     if (ch.has('_sheet')) { if (this._sheet) this._use.open(`s-${this._sheet}`); if (this._sheet !== 'sitter' && this._wifiUntil) this._wifiUntil = 0; }
     // the nightly artwork reads its limit and its style from the record: keep that line in step with the card's configuration
     // (batch 50, R-104: never this screen's look or a child's own, which a pick or his page standing open would have written for every screen)
@@ -1191,8 +1255,8 @@ export class FamilyHubCard extends LitElement {
       if (pen) for (const n of box.querySelectorAll<HTMLElement>('.ev .n')) { n.removeAttribute('data-hy'); /* measured at its full size: a marked title is set smaller */ const f = getComputedStyle(n); pen.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; n.toggleAttribute('data-hy', Math.max(0, ...(n.textContent ?? '').split(/[\s\u2011-]+/).map((w) => pen.measureText(w).width)) > n.clientWidth); }
       // the room for events is measured, not guessed: the column, less its padding and its heading
       // (batch 8, N1) and, on a holiday day, the strip drawn between the heading and the events
-      const cs = getComputedStyle(col), gap = parseFloat(cs.rowGap) || 0, eg = parseFloat(getComputedStyle(box).rowGap) || 0, head = col.querySelector<HTMLElement>('.dayhead'), strip = col.querySelector<HTMLElement>(':scope > .holstrip');
-      const avail = col.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (head ? head.offsetHeight + gap : 0) - (strip ? strip.offsetHeight + gap : 0);
+      const cs = getComputedStyle(col), gap = parseFloat(cs.rowGap) || 0, eg = parseFloat(getComputedStyle(box).rowGap) || 0, head = col.querySelector<HTMLElement>('.dayhead'), strips = [...col.querySelectorAll<HTMLElement>(':scope > .holstrip')]; // (a trip's day may be Christmas too: two strips)
+      const avail = col.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (head ? head.offsetHeight + gap : 0) - strips.reduce((n, x) => n + x.offsetHeight + gap, 0);
       let hs = evs.map((e) => e.offsetHeight);
       const on = evs.map(() => true);
       const total = (): number => { let t = 0, k = 0; on.forEach((o, i) => { if (o) { t += hs[i]; k++; } }); return t + Math.max(0, k - 1) * eg; };
@@ -2203,6 +2267,7 @@ export class FamilyHubCard extends LitElement {
         ${this._off ? this._offView() : nothing}
         <div class="toasts" role="status" aria-live="polite">${toast ? html`<div class="toast" style=${LIVE} ?data-closing=${toastOut} @click=${(e: Event) => { if (!(e.target as Element).closest?.('button')) this._toastOff(); }}><span>${toast.msg}</span>${toast.act ? html`<button class="tap" @click=${(e: Event) => { e.stopPropagation(); const a = this._toastAct; this._toastOff(); sfx('undo'); a?.run(); }}>${toast.act.label}</button>` : nothing}</div>` : nothing}</div>
         ${this._rest.on ? this._restView() : nothing}
+        ${this._partyLayer(calm)}
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._alarm ? this._alarmView() : nothing}
         ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
@@ -2247,7 +2312,7 @@ export class FamilyHubCard extends LitElement {
   private _artView(closing: boolean, calm: boolean, theme: string, tod: string): TemplateResult {
     const now = this._now, clk = fmtClock(now), night = this._isNight();
     const arcs = this._arcs(this._eventsOn(now, this._soon)).map((x) => (night ? { ...x, colour: 'rgba(255,178,107,.7)' } : x));
-    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
+    return artView(this._art, { now, hm: clk.hm, ampm: clk.ampm, date: this._fest ? `${this._fest.greet} · ${fmtLongDate(now)}` : fmtLongDate(now), art: lookArt(this._lk, 'night', { now, arcs, size: 190 }), lines: closing ? [] : this._artLines(), night, closing, calm, look: this._lk, theme, tod, frame: artOf(this._config).frame,
       onWake: (e: Event) => { if (e.type === 'keydown') { e.preventDefault(); this._lastTouch = Date.now(); this._art.wake(); } } });
   }
   /** Night: a parent chose "Night", or it is the night window, or a child's bedtime has passed. The screensaver then shows its pictures dimmer and warmer, and the screen is at its lowest. */
@@ -2317,7 +2382,7 @@ export class FamilyHubCard extends LitElement {
     // phone, whose header has no room to spare
     // (batch 29, R-049) wherever a practice chip can show: while any child's practice runs, whether or not its chip made the two
     const word = !!tc && !!pc && getShape() !== 'phone';
-    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${top.map((x) => (word && x[1] === tc ? this._timerChip(left!, true) : x[1]))}</div>`;
+    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${top.map((x) => (word && x[1] === tc ? this._timerChip(left!, true) : x[1]))}${this._festChip()}</div>`;
   }
   /** The kitchen timer's chip: red and breathing in its last minute. */
   private _timerChip(left: number, word = false): TemplateResult {
@@ -2378,7 +2443,7 @@ export class FamilyHubCard extends LitElement {
       ranked.push([3, html`<button class="cap evcap tap" data-kind="next" data-p="3" aria-label=${`Next: ${this._evName(next, next.start)}`} @click=${() => this._openEvent(next, next.start)}>${this._chip(k.name, k.colour)}<span class="ell">Next: ${next.title}</span><span style="white-space:nowrap">· ${when}</span></button>`]);
     }
     const chips = ranked.sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
-    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}</div>`;
+    return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}${this._festChip()}</div>`;
   }
   /**
    * (3 Dec, Oliver: "If it's the morning, the 'time until we leave' graphic should be visible somewhere on every screen") on a school
@@ -2429,7 +2494,7 @@ export class FamilyHubCard extends LitElement {
       <header>
         <div class="clock" @pointerdown=${(e: PointerEvent) => this._wallDown(e)} @pointermove=${(e: PointerEvent) => this._wallMove(e)} @pointerup=${() => this._wallUp()} @pointercancel=${() => this._wallUp()} @pointerleave=${() => this._wallUp()}>
           ${lookArt(this._lk, 'clock', { now, arcs: this._arcs(this._eventsOn(now, this._soon)) })}
-          <span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted greet">${greeting(now)}${kid ? `, ${kid.name}` : c.family_name ? `, ${c.family_name}` : ''}</span>
+          <span style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)" class="muted greet">${this._fest?.greet ?? greeting(now)}${kid ? `, ${kid.name}` : c.family_name ? `, ${c.family_name}` : ''}</span>
           <span style="display:flex;align-items:baseline;gap:10px"><span class="display hm">${clk.hm}</span><span class="muted" style="font-size:var(--fs-3);font-weight:var(--w-semi, 600)">${clk.ampm} · ${fmtShortDate(now)}</span></span>
         </div>
         ${kid ? this._kidCapsule(kid) : this._capsule()}
@@ -2484,6 +2549,7 @@ export class FamilyHubCard extends LitElement {
             ${(['day', 'week', 'month'] as View[]).map((x) => html`<button class="tap" aria-pressed=${String(v === x)} @click=${() => { this._view = x; }}>${x[0].toUpperCase() + x.slice(1)}</button>`)}
           </div>
         </div>
+        ${this._festBan()}
         ${cals.length ? html`<div class="legend">${cals.map((c) => { const n = c.name ?? this.hass?.states[c.entity]?.attributes.friendly_name ?? c.entity; return html`<span style="display:flex;align-items:center;gap:6px">${this._chip(n, c.colour)}${n}</span>`; })}${this._calNote()}</div>` : nothing}
         ${!cals.length ? html`<div class="empty"><span style="color:var(--accent)">${icon('calendar', 40)}</span><h2 class="t-sub">Connect your calendars</h2><span>Add Google Calendar in Home Assistant, then list the calendars in this card's settings.</span></div>`
           // a load that failed is not an empty week: say so, and offer to try again
@@ -2548,11 +2614,11 @@ export class FamilyHubCard extends LitElement {
         const pub = evs.filter((e) => !this._private(e)), priv = evs.filter((e) => this._private(e));
         const key = ymd(d), clip = this._clip[key], hidden = clip ? clip.e + clip.m : 0, bn = this._bins(d), binNight = !!bn && sameDay(bn.night, d) && bn.bins.length > 0;
         // (0.38.56) a day of a family holiday wears its theme: the scene on the column's floor, a strip under the date, and the trip itself in the strip rather than as a card each day
-        const hol = holOn(this._hols, d), shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
-        return html`<div class="col ${isToday ? 'today' : ''} ${hol ? 'holi' : ''}" style=${hol ? this._holVars(hol) : ''}>
-          ${hol ? html`<div class="holfloor" aria-hidden="true">${holScene(hol.theme, 'col', holNow(hol, d).day - 1)}</div>` : nothing}
+        const hol = holOn(this._hols, d), fest = this._config.party === false ? null : festOn(d), shown = hol ? pub.filter((e) => !this._isHolEvent(e, hol)) : pub;
+        return html`<div class="col ${isToday ? 'today' : ''} ${hol || fest ? 'holi' : ''}" data-fest=${fest?.id ?? nothing} style=${hol ? this._holVars(hol) : fest ? `--h1:${fest.c1};--h2:${fest.c2};--hink:${fest.ink}` : ''}>
+          ${hol ? html`<div class="holfloor" aria-hidden="true">${holScene(hol.theme, 'col', holNow(hol, d).day - 1)}</div>` : fest ? html`<div class="holfloor" aria-hidden="true">${festFloor(fest)}</div>` : nothing}
           <div class="dayhead"><span class="muted" style="font-size:var(--fs-2);font-weight:var(--w-bold, 700)">${fmtDow(d)}</span><span class="num">${d.getDate()}</span>${lookArt(this._lk, 'day', { now: d, arcs: this._arcs(pub) })}${priv.length ? (ownDevice() ? html`<button class="pchip tap" aria-label=${`Private event${priv.length > 1 ? 's' : ''}. Open the day`} title="Private" @click=${() => { this._anchor = d; this._view = 'day'; }}>${art('lock', 17)}</button>` : html`<span class="pchip" role="img" aria-label="Private reminder" title="Private reminder">${art('lock', 17)}</span>`) : nothing}${binNight ? html`<span class="binmk" data-act="bin-night" role="img" aria-label=${`Bin night: the ${bn!.bins.join(' and ')} bin${bn!.bins.length > 1 ? 's go' : ' goes'} out`} title="Bin night">${icon('bin', 16)}${this._binDots(bn!.bins)}</span>` : nothing}</div>
-          ${hol ? this._holStrip(hol, d) : nothing}
+          ${hol ? this._holStrip(hol, d) : nothing}${fest ? this._festStrip(fest, isToday) : nothing}
           <div class="evs" data-day=${key}>${shown.map((e) => this._evCard(e, d))}${!shown.length && !hol && !none && startOfDay(d) >= startOfDay(today) ? html`<span class="freeday muted" style="display:block;text-align:center;padding:14px 4px;font-size:var(--fs-2);font-weight:var(--w-semi, 600);opacity:.75">Nothing on</span>` : nothing /* (28 Nov) an empty day to come says so, rather than reading as not loaded */}</div>
           ${hidden ? (() => { // (batch 8, R-067) the pill says what it hides: "2 earlier" when that is over, "+2 more" when it is still to come, both when both; a day gone by keeps "+N more"
             const gone = startOfDay(d) < startOfDay(today), words = gone || !clip!.e ? `+${hidden} more` : clip!.m ? `${clip!.e} earlier · +${clip!.m} more` : `${clip!.e} earlier`;
@@ -2588,9 +2654,9 @@ export class FamilyHubCard extends LitElement {
         ${Array.from({ length: 42 }, (_, i) => addDays(s, i)).map((d) => {
           // (batch 10, R-020) a day with a private event shows a padlock and counts it, and is never "nothing on"
           const all = this._eventsOn(d), evs = all.filter((e) => !this._private(e)), np = all.length - evs.length, isToday = sameDay(d, today);
-          const hol = holOn(this._hols, d);
-          return html`<button class="cell tap ${d.getMonth() !== m ? 'out' : ''} ${isToday ? 'today' : ''} ${hol ? 'holi' : ''}" style="text-align:left;${hol ? this._holVars(hol) : ''}" aria-label="${fmtLongDate(d)}${isToday ? ', today' : ''}, ${all.length ? `${all.length} event${all.length > 1 ? 's' : ''}${np ? `, ${np === all.length ? (np > 1 ? 'all private' : 'private') : `${np} private`}` : ''}` : 'nothing on'}" @click=${(e: Event) => { const line = (e.target as Element).closest?.('.mev[data-i]'), hit = line ? evs[Number(line.getAttribute('data-i'))] : undefined; if (hit) this._openEvent(hit, d); else { this._anchor = d; this._view = 'day'; } }}>
-            <span class="mtop"><span>${d.getDate()}</span>${hol ? html`<span class="mhol" aria-hidden="true">${themeOf(hol.theme).emoji}</span>` : nothing}${np ? html`<span class="mlock" aria-hidden="true" style="display:inline-flex;align-items:center;margin-left:auto;margin-right:2px;color:var(--ink2)">${art('lock', 16)}</span>` : nothing}${evs.length > this._mLines ? html`<span class="mmore">+${evs.length - this._mLines}</span>` : nothing}</span>
+          const hol = holOn(this._hols, d), fest = this._config.party === false ? null : festOn(d);
+          return html`<button class="cell tap ${d.getMonth() !== m ? 'out' : ''} ${isToday ? 'today' : ''} ${hol || fest ? 'holi' : ''}" style="text-align:left;${hol ? this._holVars(hol) : fest ? `--h1:${fest.c1};--h2:${fest.c2}` : ''}" aria-label="${fmtLongDate(d)}${isToday ? ', today' : ''}, ${all.length ? `${all.length} event${all.length > 1 ? 's' : ''}${np ? `, ${np === all.length ? (np > 1 ? 'all private' : 'private') : `${np} private`}` : ''}` : 'nothing on'}" @click=${(e: Event) => { const line = (e.target as Element).closest?.('.mev[data-i]'), hit = line ? evs[Number(line.getAttribute('data-i'))] : undefined; if (hit) this._openEvent(hit, d); else { this._anchor = d; this._view = 'day'; } }}>
+            <span class="mtop"><span>${d.getDate()}</span>${hol ? html`<span class="mhol" aria-hidden="true">${themeOf(hol.theme).emoji}</span>` : nothing}${fest ? html`<span class="mhol" aria-hidden="true">${fest.emoji}</span>` : nothing}${np ? html`<span class="mlock" aria-hidden="true" style="display:inline-flex;align-items:center;margin-left:auto;margin-right:2px;color:var(--ink2)">${art('lock', 16)}</span>` : nothing}${evs.length > this._mLines ? html`<span class="mmore">+${evs.length - this._mLines}</span>` : nothing}</span>
             ${evs.slice(0, this._mLines).map((e, k) => html`<span class="mev ${k < this._mLines - Math.min(evs.length, this._mLines) ? 'two' : ''}" data-i=${k} title=${this._evName(e, d)}>${this._chip(e.who, e.colour, true)}<span class="ell">${e.title}</span></span>`)}
           </button>`;
         })}
