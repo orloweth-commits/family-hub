@@ -249,10 +249,11 @@ export class FhParty extends LitElement {
   /** The big words, the finale and the tune (`sound`: '' for none, 'soft' in quiet hours). A touch anywhere, or Escape, ends it. */
   show(words: string, sub: string, sound: '' | 'soft' | 'full' = 'full', id: TuneId = this.fest, auto = false): void {
     clearTimeout(this._showT); clearTimeout(this._shutT);
-    const heard = sound !== '' && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
     this._show = { words, sub, closing: false };
     // (0.39.4) Christmas Eve's show is where Santa is, on a globe; the other days have one of the acts behind the words
     const staged = id === this.fest && this.look !== 'obsidian' && !this._still; this._globe = staged && this.fest === 'xeve'; this._mode = '';
+    // (0.39.7) the globe is watched in quiet: no tune over it (the owner, 24 Dec); a touch on it still has its own small sound
+    const heard = sound !== '' && !this._globe && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
     this._auto = auto; this._stageAct = staged ? this._finale() : null; const sg = this._stageAct;
     this._pieces = []; this._ride = null; this._guest = null; this._nextRide = performance.now() + (sg ? 9e8 : 700); this._nextShell = performance.now() + 500;
     if (!this._still) window.setTimeout(() => this._cannons(sg ? 0.8 : 1.5), 350);
@@ -366,9 +367,9 @@ export class FhParty extends LitElement {
   private _drop(a: AnyAct): void { this._dead.add(a.id); if (this._turn?.act === a) this._turn = null; this._stay = this._stay.filter((p) => p.act !== a); }
   /** the kinds of act that belong to today: the day's own, and Christmas ones for as long as the tree is up */
   private _kinds(): string[] { return this._ny ? ['ny', 'both'] : this.fest === 'box' ? ['box', 'xmas', 'both'] : this.fest === 'hol' ? ['hol', 'xmas', 'both'] : ['xmas', 'both']; }
-  private _fits(a: AnyAct, mode: Mode): boolean { return a.modes.includes(mode) && this._kinds().includes(a.kind) && (this._santa || !SANTA_ONLY.has(a.id)) && !this._dead.has(a.id) && !VEILED.has(a.id) && (!this.phone || a.phone !== false); }
+  private _fits(a: AnyAct, mode: Mode): boolean { return a.modes.includes(mode) && this._kinds().includes(a.kind) && (!a.days || a.days.includes(this.fest as FestId)) && (this._santa || !SANTA_ONLY.has(a.id)) && !this._dead.has(a.id) && !VEILED.has(a.id) && (!this.phone || a.phone !== false); }
   /** how likely beside the others: an act made for this very day comes round three times as often */
-  private _weight(a: AnyAct): number { return (a.weight ?? 1) * (a.kind === this.fest ? 3 : 1); }
+  private _weight(a: AnyAct): number { return (a.weight ?? 1) * (a.kind === this.fest || a.days?.includes(this.fest as FestId) ? 3 : 1); }
   /** the act that takes the centre of today's show: the globe on Christmas Eve, else one of the day's finales (the day's own first) */
   private _finale(): AnyAct | null {
     if (this.fest === 'xeve') return this._dead.has(TRACKER.id) ? null : (TRACKER as AnyAct);

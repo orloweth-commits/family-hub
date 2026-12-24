@@ -13004,14 +13004,14 @@ const VN = /* @__PURE__ */ new Set(["sv-santa", "sv-elves", "pl-elf", "abseil", 
   /* ---------------- the show ---------------- */
   /** The big words, the finale and the tune (`sound`: '' for none, 'soft' in quiet hours). A touch anywhere, or Escape, ends it. */
   show(t, a, i = "full", s = this.fest, o = !1) {
-    clearTimeout(this._showT), clearTimeout(this._shutT);
-    const r = i !== "" && qf(s, ad(s), ac, i === "soft" ? 0.35 : 1);
-    this._show = { words: t, sub: a, closing: !1 };
-    const n = s === this.fest && this.look !== "obsidian" && !this._still;
-    this._globe = n && this.fest === "xeve", this._mode = "", this._auto = o, this._stageAct = n ? this._finale() : null;
+    clearTimeout(this._showT), clearTimeout(this._shutT), this._show = { words: t, sub: a, closing: !1 };
+    const r = s === this.fest && this.look !== "obsidian" && !this._still;
+    this._globe = r && this.fest === "xeve", this._mode = "";
+    const n = i !== "" && !this._globe && qf(s, ad(s), ac, i === "soft" ? 0.35 : 1);
+    this._auto = o, this._stageAct = r ? this._finale() : null;
     const l = this._stageAct;
     this._pieces = [], this._ride = null, this._guest = null, this._nextRide = performance.now() + (l ? 9e8 : 700), this._nextShell = performance.now() + 500, this._still || window.setTimeout(() => this._cannons(l ? 0.8 : 1.5), 350);
-    const d = this._globe ? o ? WN : QN : l ? l.ms + 300 : this._still && !r ? YN : r ? Kw(s) * 1e3 + IN : HN;
+    const d = this._globe ? o ? WN : QN : l ? l.ms + 300 : this._still && !n ? YN : n ? Kw(s) * 1e3 + IN : HN;
     this._showEnd = performance.now() + d, this._showT = window.setTimeout(() => this.shut(!0), d), window.addEventListener("keydown", this._esc, { capture: !0 }), this._go();
   }
   shut(t = !1) {
@@ -13126,11 +13126,11 @@ const VN = /* @__PURE__ */ new Set(["sv-santa", "sv-elves", "pl-elf", "abseil", 
     return this._ny ? ["ny", "both"] : this.fest === "box" ? ["box", "xmas", "both"] : this.fest === "hol" ? ["hol", "xmas", "both"] : ["xmas", "both"];
   }
   _fits(t, a) {
-    return t.modes.includes(a) && this._kinds().includes(t.kind) && (this._santa || !VN.has(t.id)) && !this._dead.has(t.id) && !CN.has(t.id) && (!this.phone || t.phone !== !1);
+    return t.modes.includes(a) && this._kinds().includes(t.kind) && (!t.days || t.days.includes(this.fest)) && (this._santa || !VN.has(t.id)) && !this._dead.has(t.id) && !CN.has(t.id) && (!this.phone || t.phone !== !1);
   }
   /** how likely beside the others: an act made for this very day comes round three times as often */
   _weight(t) {
-    return (t.weight ?? 1) * (t.kind === this.fest ? 3 : 1);
+    return (t.weight ?? 1) * (t.kind === this.fest || t.days?.includes(this.fest) ? 3 : 1);
   }
   /** the act that takes the centre of today's show: the globe on Christmas Eve, else one of the day's finales (the day's own first) */
   _finale() {
@@ -31326,7 +31326,7 @@ fh:`, UB = (e) => {
   { k: "reward", ic: "star", title: "Rewards asked for", say: "Approve takes the points. Not yet changes nothing." },
   { k: "job", ic: "check", title: "Jobs said done", say: "Approve ticks the job and gives its points. Not yet leaves it unticked." },
   { k: "chat", ic: "ask", title: "Asked for a chat", say: "Seen takes it off the list and tells him a parent has seen it." }
-], XB = f`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, tP = 5e3, Yv = 6e4, U2 = "0.39.6";
+], XB = f`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"></circle><circle cx="12" cy="12" r="3.4" opacity=".55"></circle><path d="M3 6.5v4.2M3 8.6h0M4.6 6.5v3.4a1.6 1.6 0 0 1-3.2 0V6.5M3 10.6v7M21.2 6.5c-1.4.8-1.8 2.6-1.8 4.6h1.8v6.5"></path></svg>`, tP = 5e3, Yv = 6e4, U2 = "0.39.7";
 Wz(U2);
 const eP = 4e3, Lg = "fh-settings-after", aP = 3e4, iP = 350, sP = 700, oP = 1e3, Ev = "family-hub-theme", Jv = "family-hub-sounds", jg = {
   "clear-night": "Clear",
