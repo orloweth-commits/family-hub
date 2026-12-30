@@ -755,6 +755,20 @@ else {
     return [cfg[0] === '' && cfg[3] === '' && /sign_off should be/.test(cfg[1]) && /sign_off should be/.test(cfg[2]) && /sign_off should be/.test(cfg[4]), cfg]; });
 }
 // ---- end batch 78 ----
+
+// ---- 0.39.17: a line whose time is over is taken off its list once ----
+{ const page = await open('look=glass&page=planner&approve=1&timer=0');
+  try {
+    // three answers of his seen four days ago, and one seen just now
+    await page.evaluate(async () => { const h = document.querySelector('family-hub-card').hass, day = 86_400_000, t = Date.now();
+      for (const [i, seen] of [[1, t - 4 * day], [2, t - 4 * day], [3, t - 4 * day], [4, t - 60_000]]) await h.callService('todo', 'add_item', { item: `Riley: old ${i}`, description: 'ok ' + JSON.stringify({ v: 1, id: `aold00${i}`, k: 'reward', kid: 'riley', who: 'Riley', name: `Old reward ${i}`, cost: 10, t: t - 5 * day, seen }) }, { entity_id: 'todo.family_hub_asks' });
+      window.__calls = []; const c = document.querySelector('family-hub-card'); c._kid = 0; c._page = 'kid'; });
+    await page.waitForTimeout(1500);
+    const uids = (await calls(page, /^todo\.remove_item todo\.family_hub_asks/)).map((c) => /"item":"([^"]+)"/.exec(c)?.[1]), left = (await list(page, ASKS)).filter((x) => /^Riley: old/.test(x.summary)).map((x) => x.summary);
+    ok('0.39.17: opening his page takes three answers seen days ago off the list with three requests, one a line (each was asked for again as the list changed, and Home Assistant logged an error for the ones already gone)', uids.length === 3 && new Set(uids).size === 3 && left.join() === 'Riley: old 4', { asked: uids.length, lines: new Set(uids).size, left });
+  } catch (e) { ok(`0.39.17: stopped: ${String(e?.message ?? e).slice(0, 300)}`, false); }
+  await page.context().close(); }
+// ---- end 0.39.17 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);

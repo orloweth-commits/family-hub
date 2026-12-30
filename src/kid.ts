@@ -5,6 +5,7 @@ import { LookController, getLook, lookArt } from './looks';
 import { icon } from './icons';
 import { avatarCss, decodeLook, renderAvatar, unlocksBetween, growBetween, applyItem, type Look, type Unlock } from './avatar';
 import { confetti, fxCss } from './fx';
+import { dropOnce } from './droponce';
 import { addDays, fmtDow, fmtTime, sameDay, startOfDay } from './dates';
 import { spendAndOwe, undoSpend, FREE_UNDO_MS, keepSpend, keptSpends, dropSpend, pruneSpends, openPresses, SpendRefused, type KeptSpend } from './spend';
 import { spentThisWeek, noteSpend, unnoteSpend, backDay, starsAdded, pointsNow, pointsAdded, untickSpent, SPENT_SAY, SPENT_SAY_PIC } from './rewards';
@@ -905,7 +906,7 @@ export class FhKid extends LitElement {
     const id = this.asks?.list ?? 'todo.family_hub_asks', slug = this._e.slug;
     const open: Ask[] = [], got: Answer[] = [], all: Ask[] = [], old = foldUntil(), today = startOfDay(new Date()).getTime();
     // (a kept copy, read while Home Assistant is away, removes nothing)
-    const drop = (uid?: string): void => { if (uid && live) this.hass!.callService('todo', 'remove_item', { item: uid }, { entity_id: id }).catch(() => undefined); };
+    const drop = (uid?: string): void => { if (uid && live) dropOnce(this.hass!, id, uid); };
     const mineOf = items.map((i) => ({ i, p: askParse(i.description) })).filter((x) => !!x.p && x.p.ask.kid === slug) as { i: AskItem; p: { ask: Ask; verdict?: Verdict } }[];
     for (const { p } of mineOf) all.push(p.ask);
     const later = (a: Ask): boolean => all.some((x) => x.id !== a.id && x.k === a.k && x.t > a.t && (a.k === 'job' ? x.uid === a.uid : x.name === a.name));
@@ -1000,7 +1001,7 @@ export class FhKid extends LitElement {
     const id = this.asks?.list ?? 'todo.family_hub_asks', gone = this._answers.filter((a) => a.v !== 'ok' && match(a.ask));
     if (!gone.length) return;
     this._answers = this._answers.filter((a) => !gone.includes(a)); for (const a of gone) this._askedPast.add(a.ask.id);
-    for (const a of gone) if (a.uid) this.hass!.callService('todo', 'remove_item', { item: a.uid }, { entity_id: id }).catch(() => undefined);
+    for (const a of gone) if (a.uid) dropOnce(this.hass!, id, a.uid);
   }
   /** One answer a visit, over his page, as the note card is. Its own button folds it; a tap beside it keeps it for the next visit. */
   private _answerCard(a: Answer): TemplateResult {

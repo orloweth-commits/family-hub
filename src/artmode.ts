@@ -83,6 +83,7 @@ export class ArtMode {
    */
   tick(idleFor: number, blocked: boolean, todays: string[] = [], night = false, quick = 0): void {
     // (0.39.13) `quick`: the screen is locked to the screensaver. It comes up after this many ms whatever the setting, and somebody walking past does not wake it
+    this._shut = quick > 0;
     if (!quick && this._presence()) return;
     if (this.on && blocked) { this.wake(); return; }
     const idle = quick || this.idleMs || (night ? NIGHT_IDLE_MS : 0);
@@ -107,6 +108,8 @@ export class ArtMode {
   /** Someone is there: a sensor says so, or the camera saw movement. Either counts as a touch, and wakes the panel. */
   /** Until this time the camera's movement is ignored: More › Night gives the person who chose it 15 s to walk off (Oliver, 29 Nov). */
   camQuietUntil = 0;
+  /** (0.39.17) locked to the screensaver: a camera already watching goes on looking, and what it sees wakes nothing until the lock ends */
+  private _shut = false;
   private _presence(): boolean {
     const a = this.a, src = a.presence ?? 'none'; let here = false;
     if (src === 'sensor' && a.presence_entity) {
@@ -116,7 +119,7 @@ export class ArtMode {
     // the camera is the wall panel's alone: a phone or tablet showing the same dashboard never opens its own (0.38.37)
     if (src === 'camera' && isWall()) {
       if (!this._cam) {
-        this._cam = new CameraWatch(() => ({ sensitivity: this.a.camera_sensitivity, margin: this.a.camera_margin }), () => { if (Date.now() < this.camQuietUntil) return; this.touched(); if (this.on) this.wake(); }, () => { this.camFault = this._cam?.fault ?? ''; });
+        this._cam = new CameraWatch(() => ({ sensitivity: this.a.camera_sensitivity, margin: this.a.camera_margin }), () => { if (this._shut || Date.now() < this.camQuietUntil) return; this.touched(); if (this.on) this.wake(); }, () => { this.camFault = this._cam?.fault ?? ''; });
         void this._cam.start();
       }
     } else if (this._cam) { this._cam.stop(); this._cam = null; this.camFault = ''; }

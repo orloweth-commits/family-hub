@@ -1,4 +1,5 @@
 import type { Hass } from './types';
+import { dropOnce } from './droponce';
 
 /* ------------------------------------------------------------------ *
  * "I noticed" (F3, the parents' loop): praise from a person, not from
@@ -70,7 +71,7 @@ export const notesFor = async (hass: Hass, list: string, slug: string): Promise<
   for (const i of res.items) {
     if (i.status !== 'needs_action') continue; const n = noteParse(i.description); if (!n || n.kid !== slug) continue;
     // seen before yesterday: the quiet line has had its day; the line is taken off the list
-    if (n.seen && n.seen < old) { if (i.uid) hass.callService('todo', 'remove_item', { item: i.uid }, { entity_id: list }).catch(() => undefined); continue; }
+    if (n.seen && n.seen < old) { if (i.uid) dropOnce(hass, list, i.uid); continue; }
     out.push({ ...n, uid: i.uid });
   }
   return out.sort((a, b) => a.t - b.t);

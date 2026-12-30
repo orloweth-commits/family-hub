@@ -472,6 +472,20 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
 }
 // ---- end 0.39.13 ----
 
+// ---- 0.39.17: a screen locked to the screensaver is not woken by the camera ----
+{ // the watch is running before the lock (as the wall's is): what it sees is handed to it here (a machine with no camera has a watch that never looks)
+  const page = await open('look=glass&page=planner&timer=0&presence=camera&wall=1');
+  try {
+    await page.waitForTimeout(2500); const move = () => card(page, (c) => { c._art._cam?.onMove(1); }), st = () => card(page, (c) => ({ art: c._art.on, rest: c._rest.on, cam: !!c._art._cam }));
+    await card(page, (c) => { c._restLine = { until: 0, at: Date.now(), art: true }; c._restEval(new Date()); }); await ahead(page, '00:20');
+    const a = await st(); await move(); await page.waitForTimeout(400); const b = await st(); await move(); await ahead(page, '00:03'); const b2 = await st();
+    ok('0.39.17: somebody walking past the camera does not wake a screen locked to the screensaver (the pictures stay up)', a.cam && a.art && a.rest && b.art && b.rest && b2.art, { a, b, b2 });
+    await card(page, (c) => { c._restLine = { until: -1, at: Date.now(), art: true }; c._restEval(new Date()); }); await ahead(page, '00:02'); const c0 = await st(); await move(); await page.waitForTimeout(400); const c1 = await st();
+    ok('0.39.17 (guard): once the lock is lifted the camera wakes it as before', c0.art && !c0.rest && !c1.art, { c0, c1 });
+  } catch (e) { ok(`0.39.17: stopped: ${String(e?.message ?? e).slice(0, 300)}`, false); }
+  await shut(page); }
+// ---- end 0.39.17 ----
+
 // ---- batch 50: a picture whose address will not load is asked for again (R-130) ----
 { // the one picture's first address is refused (as one signed before a restart): it is asked for once more and shown
   const page = await open('idle=1&artn=1&artbad=fhart-demo-0.jpg');

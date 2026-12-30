@@ -1,4 +1,5 @@
 import type { Hass } from './types';
+import { dropOnce } from './droponce';
 
 /* ------------------------------------------------------------------ *
  * The dinner line (F5): "what's for dinner?" is the question a family
@@ -26,7 +27,7 @@ export const loadDinners = async (hass: Hass, list: string, today = new Date()):
   const out: Record<string, Dinner> = {}, old = ymdOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
   for (const i of res.items) {
     const d = dinnerParse(i.description); if (!d) continue;
-    if (d.d < old || out[d.d]) { if (i.uid) hass.callService('todo', 'remove_item', { item: i.uid }, { entity_id: list }).catch(() => undefined); continue; }
+    if (d.d < old || out[d.d]) { if (i.uid) dropOnce(hass, list, i.uid); continue; }
     out[d.d] = { ...d, uid: i.uid };
   }
   return out;
