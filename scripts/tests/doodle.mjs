@@ -286,7 +286,9 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
   const marks = (page) => D(page, (d) => (d._gone ?? 0) + d._strokes.length);
   const alpha = async (page, x, y) => (await px(page, x, y))[3];
   // a page arrives with a rise and its cards one after another: let it come to rest before anything is measured
-  const settle = async (page) => { await page.clock.runFor(1500); await page.waitForTimeout(1000); };
+  // (0.39.17) not for a fixed time alone: a slow machine was still sliding the page in, and every place measured was some px off
+  const settle = async (page) => { await page.clock.runFor(1500); await page.waitForTimeout(1000); if (!(await page.locator('family-hub-card fh-doodle').count())) return;
+    for (let i = 0, a = ''; i < 30; i++) { const b = JSON.stringify([await padNow(page).catch(() => null), await page.locator('family-hub-card fh-doodle .pen').first().boundingBox().catch(() => null)]); if (a === b) break; a = b; await page.waitForTimeout(250); } };
   const navTo = async (page, nav) => { await page.locator(`family-hub-card nav.dock [data-nav="${nav}"]`).first().click(); await settle(page); };
   const opened = async (qs) => { const page = await open(qs); await settle(page); return page; };
   // leave Doodle by the dock's Home and come back by the dock's Doodle (no touch on the page)
