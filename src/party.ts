@@ -87,7 +87,7 @@ export const festSub = (f: Fest, now: Date): string => {
   if (f.id === 'nyd') return `Hello, ${now.getFullYear()}!`;
   const mins = Math.ceil((new Date(now.getFullYear() + 1, 0, 1).getTime() - now.getTime()) / 60_000), h = Math.floor(mins / 60), y = now.getFullYear() + 1;
   // (0.39.18) until 9 pm the banner is the family's countdown; for the half hour after it, their new year
-  const ours = oursLeft(now); if (ours > 0) return ours <= 600 ? 'Nearly there. Everyone to the screen!' : 'Our countdown ends at 9:00 pm. Get ready!';
+  const ours = oursLeft(now); if (ours > 0) { if (ours <= 600) return 'Nearly there. Everyone to the screen!'; const ya = yearAt(now); return ya.phase === 'rolling' ? ya.line /* where the new year has got to, as before */ : 'Our countdown ends at 9:00 pm. Get ready!'; }
   if (ours === 0 && now.getHours() === OURS_H && now.getMinutes() < 30) return `${y} has begun at our house!`;
   // (0.39.14) once the new year has begun somewhere, the banner says where it has got to, until the last hour and a half here
   if (mins > 90) { const ya = yearAt(now); if (ya.phase === 'rolling') return ya.line; }
