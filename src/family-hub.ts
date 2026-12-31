@@ -6,7 +6,7 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
-import { FhParty, crackerAt, festBanner, festFloor, festOn, festSub, nearMidnight, partyCss, santaNight, type Fest } from './party';
+import { FhParty, crackerAt, festBanner, festFloor, festHead, festOn, festSub, nearMidnight, oursClock, oursLeft, partyCss, santaNight, type Fest } from './party';
 import { santaAt } from './acts/tracker';
 import { yearAt } from './acts/newyear';
 import { playTune } from './sound';
@@ -108,7 +108,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.17';
+const VERSION = '0.39.18';
 /** locked to the screensaver: how long "Tap here to open it" shows after a touch */
 const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);
@@ -803,15 +803,15 @@ export class FamilyHubCard extends LitElement {
   /** across the top of the planner, on the day itself: a tap plays the show again */
   private _festBan(): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
-    return html`<button class="fpban tap" data-hush data-act="party" data-fest=${f.id} aria-label=${`${f.title} ${festSub(f, this._now)} ${f.id === 'xeve' ? 'Where is Santa?' : f.id === 'nye' ? 'Where is midnight?' : 'Play the show'}`} @click=${() => this._partyShow()}>
+    return html`<button class="fpban tap" data-hush data-act="party" data-fest=${f.id} aria-label=${`${festHead(f, this._now)} ${festSub(f, this._now)} ${f.id === 'xeve' ? 'Where is Santa?' : f.id === 'nye' ? 'Where is midnight?' : 'Play the show'}`} @click=${() => this._partyShow()}>
       <span class="fpbg" aria-hidden="true">${festBanner(f)}</span><span class="fpem" aria-hidden="true">${f.emoji}</span>
-      <span class="fpw"><b class="fpt">${f.title}</b><span class="fps2">${festSub(f, this._now)}</span></span>
+      <span class="fpw"><b class="fpt" style="font-variant-numeric:tabular-nums">${festHead(f, this._now)}</b><span class="fps2">${festSub(f, this._now)}</span></span>
       <span class="fpgo" aria-hidden="true">${solid('play', 20)}<span>${f.id === 'xeve' ? 'Where is Santa?' : f.id === 'nye' ? 'Where is midnight?' : 'Play the show'}</span></span></button>`;
   }
   /** on every other page, a child's too: the day in the header, after everything the header needs to say */
   private _festChip(): TemplateResult | typeof nothing {
     const f = this._fest; if (!f || this._page === 'planner') return nothing;
-    return html`<button class="cap tap fpcap" data-hush data-kind="party" data-kind2=${f.kind} data-p="7" data-act="party" aria-label=${`${f.title} Play the show`} @click=${() => this._partyShow()}><span class="fce" aria-hidden="true">${f.emoji}</span><span style="white-space:nowrap">${f.greet}</span></button>`;
+    return html`<button class="cap tap fpcap" data-hush data-kind="party" data-kind2=${f.kind} data-p="7" data-act="party" aria-label=${`${f.title} Play the show`} @click=${() => this._partyShow()}><span class="fce" aria-hidden="true">${f.emoji}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums">${festHead(f, this._now, true)}</span></button>`;
   }
   /** a festive day in the week: its strip under the date (any year, any week) */
   private _festStrip(f: Fest, today: boolean): TemplateResult {
@@ -897,6 +897,7 @@ export class FamilyHubCard extends LitElement {
     if (this._fest?.id === 'xeve') { const sa = santaAt(now); if (sa.phase === 'away') out.push(`🎅 ${sa.line}`); }
     // (0.39.13) Christmas Day and Boxing Day: a cracker joke, its question for a minute and then its answer; the sleeps to a holiday wait those two days, so the next event keeps the second line
     const joke = this._fest?.id === 'xmas' || this._fest?.id === 'box'; if (joke) out.push(`🎉 ${crackerAt(now)}`);
+    if (this._fest?.id === 'nye' && oursLeft(now) > 0) out.push(`🎆 Our New Year in ${oursClock(oursLeft(now))}`); /* (0.39.18) the family's countdown, over the picture too */
     if (this._fest?.id === 'nye' || this._fest?.id === 'nyd') { const ya = yearAt(now); if (ya.phase === 'rolling') out.push(`🎆 ${ya.line}`); else if (ya.phase === 'home') out.push(`🎆 ${ya.sub}`); /* once it is the new year here: where midnight is heading now */ }
     // (0.38.56) a family holiday from three weeks out: the sleeps to it, or the day of it
     if (!joke) { const h = holSoon(this._hols, now, 21); if (h) out.push(`${themeOf(h.theme).emoji} ${holWords(h, holNow(h, now))}`); }
@@ -1093,7 +1094,7 @@ export class FamilyHubCard extends LitElement {
     }
     // second-by-second only while something is counting down; otherwise every 15 s
     // (batch 30b) a practice chip counts down each second too, where it can show (his own page draws its own countdown)
-    if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0 || (this._page !== 'kid' && (this._pShown || this._timers().length > 0))) this._now = now;
+    if (timerOn || this._dinner || this._off || now.getSeconds() % 15 === 0 || (this._fest?.id === 'nye' && oursLeft(now) > 0) /* (0.39.18) the family's countdown to 9 pm ticks each second */ || (this._page !== 'kid' && (this._pShown || this._timers().length > 0))) this._now = now;
     const idleFor = Date.now() - this._lastTouch;
     const idle = (this._config?.idle_seconds ?? HOME_AFTER_S) * 1000;
     this._endTimers();

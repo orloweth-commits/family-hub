@@ -30,9 +30,9 @@ for (const day of ['2026-11-10', '2026-12-23', '2026-12-20', '2027-01-02']) { co
 // 2. each of the four: the banner, the greeting, the lights, something falling, the day's strip; and the chip on every other page and a child's
 for (const [at, id, label, greet] of DAYS) { const page = await open('look=glass&page=planner&timer=0', at); await page.waitForTimeout(2500);
   const n = await R(page, (c, r) => ({ fest: r.querySelector('fh-party')?.fest, ban: r.querySelector('.fpban')?.getAttribute('aria-label'), greet: r.querySelector('.greet').textContent, strip: r.querySelector('.col.today .holstrip.fest')?.textContent.trim(), cards: [...r.querySelectorAll('.week .col')].every((x) => [...x.querySelectorAll('.ev')].filter((e) => e.style.display !== 'none').every((e) => e.getBoundingClientRect().bottom <= x.getBoundingClientRect().bottom + 1)) }));
-  ok(`${id}: the planner's banner, the greeting and today's strip`, n.fest === id && n.ban === `${label} ${id === 'xeve' ? 'Where is Santa?' : id === 'nye' ? 'Where is midnight?' : 'Play the show'}` && n.greet.startsWith(greet) && !!n.strip, n); ok(`${id}: no event is cut at its day's foot`, n.cards);
+  ok(`${id}: the planner's banner, the greeting and today's strip`, n.fest === id && (id === 'nye' ? /^New Year in 6:\d\d:\d\d Our countdown ends at 9:00 pm\. Get ready! Where is midnight\?$/.test(n.ban ?? '') /* (0.39.18) the family's own countdown, to 9 pm */ : n.ban === `${label} ${id === 'xeve' ? 'Where is Santa?' : 'Play the show'}`) && n.greet.startsWith(greet) && !!n.strip, n); ok(`${id}: no event is cut at its day's foot`, n.cards);
   const ink = await inkOf(page); ok(`${id}: lights along the top and something falling`, ink.lights > 200 && ink.page > 50, ink);
-  for (const p of ['groceries', 'music', 'weather', 'home', 'notes', 'doodle', 'kid']) { await R(page, (c, r, p) => { c._page = p; c._kid = 2; }, p); await page.waitForTimeout(350); const chip = await R(page, (c, r) => ({ chip: r.querySelector('.capsule .fpcap')?.textContent.trim(), layer: !!r.querySelector('fh-party') })); ok(`${id}: ${p} has the layer and the day in its header`, chip.layer && !!chip.chip?.includes(greet), chip); }
+  for (const p of ['groceries', 'music', 'weather', 'home', 'notes', 'doodle', 'kid']) { await R(page, (c, r, p) => { c._page = p; c._kid = 2; }, p); await page.waitForTimeout(350); const chip = await R(page, (c, r) => ({ chip: r.querySelector('.capsule .fpcap')?.textContent.trim(), layer: !!r.querySelector('fh-party') })); ok(`${id}: ${p} has the layer and the day in its header`, chip.layer && (id === 'nye' ? /New Year in 6:\d\d:\d\d/.test(chip.chip ?? '') : !!chip.chip?.includes(greet)), chip); }
   await shut(page); }
 
 // 3. the show: from the banner, with its tune; any touch ends it and presses nothing underneath; Escape ends it too
@@ -311,6 +311,21 @@ for (const [w, h] of [[1920, 1080], [1180, 820], [390, 844]]) for (const at of [
 { const page = await open('look=glass&page=planner&timer=0', '2026-12-25T10:00:00', { w: 390, h: 844 }); await page.waitForTimeout(2500);
   const a = await R(page, (c) => ({ air: c._party.air, lamp: !!c._party._lamp && !c._party._lampOff }));
   ok('a phone: a lighter snow under the lights', a.air.kind === 'snow' && a.air.n > 5 && a.air.n < 60 && a.lamp, a); await shut(page); }
+
+// ---- 0.39.18: the family's own New Year at 9 pm ----
+{ const P = (page) => R(page, (c, r) => { const p = r.querySelector('fh-party'), x = p.shadowRoot.querySelector('.count'), f = p.shadowRoot.querySelector('.flash'); return { ban: r.querySelector('.fpban .fpw')?.textContent.replace(/\s+/g, ' ').trim() ?? '', chip: r.querySelector('.capsule .fpcap')?.textContent.trim() ?? '', count: x ? x.textContent.replace(/\s+/g, ' ').trim() : '', our: !!x?.hasAttribute('data-our'), early: !!x?.hasAttribute('data-early'), flash: f ? f.textContent.replace(/\s+/g, ' ').trim() : '', night: p.night, fw: p.fireworks }; });
+  const quiet = (page) => R(page, (c) => { c._playedAt = Date.now(); });
+  let page = await open('look=glass&page=planner&timer=0', '2026-12-31T17:20:10'); await quiet(page); await page.waitForTimeout(1200); const a = await P(page); await page.waitForTimeout(2100); const b = await P(page);
+  ok('9 pm: the banner is a clock to 9 pm that ticks each second', /^New Year in 3:39:\d\d/.test(a.ban) && /^New Year in 3:39:\d\d/.test(b.ban) && a.ban !== b.ban, { a: a.ban, b: b.ban }); await shut(page);
+  page = await open('look=glass&page=groceries&timer=0', '2026-12-31T20:44:56'); await quiet(page); await page.waitForTimeout(5600); const m = await P(page);
+  ok('9 pm: a quarter of an hour out, after bedtime, the mark says so over the page and fireworks go up', /^15 minutes to go!/.test(m.flash) && m.fw > 0 && m.night === false && /New Year in 14:5\d/.test(m.chip), m); await shut(page);
+  page = await open('look=glass&page=planner&timer=0', '2026-12-31T20:58:57'); await quiet(page); await page.waitForTimeout(8000); const e = await P(page);
+  ok('9 pm: the whole last minute is counted, as the family’s own', e.our && e.early && /^5\d ?seconds to our New Year!$/.test(e.count), e);
+  await page.clock.fastForward(42_000); await page.waitForTimeout(4200); const t = await P(page);
+  ok('9 pm: the last ten seconds fill the screen', t.our && !t.early && /^Our New Year in… ?\d$/.test(t.count) && t.fw > 0, t);
+  await page.waitForTimeout(11_000); const z = await P(page), lab = await showing(page);
+  ok('9 pm: on the hour, Happy New Year with the year in the middle, fireworks, and no sound', !z.count && /^Happy New Year! Welcome to 2027!/.test(lab) && /^Happy New Year! ?2027 has begun at our house!/.test(z.ban) && z.fw > 0 && (await tunes(page)).length === 0, { ...z, lab }); await shut(page);
+  page = await open('look=glass&page=planner&timer=0&sheet=more', '2026-12-31T20:59:30'); await page.waitForTimeout(2300); ok('9 pm: an open sheet is not covered by the count', await R(page, (c, r) => !r.querySelector('fh-party').shadowRoot.querySelector('.count'))); await shut(page); }
 
 ok('no page errors', !errs.length, errs.slice(0, 4).join(' | '));
 console.log(`\n${pass} passed, ${fails.length} failed`); if (fails.length) console.log(fails.map((f) => ' - ' + f).join('\n'));

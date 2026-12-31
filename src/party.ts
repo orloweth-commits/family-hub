@@ -68,6 +68,16 @@ export const SANTA: readonly [number, string][] = [
   [0, 'One more sleep!'], [600, 'Santa is checking his list. Twice!'], [720, 'The elves are wrapping the last presents!'], [840, 'The kangaroos are having a big drink before the trip!'], [930, 'Santa is polishing his sunglasses!'],
   [990, 'The sleigh is full. One more sleep!'], [1050, 'Bells are ringing over the sea. Can you hear them?'], [1110, 'Santa has left the North Pole!'], [1170, 'He comes when everyone is asleep. Into bed!'], [1260, 'Shhh… listen for the bells.']
 ];
+/** (0.39.18) the family's own New Year: on New Year's Eve the house counts down to 9 pm (the owner, 31 Dec) */
+export const OURS_H = 21;
+/** whole seconds to the family's New Year on New Year's Eve (0 from 9 pm on), or -1 on any other day */
+export const oursLeft = (d: Date): number => d.getMonth() === 11 && d.getDate() === 31 ? Math.max(0, Math.ceil((new Date(d.getFullYear(), 11, 31, OURS_H).getTime() - d.getTime()) / 1000)) : -1;
+/** that wait as a clock: 4:12:07, then 12:07 in the last hour */
+export const oursClock = (s: number): string => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), p = (n: number): string => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };
+/** the same wait in words, for the marks along the way: "2 hours 15 minutes", "10 minutes" */
+export const oursWords = (s: number): string => { const m = Math.round(s / 60), h = Math.floor(m / 60), r = m % 60, hs = h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', ms = r ? `${r} ${r === 1 ? 'minute' : 'minutes'}` : ''; return [hs, ms].filter(Boolean).join(' '); };
+/** the day's big words on the banner and the header's chip: on New Year's Eve the running clock to 9 pm, then the new year */
+export const festHead = (f: Fest, now: Date, short = false): string => { if (f.id !== 'nye') return short ? f.greet : f.title; const s = oursLeft(now); return s > 0 ? `New Year in ${oursClock(s)}` : 'Happy New Year!'; };
 /** the line under the big words: where Santa is, the hours or the year */
 export const festSub = (f: Fest, now: Date): string => {
   if (f.id === 'xeve') { const sa = santaAt(now); if (sa.phase !== 'pole') return sa.line; const m = now.getHours() * 60 + now.getMinutes(); return [...SANTA].reverse().find((x) => m >= x[0])![1]; }
@@ -76,6 +86,9 @@ export const festSub = (f: Fest, now: Date): string => {
   if (f.id === 'hol') { const n = 32 - now.getDate(); return `${n} sleeps until the New Year!`; }
   if (f.id === 'nyd') return `Hello, ${now.getFullYear()}!`;
   const mins = Math.ceil((new Date(now.getFullYear() + 1, 0, 1).getTime() - now.getTime()) / 60_000), h = Math.floor(mins / 60), y = now.getFullYear() + 1;
+  // (0.39.18) until 9 pm the banner is the family's countdown; for the half hour after it, their new year
+  const ours = oursLeft(now); if (ours > 0) return ours <= 600 ? 'Nearly there. Everyone to the screen!' : 'Our countdown ends at 9:00 pm. Get ready!';
+  if (ours === 0 && now.getHours() === OURS_H && now.getMinutes() < 30) return `${y} has begun at our house!`;
   // (0.39.14) once the new year has begun somewhere, the banner says where it has got to, until the last hour and a half here
   if (mins > 90) { const ya = yearAt(now); if (ya.phase === 'rolling') return ya.line; }
   return mins <= 90 ? `${mins} ${mins === 1 ? 'minute' : 'minutes'} to ${y}!` : `${mins % 60 >= 30 ? h + 1 : h} hours to ${y}!`;
@@ -83,7 +96,7 @@ export const festSub = (f: Fest, now: Date): string => {
 /** The night Santa comes, from the dark of Christmas Eve to 5 am: over the night's dimmed picture, a slow, faint snow and now and then a sleigh far off */
 export const santaNight = (d: Date): boolean => d.getMonth() === 11 && ((d.getDate() === 24 && d.getHours() >= 18) || (d.getDate() === 25 && d.getHours() < 5));
 /** New Year's Eve from 11 pm to half past midnight: the one time the layer shows over the night's dimmed picture */
-export const nearMidnight = (d: Date): boolean => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 30);
+export const nearMidnight = (d: Date): boolean => (d.getMonth() === 11 && d.getDate() === 31 && (d.getHours() === 23 || /* (0.39.18) and all evening to half past the family's own New Year at 9 pm: a child's bedtime does not send the countdown to sleep on this one night */ d.getHours() < OURS_H || (d.getHours() === OURS_H && d.getMinutes() < 30))) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 30);
 
 const art = (vb: string, inner: string, cls: string, par = 'xMidYMid slice'): TemplateResult => html`<svg class=${`fps ${cls}`} viewBox=${vb} preserveAspectRatio=${par} aria-hidden="true">${svg`${unsafeSVG(inner)}`}</svg>`;
 export const festBanner = (f: Fest): TemplateResult => art('0 0 900 120', bannerScene(f.id), 'fps-ban', 'xMaxYMid slice');
@@ -216,7 +229,7 @@ const SETTLE_MS = 10_000, CHANGE_MS = 2_500, FALLS_IN_MS = 5 * 60_000, REST_MS =
 const odds = (p: number, dt: number): boolean => Math.random() < p * dt * 30;
 
 export class FhParty extends LitElement {
-  static properties = { fest: { reflect: true }, look: { reflect: true }, calm: { type: Boolean, reflect: true }, hold: { type: Boolean }, hush: { type: Boolean }, art: { type: Boolean, reflect: true }, night: { type: Boolean }, phone: { type: Boolean, reflect: true }, dark: { type: Boolean }, _show: { state: true }, _count: { state: true } };
+  static properties = { fest: { reflect: true }, look: { reflect: true }, calm: { type: Boolean, reflect: true }, hold: { type: Boolean }, hush: { type: Boolean }, art: { type: Boolean, reflect: true }, night: { type: Boolean }, phone: { type: Boolean, reflect: true }, dark: { type: Boolean }, _show: { state: true }, _count: { state: true }, _flash: { state: true } };
   static styles = css`
     :host { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; contain: strict; }
     :host([art]) { z-index: 39; } :host([phone]) { position: fixed; }
@@ -252,13 +265,22 @@ export class FhParty extends LitElement {
     .count[data-early] { background: none; justify-content: flex-start; padding-top: 14vh; } .count[data-early] b { font-size: min(16vw, 20vh); text-shadow: 0 4px 0 #2a1570, 0 0 18px rgba(42,21,112,.9); }
     .count span { font-size: min(4.6vw, 7vh); font-weight: 800; text-shadow: 0 2px 8px #2a1570; }
     .count[data-kid] b { font-size: min(30vw, 42vh); line-height: 1; } .count .kw { font-size: min(2.6vw, 4vh); font-weight: 700; opacity: .92; } .count .kp { font-size: min(5.4vw, 8.2vh); line-height: 1.1; color: #8fe3ff; text-wrap: balance; text-align: center; max-width: 90%; margin-bottom: 2.5vh; }
+    .count[data-our] { background: radial-gradient(circle at 50% 50%, rgba(91,33,182,.86), rgba(12,6,40,.92)); } .count[data-our][data-early] { background: none; }
+    .count[data-our] b { color: #ffd23f; text-shadow: 0 6px 0 #2a1570, 0 0 40px rgba(255,210,63,.75), 0 0 110px rgba(255,93,143,.6); animation: fpbeat var(--m-5, 900ms) ease-out both, fpglow .5s ease-in-out infinite alternate; } .count[data-our] .kw { font-size: min(4.2vw, 6.4vh); font-weight: 800; color: #8fe3ff; } .count[data-our]:not([data-early]) b { font-size: min(36vw, 50vh); line-height: 1; }
+    .flash { position: absolute; left: 0; right: 0; top: 15vh; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .6vh; pointer-events: none; text-align: center; animation: fpflash calc(var(--m-5, 900ms) * 5.5) ease both; }
+    .flash b { font-family: var(--font-display, sans-serif); font-size: min(6.4vw, 11vh); line-height: 1; font-weight: 800; color: #ffd23f; text-shadow: 0 4px 0 #2a1570, 0 0 22px rgba(42,21,112,.95), 0 0 60px rgba(255,93,143,.6); } .flash span { font-size: min(2.6vw, 4.4vh); font-weight: 800; color: #fff; text-shadow: 0 2px 8px #2a1570, 0 0 14px rgba(42,21,112,.9); }
+    :host([phone]) .flash b { font-size: 11vw; } :host([phone]) .flash span { font-size: 5vw; }
+    @keyframes fpflash { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 9% { opacity: 1; transform: scale(1.12) rotate(2deg); } 15% { transform: scale(1) rotate(0); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+    @keyframes fpglow { to { filter: brightness(1.25) hue-rotate(-18deg); } }
     @keyframes fpbeat { from { transform: scale(calc(1 + .35 * var(--m-d, 1))); opacity: .3; } }
-    @media (prefers-reduced-motion: reduce) { .l, .sub, .count b { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .l, .sub, .count b, .flash { animation: none; } }
   `;
   fest: FestId = 'xmas'; look = 'glass'; calm = false; hold = false; art = false; night = false; hush = false; phone = false; dark = false;
   private _show: { words: string; sub: string; closing: boolean } | null = null;
   /** seconds to midnight in the last minute of the year, else null */
   private _count: number | null = null;
+  /** (0.39.18) the count is the family's own, to 9 pm; a mark on the way there ("10 minutes to go!") shown for a few seconds; the last reading of the wait */
+  private _our = false; private _flash: string | null = null; private _flashT = 0; private _oursWas = -1;
   private _raf = 0; private _last = 0; private _g: CanvasRenderingContext2D | null = null; private _w = 0; private _h = 0; private _dpr = 1; private _k = 1;
   private _sprites: { fall: HTMLCanvasElement[]; bits: HTMLCanvasElement[]; gifts: HTMLCanvasElement[] } | null = null; private _key = '';
   private _pieces: Piece[] = []; private _dots: Dot[] = []; private _shells: Shell[] = []; private _ride: Ride | null = null; private _guest: Guest | null = null; private _nextGuest = 0; private _nextRide = 0; private _dustAt = 0; private _nextShell = 0; private _showT = 0; private _shutT = 0; private _countT = 0; private _burstAt = 0;
@@ -285,7 +307,7 @@ export class FhParty extends LitElement {
   get showing(): boolean { return !!this._show && !this._show.closing; }
 
   connectedCallback(): void { super.connectedCallback(); this._falls = 0; this._fallUntil = 0; this._fallAt = []; this._settle = performance.now() + SETTLE_MS; this._gaps.fill(0); this._gapBad = 0; if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); }
-  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._raf); this._raf = 0; clearInterval(this._countT); clearTimeout(this._showT); clearTimeout(this._shutT); if (this._show) stopTune(); this._show = null; document.removeEventListener('visibilitychange', this._vis); }
+  disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._raf); this._raf = 0; clearInterval(this._countT); clearTimeout(this._flashT); clearTimeout(this._showT); clearTimeout(this._shutT); if (this._show) stopTune(); this._show = null; document.removeEventListener('visibilitychange', this._vis); }
   private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else { this._calm(SETTLE_MS); this._go(); } };
   /** for this long, a late frame is no sign of a slow screen: something has just come up or gone */
   private _calm(ms: number): void { this._settle = Math.max(this._settle, performance.now() + ms); this._gaps.fill(0); this._gapBad = 0; }
@@ -378,12 +400,36 @@ export class FhParty extends LitElement {
     const d = new Date(), left = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() === 59 ? 60 - d.getSeconds() : null;
     // (0.39.14) a children's countdown on New Year's Eve: the last ten seconds before the new year reaches a place whose midnight is on the hour in the early evening here (from Perth: the first place on Earth at 6, New Zealand at 7, eastern Australia at 9)
     let kid: number | null = null;
-    if (left === null && this.fest === 'nye' && !this._still && d.getMinutes() === 59 && d.getSeconds() >= 50 && d.getHours() >= KID_FROM_H - 1 && d.getHours() < KID_TO_H) { const b = yearAt(new Date(d.getTime() + 11_000)); if (b.count > yearAt(d).count) { kid = 60 - d.getSeconds(); this._kidWhere = b.latest; this._kidYear = b.year; this._kidAt = performance.now(); } }
-    const show = this.hold ? null : (left ?? kid); this._kid = show !== null && left === null;
+    // (0.39.18) the family's own New Year at 9 pm: its whole last minute is counted, and it takes the place of the short count for the places whose midnight that is
+    const ours = this.fest === 'nye' ? oursLeft(d) : -1, was = this._oursWas; this._oursWas = ours; this._our = left === null && ours > 0 && ours <= 60;
+    if (this._our) { kid = ours; this._kidAt = performance.now(); }
+    if (ours > 0 && was > ours && !this.hold && !this.night) this._oursMark(was, ours);
+    if (ours === 0 && was > 0 && was <= 5) this._oursTurn(d.getFullYear() + 1);
+    if (left === null && !this._our && this.fest === 'nye' && !this._still && d.getMinutes() === 59 && d.getSeconds() >= 50 && d.getHours() >= KID_FROM_H - 1 && d.getHours() < KID_TO_H) { const b = yearAt(new Date(d.getTime() + 11_000)); if (b.count > yearAt(d).count) { kid = 60 - d.getSeconds(); this._kidWhere = b.latest; this._kidYear = b.year; this._kidAt = performance.now(); } }
+    const show = this.hold ? null : (left ?? kid); this._kid = show !== null && left === null && !this._our;
     if (this._show && this._globe) this.requestUpdate();
     if (this.fest === 'nye' || this.fest === 'nyd') { const n = yearAt(d).count; if (this._turned >= 0 && n > this._turned && !this.hold && !this._still && !this.night) { const big = performance.now() - this._kidAt < 4000; if (!this._show) { this._cannons(big ? 1.8 : 1.2); this._volley(big ? 7 : this.phone ? 2 : 4); } if (this.art || big) this._interlude(true); } this._turned = n; } else this._turned = -1;
     if (show !== this._count) { const was = this._count; this._count = show; if (show !== null && this._show) this.shut(); if (was !== null && left === null && d.getMonth() === 0) this.dispatchEvent(new CustomEvent('midnight')); }
     this._go();
+  }
+
+  /** (0.39.18) the marks on the way to 9 pm: every quarter of an hour, then each of the last ten minutes, a few words and some fireworks; through the last minute the sky fills, and each of the last ten seconds fires the cannons */
+  private _oursMark(was: number, now: number): void {
+    const crossed = (step: number): boolean => Math.ceil(was / step) !== Math.ceil(now / step), still = this._still;
+    if (now > 60 && !this._show && ((now <= 600 && crossed(60)) || crossed(900))) { this._say(`${oursWords(now)} to go!`, now <= 600 ? 'Our New Year is nearly here!' : 'Our New Year is at 9:00 pm'); if (!still) { this._volley(this.phone ? 2 : now <= 600 ? 5 : 3); if (now <= 600) this._cannons(0.7); } }
+    if (still) return;
+    if (now <= 60 && now > 10 && now % 2 === 0) this._launch(rnd(0.7, 1.1));
+    if (now <= 10) { this._cannons(0.5); this._launch(rnd(0.9, 1.2)); }
+  }
+  private _say(words: string, sub: string): void { clearTimeout(this._flashT); this._flash = `${words}|${sub}`; this._flashT = window.setTimeout(() => { this._flash = null; }, 5_000); this._go(); }
+  /** 9 pm: the family's New Year. The year in sparklers at the centre, the cannons, and a minute of fireworks; silent, like everything that starts by itself */
+  private _oursTurn(year: number): void {
+    if (this.hold) return; clearTimeout(this._flashT); this._flash = null;
+    if (this._show) this.shut();
+    this._count = null; this._world = false; this.show('Happy New Year!', `Welcome to ${year}!`, '', 'midnight', true);
+    if (this._still) return;
+    this._cannons(3); this._volley(this.phone ? 6 : 16);
+    for (let i = 1; i <= 14; i++) window.setTimeout(() => { if (this.hold || !this.isConnected) return; this._volley(this.phone ? 3 : 7); if (i % 2) this._cannons(1.4); }, i * 4_200);
   }
 
   /* ---------------- drawing ---------------- */
@@ -732,8 +778,9 @@ export class FhParty extends LitElement {
       ${s ? html`<div class="show" ?data-closing=${s.closing} ?data-globe=${globe} ?data-fin=${globe && !sa} ?data-auto=${this._auto} role="status" aria-label=${`${s.words} ${sa ? `${sa.line} ${sa.sub}` : s.sub}`} style=${run} @pointerdown=${(e: PointerEvent) => { e.stopPropagation(); if (!this._showTap(e)) this.shut(); }} @click=${(e: Event) => e.stopPropagation()}>
         <p class="big" ?data-long=${s.words.length > 16} aria-hidden="true">${s.words.split(' ').map((w) => html`<span class="w">${[...w].map((l) => { const n = i++; return html`<span class="l" style=${`--i:${n};--c:${c[n % c.length]};${run}`}>${l}</span>`; })}</span>`)}</p>
         ${sa ? html`<span class="where" aria-hidden="true" style=${run}><b>${sa.line}</b><span>${sa.sub}</span></span>` : globe ? html`<span class="where" aria-hidden="true" style=${run}><b>${s.sub}</b></span>` : html`<span class="sub" ?data-long=${s.sub.length > 30} aria-hidden="true" style=${run}>${s.sub}</span>`}<span class="hint" aria-hidden="true">${sa ? 'Spin the globe, or tap outside it to go back' : globe ? 'Touch it! Tap outside to go back' : 'Tap to go back'}</span></div>` : nothing}
-      ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} ?data-kid=${this._kid} aria-hidden="true">${this._kid ? html`<span class="kw">${this._kidYear} is about to reach</span><span class="kp">${this._kidWhere}</span>` : nothing}${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>seconds to go!</span>` : nothing}</div>` : nothing}`;
+      ${this._flash && this._count === null && !s ? html`<div class="flash" aria-hidden="true" style=${run}><b>${this._flash.split('|')[0]}</b><span>${this._flash.split('|')[1]}</span></div>` : nothing}
+      ${this._count !== null ? html`<div class="count" ?data-early=${this._count > 10} ?data-kid=${this._kid} ?data-our=${this._our} aria-hidden="true">${this._our && this._count <= 10 ? html`<span class="kw">Our New Year in…</span>` : nothing}${this._kid ? html`<span class="kw">${this._kidYear} is about to reach</span><span class="kp">${this._kidWhere}</span>` : nothing}${keyed(this._count, html`<b style=${run}>${this._count}</b>`)}${this._count > 10 ? html`<span>${this._our ? 'seconds to our New Year!' : 'seconds to go!'}</span>` : nothing}</div>` : nothing}`;
   }
 }
 if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
-try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, yearAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id, NYGLOBE.id] }; } catch { /* no window */ }
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, festHead, oursLeft, oursClock, oursWords, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, yearAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id, NYGLOBE.id] }; } catch { /* no window */ }
