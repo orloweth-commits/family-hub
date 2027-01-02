@@ -33,7 +33,7 @@ import { calWords, privateWords } from './digest';
 
 export const NIGHTLY_ID = 'family_hub_nightly_art';
 export const NIGHTLY_ENTITY_HINT = /family hub.*art/i;
-/** The likeness check (0.38.44, Oliver 30 Nov: "Is there a better model or better checking system to ensure the boys faces remain true to our reference?").
+/** The likeness check (0.38.44, the owner 30 Nov: "Is there a better model or better checking system to ensure the boys faces remain true to our reference?").
  *  Each picture is asked, boy by boy, whether his face is clearly the boy in his portrait (ai_task.evaluate, a probability). Measured on the real system:
  *  a boy against his own portrait in another style 0.88 to 0.92, against a brother 0.01 to 0.03; one-boy pictures 0.83 to 0.90, group pictures as low
  *  as 0.07. A boy under the bar has his face repainted from his portrait (a "face pass", everything else kept), at most twice; a picture that still
@@ -73,8 +73,8 @@ export const CHRISTMAS_SCENES = [
   'a Christmas feast on a very long table in a sunny garden', 'catching falling stars in jars to light the tree', 'a rocket sleigh past planets hung like baubles', 'a cosy reading nook inside a hollow Christmas tree'
 ];
 /** Every look is one illustrated style; a look only changes its colours and light. (14 Nov 2026: a flat cartoon, after polished half-real pictures sat in
- *  the uncanny valley; 29 Nov, Oliver: "SLIGHTLY less anime and more realistic"; 30 Nov: the boys' portraits are painted from photos in a clean storybook
- *  style, chosen by Oliver, and the pictures follow it.) */
+ *  the uncanny valley; 29 Nov, the owner: "SLIGHTLY less anime and more realistic"; 30 Nov: the boys' portraits are painted from photos in a clean storybook
+ *  style, chosen by the owner, and the pictures follow it.) */
 const CARTOON = 'a clean modern storybook illustration: crisp simple shapes, smooth soft-shaded colour, fine clean outlines, natural proportions and natural-sized eyes; clearly an illustration, not anime, never photographic and never a 3D render, the same style as the boys’ portraits';
 const STYLES: Record<string, string> = {
   house: `${CARTOON}, in bright, warm colours`,

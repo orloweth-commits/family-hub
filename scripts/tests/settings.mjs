@@ -438,7 +438,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   ok('once something changes Save is whole again (142)', o[0] === false && o[1] === 1, o);
   await page.close(); }
 
-// 24. the style studio waits for the day's jobs, one rule for every child (0.38.31, Oliver's bug of 23 Nov: it had followed each child's
+// 24. the style studio waits for the day's jobs, one rule for every child (0.38.31, the owner's bug of 23 Nov: it had followed each child's
 // "One job at a time", so the eldest's opened with jobs left and his brother's did not). Settings, Rewards has the one switch
 { let page = await open('look=glass&sheet=settings&pane=rewards'); const sw = S(page).getByRole('switch', { name: 'Style studio opens once the day’s jobs are done' });
   ok('Settings, Rewards: the studio switch is there, on by default, for every child', (await sw.count()) === 1 && (await sw.getAttribute('aria-checked')) === 'true' && (await S(page).locator('[data-card="studio"]').innerText()).includes('the same for every child'));

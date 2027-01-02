@@ -251,7 +251,7 @@ export const deskView = (c: Ctx): TemplateResult => {
       <div class="dplay">
         <div class="jog" role="slider" tabindex="0" aria-label="Jog wheel. Turn it to move through the song; past the end it skips to the next." aria-valuemin="0" aria-valuemax=${Math.round(j.len)} aria-valuenow=${Math.round(j.at)} aria-valuetext=${j.says}
           ?data-held=${j.turn !== null} @pointerdown=${jogDown} @keydown=${jogKey}><i class="jring" style="transform:rotate(${spin.toFixed(1)}deg)"><i></i></i><b>${j.read}</b></div>
-        ${/* the four moment pads stand beside the House, and only there (Oliver, 15 Nov), so they are always in one place */ nothing}
+        ${/* the four moment pads stand beside the House, and only there (the owner, 15 Nov), so they are always in one place */ nothing}
       </div>
     </div>
     <div class="dstrips">${c.rooms.map(strip)}
@@ -299,7 +299,7 @@ export const crateView = (c: Ctx): TemplateResult => {
         <div class="tplat"><button class="cdisc tap" ?data-playing=${c.now.playing} style=${c.now.art ? `--art:url(${c.now.art})` : ''} aria-label=${c.now.playing ? 'Pause' : 'Play'} @click=${() => c.playPause()}></button>
           <i class="tarm" aria-hidden="true" style="--arm:${c.now.lead ? (12 + 18 * c.now.frac).toFixed(1) : 0}deg"><i></i></i><i class="tpivot" aria-hidden="true"></i></div>
         <span class="ttitle"><b>${c.now.title}</b><span>${c.now.artist || (c.now.lead ? '' : 'Drop a record here')}</span></span>
-        ${on.map((_, i) => html`<i class="jack" aria-hidden="true" style="top:${(jackY(i) / 78) * 100}%"></i>`)}
+        ${on.map((_, i) => html`<i class="plugdot" aria-hidden="true" style="top:${(jackY(i) / 78) * 100}%"></i>`)}
       </div>
       <div class="tkeys"><button class="tkey tap" aria-label="Previous" @click=${() => c.prev()}>${solid('prev', 28)}</button>
         <button class="tkey go tap" data-go aria-label=${c.now.playing ? 'Pause' : 'Play'} @click=${() => c.playPause()}>${solid(c.now.playing ? 'pause' : 'play', 30)}</button>
@@ -682,7 +682,7 @@ export const viewsCss = css`
   .tarm i { position: absolute; left: calc(var(--P) * -.048); top: calc(var(--P) * .56); width: calc(var(--P) * .096); height: calc(var(--P) * .13); border-radius: 5px; background: #26272b; box-shadow: 2px 3px 4px rgba(0,0,0,.3); }
   .ttitle { max-width: 100%; display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; }
   .ttitle b { max-width: 100%; font-size: clamp(15px, 5.4cqh, 22px); font-weight: var(--w-heavy, 800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ttitle span { max-width: 100%; min-height: 1.2em; font-size: var(--fs-2); color: var(--ink2); font-weight: var(--w-semi, 600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .jack { position: absolute; right: -9px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--stream, var(--primary)); box-shadow: 0 0 0 3px var(--chip-strong); z-index: 2; }
+  .plugdot { position: absolute; right: -9px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--stream, var(--primary)); box-shadow: 0 0 0 3px var(--chip-strong); z-index: 2; }
   .tkeys { flex: 0 0 clamp(56px, 17cqh, 76px); display: flex; gap: 8px; }
   .tkey { flex: 1 1 0; border-radius: 20px; background: var(--chip-strong); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); margin-bottom: 6px; transition: transform var(--mt-1, 80ms), box-shadow var(--m-1, 80ms); }
   .tkey.go { flex-grow: 1.3; background: var(--primary); color: var(--on-primary); }
@@ -712,7 +712,7 @@ export const viewsCss = css`
   :host([data-phone]) .tdeck { position: relative; left: auto; width: auto; height: 400px; gap: 12px; }
   :host([data-phone]) .tkeys { flex-basis: 64px; } :host([data-phone]) .ttitle b { font-size: var(--fs-4); }
   :host([data-phone]) .cab { position: relative; top: auto; width: auto; height: 64px; transform: none; padding: 0 52px 0 8px; }
-  :host([data-phone]) .sock { left: auto; right: 6px; } :host([data-phone]) .wires, :host([data-phone]) .jack { display: none; }
+  :host([data-phone]) .sock { left: auto; right: 6px; } :host([data-phone]) .wires, :host([data-phone]) .plugdot { display: none; }
 
   /* ---- scene ---- */
   .vscene { flex: 1; min-height: 250px; position: relative; border-radius: 22px; overflow: hidden; user-select: none; -webkit-user-select: none; container-type: size; --sq: .3; --k: .9; --cy: .4; --uh: 1.25; /* one orbit unit: a slice of the height, or less when the scene is narrow, so the orbits use the width */ --u: min(1.25cqh, .56cqw); /* a room's width, and the strip along the bottom the shelf stands on */ --aw: clamp(112px, 30cqh, 164px); --shelf-h: 88px; }

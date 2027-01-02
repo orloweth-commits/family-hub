@@ -114,7 +114,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.25';
+const VERSION = '0.39.26';
 /** locked to the screensaver: how long "Tap here to open it" shows after a touch */
 const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);
@@ -857,7 +857,7 @@ export class FamilyHubCard extends LitElement {
     if ((pe.pointerType !== 'touch' && pe.pointerType !== 'pen') || Date.now() >= this._settleUntil) return false;
     return !pe.composedPath().some((n) => n instanceof Element && n.matches('.alarm, .alarm *, .sosbtn, canvas, input, textarea, [contenteditable], .keys, .kb, .tray, .drum'));
   }
-  /** (28 Nov, Oliver on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
+  /** (28 Nov, the owner on the Planar: "things happening when the screen is touched") every touch blooms where the finger is, in the look's own hand;
    *  softer where it lands on nothing, so the touch still shows it was felt. Not where a finger draws or types, nor with a mouse. A dock place hops. */
   private _touchFx(ev?: Event): void {
     const pe = ev as PointerEvent | undefined;
@@ -952,7 +952,7 @@ export class FamilyHubCard extends LitElement {
     const pic = items[Math.floor(Math.random() * items.length)];
     try { pic.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-9deg) translateY(-2px)', offset: 0.2 }, { transform: 'rotate(7deg)', offset: 0.45 }, { transform: 'rotate(-4deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out', composite: 'add' }); } catch { /* still */ }
   }
-  /** (2 Dec, Oliver: "return the screen to the main planner view after 30 seconds of inactivity unless already in screensaver mode")
+  /** (2 Dec, the owner: "return the screen to the main planner view after 30 seconds of inactivity unless already in screensaver mode")
    *  (4 Dec) while music plays on one of the `music_home` speakers (the kitchen's and the lounge room's on the live card), home is the Music page,
    *  reached after `music_home_seconds` (15) untouched; music anywhere else changes nothing.
    *  Looked at every second. After `idle_seconds` (30 by default) untouched, the panel goes back to the planner's week on today (the morning
@@ -978,7 +978,7 @@ export class FamilyHubCard extends LitElement {
     if (idle <= 0) return;
     // (batch 16) left untouched the plain wait, the screen counts as gone home even when it is already on its home page
     if (idleFor > idle) releaseNotes();
-    // (3 Dec, Oliver: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
+    // (3 Dec, the owner: "the screen should default back to the music screen whenever music is playing instead of the planner screen")
     // while any of the Music page's speakers plays, home is the Music page; once it stops, the panel waits 30 s more, then the planner
     // (batch 29, R-042; question 4a's default) on a school morning, while the window is open, home is the morning board whatever is
     // playing: music in the kitchen does not take the wall away from the one screen the morning is run from. Music keeps its 15 s at every
@@ -990,7 +990,7 @@ export class FamilyHubCard extends LitElement {
     // (W1, R-016) a panel already on its home page has gone home once the plain wait has passed untouched (three minutes while something holds it)
     if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) { if (idleFor > (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) this._homeLock(); return; }
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
-    // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
+    // (4 Dec, the owner: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
     // (R-006) the page is never changed under an open sheet before the plain wait: More keeps its 30 s even while music plays; House info keeps three minutes
     const wait = music && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : music ? Math.max(idle, (this._config?.music_home_seconds ?? 15) * 1000) : idle;
     if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
@@ -1696,7 +1696,7 @@ export class FamilyHubCard extends LitElement {
     return isSchoolDay(d, c.school_terms, c.public_holidays) && inWindow(d, m.start ?? '06:30', m.end ?? '08:45');
   }
   /**
-   * The school morning: no screensaver and no Ask, so the morning board is what the kitchen sees (0.38.26). Since 0.38.30 (Oliver's answer
+   * The school morning: no screensaver and no Ask, so the morning board is what the kitchen sees (0.38.26). Since 0.38.30 (the owner's answer
    * to question 35) it lasts the whole morning window, to the board's end (8:30 on the live config), not only to the last child's leaving time.
    */
   private _morningHold(d = new Date()): boolean {
@@ -2611,7 +2611,7 @@ export class FamilyHubCard extends LitElement {
     return html`<div class="capsule" aria-live="polite">${go ?? nothing}${chips}${this._festChip()}</div>`;
   }
   /**
-   * (3 Dec, Oliver: "If it's the morning, the 'time until we leave' graphic should be visible somewhere on every screen") on a school
+   * (3 Dec, the owner: "If it's the morning, the 'time until we leave' graphic should be visible somewhere on every screen") on a school
    * morning, every page but the morning board (which has the big one) carries the same leaving clock, small, first in the header's row:
    * the look's own timer face emptying towards the next time anyone leaves, the minutes, and the time. A tap opens the morning board.
    * It goes five minutes after the last child has left.
@@ -3050,7 +3050,7 @@ export class FamilyHubCard extends LitElement {
       <section class="glass sheet scrolly" tabindex="-1" role="dialog" aria-modal="true" aria-label=${{ own: 'No PIN on this screen', rest: 'Lock the screen', dinner: 'Dinners this week', noticed: 'Leave a note', waiting: 'Waiting for a parent', more: 'More', wall: 'The wall panel', themes: 'Pick a look', kidprefs: 'Settings', meds: 'Medicine', timer: 'Kitchen timer', sitter: 'House info', event: this._evOpen ? `${this._evOpen.ev.title}, details` : 'Event' }[s] ?? 'Panel'}
         data-sheet=${s} data-w=${s === 'themes' || s === 'sitter' ? 'l' : s === 'timer' || s === 'event' || s === 'more' || s === 'wall' || s === 'own' ? 's' : 'm'} @scroll=${scrollCue}>${body}</section></div>`;
   }
-  /* (29 Nov, Oliver: "a hidden way for me to shut down the app and revert to windows") on the wall panel only: hold the clock for 5 s, then the PIN.
+  /* (29 Nov, the owner: "a hidden way for me to shut down the app and revert to windows") on the wall panel only: hold the clock for 5 s, then the PIN.
      Nothing shows while it is held, so a child cannot find it by watching; a press shorter than 5 s, or one that moves, does nothing. */
   private _wallHoldT?: number; private _wallAt?: { x: number; y: number };
   private _wallDown(e: PointerEvent): void {

@@ -1,4 +1,4 @@
-// "Will across the whole app" (0.33.3) and Oliver's decisions of 14 Nov: one house voice for everything said aloud, with a
+// "Will across the whole app" (0.33.3) and the owner's decisions of 14 Nov: one house voice for everything said aloud, with a
 // daily allowance and a fallback each time; ready messages and the dinner call played from recordings; a child's page animated
 // unless calm is chosen; bin night named for the night the bins go out.
 // Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4835] node scripts/tests/voice.mjs
@@ -128,7 +128,7 @@ const dinner = async (qs) => { const page = await open(qs); await page.evaluate(
   ok('a voice setting that cannot work is refused in words; a good one is accepted', bad.slice(0, 4).every((m) => /^Family Hub: voice/.test(m)) && bad[4] === '', bad);
   await page.context().close(); }
 
-// 6. a child's page is animated unless calm is chosen (Oliver, 14 Nov)
+// 6. a child's page is animated unless calm is chosen (the owner, 14 Nov)
 for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=kid&kid=0`); const kid = K(page);
   ok(`${look}: a child’s page starts animated, not calm`, await C(page).evaluate((c) => !c.shadowRoot.querySelector('.fh').hasAttribute('data-calm')));
   await kid.locator('.job.row', { hasText: 'Unpack the dishwasher' }).click(); await page.waitForTimeout(120);

@@ -34,7 +34,7 @@ const st = (page) => page.evaluate(() => ({ said: window.__said, played: window.
   const s = await st(page);
   ok('with no voice set, the screen reads the answer itself, as before', (await calls(page, 'tts_get_url')).length === 0 && s.said.length === 1 && s.played.length === 0, s);
   await page.context().close(); }
-// 0.38.28 (Oliver's bug, 22 Nov): Ask with no voice of its own speaks in the house voice as chosen in Settings (voice.voices and voice.use),
+// 0.38.28 (the owner's bug, 22 Nov): Ask with no voice of its own speaks in the house voice as chosen in Settings (voice.voices and voice.use),
 // never with no voice id at all (ElevenLabs then uses its own default, an American voice). The live config has no voice.voice.
 { const page = await open('look=glass&page=planner&voice=1&voices=Robin', { tts: false });
   await CH(page).locator('.starter').first().click(); await page.waitForTimeout(1800);
