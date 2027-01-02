@@ -155,7 +155,7 @@ const hass = {
     // voice pipeline, neither able to control the house unless &control=typed or &control=spoken
     ...['fh_add_points', 'fh_timer_add', 'dinner', 'fh_announce'].filter((n) => !(q.get('noscript') ?? '').split(',').includes(n)).map((n) => st(`script.${n}`, 'off')),
     st('conversation.demo_chat', 'unknown', { friendly_name: 'Demo chat', supported_features: q.get('control') === 'typed' ? 1 : 0 }), st('conversation.demo', 'unknown', { friendly_name: 'Demo voice helper', supported_features: q.get('control') === 'spoken' ? 1 : 0 }),
-    ...(q.get('meds') === 'missing' ? [] : ['riley_am', 'charlie_am'].flatMap((id) => { const never = q.get('meds') === 'new', d = new Date(); d.setHours(0, 0, 0, 0); const ts = never ? d.getTime() / 1000 : d.getTime() / 1000 - 17 * 3600; return [st(`input_datetime.fh_med_${id}`, 'x', { timestamp: ts }), st(`input_text.fh_med_${id}_by`, never ? 'unknown' : 'Sam')]; })),
+    ...(q.get('meds') === 'missing' ? [] : ['riley_am', 'charlie_am'].flatMap((id) => { const never = q.get('meds') === 'new', d = new Date(); d.setHours(0, 0, 0, 0); const ts = never ? d.getTime() / 1000 : d.getTime() / 1000 - 17 * 3600; (window.__med0 ||= {})[`input_datetime.fh_med_${id}`] = ts; window.__med0[`input_text.fh_med_${id}_by`] = never ? 'unknown' : 'Sam'; return [st(`input_datetime.fh_med_${id}`, 'x', { timestamp: ts }), st(`input_text.fh_med_${id}_by`, never ? 'unknown' : 'Sam')]; })),
     st('person.alex', 'home'), st('person.sam', 'not_home'),
     st('media_player.lounge', 'playing', { friendly_name: 'Lounge', media_title: 'ABC Jazz', media_artist: 'Radio' }),
     (q.get('timer') === '0' || q.get('art') || q.get('idle')) ? st('timer.kitchen', 'idle') : st('timer.kitchen', 'active', { finishes_at: new Date(Date.now() + (6*60+12)*1000).toISOString() }),
@@ -258,6 +258,19 @@ const hass = {
   callWS: async (msg) => {
     if (msg.type === 'todo/item/list') { if ((window.__listFail ?? []).includes(msg.entity_id)) throw new Error('list not reachable'); return { items: store[msg.entity_id] ?? [] }; } // (window.__listFail = ['todo.x']: that list cannot be read; window.__calFail = 'all': no calendar can)
     // the jar as it stood at midnight: &jarbase=<n> (default three fewer than now), &jarbase=none for a Home Assistant without history
+    // (W5) a daily medicine's history: &medhist=<days the history reaches>:<days ago it was recorded, with x for "then taken back">, as in
+    // &medhist=12:1,3,4x,9 (default: reaches two weeks, nothing recorded but what the helper says); &medhist=none is a Home Assistant without history
+    if (msg.type === 'history/history_during_period' && msg.entity_ids.some((id) => /^input_(datetime|text)\.fh_med_/.test(id))) { if (q.get('medhist') === 'none') throw new Error('unknown_command');
+      const [cover, list] = (q.get('medhist') ?? '14:').split(':'), t0 = Math.max(new Date(msg.start_time).getTime(), Date.now() - Number(cover || 14) * 86400000) / 1000;
+      const at = (d) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(6, 50, 0, 0); return x.getTime() / 1000; }, p2 = (n) => String(n).padStart(2, '0');
+      const fmt = (ts) => { const x = new Date(ts * 1000); return `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())} ${p2(x.getHours())}:${p2(x.getMinutes())}:${p2(x.getSeconds())}`; };
+      const days = (list || '').split(',').filter(Boolean).map((d) => ({ t: at(parseInt(d, 10)), back: d.endsWith('x') })).sort((a, b) => a.t - b.t);
+      (window.__calls ||= []).push('ws.history ' + msg.entity_ids.join(','));
+      return Object.fromEntries(msg.entity_ids.map((id) => { if (id.startsWith('input_text.')) return [id, [{ s: window.__med0?.[id] ?? 'Sam', lu: t0 }]];
+        const init = window.__med0?.[id] ?? t0 - 40 * 86400, before = [init, ...days.filter((d) => !d.back).map((d) => d.t)].filter((t) => t < t0), first = before.length ? Math.max(...before) : t0 - 40 * 86400;
+        let last = first; const rows = [{ s: fmt(first), a: { timestamp: first }, lu: t0 }];
+        for (const d of days.filter((x) => x.t >= t0)) { rows.push({ s: fmt(d.t), lu: d.t }); if (d.back) rows.push({ s: fmt(last), lu: d.t + 600 }); else last = d.t; }
+        return [id, rows]; })); }
     if (msg.type === 'history/history_during_period') { if (q.get('jarbase') === 'none') throw new Error('unknown_command'); return Object.fromEntries(msg.entity_ids.map((id) => [id, [{ s: String(q.get('jarbase') ?? 81), lu: Date.now() / 1000 }]])); }
     if (msg.type === 'calendar/event/create') { (window.__calls ||= []).push('ws.calendar/event/create ' + JSON.stringify(msg)); if (window.__evFail === 'create') throw new Error('no'); const v = msg.event, d = (x) => /^\d{4}-\d\d-\d\d$/.test(x) ? { date: x } : { dateTime: new Date(x).toISOString() }; (CAL[msg.entity_id] ??= []).push({ uid: `new-${Date.now()}`, summary: v.summary, location: v.location, description: v.description, rrule: v.rrule, recurrence_id: v.rrule ? v.dtstart : undefined, start: d(v.dtstart), end: d(v.dtend) }); return null; }
     if (msg.type === 'calendar/event/delete') { (window.__calls ||= []).push('ws.calendar/event/delete ' + JSON.stringify(msg)); if (window.__evFail === 'delete' || window.__evFail === true) throw new Error('no'); const l = CAL[msg.entity_id] ?? []; CAL[msg.entity_id] = l.filter((e) => !(e.uid === msg.uid && (!msg.recurrence_id || e.recurrence_id === msg.recurrence_id))); return null; }

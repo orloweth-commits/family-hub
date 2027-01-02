@@ -499,3 +499,17 @@ export const flip = (root: ParentNode, sel: string, before: Map<string, DOMRect>
     e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: m.ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 };
+
+/** (W5, R-008) How often a daily medicine was recorded, from its date-and-time helper's history (oldest first; `s` is the stamp as Home
+ *  Assistant writes it, `lu` when it changed, in seconds). The days counted are the whole days before today that the history reaches,
+ *  at most `span`. A day counts when the last change made that day left a stamp of that same day: a record taken back does not count,
+ *  and a helper never set (midnight) is not a record. */
+export const medDays = (rows: { s?: string; lu?: number }[], now: Date, span = 12): { on: number; of: number } => {
+  const key = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const first = rows[0]?.lu; if (!rows.length || !first) return { on: 0, of: 0 };
+  const rec = new Map<string, boolean>();
+  for (const r of rows) { if (!r.lu) continue; const day = key(new Date(r.lu * 1000)), st = r.s ?? ''; rec.set(day, st.slice(0, 10) === day && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(st) && !st.endsWith(' 00:00:00')); }
+  let on = 0, of = 0;
+  for (let n = 1; n <= span; n++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n); if (d.getTime() / 1000 < first - 1) break; of++; if (rec.get(key(d))) on++; }
+  return { on, of };
+};
