@@ -11,9 +11,12 @@ const srv = http.createServer((req, res) => { const u = new URL(req.url, 'http:/
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const errs = []; let pass = 0; const fails = [];
 const ok = (name, cond, got = '') => { if (cond) pass++; else fails.push(name); console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${got !== '' ? `  [${typeof got === 'string' ? got : JSON.stringify(got)}]` : ''}`); };
-const open = async (qs, at, { w = 1920, h = 1080, reduce = false, init } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: reduce ? 'reduce' : 'no-preference' }); const page = await ctx.newPage();
-  page.on('pageerror', (e) => errs.push(`${qs}: ${e}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); }); if (init) await page.addInitScript(init);
-  await page.clock.install({ time: new Date(`${at}+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(700); return page; };
+const open = async (qs, at, { w = 1920, h = 1080, reduce = false, init, acts = true, before } = {}) => { const ctx = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Australia/Perth', locale: 'en-AU', reducedMotion: reduce ? 'reduce' : 'no-preference' }); const page = await ctx.newPage();
+  page.on('pageerror', (e) => errs.push(`${qs}: ${e}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); }); if (init) await page.addInitScript(init); if (before) await before(page);
+  await page.clock.install({ time: new Date(`${at}+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true');
+  // (0.39.25) the animations are a file of their own, fetched when the celebration comes up: a page in season waits for it before it is looked at
+  if (acts) await page.waitForFunction(() => !document.querySelector('family-hub-card')?.shadowRoot?.querySelector('fh-party') || window.fhParty?.actsReady?.() === true, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(700); return page; };
 const R = (page, f, a) => page.evaluate(`(${f})(document.querySelector('family-hub-card'), document.querySelector('family-hub-card').shadowRoot, ${JSON.stringify(a ?? null)})`);
 const shut = (page) => page.context().close();
 const tunes = (page) => page.evaluate(() => window.__fhSounds.filter((x) => x.s.startsWith('party:')).map((x) => ({ s: x.s, level: x.level, why: x.why ?? '' })));
@@ -326,6 +329,31 @@ for (const [w, h] of [[1920, 1080], [1180, 820], [390, 844]]) for (const at of [
   await page.waitForTimeout(11_000); const z = await P(page), lab = await showing(page);
   ok('9 pm: on the hour, Happy New Year with the year in the middle, fireworks, and no sound', !z.count && /^Happy New Year! Welcome to 2027!/.test(lab) && /^Happy New Year! ?2027 has begun at our house!/.test(z.ban) && z.fw > 0 && (await tunes(page)).length === 0, { ...z, lab }); await shut(page);
   page = await open('look=glass&page=planner&timer=0&sheet=more', '2026-12-31T20:59:30'); await page.waitForTimeout(2300); ok('9 pm: an open sheet is not covered by the count', await R(page, (c, r) => !r.querySelector('fh-party').shadowRoot.querySelector('.count'))); await shut(page); }
+
+// ---- batch acts (the owner, 31 Dec): the animations are a file of their own, fetched only from 24 December to 1 January ----
+let page0 = [];
+{ const FILE = /family-hub-acts\.js(\?|$)/, asked = (page) => { const seen = []; page.on('request', (q) => { if (FILE.test(q.url())) seen.push(q.url()); }); return seen; };
+  const whole = (page) => R(page, (c, r) => ({ cols: r.querySelectorAll('.week .day, .wk .day, [data-day]').length, events: r.querySelectorAll('.ev, .event, [data-ev]').length, dock: r.querySelectorAll('.dock button, nav button').length, header: !!r.querySelector('header'), layer: r.querySelectorAll('fh-party').length, banner: r.querySelectorAll('.fpban').length, acts: window.fhParty.ACT_IDS.length, ready: window.fhParty.actsReady() }));
+  try {
+    for (const day of ['2026-11-10', '2026-12-23', '2027-01-02']) { let seen; const page = await open('look=glass&page=planner&timer=0', `${day}T14:20:00`, { before: (p) => { seen = asked(p); } }); await page.clock.runFor(8000); await page.waitForTimeout(300);
+      const w = await whole(page); ok(`acts: on ${day} the animations' file is never asked for, and nothing waits on it`, seen.length === 0 && !w.ready && w.acts === 0 && w.layer === 0 && w.header && w.dock > 3, { seen, w }); await shut(page); }
+    for (const [at, fest] of [['2026-12-24T14:20:00', 'xeve'], ['2026-12-25T14:20:00', 'xmas'], ['2026-12-28T14:20:00', 'hol'], ['2027-01-01T14:20:00', 'nyd']]) { let seen; const page = await open('look=glass&page=planner&timer=0', at, { before: (p) => { seen = asked(p); } }); await page.clock.runFor(3000); await page.waitForTimeout(300);
+      const w = await whole(page); ok(`acts: on ${at.slice(0, 10)} (${fest}) the file is fetched once and its animations are there to play`, seen.length === 1 && w.ready && w.acts >= 70 && w.layer === 1, { seen: seen.length, w }); await shut(page); }
+    { const page = await open('look=glass&page=planner&timer=0', '2026-12-23T23:59:40', { before: (p) => { page0 = asked(p); } }); const before = page0.length; await page.clock.runFor(25_000); await page.waitForFunction(() => window.fhParty.actsReady(), null, { timeout: 8000 }).catch(() => {});
+      const w = await whole(page); ok('acts: a screen left on through midnight into Christmas Eve fetches the file then', before === 0 && page0.length === 1 && w.ready && w.layer === 1, { before, after: page0.length, w }); await shut(page); }
+    // a fetch that fails: the panel is whole, the day's banner is up, and the file is tried again five minutes on
+    { let seen, block = true; const page = await open('look=glass&page=planner&timer=0', '2026-12-25T14:20:00', { acts: false, before: async (p) => { seen = asked(p); await p.route(FILE, (r) => (block ? r.abort() : r.continue())); } });
+      await page.clock.runFor(4000); await page.waitForTimeout(400); const w1 = await whole(page), n1 = seen.length;
+      await R(page, (c) => { c._sheet = 'more'; }); await page.waitForTimeout(400); const sheet = await R(page, (c, r) => r.querySelectorAll('.sheet[data-sheet="more"] .morebtn').length); await R(page, (c) => { c._sheet = ''; }); await page.waitForTimeout(300);
+      ok('acts: the fetch fails on Christmas Day: the planner, its dock, the day’s banner and the More sheet are all there, with no page error', n1 === 1 && !w1.ready && w1.acts === 0 && w1.header && w1.dock > 3 && w1.banner === 1 && w1.layer === 1 && sheet >= 5 && !errs.filter((e) => !/Failed to load resource: net::ERR_FAILED/.test(e)).length, { n1, w1, sheet, errs: errs.slice(0, 2) });
+      errs.splice(0, errs.length, ...errs.filter((e) => !/Failed to load resource: net::ERR_FAILED/.test(e))); // the browser's own line for the fetch this test refused
+      await page.clock.runFor(120_000); await page.waitForTimeout(300); const n2 = seen.length; block = false; await page.clock.runFor(200_000); await page.waitForFunction(() => window.fhParty.actsReady(), null, { timeout: 8000 }).catch(() => {}); const w2 = await whole(page);
+      ok('acts: two minutes on it has not been asked for again; five minutes on it is, and the animations come', n2 === 1 && seen.length === 2 && w2.ready && w2.acts >= 70, { n2, n3: seen.length, w2 }); await shut(page); }
+    { const main = fs.readFileSync(path.join(ROOT, 'dist/family-hub.js'), 'utf8'), acts = fs.readFileSync(path.join(ROOT, 'dist/family-hub-acts.js'), 'utf8'), gz = ['dist/family-hub.js.gz', 'dist/family-hub-acts.js.gz'].map((f) => fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).size);
+      ok('acts: the panel’s own file holds none of the animations and is under 2.9 MB; the animations’ file imports nothing; each has its .gz beside it', !main.includes('Santa is very close') && acts.includes('Santa is very close') && main.includes('family-hub-acts.js') && main.length < 2_900_000 && !/(^|[;\n])\s*import\s*[{*"']/.test(acts) && !/\bfrom\s*["']\.\.?\//.test(acts) && gz.every((n) => n > 100_000), { main: main.length, acts: acts.length, gz }); }
+  } catch (e) { ok(`acts: (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 140)})`, false); }
+}
+// ---- end batch acts ----
 
 ok('no page errors', !errs.length, errs.slice(0, 4).join(' | '));
 console.log(`\n${pass} passed, ${fails.length} failed`); if (fails.length) console.log(fails.map((f) => ' - ' + f).join('\n'));
