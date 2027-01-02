@@ -31,7 +31,7 @@ const tab = async (page, id) => { await K(page).locator(`.tab[data-tab="${id}"]`
 // (batch 13) the youngest's "Show all" opens only for a parent: a window is opened, never assumed (&unlock=5 only sets the minutes), so a
 // line that needs it types one right PIN for Looks first and reads the open padlock
 // (W1, R-015) a PIN typed on a child's page opens no window, so the window is opened as a parent now does: on the planner (More, Looks, the PIN), then back to the page the test was on
-const parentOpen = async (page) => { const was = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), w = { p: c._page, k: c._kid }; c._page = 'planner'; c._sheet = 'more'; return w; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
+const parentOpen = async (page) => { const was = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), w = { p: c._page, k: c._kid }; c._lastTouch = Date.now(); c._idle = false; /* the parent has walked up and touched the screen: a planner left untouched for minutes would go to its pictures */ c._page = 'planner'; c._sheet = 'more'; return w; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
   await pin(page); await page.evaluate((w) => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._page = w.p; c._kid = w.k; }, was); await page.waitForTimeout(300);
   return /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? ''); };
 const NOTE = 'Answers come from an AI on the internet. It can be wrong. Ask a parent about anything important.';
@@ -533,7 +533,7 @@ const purse = (page) => page.evaluate(async () => { const k = document.querySele
     ok('16 (R-027): with the PIN it goes through (one un-tick, one take-back of the points)', t2.untick === 1 && t2.minus === 1 && (await pads(page)) === 0, t2);
     await page.context().close(); });
   await step('after ten minutes', async () => { const page = await open('look=glass&page=kid&kid=1&unlock=5'); await ready(page); await page.clock.runFor(11 * 60_000); await page.waitForTimeout(300);
-    const opened = await parentOpen(page); await page.evaluate(() => { window.__calls = []; });
+    const opened = await parentOpen(page); /* (W1) the window was opened on the planner, so his page is drawn afresh: his list is opened again */ { const all = K(page).locator('button').filter({ hasText: /Show all/ }).first(); if (await all.count()) { await all.click(); await page.waitForTimeout(300); } } await page.evaluate(() => { window.__calls = []; });
     let seen = 0; await row(page).click(); await page.waitForTimeout(400); seen += await pads(page);
     await pin(page); await page.waitForTimeout(600); const t = await took(page), after = await pads(page);
     ok('16 (R-027): after eleven minutes with the window open, exactly one pad between the tap and the un-tick', opened && seen === 1 && after === 0 && t.untick === 1, { opened, seen, after, ...t });

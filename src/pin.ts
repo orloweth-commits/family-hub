@@ -81,7 +81,7 @@ export const setPinShuffle = (on: boolean): void => { SHUFFLE = on; };
 /* ---------- a parent stays unlocked for a few minutes (0.38.32, asked for on 25 Nov: the parents enter the PIN a lot) ----------
  * One right PIN on any pad unlocks every parent control on this screen for `pin_minutes` (default 5; 0 asks every time): a pad
  * opened meanwhile passes at once, unseen. The card shows an open padlock with the minutes left in the header (a tap locks again)
- * and locks when the screensaver comes up. "A parent's own device" (Settings, This screen; kept in this browser, never on the wall
+ * and locks when the screensaver comes up or the panel goes home by itself (W1). A pad on a child's page opens no window (`once`, W1). "A parent's own device" (Settings, This screen; kept in this browser, never on the wall
  * panel) is unlocked for good: a parent's phone has its own lock. Wrong tries still count and rest the pad as before. */
 const UNLOCK = { until: 0, minutes: 5 };
 const OWN_KEY = 'fh-parent-device';

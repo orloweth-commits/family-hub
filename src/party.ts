@@ -416,12 +416,12 @@ export class FhParty extends LitElement {
   /** (0.39.18) the marks on the way to 9 pm: every quarter of an hour, then each of the last ten minutes, a few words and some fireworks; through the last minute the sky fills, and each of the last ten seconds fires the cannons */
   private _oursMark(was: number, now: number): void {
     const crossed = (step: number): boolean => Math.ceil(was / step) !== Math.ceil(now / step), still = this._still;
-    if (now > 60 && !this._show && ((now <= 600 && crossed(60)) || crossed(900))) { this._say(`${oursWords(now)} to go!`, now <= 600 ? 'Our New Year is nearly here!' : 'Our New Year is at 9:00 pm'); if (!still) { this._volley(this.phone ? 2 : now <= 600 ? 5 : 3); if (now <= 600) this._cannons(0.7); } }
+    if (now > 60 && !this._show && ((now <= 600 && crossed(60)) || crossed(900))) { this._shout(`${oursWords(now)} to go!`, now <= 600 ? 'Our New Year is nearly here!' : 'Our New Year is at 9:00 pm'); if (!still) { this._volley(this.phone ? 2 : now <= 600 ? 5 : 3); if (now <= 600) this._cannons(0.7); } }
     if (still) return;
     if (now <= 60 && now > 10 && now % 2 === 0) this._launch(rnd(0.7, 1.1));
     if (now <= 10) { this._cannons(0.5); this._launch(rnd(0.9, 1.2)); }
   }
-  private _say(words: string, sub: string): void { clearTimeout(this._flashT); this._flash = `${words}|${sub}`; this._flashT = window.setTimeout(() => { this._flash = null; }, 5_000); this._go(); }
+  private _shout(words: string, sub: string): void { clearTimeout(this._flashT); this._flash = `${words}|${sub}`; this._flashT = window.setTimeout(() => { this._flash = null; }, 5_000); this._go(); }
   /** 9 pm: the family's New Year. The year in sparklers at the centre, the cannons, and a minute of fireworks; silent, like everything that starts by itself */
   private _oursTurn(year: number): void {
     if (this.hold) return; clearTimeout(this._flashT); this._flash = null;
