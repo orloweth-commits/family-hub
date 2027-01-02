@@ -89,11 +89,13 @@ const medToday = (ts: number, rawBy: string): { at: Date; by: string } | null =>
   if (!at || (!by && at.getHours() === 0 && at.getMinutes() === 0 && at.getSeconds() === 0)) return null;
   return sameDay(at, new Date()) ? { at, by } : null;
 };
-/** (W5, R-008) a dose's stamp from an earlier day of the last week, for the row's "Last recorded" line (a helper never set is not a dose) */
+/** (W5's review) how long an open correction waits untouched before it closes and asks for the PIN again */
+const MED_FIX_MS = 60_000;
+/** (W5, R-008) a dose's stamp from one of the last five days, for the row's "Last recorded" line (a helper never set is not a dose) */
 const medEarlier = (ts: number, rawBy: string, now: Date): { at: Date; by: string } | null => {
   const by = ['unknown', 'unavailable'].includes(rawBy) ? '' : rawBy, at = ts ? new Date(ts * 1000) : null;
   if (!at || (!by && at.getHours() === 0 && at.getMinutes() === 0 && at.getSeconds() === 0)) return null;
-  return !sameDay(at, now) && at < now && now.getTime() - at.getTime() < 7 * 86_400_000 ? { at, by } : null;
+  return !sameDay(at, now) && at < now && now.getTime() - at.getTime() < 6 * 86_400_000 ? { at, by } : null; // under six days: a weekday names one day only
 };
 /** (batch 55, R-137; the rest of R-135) a failed save, tick or send on the shared pages says batch 31's sentence, on the shared reading time */
 const SAVE_FAILED = FAIL_SHOW.save, TICK_FAILED = FAIL_SHOW.tick;
@@ -1855,7 +1857,11 @@ export class FamilyHubCard extends LitElement {
    *  writes one line to the medicine record, "<day>'s dose, recorded late", at the time of the tap. */
   private _medAsk: { id: string; by: string } | null = null;
   /** (W5, R-004) a recorded dose being put right, after the PIN: how many minutes earlier than the record says */
-  private _medFix: { id: string; ago: number; busy?: boolean } | null = null;
+  private _medFix: { id: string; ago: number; ts: number; busy?: boolean } | null = null;
+  /** (W5's review) the open correction belongs to the record it was opened on (`ts`) and closes a minute after its last touch, so it is
+   *  never found open by whoever comes next, and never comes back on a later record of the same dose */
+  private _medFixT = 0;
+  private _medFixKeep(): void { clearTimeout(this._medFixT); this._medFixT = window.setTimeout(() => { if (this._medFix && !this._medFix.busy) this._medFix = null; }, MED_FIX_MS); }
   /** (W5) what a dose's helpers said before this screen recorded it today, so "Not given after all" can put exactly that back */
   private _medWas = new Map<string, { day: number; ts: number; by: string }>();
   private _medTap(id: string, time: string, by: string): void {
@@ -1936,8 +1942,8 @@ export class FamilyHubCard extends LitElement {
   private async _ungiveMed(id: string, was: { ts?: number; by: string }): Promise<void> {
     const h = this.hass!, midnight = Math.floor(startOfDay(new Date()).getTime() / 1000);
     try {
-      await h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: was.ts ?? midnight });
-      await h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: ['unavailable'].includes(was.by) ? 'unknown' : was.by });
+      // (W5's review) back to "never set" (midnight), the name goes first: midnight under today's giver would read as given
+      await this._medSet(id, was.ts ?? midnight, ['unavailable', ''].includes(was.by) ? 'unknown' : was.by, (was.ts ?? midnight) >= midnight);
       sfx('untick'); this._say('Record taken back. Nothing is recorded for today.');
     } catch { this._say('That was not taken back: Home Assistant did not answer. Please try again.', 7000); }
   }
@@ -1946,16 +1952,16 @@ export class FamilyHubCard extends LitElement {
    *  unlock window nor the 30 seconds after another PIN on this sheet passes (meds_pin: false, or no PIN at all, asks nothing, as for
    *  recording). Then two answers in the dose's own card: "Given earlier", with the sheet's own stepper, and "Not given after all". */
   private _medChangeAsk(id: string): void {
-    const open = (): void => { this._medFix = { id, ago: 0 }; };
+    const open = (): void => { const at = medToday(Number(this.hass?.states[`input_datetime.fh_med_${id}`]?.attributes.timestamp ?? 0), this.hass?.states[`input_text.fh_med_${id}_by`]?.state ?? ''); if (!at) return; this._medFix = { id, ago: 0, ts: at.at.getTime() }; this._medFixKeep(); };
     if (!this._config.parent_pin || this._config.meds_pin === false) { sfx('tap'); open(); return; }
     this._pinAsk = { reason: 'Change this medicine record?', sheet: 'meds', strict: true, run: open };
   }
   private _medChange(id: string, given: Date, by: string): TemplateResult {
-    const f = this._medFix;
-    if (f?.id !== id) return html`<button class="pill tap ghost" data-act="med-change" style="height:48px;padding:0 16px;font-size:var(--fs-2);align-self:flex-start" aria-label="Change this record: parents only" @click=${() => this._medChangeAsk(id)}><span>Change</span></button>`;
+    const f = this._medFix?.id === id && this._medFix.ts === given.getTime() ? this._medFix : null;
+    if (!f) return html`<button class="pill tap ghost" data-act="med-change" style="height:48px;padding:0 16px;font-size:var(--fs-2);align-self:flex-start" aria-label="Change this record: parents only" @click=${() => this._medChangeAsk(id)}><span>Change</span></button>`;
     // never before today began: a stamp of yesterday would read as "not given today"
     const most = Math.max(0, Math.floor((given.getTime() - startOfDay(given).getTime()) / 60000) - 1);
-    const step = (n: number): void => { this._medFix = { ...f, ago: Math.max(0, Math.min(most, f.ago + n)) }; }, at = new Date(given.getTime() - f.ago * 60000);
+    const step = (n: number): void => { this._medFix = { ...f, ago: Math.max(0, Math.min(most, f.ago + n)) }; this._medFixKeep(); }, at = new Date(given.getTime() - f.ago * 60000);
     const big = 'height:52px;padding:0 18px;font-size:var(--fs-2)';
     return html`<div class="medfix" role="group" aria-label="Change this record" style="display:flex;flex-direction:column;gap:8px">
       <b style="font-size:var(--fs-3)">Recorded at ${fmtTime(given)}${by ? ` by ${by}` : ''}. What should it say?</b>
@@ -1984,27 +1990,39 @@ export class FamilyHubCard extends LitElement {
     } catch { /* no history to ask: the helper goes back to "never set" */ }
     return { ts: midnight, by: 'unknown' };
   }
+  /** Both helpers put to a stamp and a name. The row reads as given only from its time, and midnight under a name reads as given too, so
+   *  the order is chosen so that no moment between the two writes reads as a dose that was not given: going back to "never set" the name
+   *  goes first; otherwise the time does. A name that does not go through is sent once more. (W5's review) */
+  private async _medSet(id: string, ts: number, by: string, nameFirst: boolean): Promise<void> {
+    const h = this.hass!, time = (): Promise<unknown> => inTime(h.callService('input_datetime', 'set_datetime', { entity_id: `input_datetime.fh_med_${id}`, timestamp: ts }));
+    const name = async (): Promise<void> => { const go = (): Promise<unknown> => inTime(h.callService('input_text', 'set_value', { entity_id: `input_text.fh_med_${id}_by`, value: by })); try { await go(); } catch { await go(); } };
+    if (nameFirst) { await name(); await time(); } else { await time(); await name(); }
+  }
+  /** Undo of a correction, on its own toast and under the PIN that made it: the record as it stood (name first: it reads as given from its time). */
+  private async _medPutBack(id: string, ts: number, by: string): Promise<void> {
+    try { await this._medSet(id, ts, by, true); sfx('tick'); this._say(`Put back: given at ${fmtTime(new Date(ts * 1000))}.`, 6000); }
+    catch { sfx('error'); this._say('That was not put back: Home Assistant did not answer. Read the row before trying again.', 9000); }
+  }
   private async _medFixSave(not: boolean): Promise<void> {
     const f = this._medFix, h = this.hass; if (!f || f.busy || !h) return;
     const id = f.id, dt = `input_datetime.fh_med_${id}`, bt = `input_text.fh_med_${id}_by`;
     const shown = medToday(Number(h.states[dt]?.attributes.timestamp ?? 0), h.states[bt]?.state ?? '');
-    if (!shown) { this._medFix = null; return; }
+    if (!shown || shown.at.getTime() !== f.ts) { this._medFix = null; return; }
     this._medFix = { ...f, busy: true };
     try {
       // as a record does (batch 24b): the helpers are read fresh, and only the record this card showed is changed
       const fresh = await inTime(Promise.all([h.callApi<{ state: string; attributes: Record<string, unknown> }>('GET', `states/${dt}`), h.callApi<{ state: string }>('GET', `states/${bt}`)]));
       const ts = Number(fresh[0]?.attributes?.timestamp ?? 0), now = medToday(ts, fresh[1]?.state ?? '');
-      if (!now || Math.abs(now.at.getTime() - shown.at.getTime()) > 1000) { this._medFix = null; sfx('error'); this._say('That record has changed on another screen. Nothing was changed here: read the row again.', 9000); return; }
+      if (!now || Math.abs(now.at.getTime() - shown.at.getTime()) > 1000) { this._medFix = null; sfx('error'); this._say('That record has changed on another screen, or cannot be read just now. Nothing was changed here: read the row again.', 9000); return; }
+      const byNow = fresh[1]?.state ?? '', back = (): void => void this._medPutBack(id, ts, byNow);
       if (not) {
         const was = await this._medBefore(id);
-        // the time goes back first: the row stops reading as given at once, and never shows today's tick beside an older name
-        await inTime(h.callService('input_datetime', 'set_datetime', { entity_id: dt, timestamp: was.ts }));
-        await inTime(h.callService('input_text', 'set_value', { entity_id: bt, value: was.by }));
-        this._medWas.delete(id); sfx('untick'); this._say('Record taken back. Nothing is recorded for today.', 8000);
+        await this._medSet(id, was.ts, was.by, was.ts >= Math.floor(startOfDay(new Date()).getTime() / 1000));
+        this._medWas.delete(id); sfx('untick'); this._say('Record taken back. Nothing is recorded for today.', 10_000, { label: 'Undo', run: back });
       } else {
         const to = Math.max(Math.floor(startOfDay(new Date()).getTime() / 1000) + 60, ts - f.ago * 60);
         await inTime(h.callService('input_datetime', 'set_datetime', { entity_id: dt, timestamp: to }));
-        sfx('tick'); this._say(`Changed: given at ${fmtTime(new Date(to * 1000))}.`, 8000);
+        sfx('tick'); this._say(`Changed: given at ${fmtTime(new Date(to * 1000))}.`, 10_000, { label: 'Undo', run: back });
       }
       this._medFix = null;
     } catch (e) {
@@ -3188,7 +3206,7 @@ export class FamilyHubCard extends LitElement {
             const last = s.unread || s.missing ? null : medEarlier(Number(this.hass?.states[`input_datetime.fh_med_${d.id}`]?.attributes.timestamp ?? 0), this.hass?.states[`input_text.fh_med_${d.id}_by`]?.state ?? '', now);
             return html`<div class="card" style="background:var(--chip);border-radius:18px;gap:8px">
               <div style="display:flex;align-items:center;gap:10px"><span style="line-height:0;color:var(--ink2)">${icon('pill', 24)}</span>
-                <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${d.who ? `${d.who} – ` : ''}${d.label}</b><span class="muted">Due ${t12(d.time)}${last && !s.given ? html`<span data-medlast> · last recorded ${last.at.toLocaleDateString('en-AU', { weekday: 'short' })} ${fmtTime(last.at)}${last.by ? ` by ${last.by}` : ''}</span>` : nothing}</span></span>
+                <span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:var(--fs-3)">${d.who ? `${d.who} – ` : ''}${d.label}</b><span class="muted">Due ${t12(d.time)}${last && !s.given ? html`<span data-medprev> · last recorded ${last.at.toLocaleDateString('en-AU', { weekday: 'short' })} ${fmtTime(last.at)}${last.by ? ` by ${last.by}` : ''}</span>` : nothing}</span></span>
                 ${this._medBusy === d.id ? html`<b style="font-size:var(--fs-2);color:var(--ink2)" role="status" data-saving>Saving… · ${this._medBy}</b>`
                 : html`<b class="mstate" ?data-late=${!s.given && !s.missing && !!s.late && !s.past} style="font-size:var(--fs-2);color:${s.given ? 'var(--ok)' : s.late && !s.past ? 'var(--danger, #dc2626)' : 'var(--ink2)'}">${s.unread ? 'Could not be read' : s.given ? `✓ ${fmtTime(s.given)}${s.by ? ` · ${s.by}` : ''}` : s.missing ? 'Not set up' : s.past ? 'Not recorded' : s.late ? 'Overdue' : 'Not yet'}</b>`}</div>
               ${s.unread ? html`<span class="mnote" role="alert" data-medunread style="font-size:var(--fs-2);font-weight:var(--w-semi, 600)">${s.given ? `Last read on this screen: given at ${fmtTime(s.given)}${s.by ? ` by ${s.by}` : ''}. Just now it` : 'It'} could not be read: ask a parent before giving.</span>`

@@ -981,9 +981,10 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
 { const days = async (qs) => { const pg = await open('look=glass&sheet=settings&pane=medicines' + qs); await pg.clock.runFor(2500); await pg.waitForTimeout(400);
     const t = await pg.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.querySelectorAll('[data-meddays]')].map((e) => e.textContent.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim())); await pg.close(); return t; };
   try {
-    const full = await days('&medhist=13:1,3,4,9'); ok('W5: Settings, Medicines: "Recorded on 4 of the last 12 mornings" for a history with four', full.length >= 1 && full.every((t) => /^Recorded on 4 of the last 12 mornings\. /.test(t)), full);
-    const short = await days('&medhist=9:1,2,11'); ok('W5: a history that reaches nine days says "2 of the last 8 mornings" and that it is as far back as the history goes', short.length >= 1 && short.every((t) => /^Recorded on 2 of the last 8 mornings \(as far back as Home Assistant's history goes\)\. /.test(t)), short);
-    const back = await days('&medhist=13:1,3x,4'); ok('W5: a record taken back that day is not counted', back.length >= 1 && back.every((t) => /^Recorded on 2 of the last 12 mornings\. /.test(t)), back);
+    const full = await days('&medhist=13:1,3,4,9'); ok('W5: Settings, Medicines: "Recorded on 4 of the last 12 mornings" for a history with four', full.length >= 1 && full.every((t) => /^Recorded on 4 of the last 12 mornings, not counting today\. /.test(t)), full);
+    const short = await days('&medhist=9:1,2,11'); ok('W5: a history that reaches nine days says "2 of the last 8 mornings" and that it is as far back as the history goes', short.length >= 1 && short.every((t) => /^Recorded on 2 of the last 8 mornings \(all that Home Assistant's history holds for it\), not counting today\. /.test(t)), short);
+    const back = await days('&medhist=13:1,3x,4'); ok('W5: a record taken back that day is not counted', back.length >= 1 && back.every((t) => /^Recorded on 2 of the last 12 mornings, /.test(t)), back);
+    const gone = await days('&medhist=13:1,3u,4'); ok('W5 (the review): a day when the helper could not be read for a while after the record still counts', gone.length >= 1 && gone.every((t) => /^Recorded on 3 of the last 12 mornings, /.test(t)), gone);
     const none = await days('&medhist=none'); ok('W5: with no history to read, no count is shown (nothing is guessed)', none.length === 0, none);
   } catch (e) { ok(`W5: Settings, Medicines (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 120)})`, false); }
 }

@@ -893,7 +893,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
   const DT = 'input_datetime.fh_med_riley_am', BY = 'input_text.fh_med_riley_am_by';
   const pads = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
   const helper = (page) => page.evaluate(([dt, by]) => { const S = document.querySelector('family-hub-card').hass.states; return { ts: S[dt].attributes.timestamp, by: S[by].state, was: window.__med0[dt] }; }, [DT, BY]);
-  const row = (page) => C(page).evaluate((c) => { const card = c.shadowRoot.querySelector('.sheet .med2 .card'); return { state: card.querySelector('.mstate')?.textContent.replace(/\s+/g, ' ').trim() ?? '', change: card.querySelectorAll('[data-act="med-change"]').length, fix: card.querySelectorAll('.medfix').length, given: card.querySelectorAll('[data-act="given"]').length, last: card.querySelector('[data-medlast]')?.textContent.replace(/\s+/g, ' ').trim() ?? '' }; });
+  const row = (page) => C(page).evaluate((c) => { const card = c.shadowRoot.querySelector('.sheet .med2 .card'); return { state: card.querySelector('.mstate')?.textContent.replace(/\s+/g, ' ').trim() ?? '', change: card.querySelectorAll('[data-act="med-change"]').length, fix: card.querySelectorAll('.medfix').length, given: card.querySelectorAll('[data-act="given"]').length, last: card.querySelector('[data-medprev]')?.textContent.replace(/\s+/g, ' ').trim() ?? '' }; });
   const record = async (page) => { await C(page).locator('.sheet .med2 .card').first().locator('[data-act="given"]').first().click(); await page.waitForTimeout(400); await pin(page); await page.waitForTimeout(400); };
   const change = async (page) => { await C(page).locator('.sheet [data-act="med-change"]').first().click(); await page.waitForTimeout(400); };
   const said = (page) => C(page).evaluate((c) => c.shadowRoot.querySelector('.toast')?.textContent.replace(/\s+/g, ' ').trim() ?? '');
@@ -907,6 +907,8 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await C(page).locator('.sheet [data-act="fix-not"]').click(); await page.waitForTimeout(600); const h2 = await helper(page), r2 = await row(page);
     ok('W5: "Change" asks for the PIN 15 seconds after the PIN that recorded it, and shows nothing before it', asked === 1 && before.fix === 0 && open1.fix === 1, { asked, before, open1 });
     ok('W5: record a dose, wait 15 seconds, PIN, "Not given after all": the row is back to "Not yet" with its buttons, and the helpers say what they said before', h1.ts > h1.was && h2.ts === h2.was && h2.by === 'Sam' && r2.state === 'Not yet' && r2.given >= 1 && r2.change === 0 && /taken back/.test(await said(page)), { h1, h2, r2, said: await said(page) });
+    await C(page).locator('.toast button').click(); await page.waitForTimeout(600); const h3 = await helper(page), r3 = await row(page);
+    ok('W5 (the review): the take-back’s own Undo puts the record back as it stood: the same time, the same name', h3.ts === h1.ts && h3.by === h1.by && /^\S\s7:00 am · Alex/.test(r3.state) && r3.change === 1, { h1, h3, r3 });
     await page.context().close(); });
   await line('Not given after all, recorded on another screen', async () => { const page = await open('look=glass&page=planner&timer=0&sheet=meds', '07:00');
     await record(page); await page.evaluate(() => { document.querySelector('family-hub-card')._medWas.clear(); window.__calls = []; });
@@ -940,6 +942,26 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await change(page); await pin(page); await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._sheet = ''; }); await page.waitForTimeout(300); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'meds'; }); await page.waitForTimeout(300);
     const back = await row(page), h2 = await helper(page);
     ok('W5: "Leave it", or closing the sheet, changes nothing, and "Change" asks again (guard)', left.fix === 0 && left.change === 1 && back.fix === 0 && back.change === 1 && h2.ts === h1.ts, { left, back });
+    await page.context().close(); });
+  // ---- the break-it review ----
+  const everGiven = (page) => page.evaluate(([dt, by]) => { window.__seen = []; const c = document.querySelector('family-hub-card'); window.__watch = setInterval(() => { const S = c.hass.states, t = new Date(S[dt].attributes.timestamp * 1000), b = S[by].state; window.__seen.push(`${t.getHours()}:${t.getMinutes()}|${b}`); }, 5); }, [DT, BY]);
+  await line('back to never set', async () => { const page = await open('look=glass&page=planner&timer=0&sheet=meds&meds=new&medhist=none', '07:00');
+    await record(page); await page.clock.runFor(11_000); await change(page); await pin(page); await page.evaluate(() => { window.__byFail = 2; window.__calls = []; });
+    await C(page).locator('.sheet [data-act="fix-not"]').click(); await page.waitForTimeout(700); const r1 = await row(page), h1 = await helper(page), c1 = await calls(page, 'set_datetime');
+    ok('W5 (the review): back to “never set” the name goes first: when it will not go (twice), the time is never written, the row still reads given as recorded, and the correction stays open', c1.length === 0 && /^\S\s7:00 am · Alex/.test(r1.state) && h1.by === 'Alex' && r1.fix === 1 && /did not say whether it changed/.test(await said(page)), { c1, r1, h1, said: await said(page) });
+    await page.evaluate(() => { window.__byFail = 1; }); await C(page).locator('.sheet [data-act="fix-not"]').click(); await page.waitForTimeout(700); const r2 = await row(page), h2 = await helper(page);
+    ok('W5 (the review): a name that fails once is sent again, and the row is back to “Not yet” with nobody’s name', r2.state === 'Not yet' && h2.by === 'unknown' && r2.fix === 0, { r2, h2 });
+    await page.context().close(); });
+  await line('closes after a minute', async () => { const page = await open('look=glass&page=planner&timer=0&sheet=meds', '07:00');
+    await record(page); await page.clock.runFor(11_000); await change(page); await pin(page); const open1 = (await row(page)).fix; await page.clock.runFor(40_000); await C(page).locator('.sheet [data-act="fix-5"]').click(); await page.clock.runFor(40_000); await page.waitForTimeout(200); const kept = (await row(page)).fix;
+    await page.clock.runFor(25_000); await page.waitForTimeout(200); const gone = await row(page); await change(page); const asks = await pads(page);
+    ok('W5 (the review): an open correction closes a minute after its last touch (a touch at 40 seconds keeps it), and “Change” then asks for the PIN again', open1 === 1 && kept === 1 && gone.fix === 0 && gone.change === 1 && asks === 1, { open1, kept, gone, asks });
+    await page.context().close(); });
+  await line('tied to its record', async () => { const page = await open('look=glass&page=planner&timer=0&sheet=meds', '07:00');
+    await record(page); await page.clock.runFor(11_000); await change(page); await pin(page); const open1 = (await row(page)).fix;
+    await page.evaluate(async ([dt, by]) => { const h = document.querySelector('family-hub-card').hass; await h.callService('input_datetime', 'set_datetime', { entity_id: dt, timestamp: window.__med0[dt] }); await h.callService('input_text', 'set_value', { entity_id: by, value: 'Sam' }); document.querySelector('family-hub-card').requestUpdate(); /* the stand-in changes its states in place; Home Assistant hands over new ones, which redraws */ }, [DT, BY]); await page.waitForTimeout(300); const away = await row(page);
+    await page.clock.runFor(32_000); /* past the 30 seconds one PIN covers on this sheet, and inside the correction's minute */ await record(page); const again = await row(page);
+    ok('W5 (the review): a record taken back under an open correction closes it, and the next record of that dose shows “Change”, not an open correction', open1 === 1 && away.fix === 0 && away.state === 'Not yet' && again.fix === 0 && again.change === 1, { open1, away, again });
     await page.context().close(); });
 }
 // ---- end batch W5 ----
