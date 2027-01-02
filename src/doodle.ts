@@ -167,7 +167,7 @@ export class FhDoodle extends LitElement {
     .artist .avatar { width: 44px; height: 44px; overflow: hidden; font-size: var(--fs-4); }
     .artist[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .stickup { height: 52px; /* token */ padding: 0 22px; font-size: var(--fs-3); white-space: nowrap; flex-shrink: 0; }
-    :host([data-dark]) .snap .by { background: var(--ring-halo); color: var(--ink); }
+    :host([data-dark]) .by { background: var(--ring-halo); color: var(--ink); }
     .gallery { width: 214px; flex-shrink: 0; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .snaps { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
     .ghead { display: flex; align-items: center; gap: 8px; }
@@ -176,14 +176,15 @@ export class FhDoodle extends LitElement {
     .clearall { font-size: var(--fs-2); }
     .tidy[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-ink); box-shadow: var(--sel-ring); }
     .clearall { height: 44px; background: var(--danger, #dc2626); color: var(--on-danger, #fff); justify-content: center; }
-    .snapbox { position: relative; display: block; }
+    /* (batch 54, R-091) who drew it hangs below the picture, in the grid's own flow: it covered the corner a small child draws in */
+    .snapbox { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
     .snapbox .snap { width: 100%; display: block; }
     .down { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; border-radius: 50%; background: var(--danger, #dc2626); color: var(--on-danger, #fff); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.35); }
     .snaps { padding: 14px 12px 16px 10px; }
     .snap { aspect-ratio: 4/3; border-radius: 10px; background: #fff center / cover; box-shadow: 0 6px 14px -6px rgba(0,0,0,.35); position: relative; }
     .snap:nth-child(odd) { transform: rotate(-2.5deg); } .snap:nth-child(even) { transform: rotate(2deg); }
     .snap::before { content: ''; position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 3px rgba(0,0,0,.3); }
-    .snap .by { position: absolute; bottom: -8px; right: -4px; background: #fff; color: #1d1d1f; box-shadow: 0 1px 3px rgba(0,0,0,.3); border-radius: 999px; padding: 2px 8px; font-size: var(--fs-1); font-weight: var(--w-heavy, 800); text-transform: capitalize; }
+    .by { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: #1d1d1f; box-shadow: 0 1px 3px rgba(0,0,0,.3); border-radius: 999px; padding: 2px 8px; font-size: var(--fs-1); font-weight: var(--w-heavy, 800); text-transform: capitalize; }
     .stick { animation: stick var(--m-5, 900ms) cubic-bezier(.2,1.3,.4,1); }
     @keyframes stick { 40% { transform: scale(calc(1 - .6 * var(--m-d, 1))) translate(calc(60% * var(--m-d, 1)), calc(-10% * var(--m-d, 1))) rotate(calc(8deg * var(--m-d, 1))); opacity: .6; } }
     .view { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; border-radius: 28px; }
@@ -371,8 +372,12 @@ export class FhDoodle extends LitElement {
 
   /** There is a drawing on the paper (Clear is a mark Undo takes back, so it counts; so does a colouring page chosen): it ends only at Stick it up. */
   private _drawing(): boolean { return this._strokes.length > 0 || !!this._base || !!this._picture; }
+  /** (batch 54, R-091) the paper's pixels for each CSS pixel: the device's ratio times the page's zoom. The card is drawn zoomed up at the
+      wall (`--z`), and a paper sized from its unzoomed box was drawn at 74 % of the screen's pixels. Pen widths, stamps and the colouring
+      lines use the same number, so everything is the size on screen it was, only sharper */
+  private _k(): number { const z = parseFloat(getComputedStyle(this).getPropertyValue('--z')); return (window.devicePixelRatio || 1) * (z > 0 ? z : 1); }
   private _fit(wrap: HTMLElement): void {
-    const c = this._canvas!, dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
+    const c = this._canvas!, dpr = this._k(), w = wrap.clientWidth, h = wrap.clientHeight;
     if (!w || !h) return;
     // (batch 21, R-087) a drawing carried back from another visit keeps its own paper: in a room of another shape (the other layout) it is
     // shown whole, scaled to fit and centred, never stretched or cut; strokes, Undo and the pot stay in the canvas's own pixels. On the
@@ -393,7 +398,7 @@ export class FhDoodle extends LitElement {
   }
   /** The paper's three layers, at the canvas's own shape, as large as the room allows and centred in it. */
   private _place(w: number, h: number): void {
-    const c = this._canvas!, dpr = window.devicePixelRatio || 1, cw = c.width / dpr, ch = c.height / dpr, k = Math.min(w / cw, h / ch);
+    const c = this._canvas!, dpr = this._k(), cw = c.width / dpr, ch = c.height / dpr, k = Math.min(w / cw, h / ch);
     const sw = cw * k, sh = ch * k, at = { width: `${sw}px`, height: `${sh}px`, left: `${(w - sw) / 2}px`, top: `${(h - sh) / 2}px` };
     for (const l of [c, this._lines, this._bg]) if (l) Object.assign(l.style, at);
   }
@@ -405,7 +410,7 @@ export class FhDoodle extends LitElement {
     const l = this._lines; if (!l) return;
     const x = l.getContext('2d')!; x.clearRect(0, 0, l.width, l.height);
     const pic = COLOURING.find((c) => c.id === this._picture); if (!pic) return;
-    const dpr = window.devicePixelRatio || 1, k = Math.min(l.width / 400, l.height / 300) * 0.92;
+    const dpr = this._k(), k = Math.min(l.width / 400, l.height / 300) * 0.92;
     x.save(); x.translate((l.width - 400 * k) / 2, (l.height - 300 * k) / 2); x.scale(k, k);
     x.lineWidth = (6 * dpr) / k; x.lineCap = 'round'; x.lineJoin = 'round';
     x.strokeStyle = this._dark ? '#f4f1e8' : '#1d1d1f';
@@ -478,7 +483,7 @@ export class FhDoodle extends LitElement {
   }
   /** One piece of a stroke, in every copy (the marks a spaced pen makes are worked out once, so the copies match). */
   private _draw(st: Stroke, ax: number, ay: number, bx: number, by: number, pressure: number, n: number): void {
-    const dpr = window.devicePixelRatio || 1, marks = ticks(st, ax, ay, bx, by, n, dpr);
+    const dpr = this._k(), marks = ticks(st, ax, ay, bx, by, n, dpr);
     // a stroke from 0.38.50 or before: the magic pens were kept as its ink
     if (!st.pen && (st.ink === 'rainbow' || st.ink === 'glow' || st.ink === 'sparkle')) st.pen = st.ink;
     for (const f of this._maps(st)) { const [x0, y0] = f(ax, ay), [x1, y1] = f(bx, by); const h = paintSeg(this._ctx!, st, x0, y0, x1, y1, pressure, n, marks, dpr); if (h !== undefined) this._hue = h; }
@@ -531,7 +536,7 @@ export class FhDoodle extends LitElement {
     return true;
   }
   private _drawStamp(st: Stroke): void {
-    const ctx = this._ctx!, dpr = window.devicePixelRatio || 1;
+    const ctx = this._ctx!, dpr = this._k();
     ctx.save(); ctx.globalCompositeOperation = 'source-over';
     ctx.font = `${(30 + st.size * 3) * dpr}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -716,7 +721,7 @@ export class FhDoodle extends LitElement {
           <button class="size tap" aria-label="Paint pot: tap a shape to fill it" aria-pressed=${String(this._fill)} @click=${() => { this._fill = !this._fill; if (this._fill) { this._stamp = ''; this._erase = false; } }}>${potIcon}</button></div>
       </section>
       <section class="glass easel ${this._stick ? 'stick' : ''}">
-        <div class="colours" role="group" aria-label="Colours">${COLOURS.map(([c, name]) => html`<button class="ink tap" style="background:${c}" aria-label=${name} aria-pressed=${String(!this._erase && !this._stamp && this._ink === c)} @click=${() => { this._ink = c; this._erase = false; this._stamp = ''; if (!PENS.find((p) => p[0] === this._pen)![2]) this._pen = 'marker'; }}></button>`)}</div>
+        <div class="colours" role="group" aria-label="Colours">${COLOURS.map(([c, name]) => html`<button class="ink tap" style="background:${c}" aria-label=${name} aria-pressed=${String(!this._erase && this._ink === c)} @click=${() => { /* (batch 54, R-091) a colour tapped with a stamp in hand keeps the stamp: the colour is the pens' next one */ this._ink = c; this._erase = false; if (!PENS.find((p) => p[0] === this._pen)![2]) this._pen = 'marker'; }}></button>`)}</div>
         <div class="pad ${dark ? 'dark' : ''} ${this._paper !== 'paper' && this._paper !== 'chalk' ? 'busy' : ''}" style="background:${base}">
           <canvas class="bg" aria-hidden="true"></canvas>
           <canvas class="paint ${this._fill ? 'pot' : ''}" aria-label="Drawing paper: ${paperName}" @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up} @pointercancel=${this._up} @pointerleave=${this._up}></canvas>
@@ -743,7 +748,7 @@ export class FhDoodle extends LitElement {
         <div class="ghead"><span class="label" style="flex:1">The fridge</span>
           ${this._pics.length ? html`<button class="pill tap tidy" aria-pressed=${String(this._tidy)} @click=${() => this._tidyStart()}>${this._tidy ? 'Done' : 'Tidy up'}</button>` : nothing}</div>
         ${this._tidy ? html`<button class="pill tap clearall" @click=${() => this._takeDown(this._pics)}>${icon('close', 16)}Take them all down</button>` : nothing}
-        ${this._pics.length ? html`<div class="snaps">${this._pics.map((p) => { const by = /-(\d{6})-([a-z]+)/.exec(p.title)?.[2]; return html`<span class="snapbox"><button class="snap tap" aria-label="View doodle${by ? ` by ${by}` : ''}" style="background-image:url('${p.url}')" @click=${() => { this._view = p.url; }}>${by ? html`<span class="by">${by}</span>` : ''}</button>${this._tidy ? html`<button class="down tap" aria-label="Take this doodle down" @click=${() => this._takeDown([p])}>${icon('close', 18)}</button>` : nothing}</span>`; })}</div>`
+        ${this._pics.length ? html`<div class="snaps">${this._pics.map((p) => { const by = /-(\d{6})-([a-z]+)/.exec(p.title)?.[2]; return html`<span class="snapbox"><button class="snap tap" aria-label="View doodle${by ? ` by ${by}` : ''}" style="background-image:url('${p.url}')" @click=${() => { this._view = p.url; }}></button>${by ? html`<span class="by" aria-hidden="true">${by}</span>` : nothing}${this._tidy ? html`<button class="down tap" aria-label="Take this doodle down" @click=${() => this._takeDown([p])}>${icon('close', 18)}</button>` : nothing}</span>`; })}</div>`
           : html`<span class="muted" style="font-size:var(--fs-2);line-height:1.35">Nothing on the fridge yet. Your best doodles go here for everyone to see.</span>`}
       </section>
       ${this._pickPage ? html`<div class="view" @click=${(e: Event) => { if (e.target === e.currentTarget) this._pickPage = false; }}><section class="glass sheet pagebox" role="dialog" aria-modal="true" aria-label="Pick a picture to colour in">
