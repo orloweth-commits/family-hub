@@ -6,7 +6,7 @@ import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
  *    taken out here. White space inside strings and templates is not touched.
  *  - Home Assistant sends /local files as they are, but sends `<file>.gz` in its place when that is beside it and the browser takes it:
  *    the same file at under a third of the size. */
-const smaller = (): Plugin => ({
+export const smaller = (): Plugin => ({
   name: 'family-hub-smaller', enforce: 'post',
   async generateBundle(_, bundle) {
     for (const f of Object.values(bundle)) if (f.type === 'chunk') {

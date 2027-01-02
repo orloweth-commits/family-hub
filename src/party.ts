@@ -4,25 +4,34 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { bannerScene, floorScene, possum, quokka, roo, sleigh, tune, tuneLength, TUNE_GAIN, renderTune, TUNE_IDS, type FestId, type TuneId } from './partyart';
 import { playTune, stopTune } from './sound';
 import type { Act, Mode, Stage } from './acts/types';
-import { ACTS as PAGE_ACTS } from './acts/pages';
-import { ACTS as PLAY_ACTS } from './acts/play';
-import { ACTS as SAVER_ACTS } from './acts/saver';
-import { ACTS as FINALE_ACTS } from './acts/finale';
-import { ACTS as BETWEEN_ACTS } from './acts/between';
-import { ACTS as EVE_ACTS } from './acts/eve';
-import { ACTS as XDAY_ACTS } from './acts/xday';
-import { ACTS as XSAVER_ACTS } from './acts/xsaver';
-import { ACTS as FINALE2_ACTS } from './acts/finale2';
-import { ACTS as HIDE_ACTS } from './acts/hide';
-import { ACTS as NYE_ACTS } from './acts/nye';
-import { ACTS as NYD_ACTS } from './acts/nyd';
-import { ACTS as FUNNY_ACTS } from './acts/funny';
-import { ACTS as FUNNY2_ACTS } from './acts/funny2';
-import { TRACKER, santaAt } from './acts/tracker';
-import { NYGLOBE, yearAt } from './acts/newyear';
 import { Air } from './fx/air';
 import { Lights } from './fx/lights';
 import { Fireworks } from './fx/fireworks';
+import type * as Season from './acts/all';
+import type { SantaNow } from './acts/tracker';
+import type { YearNow } from './acts/newyear';
+
+/* ---------------- the animations are a file of their own, fetched only in season (the owner, 31 Dec 2026) ----------------
+ * src/acts/ is built as dist/family-hub-acts.js, about a quarter of what a screen used to download all year. This layer is on the page
+ * only from 24 December to 1 January, and asks for the file when it comes up. Until the file has come, and if it never comes (the link
+ * down, the file missing), there is nothing to play: the day's banner, the words and the fireworks carry on, and the rest of the panel
+ * never waited on it. A fetch that fails is tried again every five minutes. */
+let season: typeof Season | null = null, seasonTry: Promise<boolean> | null = null, seasonAt = 0;
+const SEASON_AGAIN_MS = 300_000;
+export const actsReady = (): boolean => !!season;
+export const loadActs = (): Promise<boolean> => {
+  if (season) return Promise.resolve(true);
+  if (seasonTry) return seasonTry;
+  if (seasonAt && Date.now() - seasonAt < SEASON_AGAIN_MS) return Promise.resolve(false);
+  seasonAt = Date.now();
+  const got = import.meta.env.DEV ? import('./acts/all') : import(/* @vite-ignore */ new URL('./family-hub-acts.js', import.meta.url).href) as Promise<typeof Season>;
+  seasonTry = got.then((m) => { if (!Array.isArray(m?.ACTS) || !m.TRACKER || !m.NYGLOBE) return false; season = m; actsCame(m); return true; }).catch(() => false).finally(() => { seasonTry = null; });
+  return seasonTry;
+};
+/** Where Santa is, and where the new year has got to: the animations' own reckoning once they have come; before that, a plain answer
+ *  (Santa at the Pole, the year not yet rolling), so every line that asks has something true to fall back on. */
+export const santaAt = (now: Date): SantaNow => season ? season.santaAt(now) : { phase: 'pole', lon: 0, lat: 90, place: 'the North Pole', line: '', sub: '' };
+export const yearAt = (now: Date): YearNow => season ? season.yearAt(now) : { phase: 'before', year: now.getFullYear() + (now.getMonth() === 11 ? 1 : 0), lon: 0, count: 0, total: 0, latest: '', next: '', nextMin: 0, line: '', sub: '' };
 
 /* ------------------------------------------------------------------ *
  * Christmas Eve, Christmas Day, New Year's Eve and New Year's Day (the owner, 24 Dec 2026): "a big celebration on the planner and all over
@@ -177,17 +186,20 @@ const ready = (i?: HTMLImageElement): i is HTMLImageElement => !!i?.complete && 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyAct = Act<any>;
 interface Playing { act: AnyAct; st: unknown; t0: number }
-const ACTS: AnyAct[] = [...PAGE_ACTS, ...PLAY_ACTS, ...SAVER_ACTS, ...FINALE_ACTS, ...BETWEEN_ACTS, ...EVE_ACTS, ...XDAY_ACTS, ...XSAVER_ACTS, ...FINALE2_ACTS, ...HIDE_ACTS, ...NYE_ACTS, ...NYD_ACTS, ...FUNNY_ACTS, ...FUNNY2_ACTS];
+/** nothing to play: what the two globes are until the animations have come */
+const GONE: AnyAct = { id: '~none', modes: [], kind: 'both', ms: 0, start: () => ({}), draw: () => undefined } as unknown as AnyAct;
+let ACTS: AnyAct[] = [], TRACKER: AnyAct = GONE, NYGLOBE: AnyAct = GONE, MINI: AnyAct = GONE, NYMINI: AnyAct = GONE;
+const actsCame = (m: typeof Season): void => { ACTS = m.ACTS; TRACKER = m.TRACKER as AnyAct; NYGLOBE = m.NYGLOBE as AnyAct; MINI = mini(); NYMINI = nymini(); };
 /** Christmas Eve on the screensaver: the globe again, small, at the right of the picture, so where Santa is can be seen from across the room */
-const MINI: AnyAct = { ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false,
+const mini = (): AnyAct => ({ ...(TRACKER as AnyAct), id: 'sv-tracker', modes: ['art'], phone: false,
   // (0.39.13) a touch reaches it only on a screen locked to the screensaver: it spins where it stands
   tap: (s: Stage, x: number, y: number, age: number, st: unknown): boolean => { const z = 0.44 * miniScale; if (z < 0.2) return false; return !!(TRACKER as AnyAct).tap?.(s, (x - (s.w * 0.875 - s.w * 0.5 * z)) / z, (y - (s.h * 0.43 - s.h * 0.47 * z)) / z, age, st); },
-  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } };
+  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.44 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.875 - s.w * 0.5 * z, s.h * 0.43 - s.h * 0.47 * z); g.scale(z, z); (TRACKER as AnyAct).draw(s, age, st); g.restore(); } });
 /** (0.39.14) New Year's own small globe on the screensaver, left of the clock tower: midnight on its way round the world */
-const NYMINI: AnyAct = { ...(NYGLOBE as AnyAct), id: 'sv-year', modes: ['art'], phone: false,
+const nymini = (): AnyAct => ({ ...(NYGLOBE as AnyAct), id: 'sv-year', modes: ['art'], phone: false,
   // a touch reaches it only on a screen locked to the screensaver: it spins where it stands
   tap: (s: Stage, x: number, y: number, age: number, st: unknown): boolean => { const z = 0.4 * miniScale; if (z < 0.2) return false; return !!(NYGLOBE as AnyAct).tap?.(s, (x - (s.w * 0.775 - s.w * 0.5 * z)) / z, (y - (s.h * 0.42 - s.h * 0.47 * z)) / z, age, st); },
-  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.4 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.775 - s.w * 0.5 * z, s.h * 0.42 - s.h * 0.47 * z); g.scale(z, z); (NYGLOBE as AnyAct).draw(s, age, st); g.restore(); } };
+  draw: (s: Stage, age: number, st: unknown): void => { const z = 0.4 * miniScale, g = s.g; if (z < 0.01) return; g.save(); g.translate(s.w * 0.775 - s.w * 0.5 * z, s.h * 0.42 - s.h * 0.47 * z); g.scale(z, z); (NYGLOBE as AnyAct).draw(s, age, st); g.restore(); } });
 /** acts that darken the picture behind them are left out: the artwork is dimmed only at night (the owner, 24 Dec). None now: the two that
  *  laid a veil over it (the aurora and the midnight fireworks) were reworked for 0.39.5 to add light only */
 const VEILED = new Set<string>();
@@ -306,8 +318,12 @@ export class FhParty extends LitElement {
   /** the show is up */
   get showing(): boolean { return !!this._show && !this._show.closing; }
 
-  connectedCallback(): void { super.connectedCallback(); this._falls = 0; this._fallUntil = 0; this._fallAt = []; this._settle = performance.now() + SETTLE_MS; this._gaps.fill(0); this._gapBad = 0; if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); }
+  connectedCallback(): void { super.connectedCallback(); this._falls = 0; this._fallUntil = 0; this._fallAt = []; this._settle = performance.now() + SETTLE_MS; this._gaps.fill(0); this._gapBad = 0; if (typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this); } this._countT = window.setInterval(() => this._second(), 1000); document.addEventListener('visibilitychange', this._vis); this._fetchActs(); }
   disconnectedCallback(): void { super.disconnectedCallback(); this._ro?.disconnect(); cancelAnimationFrame(this._raf); this._raf = 0; clearInterval(this._countT); clearTimeout(this._flashT); clearTimeout(this._showT); clearTimeout(this._shutT); if (this._show) stopTune(); this._show = null; document.removeEventListener('visibilitychange', this._vis); }
+  /** the animations' file: asked for when this layer comes up, and again each second's tick until it has come (loadActs itself waits five
+   *  minutes between tries). When it comes, the stage is set again so the day's decorations go up. */
+  private _actsSeen = actsReady();
+  private _fetchActs(): void { if (this._actsSeen) return; void loadActs().then((ok) => { if (!ok || this._actsSeen || !this.isConnected) return; this._actsSeen = true; this._mode = ''; this._stay = []; this._turn = null; this._go(); }); }
   private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else { this._calm(SETTLE_MS); this._go(); } };
   /** for this long, a late frame is no sign of a slow screen: something has just come up or gone */
   private _calm(ms: number): void { this._settle = Math.max(this._settle, performance.now() + ms); this._gaps.fill(0); this._gapBad = 0; }
@@ -331,7 +347,7 @@ export class FhParty extends LitElement {
     // (0.39.4) Christmas Eve's show is where Santa is, on a globe; the other days have one of the acts behind the words
     const world = this._world && (this.fest === 'nye' || this.fest === 'nyd'); this._world = false; /* another part of the world has just turned: the globe, whichever New Year day it is */
     const staged = (id === this.fest || id === 'midnight') && this.look !== 'obsidian' && !this._still; this._mode = '';
-    this._auto = auto; this._stageAct = !staged ? null : world && !this._dead.has(NYGLOBE.id) ? (NYGLOBE as AnyAct) : this._finale(id === 'midnight'); const sg = this._stageAct; if (sg && id === this.fest) this._lastFin = sg.id;
+    this._auto = auto; this._stageAct = !staged || !season ? null : world && !this._dead.has(NYGLOBE.id) ? (NYGLOBE as AnyAct) : this._finale(id === 'midnight'); const sg = this._stageAct; if (sg && id === this.fest) this._lastFin = sg.id;
     this._globe = !!sg && (sg.id === TRACKER.id || sg.id === NYGLOBE.id); // either globe: its own words under it, a longer look, and a touch spins it
     // (0.39.7) the globe is watched in quiet: no tune over it (the owner, 24 Dec); a touch on it still has its own small sound
     const heard = sound !== '' && !this._globe && playTune(id, tune(id), TUNE_GAIN, sound === 'soft' ? 0.35 : 1);
@@ -396,7 +412,7 @@ export class FhParty extends LitElement {
   private _add(s: HTMLCanvasElement, p: Partial<Piece>): void { if (this._pieces.length < 220) { if (p.life !== undefined && p.life !== Infinity) this._finite++; this._pieces.push({ s, x: 0, y: 0, vx: 0, vy: 0, r: rnd(0, 6.3), vr: 0, sway: 0, ph: rnd(0, 6.3), k: 1, a: 1, g: 0, life: Infinity, age: 0, flip: true, ...p }); } }
 
   /* ---------------- the last minute of the year ---------------- */
-  private _second(): void {
+  private _second(): void { this._fetchActs();
     const d = new Date(), left = d.getMonth() === 11 && d.getDate() === 31 && d.getHours() === 23 && d.getMinutes() === 59 ? 60 - d.getSeconds() : null;
     // (0.39.14) a children's countdown on New Year's Eve: the last ten seconds before the new year reaches a place whose midnight is on the hour in the early evening here (from Perth: the first place on Earth at 6, New Zealand at 7, eastern Australia at 9)
     let kid: number | null = null;
@@ -538,6 +554,7 @@ export class FhParty extends LitElement {
   private _weight(a: AnyAct): number { return (a.weight ?? 1) * (a.kind === this.fest || a.days?.includes(this.fest as FestId) ? 3 : 1); }
   /** the act that takes the centre of today's show: the globe on Christmas Eve, else one of the day's finales (the day's own first) */
   private _finale(midnight = false): AnyAct | null {
+    if (!season) return null; // the animations have not come (yet): the show has its words and its fireworks, and no piece at its centre
     if (this.fest === 'xeve') return this._dead.has(TRACKER.id) ? null : (TRACKER as AnyAct);
     // (0.39.14) the stroke of midnight has the year written in sparklers; New Year's Eve before it has the globe that follows midnight round the world
     if (midnight) return ACTS.find((a) => a.id === 'fin-year' && !this._dead.has(a.id)) ?? null;
@@ -585,8 +602,8 @@ export class FhParty extends LitElement {
     const sg = mode === 'show' ? this._stageAct : null;
     if (sg && sg.ms !== Infinity) { this._turn = this._begin(sg, s); this._nextAct = 9e11; }
     const stay = mode === 'show' ? (sg && sg.ms === Infinity ? [sg] : []) : ACTS.filter((x) => x.ms === Infinity && this._fits(x, mode));
-    if (mode === 'art' && this.fest === 'xeve' && !this.phone && !this._dead.has(MINI.id)) stay.push(MINI);
-    if (mode === 'art' && (this.fest === 'nye' || this.fest === 'nyd') && !this.phone && !this._dead.has(NYMINI.id)) stay.push(NYMINI);
+    if (season && mode === 'art' && this.fest === 'xeve' && !this.phone && !this._dead.has(MINI.id)) stay.push(MINI);
+    if (season && mode === 'art' && (this.fest === 'nye' || this.fest === 'nyd') && !this.phone && !this._dead.has(NYMINI.id)) stay.push(NYMINI);
     for (const a of stay) { const p = this._begin(a, s); if (p) this._stay.push(p); }
   }
   private _acts(g: CanvasRenderingContext2D, t: number, dt: number, mode: Mode): void {
@@ -783,4 +800,4 @@ export class FhParty extends LitElement {
   }
 }
 if (!customElements.get('fh-party')) customElements.define('fh-party', FhParty);
-try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, festHead, oursLeft, oursClock, oursWords, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, yearAt, ACT_IDS: [...ACTS.map((a) => a.id), TRACKER.id, NYGLOBE.id] }; } catch { /* no window */ }
+try { (globalThis as { fhParty?: unknown }).fhParty = { festOn, festSub, festHead, oursLeft, oursClock, oursWords, nearMidnight, santaNight, SANTA, CRACKERS, crackerAt, renderTune, TUNE_IDS, tuneLength, santaAt, yearAt, loadActs, actsReady, get ACT_IDS(): string[] { return season ? [...ACTS.map((a) => a.id), TRACKER.id, NYGLOBE.id] : []; } }; } catch { /* no window */ }

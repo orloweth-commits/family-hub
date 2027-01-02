@@ -6,9 +6,7 @@ import { styles } from './styles';
 import { LOOKS, LOOK_KEY, LOOK_OPTS_KEY, LookController, getLook, lookArt, lookById, lookPreview, setLook, type DialArc, type LookId, type LookOption } from './looks';
 import './ambient';
 import { spark } from './sparks';
-import { FhParty, crackerAt, festBanner, festFloor, festHead, festOn, festSub, nearMidnight, oursClock, oursLeft, partyCss, santaNight, type Fest } from './party';
-import { santaAt } from './acts/tracker';
-import { yearAt } from './acts/newyear';
+import { FhParty, crackerAt, festBanner, festFloor, festHead, festOn, festSub, nearMidnight, oursClock, oursLeft, partyCss, santaAt, santaNight, yearAt, type Fest } from './party';
 import { playTune } from './sound';
 import { TUNE_GAIN, tune } from './partyart';
 import { OnePress } from './onepress';
@@ -116,7 +114,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.24';
+const VERSION = '0.39.25';
 /** locked to the screensaver: how long "Tap here to open it" shows after a touch */
 const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);

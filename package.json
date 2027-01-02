@@ -1,13 +1,13 @@
 {
   "name": "family-hub",
-  "version": "0.39.24",
+  "version": "0.39.25",
   "private": true,
   "type": "module",
   "description": "A glassy, themeable family planner card for Home Assistant wall panels.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && node scripts/check-looks.mjs && node scripts/check-motion.mjs && node scripts/check-type.mjs && vite build",
+    "build": "tsc --noEmit && node scripts/check-looks.mjs && node scripts/check-motion.mjs && node scripts/check-type.mjs && vite build && vite build --config vite.acts.config.ts",
     "typecheck": "tsc --noEmit",
     "check:looks": "node scripts/check-looks.mjs",
     "check:motion": "node scripts/check-motion.mjs",
