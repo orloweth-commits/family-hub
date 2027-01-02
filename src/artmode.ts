@@ -106,7 +106,7 @@ export class ArtMode {
   }
 
   /** Someone is there: a sensor says so, or the camera saw movement. Either counts as a touch, and wakes the panel. */
-  /** Until this time the camera's movement is ignored: More › Night gives the person who chose it 15 s to walk off (Oliver, 29 Nov). */
+  /** Until this time the camera's movement is ignored: More › Night gives the person who chose it 15 s to walk off (the owner, 29 Nov). */
   camQuietUntil = 0;
   /** (0.39.17) locked to the screensaver: a camera already watching goes on looking, and what it sees wakes nothing until the lock ends */
   private _shut = false;
@@ -212,10 +212,10 @@ export const artView = (m: ArtMode, v: ArtView): TemplateResult => {
   // a picture is still: it arrives by a slow cross-fade over the one before, and never zooms or pans
   const pic = (s: Shown, out: boolean): TemplateResult => html`<img class="aimg" alt="" draggable="false" ?data-out=${out} src=${s.url}>`;
   const pics = m.cur;
-  // With pictures the screen is a framed picture, not a television (Oliver, 14 Nov: "like a Samsung Frame: dulled down to read as art"):
+  // With pictures the screen is a framed picture, not a television (the owner, 14 Nov: "like a Samsung Frame: dulled down to read as art"):
   // the picture whole, at its own 3:2, in a mat; matte and muted under a faint paper grain; the time a small caption on the mat with one line under it.
   // The caption moves a few pixels over the quarter hour, so no pixel shows the same thing all day.
-  // (28 Nov, Oliver, on the Planar) by default the picture fills the screen, a 16:9 picture with the time and the next thing over it, legible on a soft shade.
+  // (28 Nov, the owner, on the Planar) by default the picture fills the screen, a 16:9 picture with the time and the next thing over it, legible on a soft shade.
   // The painter's pictures are 3:2: filling 16:9 cuts about an eighth, mostly from the bottom, where nobody's head is (object-position 50% 30%).
   // An upright screen keeps the mat: a group picture cut to portrait loses the people at its sides.
   const full = v.frame !== 'mat' && getShape() !== 'phone' && getShape() !== 'tall';
@@ -289,7 +289,7 @@ export const artCss = `
   .artm[data-night][data-bare] .aplate { background: none; opacity: .72; }
   .artm[data-night] .atime .big { font-weight: 300; }
   /* ---- the picture as art: a mat, a matte picture, a caption (the polish block, batch 1) ---- */
-  /* (29 Nov, Oliver: "a black/dark matte, to seamlessly blend into the Planar's bezel ... a smart, elegant, modern frame")
+  /* (29 Nov, the owner: "a black/dark matte, to seamlessly blend into the Planar's bezel ... a smart, elegant, modern frame")
      a deep charcoal mat in every look, falling to the bezel's black at the screen's edges, lit faintly from above as a gallery wall is */
   .artm[data-mat] { background: radial-gradient(90% 85% at 50% 38%, #1a1a1d 0%, #111113 50%, #070708 82%, #020203 100%); color: #d8d2c6; --ink: #d8d2c6; --fw: clamp(16px, 2.7vh, 34px); }
   :host([data-phone]) .artm[data-mat] { --fw: 12px; }
@@ -312,7 +312,7 @@ export const artCss = `
   .artm[data-mat] .acap .adate { text-transform: uppercase; letter-spacing: .13em; font-weight: 500; opacity: .62; }
   .artm[data-mat] .acap .ainfo { opacity: .58; font-weight: 400; }
   .artm[data-mat] .agrain { opacity: .05; mix-blend-mode: screen; }
-  /* (29 Nov, Oliver: "look like an actual picture frame ... subtle but realistic") a slim black moulding at the screen's edges, its four
+  /* (29 Nov, the owner: "look like an actual picture frame ... subtle but realistic") a slim black moulding at the screen's edges, its four
      sides catching the light from above differently and meeting in mitres; a fine bead along its face, a rebate lip where it holds the
      mat, the shadow it throws onto the mat (deepest along the top), and the faintest reflection on the glass across the whole */
   .amould { position: absolute; inset: 0; pointer-events: none; z-index: 2; box-sizing: border-box;
@@ -343,7 +343,7 @@ export const artCss = `
     :host(:not([data-phone]):not([data-shape='tall'])) .artm[data-mat] .acap .ainfo { font-size: var(--fs-5); opacity: .8; }
   }
   /* ---- the picture filling the screen (28 Nov, the default): the time and what is next over a soft shade at the foot, legible from across the kitchen ---- */
-  /* (29 Nov, Oliver: "very bright on the Planar") by day the picture is a matte print, as the mat's was (14 Nov: "like a Samsung Frame: dulled down to
+  /* (29 Nov, the owner: "very bright on the Planar") by day the picture is a matte print, as the mat's was (14 Nov: "like a Samsung Frame: dulled down to
      read as art"): about a fifth darker, less saturated, softer, with the corners falling away, so a white sky does not glare across a sunny kitchen.
      The screen's own brightness (art.backlight, hardware week) is the stronger lever once it is set.
      (24 Dec, the owner: "The artwork is really dim in the daytime - make it much brighter during the day, and only dim it at night time") That

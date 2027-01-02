@@ -6,7 +6,7 @@ import { judgeOf, LIKENESS_BAR } from './nightly';
 /* ------------------------------------------------------------------ *
  * The likeness check, done on a screen (0.38.57).
  *
- * 4 Dec, Oliver: "Develop a way to get better results without so many retries". What was measured that evening:
+ * 4 Dec, the owner: "Develop a way to get better results without so many retries". What was measured that evening:
  *  - the old check asked of the whole picture "is this boy's face clearly his portrait?" and its answers did not follow the
  *    faces: three boys a family would know at once scored 0.24 to 0.44 in a group picture, and the same face cut out
  *    scored anything from 0.09 to 0.93. Most of the night's repaints were chasing the check, not the faces;

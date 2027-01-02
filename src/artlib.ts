@@ -37,7 +37,7 @@ export interface ArtConfig {
   cap?: number; cost?: number;
   /** new looks each child may have painted in a day (default 3; 0 = none) */
   looks_per_day?: number;
-  /** how a picture is shown: filling the screen with the time over it (default, Oliver 28 Nov: "a full screen 16:9 picture with the information overlayed"), or whole on a mat with a caption under it. An upright screen always uses the mat (a group picture cut to portrait loses people) */
+  /** how a picture is shown: filling the screen with the time over it (default, the owner 28 Nov: "a full screen 16:9 picture with the information overlayed"), or whole on a mat with a caption under it. An upright screen always uses the mat (a group picture cut to portrait loses people) */
   frame?: 'full' | 'mat';
   /** the nightly artwork: in the look of the panel (default) or in the house style */
   style?: 'look' | 'house';
@@ -114,7 +114,7 @@ export const christmasWeek = (d = new Date()): boolean => d.getMonth() === 11 &&
 export const seasonArt = (art: ArtItem[], now = new Date()): ArtItem[] => { const x = art.filter((i) => i.event === CHRISTMAS), rest = art.filter((i) => i.event !== CHRISTMAS); return christmasWeek(now) ? (x.length >= 3 ? x : art) : rest.length ? rest : art; };
 export const showableArt = (items: ArtItem[]): ArtItem[] => items.filter((i) => i.kind === 'art' && !i.hidden && !i.chk);
 /**
- * (2 Dec, Oliver: "ensure screensaver artwork is always presented in a random order") the next picture, drawn at random each time:
+ * (2 Dec, the owner: "ensure screensaver artwork is always presented in a random order") the next picture, drawn at random each time:
  * never the one on the screen, and none twice until every picture has had its turn. `seen` holds this round's pictures and is
  * emptied when the round is over; a picture added meanwhile joins the round. Every screen draws its own order.
  */

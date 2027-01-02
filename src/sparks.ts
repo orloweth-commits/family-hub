@@ -463,7 +463,7 @@ const FX: Record<SparkKind, (e: E) => void> = {
   },
 
   touch(e) {
-    /* 28 Nov, Oliver on the Planar: "things happening when the screen is touched". Every touch answers where the finger is (radial, from the
+    /* 28 Nov, the owner on the Planar: "things happening when the screen is touched". Every touch answers where the finger is (radial, from the
        contact point: Material's ripple; Microsoft's per-contact feedback, which also shows a touch that landed on nothing). Short (about half a
        second), transform and opacity only, at most six pieces, so a run of taps never builds up. The look and the Glass theme choose its hand. */
     const v = e.o.variant ?? 'glass', soft = !!e.o.soft, k = soft ? 0.6 : 1, x = 0, y = 0;

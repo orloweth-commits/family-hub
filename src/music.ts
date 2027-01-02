@@ -36,7 +36,7 @@ const CALL_PIC = ['🍽️', '⏰', '🍳', '🌙', '👟', '❤️'];
 /** How long one coach mark shows before the next: the card's reading time for its words (batch 45: 450 ms a word, never under 4.5 s; it was four seconds whatever the line said). */
 const coachMs = (m?: { text: string }): number => readMs(m?.text ?? '');
 /** The views whose hint has been shown since the page was loaded: each shows once, then only when "?" is tapped. */
-/** The views whose coach marks this screen has shown today (Oliver, 15 Nov: "the first time Music is opened each day"). Kept in the browser, so a reload on the same day does not play them again; a new day does. */
+/** The views whose coach marks this screen has shown today (the owner, 15 Nov: "the first time Music is opened each day"). Kept in the browser, so a reload on the same day does not play them again; a new day does. */
 const COACH_KEY = 'fh-music-coach';
 const coachDue = (view: string, day: string): boolean => { const r = ls<{ d?: string; v?: string[] }>(COACH_KEY, {}); return r.d !== day || !(r.v ?? []).includes(view); };
 const coachSeen = (view: string, day: string): void => { const r = ls<{ d?: string; v?: string[] }>(COACH_KEY, {}); lsSet(COACH_KEY, { d: day, v: [...new Set([...(r.d === day ? r.v ?? [] : []), view])] }); };
@@ -1369,7 +1369,7 @@ export class FhMusic extends LitElement {
     </div>${this._sideShelf()}</div>`;
   }
   /** Beside the house: a shelf of records to tap or carry to a room, and a place to drop music for the whole house. */
-  /** The four moment pads, beside the House (Oliver, 15 Nov: "On the Rooms page"). One tap starts that moment where it plays. */
+  /** The four moment pads, beside the House (the owner, 15 Nov: "On the Rooms page"). One tap starts that moment where it plays. */
   private _padRow(): TemplateResult | typeof nothing {
     if (!hasMa(this.hass!)) return nothing;
     const pads = this._pads, lit = this._momentOn && this.hass!.states[this._momentOn.lead]?.state === 'playing' ? this._momentOn.name : '';
