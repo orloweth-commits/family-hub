@@ -175,7 +175,7 @@ export const draftErrors = (c: Cfg, states?: Record<string, unknown>, was?: Cfg 
 
 /* ---------------- jobs: a to-do item's tags as form fields ---------------- */
 
-export interface ChoreForm { name: string; lane: 'routine' | 'job' | 'grow'; slot: 'am' | 'after' | 'bed' | 'any'; pts: number; minutes: number; pic: string; song: boolean; /** (batch 70) the day rule: every day, school days, these weekdays (0 = Sunday), or once a week from a weekday */ rule: 'every' | 'school' | 'days' | 'weekly'; days: number[]; from: number; /** (batch 72) `@open`: a job or practice that never waits for the routine */ open: boolean; /** (batch 78) "Waits for a parent": `@ask` (always), `@noask` (never), or as his setting */ ask: 'auto' | 'always' | 'never'; /** anything else written in the description, kept as it is */ rest: string }
+export interface ChoreForm { name: string; lane: 'routine' | 'job' | 'grow'; slot: 'am' | 'after' | 'bed' | 'any'; pts: number; minutes: number; pic: string; song: boolean; /** (batch 70) the day rule: every day, school days, these weekdays (0 = Sunday), or once a week from a weekday */ rule: 'every' | 'school' | 'days' | 'weekly'; days: number[]; from: number; /** (0.39.27) with "On these days": only when they are school days too (`@days:… @school`) */ term?: boolean; /** (batch 72) `@open`: a job or practice that never waits for the routine */ open: boolean; /** (batch 78) "Waits for a parent": `@ask` (always), `@noask` (never), or as his setting */ ask: 'auto' | 'always' | 'never'; /** anything else written in the description, kept as it is */ rest: string }
 const PIC = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
 const LEAD = new RegExp(`^\\s*(${PIC.source})\\s+(?=\\S)`, 'u');
 /** Reads a to-do item the way the child's page does (parseChore), keeping what it does not understand. */
@@ -186,9 +186,9 @@ export const choreForm = (c: Pick<Chore, 'summary' | 'description'>): ChoreForm 
   const lane = /@grow/.test(d) ? 'grow' : /@routine/.test(d) ? 'routine' : /@job/.test(d) || pts ? 'job' : 'routine';
   const slot = /@am/.test(d) ? 'am' : /@after/.test(d) ? 'after' : /@bed/.test(d) ? 'bed' : 'any';
   const name = lead ? c.summary.slice(lead[0].length) : c.summary, inName = /(\d+)\s*min/i.exec(name), inDesc = /(\d+)\s*min\w*/i.exec(d);
-  const r = dayRule(d), rule: ChoreForm['rule'] = r.weekly !== null ? 'weekly' : r.school ? 'school' : r.days.length ? 'days' : 'every';
+  const r = dayRule(d), rule: ChoreForm['rule'] = r.weekly !== null ? 'weekly' : r.days.length ? 'days' : r.school ? 'school' : 'every';
   const rest = [d.replace(/(^|\s)@open(?=\s|$)/gi, '$1').replace(/(^|\s)@(?:no)?ask(?=\s|$)/gi, '$1').replace(/(^|\s)@weekly(?::[a-z]+)?(?=\s|$)/gi, '$1').replace(/(^|\s)@school(?=\s|$)/gi, '$1').replace(/(^|\s)@days:[a-z]+(?:\s*,\s*[a-z]+)*(?=\s|$)/gi, '$1').replace(/\+\d+/, '').replace(/^\s*\d+\s*$/, '').replace(/@(grow|routine|job|am|after|bed)\b/g, '').replace(/@icon[:=]\s*\S+/, '').replace(/@song\b(?![:=])/, '').replace(inName ? /$^/ : /\d+\s*min\w*/i, '').replace(/\s+/g, ' ').trim(), paid ? `@paid:${paid}` : ''].filter(Boolean).join(' ');
-  return { name, lane, slot, pts, minutes: Number((inName ?? inDesc)?.[1] ?? 0), pic: tagged?.[1] ?? lead?.[1] ?? '', song: /@song/.test(d), rule, days: r.days, from: r.weekly ?? 6, open: /(?:^|\s)@open(?=\s|$)/i.test(d), ask: (({ true: 'always', false: 'never' }) as Record<string, ChoreForm['ask']>)[String(askTag(d))] ?? 'auto', rest };
+  return { name, lane, slot, pts, minutes: Number((inName ?? inDesc)?.[1] ?? 0), pic: tagged?.[1] ?? lead?.[1] ?? '', song: /@song/.test(d), rule, days: r.days, term: r.school && r.days.length > 0, from: r.weekly ?? 6, open: /(?:^|\s)@open(?=\s|$)/i.test(d), ask: (({ true: 'always', false: 'never' }) as Record<string, ChoreForm['ask']>)[String(askTag(d))] ?? 'auto', rest };
 };
 /** Writes the form back as a to-do item: the name, and the tags in its description. */
 export const choreItem = (f: ChoreForm): { summary: string; description: string } => {
@@ -197,7 +197,7 @@ export const choreItem = (f: ChoreForm): { summary: string; description: string 
   const inName = /(\d+)\s*min\w*/i.exec(name);
   if (inName && Number(inName[1]) !== f.minutes) name = f.minutes ? name.replace(/\d+(\s*min)/i, `${f.minutes}$1`) : name.replace(/\s*\d+\s*min\w*/i, '').trim();
   const mins = f.minutes && !/(\d+)\s*min/i.test(name) ? `${f.minutes} min` : '';
-  const tags = f.rule === 'weekly' ? ruleTags({ weekly: f.from }) : f.rule === 'school' ? '@school' : f.rule === 'days' && f.days.length && f.days.length < 7 ? ruleTags({ days: [...f.days].sort(byWeek) }) : '';
+  const tags = f.rule === 'weekly' ? ruleTags({ weekly: f.from }) : f.rule === 'school' ? '@school' : f.rule === 'days' && f.days.length ? ruleTags({ days: [...f.days].sort(byWeek), school: !!f.term }) : '';
   const parts = [f.pts > 0 ? `+${f.pts}` : '', `@${f.lane}`, f.slot === 'any' ? '' : `@${f.slot}`, tags, mins, f.pic ? `@icon:${f.pic}` : '', f.song && !/@song[:=]/.test(f.rest) ? '@song' : '', f.open && f.lane !== 'routine' ? '@open' : '', f.ask === 'always' ? '@ask' : f.ask === 'never' ? '@noask' : '', f.rest];
   return { summary: name, description: parts.filter(Boolean).join(' ') };
 };

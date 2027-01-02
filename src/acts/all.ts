@@ -1,7 +1,8 @@
 /* ------------------------------------------------------------------ *
  * Everything the celebration plays, as one file of its own: dist/family-hub-acts.js.
  * The panel fetches it only from 24 December to 1 January (party.ts, loadActs): for the rest of the year a screen never downloads it.
- * Nothing here may import from outside src/acts/ except partyart's drawings, which are copied into this file when it is built.
+ * Nothing here may import from outside src/acts/ except the drawings in partydraw.ts, which are copied into this file when it is built
+ * (never partyart.ts or anything else that imports sound.ts: this file would then carry a second copy of the panel's sound code).
  * ------------------------------------------------------------------ */
 import type { Act } from './types';
 import { ACTS as PAGE_ACTS } from './pages';

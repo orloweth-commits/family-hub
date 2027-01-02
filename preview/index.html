@@ -79,7 +79,7 @@ if (q.get('plan')) {
     R('Home routine: shoes on rack, lunchbox on bench, notes to a parent','+2 @routine @after @school'),R('Start homework by 4:30 (timer on)','+5 @routine @after @school'),R('Room reset: my side and my things off the stairs (5 min)','+2 @routine @after'),
     R('Shower','+2 @routine @bed'),R('Pack my bag for tomorrow (hat, bottle, library bag)','+2 @routine @bed @school'),R('Clean teeth (bedtime)','+2 @routine @bed'),
     R('Reading (20 min)','+10 @grow @after @school'),
-    R('Water the pots by the back door','+5 @job @days:mon,thu'),R('Set the table for dinner','+5 @job @after @open'),R('Read Max a story (10 min)','+5 @job'),
+    R('Water the pots by the back door','+5 @job @days:mon,thu' + (q.get('planterm') ? ' @school' : '') /* &planterm=1: his rota days, on school days only */),R('Set the table for dinner','+5 @job @after @open'),R('Read Max a story (10 min)','+5 @job'),
     R('Vacuum bedrooms and hall','+15 @job @weekly:sat'),R('Wipe the bathroom basins and toilet seat (with a parent, gloves)','+10 @job @weekly:sat'),R('Leaves into the green bin (15 min, gloves and shoes)','+15 @job @weekly'),
     R('Help make dinner (with a parent)','+20 @job @weekly'),R('Put my clean washing away','+5 @job @weekly'),R('Bonus: every morning routine done this week','+15 @job @weekly:sun')];
   TODOS['todo.max_chores'] = [R('Pull my doona up','+10 @routine @am @icon:🛏️'),R('Get dressed','+20 @routine @am @icon:👕'),R('Teeth with Mum or Dad (morning)','+10 @routine @am @icon:🪥'),R('Shoes on','+10 @routine @am @school @icon:👟'),R('Hat and bottle in my bag','+10 @routine @am @school @icon:🧢'),

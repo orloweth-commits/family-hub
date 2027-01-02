@@ -1,5 +1,5 @@
 import type { Act, Stage } from './types';
-import { roo, sleigh } from '../partyart';
+import { roo, sleigh } from '../partydraw';
 
 /* ------------------------------------------------------------------ *
  * Where is Santa? A storybook globe that turns under the sleigh on Christmas Eve.

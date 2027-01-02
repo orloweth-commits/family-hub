@@ -1,4 +1,4 @@
-import type { FestId } from '../partyart';
+import type { FestId } from '../partydraw';
 
 /* ------------------------------------------------------------------ *
  * Christmas and New Year: an act is one small performance on the celebration's canvas (party.ts draws it, 30 or 60 frames a second: `s.dt` is the time since the last frame, and nothing may count frames).
