@@ -108,7 +108,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.21';
+const VERSION = '0.39.22';
 /** locked to the screensaver: how long "Tap here to open it" shows after a touch */
 const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);
@@ -610,7 +610,7 @@ export class FamilyHubCard extends LitElement {
     // (0.38.52) a note's reminder on a phone opens the Notes page (?fhpage=notes)
     try { if (new URLSearchParams(location.search).get('fhpage') === 'notes') this._page = 'notes'; } catch { /* no location */ }
     this._tick = window.setInterval(() => this._onTick(), 1000);
-    this._unlockOff = onUnlock(() => { this._lockMins = Math.ceil(unlockLeft() / 60_000); if (!unlockLeft()) releaseNotes(); this.requestUpdate(); });
+    this._unlockOff = onUnlock(() => { const m = Math.ceil(unlockLeft() / 60_000); if (m && !this._lockMins) this._lastTouch = Date.now(); /* (W1's review) a window that opens is a touch: a PIN typed on a keyboard is stopped by the pad before the card hears it, and going home must not lock a window the moment it opens */ this._lockMins = m; if (!unlockLeft()) releaseNotes(); this.requestUpdate(); });
     // Settings was open when the dashboard drew the card again (it does after a save): it comes back open, on the same pane
     if (resumeNow()) this._sheet = 'settings';
     this._poll = window.setInterval(() => { this._fetchedKey = ''; this._refresh(); this._loadSoon(); }, 5 * 60_000);
@@ -961,7 +961,7 @@ export class FamilyHubCard extends LitElement {
   }
   private _goHome(idleFor: number, idle: number): void {
     // (batch 16, R-033) a note written on this screen opens once the screen has gone home or the screensaver has come up: the parent has walked away
-    if (this._art.on) releaseNotes();
+    if (this._art.on) { releaseNotes(); pinForget(); /* (W1's review) the screensaver ends Settings' own minute as it ends the window */ }
     // (batch 38's review) words held in a box keep the page three minutes, the screensaver's own wait: under the screensaver they then go
     // home with the page, so a box's words have an end and are not shown to the next person to wake the panel
     if (this._fingerDown || (this._art.on && !(idleFor > MIDWAY_MS && this._wordsHeld()))) return;
@@ -981,17 +981,22 @@ export class FamilyHubCard extends LitElement {
     const music = !morning && this._musicPlaying();
     if (music) this._musicHeld = Date.now();
     const home: Page = morning ? 'morning' : music ? 'music' : 'planner';
-    if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
+    // (W1, R-016) a panel already on its home page has gone home once the plain wait has passed untouched (three minutes while something holds it)
+    if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) { if (idleFor > (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) this._homeLock(); return; }
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
     // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
     // (R-006) the page is never changed under an open sheet before the plain wait: More keeps its 30 s even while music plays; House info keeps three minutes
     const wait = music && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : music ? Math.max(idle, (this._config?.music_home_seconds ?? 15) * 1000) : idle;
     if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
-    releaseNotes();
+    { const a = this._pinAsk; if (a) { this._pinAsk = null; a.cancel?.(); } } // (W1's review) a pad left unanswered does not follow the panel home: asked on a child's page, it would have stood over the planner
+    releaseNotes(); if (idleFor > idle) this._homeLock(); /* (W1) the quick hop to Music while it plays (15 s) is not yet "gone home": the lock waits for the plain wait, above */
     if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
   private _musicHeld = 0;
+  /** (W1, R-016) going home locks: the parent's window ends and so does Settings' own minute (the panel's own closes start none: batch 53's N15),
+   *  so the wall a parent walked away from is not left open for whoever comes next. A sheet the panel closes on the way loses its unsaved changes, as before */
+  private _homeLock(): void { if (unlockLeft() > 0) lockNow(); pinForget(); }
   /** Something is playing on one of the speakers that bring the panel to Music (`music_home`; without it, any of the Music page's own speakers: its room list, the configured players, the main player), the TV's sound aside. */
   private _musicPlaying(): boolean {
     const h = this.hass; if (!h) return false;
@@ -2330,7 +2335,7 @@ export class FamilyHubCard extends LitElement {
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._lockPill()}
         ${this._alarm ? this._alarmView() : nothing}
-        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
+        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .once=${this._page === 'kid' /* (W1, R-015) asked from a child's page (his cog, Ask after bedtime, More there): it opens no window */} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
       </div>`;
   }
 

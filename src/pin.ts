@@ -81,7 +81,7 @@ export const setPinShuffle = (on: boolean): void => { SHUFFLE = on; };
 /* ---------- a parent stays unlocked for a few minutes (0.38.32, asked for on 25 Nov: the parents enter the PIN a lot) ----------
  * One right PIN on any pad unlocks every parent control on this screen for `pin_minutes` (default 5; 0 asks every time): a pad
  * opened meanwhile passes at once, unseen. The card shows an open padlock with the minutes left in the header (a tap locks again)
- * and locks when the screensaver comes up. "A parent's own device" (Settings, This screen; kept in this browser, never on the wall
+ * and locks when the screensaver comes up or the panel goes home by itself (W1). A pad on a child's page opens no window (`once`, W1). "A parent's own device" (Settings, This screen; kept in this browser, never on the wall
  * panel) is unlocked for good: a parent's phone has its own lock. Wrong tries still count and rest the pad as before. */
 const UNLOCK = { until: 0, minutes: 5 };
 const OWN_KEY = 'fh-parent-device';
@@ -151,13 +151,16 @@ export class FhPin extends LitElement {
     :host([data-look="sports"]) .grid button:active { background: var(--panel2) !important; box-shadow: inset 0 0 0 1.5px var(--line), inset 0 -3.5px 0 var(--ink3) !important; }
     @keyframes shake { 20%, 60% { transform: translateX(calc(-10px * var(--m-d, 1))); } 40%, 80% { transform: translateX(calc(10px * var(--m-d, 1))); } }
   `];
-  static properties = { pin: {}, reason: {}, strict: { type: Boolean }, kid: { type: Boolean }, quiet: { type: Boolean }, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
+  static properties = { pin: {}, reason: {}, strict: { type: Boolean }, once: { type: Boolean }, kid: { type: Boolean }, quiet: { type: Boolean }, _typed: { state: true }, _bad: { state: true }, _note: { state: true }, _wait: { state: true } };
   pin = '';
   reason = 'Parents only';
   /** A strict pad (batch 1 of the full review): it always shows, even inside the unlock window, and a right PIN opens no window
    *  (one already open is left as it is). It still passes on a parent's own phone or tablet, which has its own lock. For medicine,
    *  the PIN's own settings and the "This screen only" switches, so none of them is ever a tap away for whoever holds the open window. */
   strict = false;
+  /** (W1, R-015) a pad on a child's page answers its one question: inside a parent's open window it passes unseen as any pad does, but a
+   *  right PIN typed here opens no window, so a PIN given for one reward does not leave five minutes of a parent's controls on his page */
+  once = false;
   /** (batch 15) opened for a picture-mode child: closes at KID_PAD_MS and at the first wrong PIN; its wrong PINs are counted on their own */
   kid = false;
   /** (batch 15) opened by a hold (his Undo arrow): the pad says nothing as it opens */
@@ -208,7 +211,7 @@ export class FhPin extends LitElement {
     // every digit sounds the same, so the PIN cannot be learnt by ear
     this._typed += k; this._note = ''; if (this._typed.length < this.pin.length) sfx('pin');
     if (this._typed.length >= this.pin.length) {
-      if (this._typed === this.pin) { allClear(); clearTimeout(this._kidT); sfx('pinok'); if (!this.strict) unlockNow(); this._leave('ok'); }
+      if (this._typed === this.pin) { allClear(); clearTimeout(this._kidT); sfx('pinok'); if (!this.strict && !this.once) unlockNow(); this._leave('ok'); }
       else if (this.kid) {
         // (batch 15) his pad: counted on its own, never in the shared rest; it closes at the first wrong PIN
         miss('kid'); this._bad = true; sfx('pinno'); this._note = 'Not that one.';

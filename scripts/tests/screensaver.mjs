@@ -566,6 +566,50 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
       return null; });
     ok(T5, woke && !!r && r.ruled === 'paused' && r.after === 'running', { woke, ...r }); await shut(page); }); }
 // ---- end batch 57 ----
+// ---- batch W1 (R-016): going home locks ----
+{ const L = async (name, f) => { try { await f(); } catch (e) { ok(`W1: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 110)})`, false); } };
+  const C = (page) => page.locator('family-hub-card');
+  const pin = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
+  const pads = (page) => page.locator('fh-pin:not([data-pass])').count();
+  const padlock = (page) => C(page).locator('header [data-act="lock"]').count();
+  const sheet = (page) => card(page, (c) => c._sheet);
+  const setSheet = (page, s) => page.evaluate((s) => { document.querySelector('family-hub-card')._sheet = s; }, s);
+  const more = async (page, act) => { await setSheet(page, 'more'); const b = C(page).locator(`.sheet[data-sheet="more"] [data-act="${act}"]`); await b.waitFor(); await b.click(); await page.waitForTimeout(400); };
+  const cancel = async (page) => { if (await pads(page)) { await C(page).locator('fh-pin button[aria-label="Cancel"]').click(); await page.waitForTimeout(450); } };
+  const cog = async (page) => { await setSheet(page, 'sitter'); const b = C(page).locator('[data-act="settings"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(450); };
+  await L('31 seconds untouched', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300); const open1 = await padlock(page);
+    await ahead(page, 31_000); const after = await padlock(page);
+    await more(page, 'looks'); const looks = await pads(page), s1 = await sheet(page); await cancel(page); await setSheet(page, ''); await page.waitForTimeout(200);
+    await cog(page); const asks = await pads(page), s2 = await sheet(page);
+    ok('W1: the PIN, then 31 seconds untouched: the open padlock has gone, and Looks and Settings (the cog) each ask again', open1 === 1 && after === 0 && looks === 1 && s1 !== 'themes' && asks === 1 && s2 !== 'settings', { open1, after, looks, s1, asks, s2 }); await page.context().close(); });
+  await L('Settings left open', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await cog(page); await pin(page); await page.waitForTimeout(600); const in1 = await sheet(page), open1 = await padlock(page);
+    await ahead(page, 31_000); const at31 = { s: await sheet(page), lock: await padlock(page) }; await ahead(page, 69_000); const mid = await sheet(page); await ahead(page, 85_000); const out = await sheet(page), after = await padlock(page);
+    await page.evaluate(() => { const c = document.querySelector('family-hub-card'); if (c._art?.on) c._art.wake(); c._lastTouch = Date.now(); c._idle = false; }); await page.waitForTimeout(600); // a parent walks up: three minutes untouched is also when the pictures come up, and a press cannot reach a sheet under them
+    await cog(page); const asks = await pads(page), s2 = await sheet(page);
+    ok('W1: Settings left open and untouched keeps its three minutes, then is closed with the window; the cog then asks (no minute of Settings’ own from the panel’s close)', in1 === 'settings' && open1 === 1 && at31.s === 'settings' && at31.lock === 1 && mid === 'settings' && out !== 'settings' && after === 0 && asks === 1 && s2 !== 'settings', { in1, open1, at31, mid, out, after, asks, s2 }); await page.context().close(); });
+  await L('Month, and music', async () => { let page = await open('look=glass&page=planner&view=month&timer=0&unlock=5&home=30'); await page.evaluate(() => { const c = document.querySelector('family-hub-card'); Object.values(c.hass.states).forEach((x) => { if (x.entity_id.startsWith('media_player.') && x.state === 'playing') x.state = 'paused'; }); });
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.evaluate(() => { document.querySelector('family-hub-card')._view = 'month'; }); await page.waitForTimeout(300); const m0 = await padlock(page); await ahead(page, 31_000);
+    ok('W1: left on the month for 31 seconds, the panel goes back to the week and the window has ended', m0 === 1 && await padlock(page) === 0 && await card(page, (c) => c._view) === 'week', { m0, lock: await padlock(page) }); await page.context().close();
+    page = await open('look=glass&page=planner&timer=0&unlock=5&home=30'); await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300);
+    await ahead(page, 17_000); const hop = { pg: await card(page, (c) => c._page), lock: await padlock(page) }; await ahead(page, 15_000);
+    ok('W1: with music playing and nothing touched, the hop to Music at 15 seconds keeps the window; at 31 seconds it has ended', hop.pg === 'music' && hop.lock === 1 && await padlock(page) === 0, { hop, lock: await padlock(page) }); await page.context().close(); });
+  await L('a panel that never goes home', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5');
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300); await ahead(page, 90_000);
+    ok('W1: a panel set never to go home by itself keeps the window its five minutes (guard)', await padlock(page) === 1, await padlock(page)); await page.context().close(); });
+  await L('a pad left up', async () => { const page = await open('look=glass&page=kid&kid=0&timer=0&unlock=5&home=30');
+    await C(page).locator('header [data-act="looks"]').click(); await page.waitForTimeout(450); const up1 = await pads(page); await ahead(page, 100_000); await ahead(page, 90_000);
+    ok('W1: a pad asked for on a child’s page and left unanswered does not follow the panel home', up1 === 1 && await pads(page) === 0 && await card(page, (c) => c._page) !== 'kid' && await sheet(page) === '', { up1, pads: await pads(page), pg: await card(page, (c) => c._page) }); await page.context().close(); });
+  await L('a PIN typed on a keyboard', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await more(page, 'looks'); await page.clock.fastForward(40_000); for (const d of '1234') await page.keyboard.press(d); await page.waitForTimeout(600); await ahead(page, 2_000);
+    ok('W1: a PIN typed on a keyboard 40 seconds after the last touch opens the window, and it is still open two seconds later', await padlock(page) === 1, await padlock(page)); await page.context().close(); });
+  await L('a panel in use', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300);
+    for (let i = 0; i < 5; i++) { await page.clock.fastForward(20_000); await page.keyboard.press('Shift'); await page.mouse.move(400 + i * 7, 300); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(300); }
+    const pg = await card(page, (c) => c._page); ok('W1: with music playing, a panel touched every 20 seconds has hopped to Music and still keeps the parent’s window: only the plain wait untouched locks', await padlock(page) === 1 && pg === 'music', { lock: await padlock(page), pg }); await page.context().close(); });
+}
+// ---- end batch W1 ----
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

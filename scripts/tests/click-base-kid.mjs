@@ -311,9 +311,10 @@ const settle = async (p) => { await p.clock.runFor(7000); await p.waitForTimeout
 // his "Show all" is a parent's: inside a parent's window it opens the list, and when the parent locks again the list closes and Now is back under the line
 // (a window is opened, never assumed: &unlock=5 only sets the minutes, so one right PIN is typed for Looks and the open padlock read first)
 { const p = await at(1920, 1080, 'look=glass&page=kid&kid=2&unlock=5', '19:10'); const card = p.locator('family-hub-card');
-  await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await card.locator('.sheet[data-sheet="more"] [data-act="looks"]').click(); await p.waitForTimeout(400);
+  /* (W1, R-015) a PIN on a child's page opens no window: the window is opened on the planner, then his page is opened again */
+  await p.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'planner'; c._sheet = 'more'; }); await card.locator('.sheet[data-sheet="more"] [data-act="looks"]').click(); await p.waitForTimeout(400);
   for (const d of '1234') await card.locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await p.waitForTimeout(500);
-  await p.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._page = 'kid'; c._kid = 2; }); await p.waitForTimeout(600);
   const open = /^Unlocked for parents/.test(await card.locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? '');
   await p.locator('fh-kid').getByRole('button', { name: /Show all/ }).click(); await p.waitForTimeout(400); const list = await p.locator('fh-kid .pics').count();
   await card.locator('header [data-act="lock"]').click(); await p.waitForTimeout(500); const after = await p.locator('fh-kid .pics').count(), r = await boxes(p);

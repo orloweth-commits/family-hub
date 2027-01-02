@@ -1788,7 +1788,7 @@ export class FhKid extends LitElement {
       ${this._confetti && !this._wind ? keyed(this._confetti, confetti(this._confetti)) : nothing}
       ${this._celebrate ? this._celebration() : note ? this._noticedCard(note) : answer ? this._answerCard(answer) : term ? this._termCard(term) : nothing}
       ${this._days ? this._daysSheet() : nothing}
-      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
+      ${this._pinAsk ? html`<fh-pin .pin=${String(this.pin)} reason=${this._pinAsk.reason} .strict=${!!this._pinAsk.strict} .once=${true /* (W1, R-015) a PIN typed on a child's page opens no window */} .kid=${!!this._pinAsk.kid} .quiet=${!!this._pinAsk.quiet} @ok=${() => { const r = this._pinAsk!.run; this._pinAsk = null; r(); }} @cancel=${() => { this._pinAsk = null; }}></fh-pin>` : nothing}
       <div class="says" role="status" aria-live="polite">${msg ? html`<div class="toast" ?data-closing=${msgOut} @click=${() => { this._say(''); toastShut(this.renderRoot); }}>${msg}${this._msgAct && msg === this._actMsg && this._asked.some((a) => a.id === this._msgAct) ? html`<button class="tundo tap" data-act="ask-undo" @click=${(e: Event) => { e.stopPropagation(); void this._undoAsk(this._msgAct); }}>Undo</button>` : nothing}</div>` : nothing}</div>
     </div>`;
   }
