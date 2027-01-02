@@ -1,4 +1,4 @@
-// Click tests for Settings (the cog on the house-info sheet): the PIN gate, every pane, saving into the pretend dashboard, validation,
+// Click tests for Settings (its row on More; before 0.39.24, the cog on the house-info sheet): the PIN gate, every pane, saving into the pretend dashboard, validation,
 // failure, Undo, earlier versions, read-only modes, jobs in to-do lists, and that a child still reaches the style studio without a PIN.
 // Usage: npm run build && PLAYWRIGHT=<playwright index.mjs> [CHROME=<binary>] [PORT=4798] node scripts/tests/settings.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -37,17 +37,18 @@ const dial = async (page, button, dh = 0, dm = 0, half = '') => { await button.c
   if (half) await S(page).locator('.sampm button', { hasText: half }).click();
   await S(page).locator('[data-act="time-done"]').click(); await page.waitForTimeout(250); };
 
-// 1. the PIN gate: the cog on the house-info sheet asks for the PIN every time, except within a minute of the last time
+// 1. the PIN gate: the Settings row on More asks for the PIN every time, except within a minute of the last time
 let page = await open('look=glass');
-await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300);
-const cog = page.getByRole('button', { name: 'Settings, for parents' });
-ok('the house-info sheet has a cog', await cog.count() === 1);
-{ const b = await cog.boundingBox(); ok('the cog is a full-size target', b.width >= 44 && b.height >= 44, `${Math.round(b.width)}x${Math.round(b.height)}`); }
+const more = async () => { await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); }; // (question 35, 0.39.24) Settings' door is its row on More
+await more();
+const cog = page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]');
+ok('More has a Settings row (question 35: the cog has left House info)', await cog.count() === 1 && /Settings\s*For parents/.test((await cog.innerText()).replace(/\s+/g, ' ')), await cog.count() ? await cog.innerText() : 'none');
+{ const b = await cog.boundingBox(); ok('the Settings row is a full-size target', b.width >= 44 && b.height >= 44, `${Math.round(b.width)}x${Math.round(b.height)}`); }
 await cog.click(); await page.waitForTimeout(300);
 ok('the cog asks for the PIN', await page.locator('fh-pin').count() === 1 && await S(page).count() === 0);
 await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 ok('cancelling the PIN does not open Settings', await S(page).count() === 0 && await page.locator('fh-pin').count() === 0);
-await cog.click(); await page.waitForTimeout(300); await pin(page, '1111');
+await more(); await cog.click(); await page.waitForTimeout(300); await pin(page, '1111');
 ok('a wrong PIN does not open Settings', await S(page).count() === 0);
 await page.waitForTimeout(500); await pin(page, '1234');
 ok('the right PIN opens Settings', await page.getByRole('dialog', { name: 'Settings' }).count() === 1);
@@ -58,11 +59,11 @@ ok('what is behind Settings is out of reach', await page.evaluate(() => document
 await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 ok('Escape closes Settings when nothing is unsaved', await S(page).count() === 0);
 ok('focus goes back to the More button in the header, where the way in began (since 0.33.0)', await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.activeElement?.getAttribute('data-act')) === 'more', await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.activeElement?.getAttribute('data-act') ?? 'nothing'));
-await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await cog.click(); await page.waitForTimeout(400);
+await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(400);
 ok('inside the PIN window Settings opens without asking', await page.locator('fh-pin').count() === 0 && await S(page).count() === 1);
 await S(page).getByRole('button', { name: 'Close settings' }).click(); await page.waitForTimeout(400);
 await page.clock.fastForward(61_000); await page.waitForTimeout(200);
-await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await cog.click(); await page.waitForTimeout(300);
+await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(300);
 ok('after a minute the PIN is asked again', await page.locator('fh-pin').count() === 1);
 await pin(page, '1234');
 
@@ -203,7 +204,7 @@ await S(page).getByRole('switch', { name: 'PIN for recording medicine' }).click(
 await pin(page, '4721'); // since batch 1 of the full review a change to the PIN section asks for the PIN as it stands
 ok('PIN switches saved', await cfg(page, '(c) => `${c.meds_pin} ${c.chat.pin_after_bedtime}`') === 'false false');
 await S(page).getByRole('button', { name: 'Close settings' }).click(); await page.waitForTimeout(400); await page.clock.fastForward(61_000);
-await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300);
+await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(300);
 await pin(page, '1234');
 ok('the old PIN no longer opens Settings', await S(page).count() === 0 && await page.locator('fh-pin').count() === 1);
 await page.waitForTimeout(500); await pin(page, '4721');
@@ -281,7 +282,7 @@ for (const [q, why] of [['admin=0', /administrator/], ['yaml=1', /YAML file/], [
 
 // 15. no PIN yet: Settings opens on its first step
 page = await open('look=glass&nopin=1');
-await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(500);
+await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(500);
 ok('with no PIN, Settings opens on “Set a parent PIN”', await page.locator('fh-pin').count() === 0 && await S(page).locator('.snav [aria-current="page"]').getAttribute('data-pane') === 'pin' && /First, set a parent PIN/.test(await S(page).locator('.spane').innerText()));
 await S(page).locator('.snav button[data-pane="children"]').click({ force: true }); await page.waitForTimeout(200);
 ok('the other sections wait for a PIN', await S(page).locator('.snav [aria-current="page"]').getAttribute('data-pane') === 'pin' && /Set a parent PIN first/.test(await toast(page)));
@@ -490,8 +491,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   const openB = async (qs, time = '16:20') => { const page = await bctx.newPage(); page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()); });
     await page.clock.install({ time: new Date(`2026-11-10T${time}:00+08:00`) }); await page.goto('http://localhost:' + PORT + '/?' + qs); await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(500); return page; };
   const viaCog = async (qs = '') => { const page = await openB(`look=glass&unlock=5${qs}`);
-    await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300);
-    await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
+    await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
   const lockOpen = (page) => page.evaluate(() => /^Unlocked for parents/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('header [data-act="lock"]')?.getAttribute('aria-label') ?? ''));
   const seen = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
   const head = (page) => page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-pin')?.shadowRoot.querySelector('h2')?.textContent.trim() ?? '');
@@ -749,8 +749,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   // a Medicines save asks even when unlocked: removing a daily medicine, moving its time or changing whose it is shows the strict pad
   await section('a Medicines save asks even when unlocked', async () => {
     const viaCog = async () => { const page = await openC('look=glass&unlock=5');
-      await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet [data-act="info"]').click(); await page.waitForTimeout(300);
-      await page.getByRole('button', { name: 'Settings, for parents' }).click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
+      await page.locator('family-hub-card header [data-act="more"]').click(); await page.waitForTimeout(350); await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(300); if (await page.locator('fh-pin').count()) await pin(page, '1234'); await S(page).waitFor(); await page.waitForTimeout(300); return page; };
     const lockOpen = (page) => page.evaluate(() => /^Unlocked for parents/.test(document.querySelector('family-hub-card').shadowRoot.querySelector('header [data-act="lock"]')?.getAttribute('aria-label') ?? ''));
     const seen = (page) => page.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelectorAll('fh-pin')].filter((p) => !p.hasAttribute('data-pass')).length);
     const saveC = async (page) => { const b = S(page).locator('.sft [data-act="save"]'); if (await b.isEnabled()) { await b.click(); await page.waitForTimeout(450); } };
@@ -814,6 +813,27 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
   } catch (e) { ok(`70: the job editor's day rules (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
   await pg.close(); }
 // ---- end batch 70 ----
+
+// ---- batch days-in-term (0.39.27): "On these days" can be "Not in the holidays" ----
+{ const pg = await open('look=glass&sheet=settings&pane=children&stab=jobs');
+  const last = (re) => pg.evaluate((src) => window.__calls.filter((c) => new RegExp(src).test(c)).pop() ?? '', re);
+  const days = S(pg).getByRole('group', { name: 'Which days' }), term = S(pg).locator('[data-term]');
+  try {
+    await S(pg).getByRole('button', { name: 'Change Clarinet practice 15 min' }).click(); await pg.waitForTimeout(200);
+    const before = await term.count(); await days.getByRole('button', { name: 'On these days' }).click(); await pg.waitForTimeout(150);
+    const offered = await term.locator('button').allInnerTexts(), first = await term.locator('button[aria-pressed="true"]').innerText();
+    await S(pg).locator('[data-days]').getByRole('button', { name: 'Wednesday' }).click(); await term.getByRole('button', { name: 'Not in the holidays' }).click(); await pg.waitForTimeout(150);
+    const hint = (await pg.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.querySelector('.sform').textContent)).replace(/\s+/g, ' ');
+    await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600); const wrote = await last('^todo\\.update_item');
+    ok('days in term: “On these days” offers “All year” (chosen) and “Not in the holidays”; Monday and Wednesday with the second writes “@days:mon,wed @school” and says so', before === 0 && offered.join('|') === 'All year|Not in the holidays' && first === 'All year' && /@days:mon,wed @school/.test(wrote) && /Only on Monday and Wednesday, and only on school days/.test(hint), { before, offered, first, wrote: wrote.slice(0, 200), hint: (/Only on[^.]*\./.exec(hint) ?? [''])[0] });
+    await S(pg).getByRole('button', { name: 'Change Clarinet practice 15 min' }).click(); await pg.waitForTimeout(300);
+    const back = { rule: (await days.locator(':scope > .seg button[aria-pressed="true"], :scope .sctl > .seg:first-child button[aria-pressed="true"]').first().innerText().catch(() => '')), term: await term.locator('button[aria-pressed="true"]').innerText().catch(() => ''), on: await S(pg).locator('[data-days] button[aria-pressed="true"]').allInnerTexts() };
+    const tag = await pg.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.querySelectorAll('[data-rule]')].map((e) => e.textContent.trim()).filter((t) => /school days/.test(t)));
+    await term.getByRole('button', { name: 'All year' }).click(); await S(pg).locator('[data-act="job-save"]').click(); await pg.waitForTimeout(600); const plain = await last('^todo\\.update_item');
+    ok('days in term: the editor reads it back (Mon and Wed, “Not in the holidays”); “All year” writes the days alone again', back.term === 'Not in the holidays' && back.on.join('|') === 'Mon|Wed' && /@days:mon,wed(?! @school)/.test(plain), { back, tag, plain: plain.slice(0, 200) });
+  } catch (e) { ok(`days in term: Settings (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 120)})`, false); }
+  await pg.close(); }
+// ---- end batch days-in-term ----
 
 // ---- batch 72 (the points plan): "Routine first", and a job that never waits ----
 { const pg = await open('look=glass&sheet=settings&pane=children&first=1');
@@ -919,8 +939,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     const W = 'That PIN is easy to guess: a run, a repeat or a year. Please choose another.';
     ok('53: Settings, PIN refuses "1234", "2014", "0000" and "7890" as a new PIN with a kind line, and saves nothing', [a, b, c, d].every((r) => r.said === W && r.pin === '1234' && r.saves === 0), { a, b, c, d }); });
   await L('a weak PIN already saved', async (open) => { const pg = await open('look=glass');
-    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet [data-act="info"]').click(); await pg.waitForTimeout(300);
-    await pg.getByRole('button', { name: 'Settings, for parents' }).click(); await pg.waitForTimeout(300); await pin(pg, '1234'); const opened = await S(pg).count();
+    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await pg.waitForTimeout(300); await pin(pg, '1234'); const opened = await S(pg).count();
     await go(pg, 'house'); await S(pg).getByLabel('What the family is called').fill('crew'); await save(pg); const saved = await cfg(pg, '(c) => c.family_name');
     await go(pg, 'pin'); const note = await S(pg).locator('[data-weakpin]').allInnerTexts(), elsewhere = [];
     for (const p of ['children', 'screen', 'house']) { await go(pg, p); elsewhere.push(await S(pg).locator('[data-weakpin]').count()); }
@@ -935,8 +954,7 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     await pg.locator('family-hub-card').getByRole('button', { name: 'No PIN on this screen. Tap to change.', exact: true }).click({ timeout: 4000 }); await pg.waitForTimeout(500);
     const q = (await pg.locator('family-hub-card .scrim > .sheet').innerText()).replace(/\s+/g, ' '), named = (/Settings, ([A-Z][a-z]+(?: [a-z]+)*)\./.exec(q) ?? [])[1] ?? '';
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
-    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet [data-act="info"]').click(); await pg.waitForTimeout(300);
-    await pg.getByRole('button', { name: 'Settings, for parents' }).click(); await pg.waitForTimeout(600);
+    await pg.locator('family-hub-card header [data-act="more"]').click(); await pg.waitForTimeout(350); await pg.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').click(); await pg.waitForTimeout(600);
     await S(pg).locator('.snav button', { hasText: named }).first().click(); await pg.waitForTimeout(300);
     const row = await S(pg).locator('.scard[data-screen]', { hasText: 'A parent’s own phone or tablet' }).count(), sw = await S(pg).getByRole('switch', { name: 'This screen is a parent’s own: no PIN here' }).count();
     ok('53: the section the padlock’s question names (Settings, Screen) holds the switch “A parent’s own phone or tablet”', named === 'Screen' && row === 1 && sw === 1, { named, row, sw });

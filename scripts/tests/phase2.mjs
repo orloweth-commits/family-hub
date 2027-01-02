@@ -1376,6 +1376,16 @@ try { const page = await open('look=glass&page=kid&kid=0');
     ok('70: on a Saturday “@days:sat, sun” (a space after the comma) and “@weekly:saturday” show; “@weekly:friday” shows (from Friday); “@school-run” and “k@school…” are not the school rule (they show); a job tagged “@off” shows on no day', ['Rota A', 'Weekly B', 'Weekly C', 'School run D', 'Email E'].every((t) => has(l, t)) && !has(l, 'Stopped F'), l.filter((x) => /^(Rota|Weekly|School run|Email|Stopped)/.test(x))); });
 }
 // ---- end batch 70 ----
+
+// ---- batch days-in-term (0.39.27): a job's weekdays and "school days only" stand together ----
+{ const names = (page) => page.evaluate(`(${kidEl})._chores.map((c) => c.summary)`), t = 'Water the pots by the back door';
+  const at = async (time, extra = '&planterm=1') => { const page = await open(`look=glass&page=kid&plan=1&terms=1&kid=1${extra}`, time); const l = await names(page); await page.context().close(); return l.includes(t); };
+  try {
+    const thu = await at('2026-11-12T16:20:00+08:00'), tue = await at('2026-11-10T16:20:00+08:00'), hol = await at('2026-12-17T16:20:00+08:00'), holPlain = await at('2026-12-17T16:20:00+08:00', '');
+    ok('days in term: “@days:mon,thu @school” is on his page on a term Thursday, not on a term Tuesday, and not on a Thursday in the holidays (without @school it is there in the holidays, as before)', thu && !tue && !hol && holPlain, { thu, tue, hol, holPlain });
+  } catch (e) { ok(`days in term (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); }
+}
+// ---- end batch days-in-term ----
 // ---- batch 71 (the points plan): the whole day on one page ----
 // A reading child's page is a day board: Routines (this part of the day open, the others one line each, a tap opens one), Practice and Jobs
 // (every item for today), side by side at the wall, two columns on the iPad, one on a phone. The youngest keeps Now and Next under his reach

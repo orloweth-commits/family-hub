@@ -114,7 +114,7 @@ const WALL_HOLD_MS = 5000;
 /** (batch 44, R-012) after an alert reached a phone, the button rests this long: a second hold sends nothing */
 const SOS_REST_MS = 60_000;
 type Sheet = 'own' | 'rest' | '' | 'holiday' | 'dinner' | 'noticed' | 'waiting' | 'more' | 'themes' | 'kidprefs' | 'meds' | 'add' | 'sitter' | 'timer' | 'chat' | 'event' | 'settings' | 'wall';
-const VERSION = '0.39.26';
+const VERSION = '0.39.27';
 /** locked to the screensaver: how long "Tap here to open it" shows after a touch */
 const LOCK_PEEK_MS = 8_000;
 setStampVersion(VERSION);
@@ -230,7 +230,9 @@ export class FamilyHubCard extends LitElement {
       this._settleUntil = Math.max(this._settleUntil, t + (self ? PAGE_SETTLE_MS : ch.has('_sheet') ? SHEET_SETTLE_MS : 0)); if (self && this._fingerDown && this._byFinger) this._dropped = true; }
     if (ch.has('_pinAsk')) { const was = ch.get('_pinAsk') as typeof this._pinAsk; if (was && was !== this._pinAsk) was.cancel?.(); }
     if (ch.has('_pinAsk') && this._pinAsk && this._sheet && this._pinAsk.sheet !== this._sheet) { const no = this._pinAsk.cancel; this._pinAsk = null; no?.(); this._say('Close this first, then try again.'); }
-    if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = this._focused();
+    // (0.39.24) asked by a row of a sheet that closes in the same breath (More's Settings and Looks): the row is about to go, so the way back is
+    // where that sheet was opened from, or closing what the PIN opened would leave the keyboard nowhere
+    if (ch.has('_pinAsk') && this._pinAsk && !ch.get('_pinAsk')) this._pinFrom = ch.has('_sheet') && !this._sheet && ch.get('_sheet') && this._opener?.isConnected ? this._opener : this._focused();
     if (ch.has('_sheet') && this._sheet && !ch.get('_sheet')) { const f = this._focused(), inPad = !!f && ((f.getRootNode() as ShadowRoot).host?.localName === 'fh-pin'); this._opener = f && !inPad ? f : this._pinFrom; }
     if (this._sheet !== 'meds') { this._medPass = 0; if (this._medAsk) this._medAsk = null; if (this._medAlready) this._medAlready = null; if (this._medFix) this._medFix = null; /* (W5) a sheet closed on "Change" changes nothing */ /* (batch 24) a sheet closed on the question records nothing */ }
     if (!this._config) return;
@@ -804,7 +806,7 @@ export class FamilyHubCard extends LitElement {
   private _partyLayer(calm: boolean): TemplateResult | typeof nothing {
     const f = this._fest; if (!f) return nothing;
     return html`<fh-party .fest=${f.id} .look=${this._lk} .calm=${calm} .dark=${this._darkNow} .phone=${getShape() === 'phone'} .art=${this._art.on} .night=${this._isNight() && !nearMidnight(this._now)} .hush=${santaNight(this._now)}
-      .hold=${!!(this._pinAsk || this._alarm || this._dinner || this._off) || (this._restPics() && this._art.on ? false : !!this._sheet || this._rest.on) /* (0.39.13) over a screen locked to the screensaver the celebration plays on */ || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} .home=${this._homeAt()} @midnight=${this._partyMidnight} @party-sound=${this._partyAct}></fh-party>`;
+      .hold=${!!(this._pinAsk || this._alarm || this._dinner || this._off) || (this._restPics() && this._art.on ? false : !!this._sheet || this._rest.on) /* (0.39.13) over a screen locked to the screensaver the celebration plays on */ || this._morningHold(this._now) || (this._idle && (getShape() === 'phone' || ownDevice())) /* a phone left lying does not run its battery down */} .home=${this._homeAt()} @midnight=${this._partyMidnight} @party-sound=${this._partyAct} @acts-came=${() => this.requestUpdate()}></fh-party>`;
   }
   /** across the top of the planner, on the day itself: a tap plays the show again */
   private _festBan(): TemplateResult | typeof nothing {

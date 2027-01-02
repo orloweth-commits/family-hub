@@ -323,7 +323,7 @@ export class FhParty extends LitElement {
   /** the animations' file: asked for when this layer comes up, and again each second's tick until it has come (loadActs itself waits five
    *  minutes between tries). When it comes, the stage is set again so the day's decorations go up. */
   private _actsSeen = actsReady();
-  private _fetchActs(): void { if (this._actsSeen) return; void loadActs().then((ok) => { if (!ok || this._actsSeen || !this.isConnected) return; this._actsSeen = true; this._mode = ''; this._stay = []; this._turn = null; this._go(); }); }
+  private _fetchActs(): void { if (this._actsSeen) return; void loadActs().then((ok) => { if (!ok || this._actsSeen || !this.isConnected) return; this._actsSeen = true; this._mode = ''; this._stay = []; this._turn = null; this._go(); this.dispatchEvent(new CustomEvent('acts-came')); /* the card's banner asks where Santa or the new year is: it draws again now that it can be told */ }); }
   private _vis = (): void => { if (document.hidden) { if (this._show) this.shut(); } else { this._calm(SETTLE_MS); this._go(); } };
   /** for this long, a late frame is no sign of a slow screen: something has just come up or gone */
   private _calm(ms: number): void { this._settle = Math.max(this._settle, performance.now() + ms); this._gaps.fill(0); this._gapBad = 0; }

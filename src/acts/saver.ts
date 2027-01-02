@@ -1,4 +1,4 @@
-import { quokka, roo, sleigh, tree } from '../partyart';
+import { quokka, roo, sleigh, tree } from '../partydraw';
 import type { Act, Stage } from './types';
 
 /* ------------------------------------------------------------------ *

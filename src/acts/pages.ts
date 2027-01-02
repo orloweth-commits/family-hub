@@ -1,5 +1,5 @@
 import type { Act, Stage } from './types';
-import { quokka, roo, sleigh } from '../partyart';
+import { quokka, roo, sleigh } from '../partydraw';
 
 /* ------------------------------------------------------------------ *
  * Christmas and New Year: the acts that play round the edges of a page in use (and some in the big show).

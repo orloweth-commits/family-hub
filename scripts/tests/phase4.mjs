@@ -65,7 +65,7 @@ const noMeds = async (page) => { await page.evaluate(async () => { const c = doc
   ok('More, night: the screensaver comes up (and stays past the next tick); by day its pictures are not dimmed (0.39.4)', await page.evaluate(() => { const c = document.querySelector('family-hub-card'); return c._nightManual === true && c._sheet === '' && c._art.on && !!c.shadowRoot.querySelector('.artm:not([data-night])'); }));
   await page.context().close();
   const nomed = await open('look=glass&page=planner&meds=missing'); await nomed.evaluate(async () => { const c = document.querySelector('family-hub-card'); const { meds, med_log, ...rest } = c._config; c.setConfig(rest); c._sheet = 'more'; await c.updateComplete; }); await nomed.waitForTimeout(400);
-  ok('a house with no medicines set up has no Medicine in More', (await C(nomed).locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => e.dataset.act))).join(',') === 'looks,info,rest,night'); /* (batch 74: Lock the screen) */ await nomed.context().close(); }
+  ok('a house with no medicines set up has no Medicine in More', (await C(nomed).locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => e.dataset.act))).join(',') === 'looks,info,rest,night,settings'); /* (batch 74: Lock the screen; 0.39.24: Settings) */ await nomed.context().close(); }
 
 // 3. a child's page: his face and Home
 for (const look of ['glass', 'fridge', 'orbit', 'sports']) { const page = await open(`look=${look}&page=kid&kid=1`); const card = C(page);

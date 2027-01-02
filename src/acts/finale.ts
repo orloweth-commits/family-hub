@@ -1,5 +1,5 @@
 import type { Act, Stage } from './types';
-import { quokka, roo, sleigh } from '../partyart';
+import { quokka, roo, sleigh } from '../partydraw';
 
 /* ------------------------------------------------------------------ *
  * Christmas and New Year: the two centre-stage finales of the big show.
