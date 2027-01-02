@@ -863,6 +863,30 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await page.context().close(); });
 }
 // ---- end batch 53 ----
+// ---- batch W1 (R-015): a PIN typed on a child's page answers its one question and opens no window ----
+{ const L = async (name, f) => { try { await f(); } catch (e) { ok(`W1: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 110)})`, false); } };
+  const pads = (page) => page.locator('fh-pin:not([data-pass])').count();
+  const padlock = (page) => C(page).locator('header [data-act="lock"]').count();
+  const sheet = (page) => page.evaluate(() => document.querySelector('family-hub-card')._sheet);
+  const spends = (page) => page.evaluate(() => (window.__calls ?? []).filter((c) => /fh_spend|fh_add_points[^\n]*"points":-/.test(c)).length);
+  await L('a reward on the middle child’s page', async () => { const page = await open('look=glass&page=kid&kid=1&unlock=5');
+    const r = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), h = c.hass, k = c._config.kids[1], id = Object.keys(h.states).find((x) => new RegExp(k.name.toLowerCase() + '.*points$').test(x) && !/life|total/.test(x)); c.hass = { ...h, states: { ...h.states, [id]: { ...h.states[id], state: '400' } } }; window.__calls = []; return true; });
+    await page.waitForTimeout(500); await page.locator('fh-kid').getByText(/^Rewards · /).first().click(); await page.waitForTimeout(500); const rows = page.locator('fh-kid button.rw'), nRows = await rows.count(); let hit = -1; const seenRows = []; for (let i = 0; i < nRows && hit < 0; i++) { const t = (await rows.nth(i).innerText()).replace(/\s+/g, ' '); seenRows.push(t.slice(0, 40)); const cost = Math.max(0, ...[...t.matchAll(/\d+/g)].map((m) => Number(m[0])).filter((v) => v <= 400)); if (cost >= 60) hit = i; }
+    if (hit >= 0) { await rows.nth(hit).click(); await page.waitForTimeout(400); const yes = page.locator('fh-kid .rw.ask').getByRole('button', { name: 'Yes' }); if (await yes.count()) { await yes.click(); await page.waitForTimeout(400); } }
+    const asked = await pads(page); if (asked) await pin(page); await page.waitForTimeout(900); const n = await spends(page), lock = await padlock(page);
+    ok('W1: on the middle child’s page a reward that needs a parent is spent with the PIN: spent once', r && hit >= 0 && asked === 1 && n === 1, { hit, asked, n, rows: seenRows.slice(0, 4) });
+    ok('W1: after that PIN the header holds no open padlock (no five-minute window)', hit >= 0 && asked === 1 && lock === 0, { lock });
+    await page.waitForTimeout(800); await C(page).locator('header [data-act="looks"]').click(); await page.waitForTimeout(450); const cog = await pads(page), was = await sheet(page);
+    ok('W1: a tap on his cog then shows the pad, and his settings stay shut', asked === 1 && cog === 1 && was !== 'kidprefs', { cog, was });
+    if (cog) await pin(page); await page.waitForTimeout(500); const open2 = await sheet(page), lock2 = await padlock(page);
+    ok('W1: the PIN at his cog opens his settings, and still no window', cog === 1 && open2 === 'kidprefs' && lock2 === 0, { open2, lock2 }); await page.context().close(); });
+  await L('a window opened at the planner', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5');
+    await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400); await pin(page); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
+    const open1 = await padlock(page); await page.evaluate(() => { const c = document.querySelector('family-hub-card'); c._page = 'kid'; c._kid = 1; }); await page.waitForTimeout(900);
+    await C(page).locator('header [data-act="looks"]').click(); await page.waitForTimeout(450);
+    ok('W1: inside a window a parent opened at the planner, his cog still opens at once, and the window stays (guard)', open1 === 1 && await pads(page) === 0 && await sheet(page) === 'kidprefs' && await padlock(page) === 1, { open1, pads: await pads(page), sheet: await sheet(page) }); await page.context().close(); });
+}
+// ---- end batch W1 ----
 console.log('errors:', errs.length ? errs.join('\n') : 'none');
 console.log(fails.length ? `\n${fails.length} FAILED` : `\nall ${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length || errs.length ? 1 : 0);

@@ -30,8 +30,9 @@ const kidEl = 'document.querySelector("family-hub-card").shadowRoot.querySelecto
 const tab = async (page, id) => { await K(page).locator(`.tab[data-tab="${id}"]`).click(); await page.waitForTimeout(250); };
 // (batch 13) the youngest's "Show all" opens only for a parent: a window is opened, never assumed (&unlock=5 only sets the minutes), so a
 // line that needs it types one right PIN for Looks first and reads the open padlock
-const parentOpen = async (page) => { await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
-  await pin(page); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = ''; }); await page.waitForTimeout(300);
+// (W1, R-015) a PIN typed on a child's page opens no window, so the window is opened as a parent now does: on the planner (More, Looks, the PIN), then back to the page the test was on
+const parentOpen = async (page) => { const was = await page.evaluate(() => { const c = document.querySelector('family-hub-card'), w = { p: c._page, k: c._kid }; c._page = 'planner'; c._sheet = 'more'; return w; }); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="looks"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(400);
+  await pin(page); await page.evaluate((w) => { const c = document.querySelector('family-hub-card'); c._sheet = ''; c._page = w.p; c._kid = w.k; }, was); await page.waitForTimeout(300);
   return /^Unlocked for parents/.test(await C(page).locator('header [data-act="lock"]').getAttribute('aria-label').catch(() => '') ?? ''); };
 const NOTE = 'Answers come from an AI on the internet. It can be wrong. Ask a parent about anything important.';
 

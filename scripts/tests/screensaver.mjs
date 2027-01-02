@@ -566,6 +566,34 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
       return null; });
     ok(T5, woke && !!r && r.ruled === 'paused' && r.after === 'running', { woke, ...r }); await shut(page); }); }
 // ---- end batch 57 ----
+// ---- batch W1 (R-016): going home locks ----
+{ const L = async (name, f) => { try { await f(); } catch (e) { ok(`W1: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 110)})`, false); } };
+  const C = (page) => page.locator('family-hub-card');
+  const pin = async (page) => { for (const d of '1234') await C(page).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await page.waitForTimeout(500); };
+  const pads = (page) => page.locator('fh-pin:not([data-pass])').count();
+  const padlock = (page) => C(page).locator('header [data-act="lock"]').count();
+  const sheet = (page) => card(page, (c) => c._sheet);
+  const setSheet = (page, s) => page.evaluate((s) => { document.querySelector('family-hub-card')._sheet = s; }, s);
+  const more = async (page, act) => { await setSheet(page, 'more'); const b = C(page).locator(`.sheet[data-sheet="more"] [data-act="${act}"]`); await b.waitFor(); await b.click(); await page.waitForTimeout(400); };
+  const cancel = async (page) => { if (await pads(page)) { await C(page).locator('fh-pin button[aria-label="Cancel"]').click(); await page.waitForTimeout(450); } };
+  const cog = async (page) => { await setSheet(page, 'sitter'); const b = C(page).locator('[data-act="settings"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(450); };
+  await L('31 seconds untouched', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300); const open1 = await padlock(page);
+    await ahead(page, 31_000); const after = await padlock(page);
+    await more(page, 'looks'); const looks = await pads(page), s1 = await sheet(page); await cancel(page); await setSheet(page, ''); await page.waitForTimeout(200);
+    await cog(page); const asks = await pads(page), s2 = await sheet(page);
+    ok('W1: the PIN, then 31 seconds untouched: the open padlock has gone, and Looks and Settings (the cog) each ask again', open1 === 1 && after === 0 && looks === 1 && s1 !== 'themes' && asks === 1 && s2 !== 'settings', { open1, after, looks, s1, asks, s2 }); await page.context().close(); });
+  await L('Settings left open', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await cog(page); await pin(page); await page.waitForTimeout(600); const in1 = await sheet(page), open1 = await padlock(page);
+    await ahead(page, 100_000); const mid = await sheet(page); await ahead(page, 85_000); const out = await sheet(page), after = await padlock(page);
+    await cog(page); const asks = await pads(page), s2 = await sheet(page);
+    ok('W1: Settings left open and untouched keeps its three minutes, then is closed with the window; the cog then asks (no minute of Settings’ own from the panel’s close)', in1 === 'settings' && open1 === 1 && mid === 'settings' && out !== 'settings' && after === 0 && asks === 1 && s2 !== 'settings', { in1, open1, mid, out, after, asks, s2 }); await page.context().close(); });
+  await L('a panel in use', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
+    await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300);
+    for (let i = 0; i < 5; i++) { await page.clock.fastForward(20_000); await page.keyboard.press('Shift'); await page.mouse.move(400 + i * 7, 300); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(300); }
+    const pg = await card(page, (c) => c._page); ok('W1: with music playing, a panel touched every 20 seconds has hopped to Music and still keeps the parent’s window: only the plain wait untouched locks', await padlock(page) === 1 && pg === 'music', { lock: await padlock(page), pg }); await page.context().close(); });
+}
+// ---- end batch W1 ----
 console.log(`\nerrors: ${[...new Set(errs)].join('\n') || 'none'}\n`);
 console.log(fails.length ? `${fails.length} FAILED\n - ${fails.join('\n - ')}` : `${pass} passed`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);

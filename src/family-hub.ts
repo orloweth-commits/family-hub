@@ -981,17 +981,21 @@ export class FamilyHubCard extends LitElement {
     const music = !morning && this._musicPlaying();
     if (music) this._musicHeld = Date.now();
     const home: Page = morning ? 'morning' : music ? 'music' : 'planner';
-    if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) return;
+    // (W1, R-016) a panel already on its home page has gone home once the plain wait has passed untouched (three minutes while something holds it)
+    if (this._page === home && !this._sheet && (home === 'music' || (this._view === 'week' && sameDay(this._anchor, new Date())))) { if (idleFor > (this._midWay() ? Math.max(idle, MIDWAY_MS) : idle)) this._homeLock(); return; }
     const quiet = Math.min(idleFor, music ? Infinity : Date.now() - this._musicHeld);
     // (4 Dec, Oliver: "only auto switch to the music page after 15 seconds if the kitchen and/or lounge room Sonos are playing music")
     // (R-006) the page is never changed under an open sheet before the plain wait: More keeps its 30 s even while music plays; House info keeps three minutes
     const wait = music && !this._sheet ? Math.max(1, this._config?.music_home_seconds ?? 15) * 1000 : music ? Math.max(idle, (this._config?.music_home_seconds ?? 15) * 1000) : idle;
     if (quiet <= (this._midWay() ? Math.max(wait, MIDWAY_MS) : wait)) return;
-    releaseNotes();
+    releaseNotes(); if (idleFor > idle) this._homeLock(); /* (W1) the quick hop to Music while it plays (15 s) is not yet "gone home": the lock waits for the plain wait, above */
     if (home === 'music') { this._page = 'music'; this._sheet = ''; return; }
     this._page = home; this._sheet = ''; this._view = 'week'; this._anchor = new Date();
   }
   private _musicHeld = 0;
+  /** (W1, R-016) going home locks: the parent's window ends and so does Settings' own minute (the panel's own closes start none: batch 53's N15),
+   *  so the wall a parent walked away from is not left open for whoever comes next. A sheet the panel closes on the way loses its unsaved changes, as before */
+  private _homeLock(): void { if (unlockLeft() > 0) lockNow(); pinForget(); }
   /** Something is playing on one of the speakers that bring the panel to Music (`music_home`; without it, any of the Music page's own speakers: its room list, the configured players, the main player), the TV's sound aside. */
   private _musicPlaying(): boolean {
     const h = this.hass; if (!h) return false;
@@ -2330,7 +2334,7 @@ export class FamilyHubCard extends LitElement {
         ${artUp ? this._artView(artOut, calm, theme.id, todKey) : nothing}
         ${this._lockPill()}
         ${this._alarm ? this._alarmView() : nothing}
-        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
+        ${this._pinAsk ? ((a) => keyed(a, html`<fh-pin .pin=${String(this._config.parent_pin ?? '')} reason=${a.reason} .strict=${!!a.strict} .once=${this._page === 'kid' /* (W1, R-015) asked from a child's page (his cog, Ask after bedtime, More there): it opens no window */} .kid=${!!a.kid} @ok=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.run(); }} @cancel=${() => { if (this._pinAsk !== a) return; this._pinAsk = null; a.cancel?.(); }}></fh-pin>`))(this._pinAsk) : nothing /* one pad for each request, so an answer is never given to the next */}
       </div>`;
   }
 
