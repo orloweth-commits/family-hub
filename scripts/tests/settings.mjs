@@ -947,6 +947,35 @@ for (const [w, h] of [[1920, 1080], [1312, 668], [1024, 768], [768, 1024], [390,
     ok('53: Settings, PIN: the sentence says locks and doors ask every time, the hint under it says "locks and doors", and "doors and garage" is gone', sentence && /locks and doors/.test(row) && !/doors and garage/i.test(txt), { sentence, row, txt: sentence ? '' : txt.slice(0, 600) }); });
 }
 // ---- end batch 53 ----
+// ---- batch 56 (part of R-103): Settings says what is true ----
+{ const fold = (t) => String(t ?? '').replace(/[’‘]/g, "'").replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const text = (pg, sel) => pg.evaluate((q) => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.querySelectorAll(q)].map((e) => e.textContent), sel);
+  const line = async (name, f) => { try { await f(); } catch (e) { ok(`56: ${name} (stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 100)})`, false); } };
+  await line('the Night row', async () => { const pg = await open('look=glass&sheet=settings&pane=house');
+    const hint = async () => fold((await text(pg, '[data-card="night"] .srow .slabel')).find((t) => /^Night screen/.test(t)));
+    const beds = await cfg(pg, '(c) => c.kids.map((k) => k.bedtime ?? "20:00").sort()'), t12 = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+    const a = await hint(); await pg.evaluate(() => { const s = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings'); s._edit((x) => { x.kids[x.kids.length - 1].bedtime = '18:10'; x.quiet = { ...(x.quiet ?? {}), end: '07:05' }; }); }); await pg.waitForTimeout(250); const b = await hint();
+    ok('56: the Night screen row says when the night look runs whatever the switch says: from the earliest bedtime until quiet hours end, as times read from the draft', a.includes(`from the earliest bedtime (${t12(beds[0])}) until quiet hours end (6:30 am)`) && b.includes('from the earliest bedtime (6:10 pm) until quiet hours end (7:05 am)'), { a, b }); await pg.close(); });
+  await line('Advanced', async () => { const pg = await open('look=glass&sheet=settings&pane=advanced&mviews=all'); await pg.evaluate(() => { const c = document.querySelector('family-hub-card'); c.setConfig({ ...c._config, music_home: ['media_player.kitchen'], music_home_seconds: 20 }); c._sheet = 'settings'; }); await pg.waitForTimeout(400); if (!(await S(pg).count())) await pg.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'settings'; }); await pg.waitForTimeout(300); await go(pg, 'advanced');
+    const has = await cfg(pg, '(c) => [c.music_views, c.music_home, c.music_home_seconds].every((x) => x !== undefined)'), codes = (await text(pg, '.sadv code')).map((t) => t.trim());
+    ok('56: Advanced’s “Wired up in YAML” list holds none of the three Music keys that Settings has controls for, though the card has all three', has && codes.includes('weather') && !codes.some((k) => ['music_views', 'music_home', 'music_home_seconds'].includes(k)), { has, codes: codes.slice(0, 40) }); await pg.close(); });
+  await line('the Advanced rule', async () => { const fs = await import('node:fs'), path = await import('node:path'); const src = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
+    const list = /const WIRING: \[string, string\]\[\] = \[([\s\S]*?)\]\];/.exec(src)?.[1] ?? '', keys = [...list.matchAll(/\['([a-z_]+)',/g)].map((m) => m[1]);
+    const written = keys.filter((k) => new RegExp(`\\bx\\.${k}\\s*=[^=]|delete x\\.${k}(?![\\w!?.\\[])`).test(src));
+    ok('56: no key on Advanced’s list is also written by a control in Settings (read from the source: a key that gains a control leaves the list)', keys.length >= 20 && written.length === 0, { n: keys.length, written }); });
+  await line('the jar', async () => { const pg = await open('look=glass&sheet=settings&pane=rewards'); const never = await cfg(pg, '(c) => c.jar?.target === undefined'), out = fold((await text(pg, '.sstep[aria-label="Marbles to fill the jar"] output'))[0]);
+    ok('56: with a jar target never set, the stepper shows the card’s one default, 120 marbles', never && out === '120 marbles', { never, out }); await pg.close(); });
+  await line('the sounds', async () => { let all = ''; for (const pane of ['children', 'house', 'screen']) { const pg = await open(`look=glass&sheet=settings&pane=${pane}`); all += ' ' + fold(await pg.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.textContent)); await pg.close(); }
+    const n = all.split('The kitchen timer and alarms always sound.').length - 1;
+    ok('56: the sound hints read “The kitchen timer and alarms always sound.” (three of them), and none says “Timers and alarms always sound”', n === 3 && !/Timers and alarms always sound/.test(all), { n }); });
+  await line('the signpost', async () => { const pg = await open('look=glass&sheet=settings&pane=music&home=30'); const t = fold((await text(pg, '[data-musichome] [data-plannerhome]'))[0]);
+    ok('56: under “Back to Music while it plays” one line reads exactly “Back to the planner is 30 s, set in the card’s YAML (see Advanced)”', t === "Back to the planner is 30 s, set in the card's YAML (see Advanced)", t); await pg.close(); });
+  await line('a job’s picture', async () => { const pg = await open('look=glass&sheet=settings&pane=children&stab=jobs'); await pg.waitForTimeout(400);
+    const rows = await pg.evaluate(() => [...document.querySelector('family-hub-card').shadowRoot.querySelector('fh-settings').shadowRoot.querySelectorAll('.sjob')].map((r) => ({ pic: r.querySelector('.spic')?.textContent.trim() ?? '', guess: r.querySelector('[data-guess]')?.textContent.trim() ?? '', name: r.querySelector('.sname')?.textContent.trim() ?? '' })));
+    const g = rows.filter((r) => r.guess), own = rows.filter((r) => !r.guess);
+    ok('56: a job with no chosen picture shows the picture the child will see, marked “guess”; none shows a bare dot', g.length >= 3 && g.every((r) => /guess/.test(r.guess) && r.pic && r.pic !== '•') && own.every((r) => r.pic && r.pic !== '•'), { guessed: g.slice(0, 4), own: own.slice(0, 2) }); await pg.close(); });
+}
+// ---- end batch 56 ----
 
 console.log(`\n${pass} passed, ${fails.length} failed${fails.length ? ':\n - ' + fails.join('\n - ') : ''}`);
 console.log('errors:', errs.length ? [...new Set(errs)].join('\n') : 'none');
