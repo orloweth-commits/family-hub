@@ -16,7 +16,7 @@ import './groceries';
 import './kid';
 import './home';
 import './music';
-import { activeWarnings, warnSensor } from './weather';
+import { activeWarnings, sunUp, warnSensor } from './weather';
 import './doodle';
 import { NOTES_LIST, loadNotes, notesFor, notesListOf, notesNotifyOf, summaryOf, type Note, type NoteDraft } from './notes';
 import { AUTOS, autoWant, setStampVersion } from './autos';
@@ -2798,10 +2798,10 @@ export class FamilyHubCard extends LitElement {
   }
 
   /** What the dock's drawings show of this house, now: only things the card already knows. */
-  /** the sun is up (from `sun.sun`, else 6 am to 7 pm): after dark the top bar says "Clear", not "Sunny", and leaves out the UV and the day's top */
+  /** the sun is up (from `sun.sun` when it says so either way, else 6 am to 7 pm; batch 47): after dark the top bar says "Clear", not "Sunny", and leaves out the UV and the day's top */
   private _sunUp(): boolean {
     const st = this.hass?.states ?? {}, now = this._now;
-    return st['sun.sun'] ? st['sun.sun'].state === 'above_horizon' : now.getHours() >= 6 && now.getHours() < 19;
+    return sunUp(st['sun.sun']?.state, now);
   }
 
   private _artData(playing: boolean): ArtData {

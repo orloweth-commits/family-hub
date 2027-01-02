@@ -49,6 +49,10 @@ export class FhHome extends LitElement {
     .rgrid[data-fit] .room { padding: 10px; gap: 4px; border-radius: 18px; }
     .rgrid[data-fit] .rh h2 { font-size: var(--fs-3); }
     .rgrid[data-fit='2'] .dev, .rgrid[data-fit='3'] .dev { padding: 2px 8px; }
+    /* (batch 47, R-096) a room whose heading holds only its name (no Lights switch, no guard chip: a one-speaker room) needs no 44 px row for it:
+       seven rooms of the usual shapes then fit at the wall in every look without a scroll */
+    .rgrid[data-fit='2'] .rh[data-plain], .rgrid[data-fit='3'] .rh[data-plain] { min-height: 0; }
+    .autodoor { align-self: flex-start; }
     :host([data-shape='tall']) { flex-direction: column; }
     :host([data-shape='tall']) .side { width: auto; flex-direction: row; flex-shrink: 0; }
     :host([data-shape='tall']) .side > section { flex: 1 1 0; min-width: 0; }
@@ -335,7 +339,7 @@ export class FhHome extends LitElement {
             const chip = g !== 'free' && r.ents.some((e) => SWITCHED.includes(dom(e)) && !gone(e));
             const held = !!this._holding && (this._holding === `room:${r.id}` || r.ents.some((e) => e.entity_id === this._holding));
             return html`<div class="room ${lit ? 'lit' : ''}" data-room=${r.id} ?data-holding=${held}>
-              <div class="rh"><h2>${r.name}</h2>${!chip ? nothing : html`<span class="rguard" data-rguard=${g}>${g === 'pin' ? html`${DRAWN.locked}Parents` : html`${HOLD_RING}Hold to switch`}</span>`}${lights.length > 1 ? html`<button class="sw tap" role="switch" aria-label="${r.name} lights" aria-checked=${String(lit)} ?data-busy=${this._busy.includes(`room:${r.id}`)} ?data-holding=${this._holding === `room:${r.id}`}
+              <div class="rh" ?data-plain=${!chip && lights.length <= 1}><h2>${r.name}</h2>${!chip ? nothing : html`<span class="rguard" data-rguard=${g}>${g === 'pin' ? html`${DRAWN.locked}Parents` : html`${HOLD_RING}Hold to switch`}</span>`}${lights.length > 1 ? html`<button class="sw tap" role="switch" aria-label="${r.name} lights" aria-checked=${String(lit)} ?data-busy=${this._busy.includes(`room:${r.id}`)} ?data-holding=${this._holding === `room:${r.id}`}
                 @pointerdown=${g === 'hold' ? () => this._holdStart(`room:${r.id}`, () => this._room(r, !lit)) : nothing} @pointerup=${g === 'hold' ? () => this._holdEnd() : nothing} @pointerleave=${g === 'hold' ? () => this._holdEnd() : nothing} @pointercancel=${g === 'hold' ? () => this._holdEnd() : nothing}
                 @click=${(ev: Event) => { if (this._mayTap(ev, `room:${r.id}`, r, g, () => this._room(r, !lit))) this._room(r, !lit); }}><span>Lights</span><span class="toggle"></span></button>` : nothing}</div>
               ${r.ents.map((e) => this._dev(e, r.name, r, g))}
@@ -352,16 +356,17 @@ export class FhHome extends LitElement {
               ${/movie|tv/i.test(s.entity_id) ? DRAWN.tv : /bed|night/i.test(s.entity_id) ? icon('moon', 20) : icon('star', 20)}${s.attributes.friendly_name ?? s.entity_id}</button>`)}
           </div>
           ${scripts.length ? nothing : html`<span class="muted tipline">A script a parent labels “family_hub” appears here as a scene.</span>`}
+          ${/* (batch 47, R-096) with no automation labelled for the panel the Automations card has nothing to show and is not drawn; a parent's way to the whole list stays, as one small button */ autos.length || this._all ? nothing : html`<button class="pill tap grown autodoor" data-act="autos" aria-label="Automations: parents only" @click=${() => this._guard(() => { this._all = true; })}>${DRAWN.locked}Automations</button>`}
         </section>
-        <section class="glass card" style="flex:1;min-height:0" aria-label="Automations">
+        ${autos.length || this._all ? html`<section class="glass card" style="flex:1;min-height:0" aria-label="Automations">
           <div style="display:flex;align-items:center"><span class="label" style="flex:1">Automations</span>
             <button class="pill tap grown" @click=${() => { if (this._all) { this._all = false; return; } this._guard(() => { this._all = true; }); }}>${this._all ? 'Hide' : html`${DRAWN.locked}Parents`}</button></div>
           <div class="alist">
             ${autos.length ? autos.map((a) => { const name: string = a.attributes.friendly_name ?? a.entity_id, on = a.state === 'on'; return html`<button class="auto tap" role="switch" aria-checked=${String(on)} ?data-busy=${this._busy.includes(a.entity_id)}
                 @click=${() => this._guard(() => { void this._call(a.entity_id, name, () => this.hass!.callService('automation', on ? 'turn_off' : 'turn_on', { entity_id: a.entity_id }), `${name} ${on ? 'off' : 'on'}`); })}><span>${name}</span><span class="toggle"></span></button>`; })
-              : html`<span class="muted tipline">Household automations are in the parents section.</span>`}
+              : html`<span class="muted tipline">This house has no automations.</span>`}
           </div>
-        </section>
+        </section>` : nothing}
       </div>
       ${this._askPin ? html`<fh-pin .pin=${String(this.pin)} reason=${this._askWhy || 'Parents only'} .strict=${this._askStrict} .kid=${this._picMe()} @ok=${() => { const f = this._askPin!, strict = this._askStrict; this._askPin = null; if (!strict) this._open(this._askFor); f(); }} @cancel=${() => { this._askPin = null; }}></fh-pin>` : nothing}`;
   }

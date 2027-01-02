@@ -436,6 +436,27 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports', 'obsidian']) { const p
     const tmax = await page.locator('fh-add-event input[aria-label="What’s on"]').getAttribute('maxlength', { timeout: 3000 }).catch(() => 'none');
     say(L3, max === '60' && len === 60 && tmax === '120', { max, len, tmax }); }); }
 // ---- end batch 46 ----
+// ---- batch 47 (R-095, R-096): Weather's night advice and day-or-night; Home's seven rooms and its empty card ----
+{ const tips = async (qs, at) => { const page = await open('look=glass&page=weather' + qs, at); await page.waitForTimeout(600); const t = await page.evaluate(() => { const w = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-weather').shadowRoot; return [...w.querySelectorAll('.tipone')].map((x) => ({ words: x.textContent.trim(), pic: !!x.querySelector('svg') })); }); await page.context().close(); return t; };
+  const mild = await tips('&low=21', '2026-11-10T21:00:00+08:00');
+  ok('batch 47: on a night with a forecast low of 21° and no other advice, Weather offers no blanket: it says “Sleep well”, with a picture', mild.length === 1 && !/blanket/i.test(mild[0].words) && mild[0].words === 'Sleep well' && mild[0].pic, mild);
+  const cold = await tips('&low=8', '2026-11-10T21:00:00+08:00');
+  ok('batch 47: with a forecast low of 8° the advice is “Extra blanket” (guard)', cold.length === 1 && cold[0].words === 'Extra blanket' && cold[0].pic, cold);
+  const sky = async (qs, at) => { const page = await open('look=glass&page=planner' + qs, at); const t = await page.evaluate(() => document.querySelector('family-hub-card').shadowRoot.querySelector('header .wsub')?.textContent.trim() ?? ''); await page.context().close(); return t; };
+  const noon = await sky('&sun=unavailable&timer=0', '2026-11-10T12:00:00+08:00');
+  ok('batch 47: with Home Assistant’s sun unavailable at midday the weather chip is the day’s (“Sunny”, not “Clear”)', /Sunny/.test(noon) && !/Clear/.test(noon), noon);
+  const late = await sky('&sun=unavailable&timer=0', '2026-11-10T22:00:00+08:00'), real = await sky('&sun=below&timer=0', '2026-11-10T12:00:00+08:00');
+  ok('batch 47: the same sun at 10 pm goes by the clock (“Clear”), and a sun that says it is down is believed at midday (guards)', /Clear/.test(late) && /Clear/.test(real), { late, real }); }
+{ const home = (page) => page.evaluate(() => { const hm = document.querySelector('family-hub-card').shadowRoot.querySelector('fh-home').shadowRoot, g = hm.querySelector('.rgrid'), gr = g.getBoundingClientRect(); return { rooms: hm.querySelectorAll('.room').length, cols: hm.querySelectorAll('.rcol').length, over: g.scrollHeight - g.clientHeight, past: Math.round(Math.max(...[...hm.querySelectorAll('.room')].map((r) => r.getBoundingClientRect().bottom)) - gr.bottom), card: !!hm.querySelector('section[aria-label="Automations"]'), door: !!hm.querySelector('[data-act="autos"]'), rows: hm.querySelectorAll('.auto').length, small: [...hm.querySelectorAll('.dev')].filter((d) => d.getBoundingClientRect().height < 44 * (gr.width / g.offsetWidth) - 1).length }; });
+  for (const look of ['orbit', 'fridge', 'obsidian', 'glass']) { const page = await open(`look=${look}&page=home&rooms=m,m,llllm,m,llm,ll,m&autos=0`); await page.waitForTimeout(800); const r = await home(page);
+    ok(`batch 47: ${look}: seven rooms of a house’s usual shapes fit at 1920 × 1080 in three columns with no scroll, every row still 44 px`, r.rooms === 7 && r.cols === 3 && r.over <= 1 && r.past <= 1 && r.small === 0, r); await page.context().close(); }
+  let page = await open('look=glass&page=home&autos=0'); await page.waitForTimeout(500); const none = await home(page);
+  ok('batch 47: with no automation labelled for the panel the Automations card is not drawn; a small “Automations” button for parents stands under the scenes', !none.card && none.door && none.rows === 0, none);
+  let asks = 0; if (await C(page).locator('fh-home [data-act="autos"]').count()) { await C(page).locator('fh-home [data-act="autos"]').click(); await page.waitForTimeout(400); asks = await C(page).locator('fh-home fh-pin').count(); if (asks) await pin(page, C(page).locator('fh-home')); await page.waitForTimeout(400); } const all = await home(page);
+  ok('batch 47: that button asks for the PIN, then the card lists the house’s automations', asks === 1 && all.card && all.rows === 3 && !all.door, { asks, ...all }); await page.context().close();
+  page = await open('look=glass&page=home'); await page.waitForTimeout(500); const some = await home(page);
+  ok('batch 47: with labelled automations the card is drawn as before, and there is no second door (guard)', some.card && some.rows === 3 && !some.door, some); await page.context().close(); }
+// ---- end batch 47 ----
 await browser.close(); srv.close();
 console.log(`\n${pass} passed, ${fails.length} failed${errs.length ? `, ${errs.length} page errors` : ''}`);
 for (const f of fails) console.log('FAILED: ' + f);
