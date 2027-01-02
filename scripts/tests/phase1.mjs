@@ -207,7 +207,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     const btns = [...hd.querySelectorAll('.right > .round.hb')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => { const l = b.querySelector('.rl'), br = b.getBoundingClientRect(), lr = l.getBoundingClientRect(); return { act: b.dataset.act, word: l.textContent.trim(), shown: getComputedStyle(l).display !== 'none' && lr.width > 0, inside: lr.left >= br.left + 2 && lr.right <= br.right - 2 && lr.bottom <= br.bottom - 2, size: parseFloat(getComputedStyle(l).fontSize), h: br.height, w: br.width }; });
     const p = root.querySelector('.sheet[data-sheet="more"] .presence'); return { btns, more: [...root.querySelectorAll('.sheet[data-sheet="more"] .morebtn b')].map((b) => b.textContent.trim()), faces: p.querySelectorAll('.pface img').length, names: [...p.querySelectorAll('.pname')].map((n) => n.textContent.trim()), initials: p.querySelectorAll('.avatar').length, over: hd.scrollWidth > hd.clientWidth + 1, hh: hd.getBoundingClientRect().height }; });
   const words = Object.fromEntries(r.btns.map((b) => [b.act, b.word]));
-  ok(`${look}: Ask and More carry their word in the header; Looks, Medicine, House info, Lock the screen (batch 74) and Night carry theirs in More (since 0.33.0)`, words.ask === 'Ask' && words.more === 'More' && r.more.join('|') === 'Looks|Medicine|House info|Lock the screen|Night' && r.btns.every((b) => b.shown && b.inside && b.size >= 13 && b.h >= 52 && b.w >= 52), r.btns);
+  ok(`${look}: Ask and More carry their word in the header; Looks, Medicine, House info, Lock the screen (batch 74), Night and Settings (question 35) carry theirs in More (since 0.33.0)`, words.ask === 'Ask' && words.more === 'More' && r.more.join('|') === 'Looks|Medicine|House info|Lock the screen|Night|Settings' && r.btns.every((b) => b.shown && b.inside && b.size >= 13 && b.h >= 52 && b.w >= 52), r.btns);
   ok(`${look}: who is home shows a face where Home Assistant has a picture, a name where it has none, and no lone initials`, r.faces === 1 && r.names.join('|') === 'Sam · out' && r.initials === 0 && !r.over, { faces: r.faces, names: r.names, initials: r.initials });
   await page.context().close();
 }
@@ -833,7 +833,7 @@ for (const look of ['glass', 'fridge', 'orbit', 'sports']) {
     await page.context().close(); });
 
   // N15: the open padlock ends Settings' own minute; a close the panel made starts none
-  const settingsByCog = async (page) => { await card(page, () => { document.querySelector('family-hub-card')._sheet = 'sitter'; }); await page.waitForTimeout(500); await C(page).locator('.sheet [data-act="settings"]').click(); await page.waitForTimeout(600); };
+  const settingsByCog = async (page) => { await card(page, () => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(500); await C(page).locator('.sheet[data-sheet="more"] [data-act="settings"]').click(); await page.waitForTimeout(600); }; // (question 35) Settings' door is its row on More
   const settingsUp = (page) => page.waitForFunction(() => document.querySelector('family-hub-card')._sheet === 'settings', null, { timeout: 8000 }).then(() => true, () => false);
   await L('the open padlock ends Settings’ minute', async () => { const page = await at('look=glass&page=planner&timer=0&unlock=5');
     await settingsByCog(page); const asked = await pads(page); await pin(page); const up = await settingsUp(page); await page.waitForTimeout(400);

@@ -381,8 +381,8 @@ const buildLines = async (page) => (await healthLines(page)).filter((l) => /a ne
 // Settings writes automations from whatever build its screen runs, so on a screen whose build is not the one the dashboard names it says so and
 // reloads, and is asked for again (PIN and all) on the build the page comes back on
 const cogAndPin = async (page) => {
-  await R(page, () => { document.querySelector('family-hub-card')._sheet = 'sitter'; }); await page.waitForTimeout(300);
-  await page.locator('family-hub-card [data-act="settings"]').first().click(); await page.waitForTimeout(300);
+  await R(page, () => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(300);
+  await page.locator('family-hub-card .sheet[data-sheet="more"] [data-act="settings"]').first().click(); await page.waitForTimeout(300);
   for (const d of '1234') await page.locator('fh-pin').getByRole('button', { name: d, exact: true }).click();
   await page.waitForTimeout(400); await run(page, 3000, 500);
 };

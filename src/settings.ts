@@ -28,7 +28,7 @@ import { checkAccess, choreForm, choreItem, clone, dashPath, draftErrors, getNot
   hm, type Access, type Blocked, type Cfg, type ChoreForm, type Version } from './settings-store';
 
 /* ------------------------------------------------------------------ *
- * Settings: the parents' page behind the cog on the house-info sheet.
+ * Settings: the parents' page, behind its own row on the More sheet (until 0.39.24, the cog on the house-info sheet).
  * A list of sections on the left (a row of tabs on a phone), one pane on the
  * right, and one Save per pane. What it edits is the card's own configuration,
  * saved back into the dashboard that hosts the card (settings-store.ts); job
@@ -364,7 +364,7 @@ export class FhSettings extends LitElement {
     window.removeEventListener('keydown', this._keys, true); clearInterval(this._noteT); this._camStop();
     // closed by a parent (its own close): Settings' own minute starts now. Taken away by the dashboard drawing itself
     // again (the card left the page with Settings still inside it): Settings comes back on the same pane. (batch 53, N15) closed by the
-    // panel itself (going home, the screensaver: the card dropped Settings and stayed): its minute ends, so the cog asks again
+    // panel itself (going home, the screensaver: the card dropped Settings and stayed): its minute ends, so More's Settings row asks again
     const redrawn = !this._closed && this.getRootNode() instanceof ShadowRoot;
     if (this._closed || redrawn) pinMark(); else pinForget();
     wantPane(this._closed ? '' : this._pane); if (redrawn) resumeSoon();

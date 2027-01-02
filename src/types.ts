@@ -133,7 +133,7 @@ export const calShows = (c: Pick<CalendarConfig, 'only' | 'hide'>, title: string
 };
 
 /**
- * The card's configuration. Most of it can be changed on the panel, in Settings (the "i" button, then the cog; parents only): children,
+ * The card's configuration. Most of it can be changed on the panel, in Settings (More, then Settings; parents only): children,
  * rewards, mornings, medicines, the PIN, the house, music moments, and people and safety. The wiring (which calendars, lists, speakers
  * and scripts) is changed here in YAML and is shown read-only under Settings, Advanced.
  */
@@ -166,7 +166,7 @@ export interface FamilyHubConfig {
   grocery_usuals?: string[];
   grocery_recipients?: GroceryRecipient[];
   night?: { start: string; end: string };
-  /** the parents' PIN, 4–8 digits in quotes. It opens Settings (the cog on the house-info sheet), where it can also be changed. */
+  /** the parents' PIN, 4–8 digits in quotes. It opens Settings (More, then Settings), where it can also be changed. */
   parent_pin?: string;
   /** how many minutes later every child's bedtime is on Friday and Saturday nights (default 30; 0 keeps the same time all week) */
   bedtime_weekend_extra?: number;

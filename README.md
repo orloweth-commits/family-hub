@@ -232,7 +232,7 @@ re-opens completed chores and updates streaks keeps things fresh each day.
 
 ### Settings (for parents)
 
-Most of the configuration can be changed on the panel itself. Open the house-info sheet (the "i" button) and tap the cog. It asks for the parent PIN every time, except within a minute of the last time; with no PIN yet, its first step is setting one.
+Most of the configuration can be changed on the panel itself. Open More and tap Settings. It asks for the parent PIN every time, except within a minute of the last time; with no PIN yet, its first step is setting one.
 
 - **Children** (one at a time): name, colour, reading mode, bedtime, what the child's page starts with (look, calm mode, sounds), and the child's jobs and routines. Jobs live in Home Assistant to-do lists, so they are changed there straight away, with form fields in place of the tags below.
 - **Rewards**: each child's rewards (name, picture, cost, whether it needs the PIN) and the family jar.

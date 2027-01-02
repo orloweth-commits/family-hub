@@ -3008,7 +3008,7 @@ export class FamilyHubCard extends LitElement {
    *  dashboard not read in time: it opens as before. */
   private _openSettings(): void {
     const open = (): void => { void this._onDeployedBuild().then((yes) => { if (yes) this._sheet = 'settings'; }); };
-    if (this._config.parent_pin && !pinFresh()) this._pinAsk = { reason: 'Open Settings?', sheet: 'sitter', run: open }; else open();
+    if (this._config.parent_pin && !pinFresh()) this._pinAsk = { reason: 'Open Settings?', run: open }; else open(); // asked from More, which has closed: the pad stands over the page, as Looks' does
   }
   private async _onDeployedBuild(): Promise<boolean> {
     if (!houseUp()) return true;
@@ -3016,7 +3016,7 @@ export class FamilyHubCard extends LitElement {
     const other = await Promise.race([watchdog.checkBuild(), new Promise<string>((r) => { t = window.setTimeout(() => r(''), SETTINGS_BUILD_WAIT); })]).catch(() => '').finally(() => clearTimeout(t));
     if (!other) return true;
     this._say('This screen is on another version. Reloading.');
-    try { sessionStorage.setItem(SETTINGS_AFTER, String(Date.now())); } catch { /* the parent taps the cog again */ }
+    try { sessionStorage.setItem(SETTINGS_AFTER, String(Date.now())); } catch { /* the parent taps Settings again */ }
     window.setTimeout(() => watchdog.reloadNow('for Settings'), 1500);
     return false;
   }
@@ -3110,6 +3110,8 @@ export class FamilyHubCard extends LitElement {
         ${go('info', 'info', 'House info', 'For babysitters and visitors', () => { this._sheet = 'sitter'; })}
         ${go('rest', 'lock', ownDevice() ? 'Lock the panel' : 'Lock the screen', 'For a while, or until a parent opens it', () => { this._sheet = 'rest'; })}
         ${go('night', 'moon', 'Night', this._sunUp() ? 'Show the pictures now' : 'Dim the screen now', () => { this._sheet = ''; this._nightManual = true; this._art.camQuietUntil = Date.now() + 15_000; this._art.enter(this._eventsOn(this._now, this._soon).map((e) => e.title)); })}
+        ${/* (question 35, answered 31 Dec) Settings has a door of its own, behind the PIN as before; the cog has left House info */ nothing}
+        ${go('settings', 'cog', 'Settings', 'For parents', () => { this._sheet = ''; this._openSettings(); })}
       </div>
       ${tracked.length && this._whoShown() ? html`<button class="glass presence tap" style="align-self:flex-start" aria-label=${`Who is home. ${this._whoHome()}`} @click=${() => this._say(this._whoHome())}>
         <span class="phome" aria-hidden="true">${icon('home', 18)}</span>${tracked.map((p) => this._face(p, h?.states[p.entity!]?.state === 'home'))}</button>` : nothing}`;
@@ -3377,8 +3379,7 @@ export class FamilyHubCard extends LitElement {
     if (notes.length) secs.push(html`${h3('Good to know')}${notes.map((l) => html`<div class="iline">${l}</div>`)}`);
     // (batch 55, R-137) one line about the camera, where the screen's camera wakes it: what it does, in a visitor's words (presence.ts)
     if (c.art?.presence === 'camera') secs.push(html`${h3('The camera')}<div class="iline" data-camline>${CAMERA_LINE}</div>`);
-    const cog = html`<button class="round tap" style="width:52px;height:52px;flex-shrink:0" data-act="settings" aria-label="Settings, for parents" @click=${() => this._openSettings()}>${icon('cog', 22)}</button>`;
-    return html`${this._sheetHead(b.title ?? 'House info', 'For babysitters and visitors', 'info', cog)}
+    return html`${this._sheetHead(b.title ?? 'House info', 'For babysitters and visitors', 'info')}
       <div class="sos">
         <div class="sos000"><b>In an emergency call 000</b><span>Ambulance, fire or police. Poisons Information: 13 11 26.</span>
           ${b.address ? html`<span class="sosaddr">You are at <b>${b.address}</b></span>` : nothing}</div>

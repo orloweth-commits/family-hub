@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ *
  * The health sheet (R1.5): everything the panel depends on, each with a tick or a plain word, in one place behind the PIN
- * (More, House info, the cog: Settings, Health). "Self-diagnosing", for a parent and for Claude.
+ * (More, Settings, Health). "Self-diagnosing", for a parent and for Claude.
  *
  * Two halves:
  *  - `readHealth()`: the few things that must be asked for (whether the internet answers, the newest nightly snapshot, the health

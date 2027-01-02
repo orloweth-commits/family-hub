@@ -135,6 +135,9 @@ const DRAW: Record<string, (d: ArtData) => string> = {
   lock: () => `<path d="M12.500 18v-4.500a7.500 7.500 0 0 1 15 0V18" fill="none" stroke="#8792a2" stroke-width="3.400"/><rect x="7.500" y="18.500" width="25" height="18" rx="4.500" fill="#0b1f44" opacity=".16"/>
     <rect x="7.500" y="17" width="25" height="18" rx="4.500" fill="#e0a82e"/><rect x="7.500" y="17" width="25" height="5" rx="2.500" fill="#fff" opacity=".22"/><circle cx="20" cy="25" r="2.600" fill="#5a3e08"/><rect x="18.900" y="25.500" width="2.200" height="5.400" rx="1.100" fill="#5a3e08"/>`
 };
+/** Settings, on the More sheet (question 35): a slate cog with a white hub, in the hand of the lock beside it */
+DRAW.settings = () => `<circle cx="20" cy="21.500" r="13" fill="#0b1f44" opacity=".16"/><g class="p-cog">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="16.800" y="3" width="6.400" height="9" rx="2.200" fill="#5d6b86" transform="rotate(${a} 20 20)"/>`).join('')}
+    <circle cx="20" cy="20" r="12.200" fill="#5d6b86"/>${shine(20, 20, 12.2, 0.24)}<circle cx="20" cy="20" r="5.400" fill="#fff"/><circle cx="20" cy="20" r="2.300" fill="#39415c"/></g>`;
 /** the bell in the header while something waits for a parent: a gold bell, its clapper, and a swing in the two arcs beside it */
 DRAW.bell = () => `<path class="p-ring" d="M6 9.500a15 15 0 0 1 4.500-4.800M34 9.500a15 15 0 0 0-4.500-4.800" fill="none" stroke="#e39a12" stroke-width="2.600" stroke-linecap="round"/>
     <g class="p-bell"><circle cx="20" cy="34" r="3.600" fill="#8a5a00"/><path d="M20 6.500c-6.100 0-10 4.700-10 10.800v6.400l-3.200 4.300a1.300 1.300 0 0 0 1 2.100h24.400a1.300 1.300 0 0 0 1-2.100L30 23.700v-6.400c0-6.100-3.900-10.800-10-10.800z" fill="#ffc933"/>
@@ -143,10 +146,10 @@ DRAW.bell = () => `<path class="p-ring" d="M6 9.500a15 15 0 0 1 4.500-4.800M34 9
 /** a parent's unlock in the header (0.38.32): the same brass padlock, its shackle lifted and swung open */
 DRAW.unlock = () => `<path d="M12.500 18V9a7.500 7.500 0 0 1 15 0v1.500" fill="none" stroke="#8792a2" stroke-width="3.400" stroke-linecap="round"/><rect x="7.500" y="18.500" width="25" height="18" rx="4.500" fill="#0b1f44" opacity=".16"/>
     <rect x="7.500" y="17" width="25" height="18" rx="4.500" fill="#e0a82e"/><rect x="7.500" y="17" width="25" height="5" rx="2.500" fill="#fff" opacity=".22"/><circle cx="20" cy="25" r="2.600" fill="#5a3e08"/><rect x="18.900" y="25.500" width="2.200" height="5.400" rx="1.100" fill="#5a3e08"/>`;
-const PLAIN: Record<string, string> = { more: 'more', uv: 'sun', stopwatch: 'timer', lock: 'lock', bell: 'bell', unlock: 'lock' };
+const PLAIN: Record<string, string> = { settings: 'cog', more: 'more', uv: 'sun', stopwatch: 'timer', lock: 'lock', bell: 'bell', unlock: 'lock' };
 
 /** Which drawing stands for an outline icon's name (the names the dock and header already use). */
-const FOR: Record<string, string> = { sun: 'morning', calendar: 'planner', cart: 'groceries', note: 'notes', pencil: 'doodle', music: 'music', cloud: 'weather', home: 'home', bulbOff: 'alloff', megaphone: 'dinner', ask: 'ask', palette: 'looks', pill: 'medicine', info: 'info', moon: 'night' };
+const FOR: Record<string, string> = { sun: 'morning', calendar: 'planner', cart: 'groceries', note: 'notes', pencil: 'doodle', music: 'music', cloud: 'weather', home: 'home', bulbOff: 'alloff', megaphone: 'dinner', ask: 'ask', palette: 'looks', pill: 'medicine', info: 'info', moon: 'night', cog: 'settings' };
 /** The inside of a drawing as SVG markup (the contact sheet uses this). */
 export const drawing = (name: string, data: ArtData = {}): string => (DRAW[FOR[name] ?? name] ?? (() => ''))(data);
 export const hasArt = (name: string): boolean => !!DRAW[FOR[name] ?? name];

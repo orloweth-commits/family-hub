@@ -41,7 +41,15 @@ const noMeds = async (page) => { await page.evaluate(async () => { const c = doc
 { const page = await open('look=glass&page=planner'); const card = C(page);
   await card.locator('header .hb[data-act="more"]').click(); await page.waitForTimeout(400);
   const acts = await card.locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => els.map((e) => `${e.dataset.act}:${e.querySelector('b').textContent}`));
-  ok('More holds Looks, Medicine, House info, Lock the screen (batch 74) and Night, each with its name', acts.join(',') === 'looks:Looks,meds:Medicine,info:House info,rest:Lock the screen,night:Night', acts);
+  ok('More holds Looks, Medicine, House info, Lock the screen (batch 74), Night and Settings (question 35), each with its name', acts.join(',') === 'looks:Looks,meds:Medicine,info:House info,rest:Lock the screen,night:Night,settings:Settings', acts);
+  { const pg = await open('look=glass&page=planner&sheet=more'); await C(pg).locator('.sheet[data-sheet="more"] .morebtn[data-act="settings"]').click(); await pg.waitForTimeout(450);
+    const asked = await pg.evaluate(() => { const c = document.querySelector('family-hub-card'); return { reason: c._pinAsk?.reason ?? '', sheet: c._sheet, pads: c.shadowRoot.querySelectorAll('fh-pin').length }; });
+    for (const d of '1234') await C(pg).locator('fh-pin').getByRole('button', { name: d, exact: true }).click(); await pg.waitForTimeout(900);
+    const inside = await pg.evaluate(() => { const c = document.querySelector('family-hub-card'); return { sheet: c._sheet, settings: c.shadowRoot.querySelectorAll('fh-settings').length }; });
+    ok('question 35: More’s "Settings · For parents" row asks for the PIN, and the right PIN opens Settings', asked.reason === 'Open Settings?' && asked.sheet === '' && asked.pads === 1 && inside.sheet === 'settings' && inside.settings === 1 && (await C(pg).locator('.sheet[data-sheet="more"]').count()) === 0, { asked, inside });
+    await pg.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'sitter'; }); await pg.waitForTimeout(450);
+    ok('question 35: the cog has left House info (its head holds the title and Close only)', await pg.evaluate(() => { const h = document.querySelector('family-hub-card').shadowRoot.querySelector('.sheet[data-sheet="sitter"] .shead'); return !!h && h.querySelectorAll('button').length === 1 && !h.querySelector('[data-act="settings"]'); }));
+    await pg.context().close(); }
   ok('More says who is home', await card.locator('.sheet[data-sheet="more"] .presence').count() === 1);
   ok('every button in More is 12 mm or more on the wall', (await card.locator('.sheet[data-sheet="more"] .morebtn').evaluateAll((els) => Math.min(...els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))))) * 531.4 / 1920 >= 12);
   for (const [act, want] of [['looks', 'pin:Change the look?'], ['meds', 'meds'], ['info', 'sitter']]) { await page.evaluate(() => { document.querySelector('family-hub-card')._pinAsk = null; }); if ((await head(page)).sheet !== 'more') { await card.locator('header .hb[data-act="more"]').click({ force: true }).catch(() => {}); await page.evaluate(() => { document.querySelector('family-hub-card')._sheet = 'more'; }); await page.waitForTimeout(350); }

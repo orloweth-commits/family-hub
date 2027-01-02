@@ -576,7 +576,7 @@ const drawn = (page) => card(page, (c) => { const b = c.shadowRoot.querySelector
   const setSheet = (page, s) => page.evaluate((s) => { document.querySelector('family-hub-card')._sheet = s; }, s);
   const more = async (page, act) => { await setSheet(page, 'more'); const b = C(page).locator(`.sheet[data-sheet="more"] [data-act="${act}"]`); await b.waitFor(); await b.click(); await page.waitForTimeout(400); };
   const cancel = async (page) => { if (await pads(page)) { await C(page).locator('fh-pin button[aria-label="Cancel"]').click(); await page.waitForTimeout(450); } };
-  const cog = async (page) => { await setSheet(page, 'sitter'); const b = C(page).locator('[data-act="settings"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(450); };
+  const cog = async (page) => { await setSheet(page, 'more'); const b = C(page).locator('.sheet[data-sheet="more"] [data-act="settings"]'); await b.waitFor(); await b.click(); await page.waitForTimeout(450); }; // (question 35) Settings' door is its row on More
   await L('31 seconds untouched', async () => { const page = await open('look=glass&page=planner&timer=0&unlock=5&home=30');
     await more(page, 'looks'); await pin(page); await setSheet(page, ''); await page.waitForTimeout(300); const open1 = await padlock(page);
     await ahead(page, 31_000); const after = await padlock(page);
