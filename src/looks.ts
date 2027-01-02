@@ -855,7 +855,7 @@ const FRIDGE = `
   @F .snaps { gap: 26px 12px; padding: 12px 6px; }
   @F .snap { aspect-ratio: auto; height: 108px; border-radius: 2px; border: 7px solid #fff; border-bottom-width: 26px; background-color: #fff; box-shadow: 0 5px 8px rgba(0,0,0,.26); }
   @F .snap::before { top: -16px; width: 46px; height: 16px; margin-left: -23px; border-radius: 1px; background: color-mix(in srgb, var(--note-today) 82%, transparent); box-shadow: 0 1px 2px rgba(0,0,0,.12); rotate: -4deg; }
-  @F .by { left: 0; right: 0; bottom: -25px; padding: 0; background: transparent; border-radius: 0; font-family: 'Caveat', 'Fredoka', sans-serif; font-size: var(--fs-3); font-weight: 700; line-height: 1.2; text-align: center; color: #26272b; }
+  @F .by { position: absolute; left: 0; right: 0; bottom: 1px; padding: 0; box-shadow: none; pointer-events: none; background: transparent; border-radius: 0; font-family: 'Caveat', 'Fredoka', sans-serif; font-size: var(--fs-3); font-weight: 700; line-height: 1.2; text-align: center; color: #26272b; }
 
   /* avatar studio: the mirror is a taped photo, the shelf is a sheet of stickers */
   @F .mirror { overflow: visible; rotate: calc(var(--tilt, 1) * -.5deg); }
@@ -1476,8 +1476,7 @@ const SPORTS = `
   @S .ink[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--ink); }
   @S .snap { border-radius: 8px; box-shadow: 0 0 0 1.5px var(--line); }
   /* who drew it: a caption under the tile, so it never covers the drawing or hangs off the corner */
-  @S .snaps { row-gap: 30px; padding-bottom: 32px; }
-  @S .by { top: calc(100% + 3px); bottom: auto; left: 0; right: 0; padding: 0 2px; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Caveat', 'Inter', sans-serif; font-size: var(--fs-3); line-height: 1.2; font-weight: 700; }
+  @S .by { align-self: stretch; padding: 0 2px; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Caveat', 'Inter', sans-serif; font-size: var(--fs-3); line-height: 1.2; font-weight: 700; }
 
   /* style studio: kit laid out on the bench */
   @S .tile { background: var(--panel2); border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; }

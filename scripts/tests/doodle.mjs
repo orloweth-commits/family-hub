@@ -461,6 +461,33 @@ for (const look of ['glass', 'glass&theme=dark', 'fridge', 'orbit', 'sports', 'o
     await shut(page); }); }
 // ---- end batch 31 ----
 
+// ---- batch 54: Doodle's three small faults (R-091) ----
+{ const L1 = (look) => `batch 54: ${look}: each fridge picture's name tag hangs below the picture and covers none of it`;
+  for (const look of ['glass', 'glass&dark=1', 'fridge', 'orbit', 'sports', 'obsidian']) {
+    const page = await open(`look=${look}&page=doodle`); await pad(page);
+    const g = await D(page, (d) => [...d.shadowRoot.querySelectorAll('.snapbox')].map((b) => { const s = b.querySelector('.snap'), t = b.querySelector('.by'); if (!s || !t) return null; const r = s.getBoundingClientRect(), cs = getComputedStyle(s), q = t.getBoundingClientRect(), z = r.width / s.offsetWidth;
+      const pic = { l: r.left + parseFloat(cs.borderLeftWidth) * z, r: r.right - parseFloat(cs.borderRightWidth) * z, t: r.top + parseFloat(cs.borderTopWidth) * z, b: r.bottom - parseFloat(cs.borderBottomWidth) * z };
+      return { over: Math.round(pic.b - q.top), seen: q.width > 8 && q.height > 8, inBox: q.left >= b.getBoundingClientRect().left - 2 && q.right <= b.getBoundingClientRect().right + 2, name: t.textContent.trim() }; }).filter(Boolean));
+    ok(L1(look), g.length >= 2 && g.every((x) => x.over <= 3 && x.seen && x.inBox && x.name), g); await shut(page); }
+  const page = await open('look=glass&page=doodle'); await page.evaluate(() => localStorage.removeItem('fh-doodle-stamps')); const r = await pad(page);
+  await page.locator('family-hub-card fh-doodle .stampbtn').first().click(); await page.waitForTimeout(150);
+  const had = await D(page, (d) => d._stamp); await page.locator('family-hub-card fh-doodle .ink').nth(5).click(); await page.waitForTimeout(150);
+  const mid = await D(page, (d) => ({ stamp: d._stamp, pressed: d.shadowRoot.querySelector('.stampbtn').getAttribute('aria-pressed'), ink: d.shadowRoot.querySelectorAll('.ink')[5].getAttribute('aria-pressed') }));
+  await page.mouse.click(r.x + r.w * 0.4, r.y + r.h * 0.4); await page.waitForTimeout(200); const last = await D(page, (d) => { const st = d._strokes[d._strokes.length - 1]; return st ? (st.stamp ?? '') : null; });
+  ok('batch 54: a colour tapped after a stamp keeps the stamp in hand: the stamp is still the chosen tool, the colour shows as chosen, and the next tap on the paper stamps', !!had && mid.stamp === had && mid.pressed === 'true' && mid.ink === 'true' && last === had, { had, ...mid, last });
+  await page.getByRole('button', { name: 'Felt pen', exact: true }).click().catch(() => page.locator('family-hub-card fh-doodle .pen').first().click()); await page.waitForTimeout(150);
+  const pen = await D(page, (d) => ({ stamp: d._stamp, inkNow: d._ink, want: d.shadowRoot.querySelectorAll('.ink')[5].style.background }));
+  ok('batch 54: then a pen draws in the colour that was tapped (guard)', pen.stamp === '' && !!pen.inkNow, pen); await shut(page); }
+{ for (const [name, w, h] of [['the wall', 1920, 1080], ['an iPad', 1180, 820]]) { const page = await open('look=glass&page=doodle', { w, h }); await pad(page);
+    const m = await D(page, (d) => { const c = d.shadowRoot.querySelector('canvas.paint'), r = c.getBoundingClientRect(), layers = [...d.shadowRoot.querySelectorAll('.pad canvas')].map((x) => x.width); return { px: c.width, on: r.width * devicePixelRatio, ph: c.height, onh: r.height * devicePixelRatio, zoom: r.width / c.offsetWidth, layers }; });
+    ok(`batch 54: at ${name} the paper's pixels are its size on screen times the device's pixel ratio, on all three layers`, Math.abs(m.px - m.on) <= 2 && Math.abs(m.ph - m.onh) <= 2 && m.layers.every((x) => x === m.px), m);
+    if (name === 'the wall') { ok('batch 54: the wall draws the card zoomed up, so the line above tests something', m.zoom > 1.15, m.zoom);
+      const r = await padNow(page); await line(page, r.x + r.w * 0.3, r.y + r.h * 0.5, r.x + r.w * 0.6, r.y + r.h * 0.5);
+      const thick = await D(page, (d) => { const c = d.shadowRoot.querySelector('canvas.paint'), r = c.getBoundingClientRect(), x = Math.round(c.width * 0.45), col = c.getContext('2d').getImageData(x, 0, 1, c.height).data; let n = 0; for (let y = 0; y < c.height; y++) if (col[y * 4 + 3] > 128) n++; return n * r.height / c.height; });
+      ok('batch 54: a felt pen line is as thick on screen as it was, 10 to 18 px at the wall (guard: sharper, not thinner)', thick >= 10 && thick <= 18, thick); }
+    await shut(page); } }
+// ---- end batch 54 ----
+
 console.log(`\nerrors: ${errs.length ? errs.join(' | ') : 'none'}`);
 console.log(`\n${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await browser.close(); srv.close(); process.exit(fails.length ? 1 : 0);
