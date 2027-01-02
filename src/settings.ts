@@ -16,7 +16,7 @@ import { CUES_ID, CUE_LEAVE, cueBlock, cuesEntity, haCues, ownRoom, ownSpeakers,
 import { DIGEST_ID, DIGEST_TIME, digestEntity, digestOn, haDigest, sameDigest, syncDigest, timeWords } from './digest';
 import { BINS, isBin, askByChild, askFor, kidEntities, slotVar, type ColourSlot, type FamilyHubConfig, type Hass, type KidConfig, type MedConfig, type MomentConfig, type RewardConfig, type SignOffSet } from './types';
 import { picFor } from './kid';
-import { byWeek, FAIL_SHOW, getShape, inTime, readMs, sfx, SlowError, SLOW_SAY, type Chore } from './util';
+import { byWeek, FAIL_SHOW, getShape, inTime, medDays, readMs, sfx, SlowError, SLOW_SAY, type Chore } from './util';
 import { backlightOk, isPin, isTime, weakPin, WEAK_PIN } from './validate';
 import { ART_DEFAULTS, artListOf, deleteArt, loadArt, markArt, monthSpend, type ArtConfig, type ArtItem } from './artlib';
 import { mediaHass, painter } from './media';
@@ -303,7 +303,7 @@ export class FhSettings extends LitElement {
     /* where a row of controls will not fit beside its name, the name takes the first line whole instead of being cut */
     :host([data-n2]) .sitem > .sin.sfull2, :host([data-shape='tall']) .sitem > .sin.sfull2, :host([data-phone]) .sitem > .sin.sfull2 { flex-basis: calc(100% - 68px); }
   `];
-  static properties = { hass: { attribute: false }, config: { attribute: false }, forceKeys: { type: Boolean }, cals: { attribute: false }, version: { type: String }, _hreads: { state: true }, _pane: { state: true }, _draft: { state: true }, _access: { state: true }, _busy: { state: true }, _err: { state: true }, _ask: { state: true }, _jobAsk: { state: true },
+  static properties = { hass: { attribute: false }, config: { attribute: false }, forceKeys: { type: Boolean }, cals: { attribute: false }, version: { type: String }, _hreads: { state: true }, _mdays: { state: true }, _pane: { state: true }, _draft: { state: true }, _access: { state: true }, _busy: { state: true }, _err: { state: true }, _ask: { state: true }, _jobAsk: { state: true },
     _kid: { state: true }, _ktab: { state: true }, _rwLive: { state: true }, _time: { state: true }, _kb: { state: true }, _caps: { state: true }, _lists: { state: true }, _job: { state: true }, _pin: { state: true }, _find: { state: true }, _tick: { state: true }, _sure: { state: true }, _hist: { state: true }, _open: { state: true }, _lib: { state: true }, _libBusy: { state: true }, _cam: { state: true }, _camTick: { state: true }, _zap: { state: true }, _libShow: { state: true }, _night: { state: true } };
   hass?: Hass;
   config!: Cfg;
@@ -356,7 +356,7 @@ export class FhSettings extends LitElement {
     const want = paneWanted() as PaneId; if (PANES.some((p) => p.id === want)) this._pane = want;
     this._hist = history();
     window.addEventListener('keydown', this._keys, true);
-    this._noteT = window.setInterval(() => { this._tick++; if (this._pane === 'health' && !this._hbusy && (!this._hreads || Date.now() - this._hreads.at > 60_000)) void this._healthRead(); }, 1000);
+    this._noteT = window.setInterval(() => { this._tick++; if (this._pane === 'health' && !this._hbusy && (!this._hreads || Date.now() - this._hreads.at > 60_000)) void this._healthRead(); if (this._pane === 'medicines' && !this._mbusy && Date.now() - this._mAt > 60_000) void this._medDaysRead(); }, 1000);
     pinMark();
   }
   disconnectedCallback(): void {
@@ -1067,6 +1067,19 @@ export class FhSettings extends LitElement {
       </div>`;
   }
 
+  /** (W5, R-008) how often each saved medicine was recorded, read from Home Assistant's history while Medicines is open (at most once a minute) */
+  private _mdays: Record<string, { on: number; of: number }> = {}; private _mbusy = false; private _mAt = 0;
+  private async _medDaysRead(): Promise<void> {
+    const ids = (this.config.meds ?? []).map((m) => `input_datetime.fh_med_${m.id}`).filter((id) => this.hass?.states[id]);
+    this._mAt = Date.now(); if (!ids.length || !this.hass) return;
+    this._mbusy = true;
+    try {
+      const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 12);
+      const r = await inTime(this.hass.callWS<Record<string, { s?: string; lu?: number }[]>>({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }));
+      this._mdays = Object.fromEntries(ids.map((id) => [id, medDays(r?.[id] ?? [], now)]));
+    } catch { this._mdays = {}; /* no history to read: the line is left out, nothing is guessed */ }
+    finally { this._mbusy = false; }
+  }
   private _helpers(m: MedConfig): [string, string] { return [`input_datetime.fh_med_${m.id}`, `input_text.fh_med_${m.id}_by`]; }
   private async _makeHelpers(m: MedConfig): Promise<void> {
     if (this._busy || !this.hass) return;
@@ -1096,7 +1109,8 @@ export class FhSettings extends LitElement {
                 : miss.length ? html`<div class="snote" role="note"><span><b>Not ready yet.</b> Home Assistant needs ${miss.length === 2 ? 'two helpers' : 'one more helper'} for this medicine, or it cannot be recorded:</span>
                   ${miss.map((id) => html`<span><code>${id}</code> ${id.startsWith('input_datetime') ? '(a date and time helper)' : '(a text helper)'}</span>`)}
                   <div class="sbtns" style="justify-content:flex-start"><button class="pill tap" data-act="med-helpers" ?data-busy=${this._busy === `mk:${m.id}`} ?disabled=${!!this._busy} @click=${() => void this._makeHelpers(m)}>Make ${miss.length === 2 ? 'them' : 'it'} now</button><span class="shint">Or make ${miss.length === 2 ? 'them' : 'it'} by hand. In Home Assistant: Settings, Devices and services, Helpers.</span></div></div>`
-                : html`<span class="shint">${icon('check', 16)} Ready: its helpers are in Home Assistant.</span>`}
+                : html`<span class="shint">${icon('check', 16)} Ready: its helpers are in Home Assistant.</span>
+                  ${((c) => c?.of ? html`<span class="shint" data-meddays>Recorded on ${c.on} of the last ${c.of} ${Number(m.time.slice(0, 2)) < 12 ? (c.of === 1 ? 'morning' : 'mornings') : (c.of === 1 ? 'day' : 'days')}${c.of < 12 ? ' (all that Home Assistant’s history holds for it)' : ''}, not counting today. Today’s record can be put right on the Medicine sheet, with Change.</span>` : nothing)(this._mdays[dt])}`}
             </div></div>`; })}
         ${meds.length ? nothing : html`<span class="shint">No daily medicines yet.</span>`}
         <div><button class="pill tap" data-act="med-add" @click=${() => { const who = kids[0]?.name ?? ''; set((l) => { l.push({ id: medId(who, `med ${l.length + 1}`, l.map((x) => x.id)), label: '', time: '07:00', ...(who ? { who } : {}) }); }); this._focusSoon(`med.${meds.length}.label`); }}>${icon('plus', 18)}Add a medicine</button></div>

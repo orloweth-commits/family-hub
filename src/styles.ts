@@ -200,6 +200,9 @@ export const styles = css`
   :host([data-phone]) .med2 { grid-template-columns: 1fr; }
   /* a phone's sheet header has room for one word beside the title */
   :host([data-phone]) .shead .lt30 { display: none; }
+  /* (0.39.23) on a phone the Medicine sheet's "Remind in 30 min" stood over the title: it takes a line of its own under it */
+  :host([data-phone]) .sheet[data-sheet='meds'] .shead { flex-wrap: wrap; row-gap: 8px; }
+  :host([data-phone]) .sheet[data-sheet='meds'] .shead > [data-act='med-later'], :host([data-phone]) .sheet[data-sheet='meds'] .shead > [data-act='med-back'] { order: 3; flex-basis: 100%; justify-content: center; }
   /* house info: sections flow into up to three columns that end level */
   .info2 { columns: 3 250px; column-gap: 24px; }
   .info2 > .icol { break-inside: avoid; margin-bottom: 12px; }
