@@ -103,8 +103,12 @@ const glyph = (cond = ''): TemplateResult => {
 const sky = (cond: string | undefined, size: number): TemplateResult => html`<svg class="sky" viewBox="0 0 64 64" width=${size} height=${size} role="img" aria-label=${COND[cond ?? ''] ?? cond ?? ''}>${glyph(cond)}</svg>`;
 
 /* ---- what to wear and take, drawn: a child who cannot read yet still gets the advice ---- */
-type TipId = 'sun' | 'rain' | 'jumper' | 'water' | 'inside' | 'blanket' | 'outside';
-const TIP_WORDS: Record<TipId, string> = { sun: 'Hat and sunscreen', rain: 'Raincoat', jumper: 'Jumper', water: 'Water bottle', inside: 'Stay inside', blanket: 'Extra blanket', outside: 'Play outside' };
+type TipId = 'sun' | 'rain' | 'jumper' | 'water' | 'inside' | 'blanket' | 'sleep' | 'outside';
+const TIP_WORDS: Record<TipId, string> = { sun: 'Hat and sunscreen', rain: 'Raincoat', jumper: 'Jumper', water: 'Water bottle', inside: 'Stay inside', blanket: 'Extra blanket', sleep: 'Sleep well', outside: 'Play outside' };
+/** (batch 47, R-095) an extra blanket is advised only when the night's forecast low is under this many degrees; a mild night says "Sleep well" */
+export const BLANKET_UNDER = 12;
+/** (batch 47, R-095) the sun is up: Home Assistant's sun when its state is one of its two real ones, else the clock (6 am to 7 pm). An unavailable sun at midday is not night */
+export const sunUp = (sun: string | undefined, now: Date): boolean => sun === 'above_horizon' ? true : sun === 'below_horizon' ? false : now.getHours() >= 6 && now.getHours() < 19;
 const TIP_ART: Record<TipId, TemplateResult> = {
   sun: svg`<ellipse cx="26" cy="38" rx="23" ry="6.500" fill="#f4c95d" stroke="#8a5a00" stroke-width="2.500"></ellipse><path d="M12 37c0-11 6-18 14-18s14 7 14 18z" fill="#ffe08a" stroke="#8a5a00" stroke-width="2.500" stroke-linejoin="round"></path><path d="M12.500 33.500h27" stroke="#d1495b" stroke-width="4"></path>
     <rect x="43" y="30" width="15" height="27" rx="4" fill="#fff" stroke="#8a5a00" stroke-width="2.500"></rect><rect x="46" y="23" width="9" height="7" rx="2" fill="#f77f00" stroke="#8a5a00" stroke-width="2.500"></rect><circle cx="50.500" cy="43.500" r="4" fill="#ffc533"></circle>`,
@@ -114,6 +118,7 @@ const TIP_ART: Record<TipId, TemplateResult> = {
   water: svg`<rect x="25" y="6" width="14" height="8" rx="2.500" fill="#118ab2" stroke="#0b3954" stroke-width="2.500"></rect><path d="M22 14h20l3 8v32a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V22z" fill="#bfe9ff" stroke="#0b3954" stroke-width="2.500" stroke-linejoin="round"></path><path d="M19.500 34c5-3 8 3 12.500 0s8 3 12.500 0V54a4 4 0 0 1-4 4H23.500a4 4 0 0 1-4-4z" fill="#3b9ae1"></path><path d="M19 22h26" stroke="#0b3954" stroke-width="2.500"></path>`,
   inside: svg`<path d="M8 30L32 10l24 20" fill="none" stroke="#5c3d2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14 28v28h36V28L32 13z" fill="#ffe8c2" stroke="#5c3d2e" stroke-width="2.500" stroke-linejoin="round"></path><path d="M34 28l-8 12h6l-3 10 10-13h-6l4-9z" fill="#ffd21f" stroke="#b27f00" stroke-width="1.500" stroke-linejoin="round"></path>`,
   blanket: svg`<path d="M6 22v32M6 44h52v10M58 44v-8a6 6 0 0 0-6-6H24v14" fill="none" stroke="#5c3d2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="15" cy="34" r="5.500" fill="#ffd9b8" stroke="#5c3d2e" stroke-width="2.500"></circle><path d="M24 32h28a4 4 0 0 1 4 4v8H24z" fill="#7b8cde" stroke="#39428a" stroke-width="2.500" stroke-linejoin="round"></path><path d="M46 8a8 8 0 1 0 8 10 7 7 0 0 1-8-10z" fill="#f4dc7a" stroke="#8a6d00" stroke-width="1.500"></path>`,
+  sleep: svg`<path d="M40 10a22 22 0 1 0 14 38 18 18 0 0 1-14-38z" fill="#ffe08a" stroke="#8a5a00" stroke-width="2.500" stroke-linejoin="round"></path><path d="M14 14l1.800 4.200 4.200 1.800-4.200 1.800-1.800 4.200-1.800-4.200-4.200-1.800 4.200-1.800zM52 8l1.200 2.800 2.800 1.200-2.800 1.200-1.200 2.800-1.200-2.800-2.800-1.200 2.800-1.200z" fill="#7b8cde" stroke="#39428a" stroke-width="1.500" stroke-linejoin="round"></path>`,
   outside: svg`<circle cx="46" cy="18" r="9" fill="#ffc533"></circle><circle cx="26" cy="40" r="17" fill="#ef476f" stroke="#7d1535" stroke-width="2.500"></circle><path d="M12 31c9 2 17 2 28-1M11 47c10-3 20-3 30 1M26 23v34" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"></path>`
 };
 const tipPic = (id: TipId, size = 64): TemplateResult => html`<svg viewBox="0 0 64 64" width=${size} height=${size} aria-hidden="true">${TIP_ART[id]}</svg>`;
@@ -443,8 +448,8 @@ export class FhWeather extends LitElement {
     if (!night && (uv.max ?? 0) >= 3 && !/lightning|rain|pour/.test(state)) out.push({ id: 'sun', say: `The sun is strong today. Hat and sunscreen${uv.from && uv.to ? ` from ${uv.from} to ${uv.to}` : ''}.` });
     if (!night && top !== undefined && top >= 30) out.push({ id: 'water', say: `A hot day, up to ${Math.round(top)} degrees. Take your water bottle.` });
     if (temp !== undefined && temp < 14) out.push({ id: 'jumper', say: 'It is chilly. Put a jumper on.' });
-    if (night && !out.length && t?.templow !== undefined && t.templow < 12) out.push({ id: 'blanket', say: 'A cold night coming. Extra blanket.' });
-    if (!out.length) out.push(night ? { id: 'blanket', say: 'A calm night. Sleep well.' } : { id: 'outside', say: 'A good day to be outside.' });
+    if (night && !out.length && t?.templow !== undefined && t.templow < BLANKET_UNDER) out.push({ id: 'blanket', say: 'A cold night coming. Extra blanket.' });
+    if (!out.length) out.push(night ? { id: 'sleep', say: 'A calm night. Sleep well.' } : { id: 'outside', say: 'A good day to be outside.' });
     return out.slice(0, 3);
   }
   /** Home Ground's verdict tile sums up the same advice the page already gives: wet weather first, then sun and heat. */
