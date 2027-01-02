@@ -72,8 +72,7 @@ const again = async (page) => { await S(page, (s) => s.shadowRoot.querySelector(
 // 1. getting there: More, House info, the cog, the PIN; Health is a section of Settings, read only
 { const page = await open(`page=planner&${WIRED}`); const card = page.locator('family-hub-card');
   await card.locator('header .hb[data-act="more"]').click(); await page.waitForTimeout(400);
-  await card.locator('.sheet[data-sheet="more"] .morebtn[data-act="info"]').click(); await page.waitForTimeout(400);
-  await card.locator('.sheet[data-sheet="sitter"] [data-act="settings"]').click(); await page.waitForTimeout(400);
+  await card.locator('.sheet[data-sheet="more"] .morebtn[data-act="settings"]').click(); await page.waitForTimeout(400);
   ok('the cog on House info asks for the PIN first', await page.evaluate(() => document.querySelector('family-hub-card')._pinAsk?.reason) === 'Open Settings?');
   for (const d of '1234') await card.locator('fh-pin').getByRole('button', { name: d, exact: true }).click();
   await page.waitForTimeout(600);
